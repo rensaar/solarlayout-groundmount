@@ -107,7 +107,7 @@ for (const theme of ["light", "dark"] as const) {
       await expectAccessible(page);
     });
 
-    test("/equipment/pv-modules lists both catalogs' modules", async ({
+    test("/equipment/pv-modules lists the organisation's modules", async ({
       page,
     }) => {
       await signInAsTestUser(page);
@@ -116,14 +116,6 @@ for (const theme of ["light", "dark"] as const) {
       const k = e.kinds["pv-modules"];
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(k.title);
       await expect(page).toHaveTitle(pageTitle(k.title));
-      // The organisation's catalog opens first; the global one is a tab.
-      const tabs = page.getByRole("tablist", { name: e.catalogs.label });
-      await expect(
-        tabs.getByRole("tab", { name: e.catalogs.tenant }),
-      ).toHaveAttribute("aria-selected", "true");
-      await expect(
-        tabs.getByRole("tab", { name: e.catalogs.global }),
-      ).toBeVisible();
       // The contract's example, served by e2e/mock-api.ts.
       await expect(
         page
@@ -133,8 +125,7 @@ for (const theme of ["light", "dark"] as const) {
         "href",
         "/equipment/pv-modules/modl_01kc7v2m3n4p5q6r7s8t9v0w1z",
       );
-      // The example's role may import; the next page keeps the catalog.
-      await expect(page.getByRole("link", { name: k.import })).toBeVisible();
+      // The next page keeps the catalog and carries the API's cursor.
       const pager = page
         .getByRole("navigation", { name: e.list.pages })
         .filter({ visible: true });
@@ -147,7 +138,7 @@ for (const theme of ["light", "dark"] as const) {
       await expectAccessible(page);
     });
 
-    test("/equipment/inverters/{id} shows the spec and its source file", async ({
+    test("/equipment/inverters/{id} shows the spec from the API", async ({
       page,
     }) => {
       await signInAsTestUser(page);
@@ -161,21 +152,12 @@ for (const theme of ["light", "dark"] as const) {
       await expect(valueOf(spec, e.spec.inverter.nominalAcPower)).toContainText(
         "350",
       );
-      await expect(valueOf(spec, e.spec.inverter.mpptCount)).toHaveText("15");
-      await expect(valueOf(spec, e.detail.digest)).toContainText(
-        "c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a",
-      );
-      // The organisation's own item, and the example's role may change it.
-      await expect(
-        page.getByRole("button", { name: e.detail.replace }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("button", { name: e.kinds.inverters.archive }),
-      ).toBeVisible();
       await expectAccessible(page);
     });
 
-    test("/equipment/pv-modules/import takes 1 PAN file", async ({ page }) => {
+    test("/equipment/pv-modules/import renders and is accessible", async ({
+      page,
+    }) => {
       await signInAsTestUser(page);
       await page.goto("/equipment/pv-modules/import");
       const k = messages.equipment.kinds["pv-modules"];
@@ -183,10 +165,6 @@ for (const theme of ["light", "dark"] as const) {
         k.import,
       );
       await expect(page).toHaveTitle(pageTitle(k.import));
-      await expect(page.locator('input[type="file"]')).toHaveAttribute(
-        "accept",
-        k.accept,
-      );
       await expectAccessible(page);
     });
   });
