@@ -33,6 +33,7 @@ backend/**/build/
 
 # Next.js and Playwright output (web/)
 .next/
+.next-agent/
 next-env.d.ts
 test-results/
 playwright-report/

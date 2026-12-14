@@ -4,6 +4,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // A static shell prerendered at build time; request-time parts stream in
   // behind <Suspense>. Reads are cached with "use cache".
+  // A local profile builds into its own folder, so that 2 dev servers run
+  // from 1 checkout (ADR 029). Next.js owns the folder and may empty it.
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   cacheComponents: true,
   partialPrefetching: true,
   typedRoutes: true,
