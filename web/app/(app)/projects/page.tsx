@@ -18,30 +18,15 @@ export const metadata: Metadata = { title: m.title };
 const CURSOR = /^[A-Za-z0-9_-]{22}$/;
 
 // The frame prerenders; the page of projects and the caller's rights stream
-// in at request time, read with their session token.
+// in at request time, read with their session token. The header's action
+// waits for them: with no projects yet, the empty state offers "New project"
+// instead, so the action shows once (docs/how-to/add-a-string.md).
 export default function ProjectsPage({ searchParams }: PageProps<"/projects">) {
   return (
-    <>
-      <PageHeader
-        title={m.title}
-        action={
-          <Suspense fallback={null}>
-            <NewProjectAction />
-          </Suspense>
-        }
-      />
-      <AppShellBody className="grid content-start gap-4">
-        <Suspense fallback={<ProjectListSkeleton />}>
-          <Projects searchParams={searchParams} />
-        </Suspense>
-      </AppShellBody>
-    </>
+    <Suspense fallback={<ProjectsFrame />}>
+      <Projects searchParams={searchParams} />
+    </Suspense>
   );
-}
-
-async function NewProjectAction() {
-  const rights = await getProjectRights();
-  return rights.create ? <NewProjectButton /> : null;
 }
 
 async function Projects({
@@ -56,11 +41,32 @@ async function Projects({
     getProjectPage(after),
     getProjectRights(),
   ]);
+  const empty = page.items.length === 0 && after === undefined;
   return (
-    <ProjectList
-      page={page}
-      paged={after !== undefined}
-      canCreate={rights.create}
-    />
+    <>
+      <PageHeader
+        title={m.title}
+        action={rights.create && !empty ? <NewProjectButton /> : undefined}
+      />
+      <AppShellBody className="grid content-start gap-4">
+        <ProjectList
+          page={page}
+          paged={after !== undefined}
+          canCreate={rights.create}
+        />
+      </AppShellBody>
+    </>
+  );
+}
+
+/** The page while its projects load: the same frame, so nothing jumps. */
+function ProjectsFrame() {
+  return (
+    <>
+      <PageHeader title={m.title} />
+      <AppShellBody className="grid content-start gap-4">
+        <ProjectListSkeleton />
+      </AppShellBody>
+    </>
   );
 }
