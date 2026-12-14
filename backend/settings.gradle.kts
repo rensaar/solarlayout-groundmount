@@ -40,3 +40,4 @@ context("tenancy", "domain", "application", "adapter-web", "adapter-persistence"
 context("identity-access", "adapter-web", "adapter-clerk")
 context("audit", "adapter-persistence")
 context("project", "domain", "application", "adapter-web", "adapter-persistence")
+context("equipment-catalog", "domain", "application", "adapter-web", "adapter-persistence")

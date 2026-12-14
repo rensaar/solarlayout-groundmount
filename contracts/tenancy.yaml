@@ -48,6 +48,8 @@ paths:
                   name: Rao Solar
                 role: admin
                 permissions:
+                  - equipment:manage
+                  - equipment:read
                   - member:invite
                   - project:create
                   - project:read

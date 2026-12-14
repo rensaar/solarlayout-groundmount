@@ -18,6 +18,12 @@ enum class Permission(
 
     /** Change a project's name, description, notes or capacity. */
     PROJECT_UPDATE("project:update"),
+
+    /** See the equipment catalog: global items and the tenant's own (ADR 032). */
+    EQUIPMENT_READ("equipment:read"),
+
+    /** Import, revise, copy and archive the tenant's own equipment (ADR 032). */
+    EQUIPMENT_MANAGE("equipment:manage"),
 }
 
 /**

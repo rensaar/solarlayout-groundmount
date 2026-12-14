@@ -3,6 +3,9 @@
 plugins {
     id("solarlayout.kotlin")
     `java-library`
+    // Test data builders per aggregate (architecture, "Testing strategy"),
+    // shared with the application layer's tests.
+    `java-test-fixtures`
 }
 
 dependencies {
