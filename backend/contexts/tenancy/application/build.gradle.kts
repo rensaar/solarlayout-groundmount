@@ -1,0 +1,8 @@
+plugins {
+    id("solarlayout.application")
+}
+
+dependencies {
+    api(project(":tenancy-domain"))
+    api(project(":application-support"))
+}

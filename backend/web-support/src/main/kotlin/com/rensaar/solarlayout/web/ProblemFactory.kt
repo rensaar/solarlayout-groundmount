@@ -66,6 +66,8 @@ class ProblemFactory(
         private val GENERIC_CODES =
             mapOf(
                 400 to "bad-request",
+                401 to "authentication-required",
+                403 to "access-denied",
                 404 to "not-found",
                 405 to "method-not-allowed",
                 406 to "not-acceptable",
