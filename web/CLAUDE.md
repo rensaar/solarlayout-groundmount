@@ -18,6 +18,10 @@ you use a Next.js API.
   colours, no rounded corners, no emoji. A missing component is a library finding, fixed
   in `rensaar-ui`, never a lookalike here. Record it in
   [`docs/library-findings.md`](../docs/library-findings.md).
+- Write each string for the person who reads it on that screen, in that
+  state (often a new user): [Add a string](../docs/how-to/add-a-string.md),
+  step 1. An empty state says what the thing is and leaves the action to its
+  1 button.
 - Before writing any product text, invoke `/rensaar-voice:rensaar-voice`.
   Every string a person reads lives in `messages/en.json` and reaches a
   component through `lib/messages.ts`, never as a literal. Library components

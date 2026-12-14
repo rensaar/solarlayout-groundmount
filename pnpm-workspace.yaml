@@ -2,8 +2,10 @@ packages:
   - web
   - packages/*
 
-# Dependency install scripts: none needed (sharp's prebuilt binary is used).
+# Dependency install scripts: none needed (sharp's prebuilt binary is used;
+# core-js, from @clerk/ui, only prints a banner).
 allowBuilds:
+  core-js: false
   sharp: false
   unrs-resolver: false
 

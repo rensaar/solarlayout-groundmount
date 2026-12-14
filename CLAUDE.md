@@ -54,6 +54,11 @@ and what each should show, taken from a real run.
 
 ## Product surfaces
 
+- **Write for the reader's moment.** Before any product text, name who reads
+  it and in what state, often a new user who has arrived, and write what
+  helps them most then: what the thing is, 1 action, a version per role where
+  the next step differs, nothing the product does not do yet
+  ([Add a string](docs/how-to/add-a-string.md), step 1).
 - **Voice.** Before writing any product text (UI, API error messages,
   emails, reports), invoke `/rensaar-voice:rensaar-voice`. Every product
   string lives in a message catalog, never inline. The voice linter must
