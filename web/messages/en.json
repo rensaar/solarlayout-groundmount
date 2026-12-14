@@ -1,0 +1,31 @@
+{
+  "app": {
+    "name": "SolarLayout",
+    "title": "SolarLayout ground-mount",
+    "description": "Design utility-scale ground-mount solar plants, from the site boundary to an issued design revision."
+  },
+  "home": {
+    "title": "Ground-mount solar design",
+    "lead": "Design utility-scale solar plants, from the site boundary to an issued design revision."
+  },
+  "states": {
+    "pageNotLoaded": "Page not loaded",
+    "pageNotLoadedDetail": "This page could not be loaded. Try again. If the error happens again, quote this reference:",
+    "appNotLoaded": "App not loaded",
+    "appNotLoadedDetail": "The app could not be loaded. Try again. If the error happens again, quote this reference:",
+    "noReference": "none",
+    "tryAgain": "Try again",
+    "pageNotFound": "Page not found",
+    "pageNotFoundDetail": "The address may be mistyped, or the page has moved.",
+    "goHome": "Go to the home page"
+  },
+  "theme": {
+    "label": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "nav": {
+    "skipToContent": "Skip to content"
+  }
+}

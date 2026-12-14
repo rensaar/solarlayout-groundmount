@@ -1,0 +1,54 @@
+# Web app: standing rules
+
+Rules for the Next.js app in `web/`, on top of the
+[root `CLAUDE.md`](../CLAUDE.md). Commands, versions and troubleshooting are in
+[`DEVELOPMENT.md`](../DEVELOPMENT.md). The app copies the reference app
+(`rensaar-ui-ref-impl-app`): read its `README.md`, `CLAUDE.md` and
+`docs/ARCHITECTURE.md` before adding a pattern. `AGENTS.md` holds Next.js's
+own notes for agents; read the docs in `node_modules/next/dist/docs/` before
+you use a Next.js API.
+
+## Design system and voice
+
+- Before building or restyling a screen, invoke
+  `/rensaar-design-system:rensaar-design-system` and say which source it used
+  and its version. Build only from `@rensaar/ui` and the theme utilities in
+  `@rensaar/ui/theme.css`.
+- No hex, rgb, px or arbitrary Tailwind values in square brackets, no new
+  colours, no rounded corners, no emoji. A missing component is a library finding, fixed
+  in `rensaar-ui`, never a lookalike here.
+- Before writing any product text, invoke `/rensaar-voice:rensaar-voice`.
+  Every string a person reads lives in `messages/en.json` and reaches a
+  component through `lib/messages.ts`, never as a literal. Library components
+  with built-in words (`ThemeSwitch`, `SkipLink`) get them from the catalog
+  too.
+- Run `/rensaar-voice:check` and `/rensaar-design-system:check` before a pull
+  request.
+
+## Layers
+
+- Dependencies point inward: from `app` and `components` to `server`, to
+  `application`, to `domain`; `infrastructure` implements ports. ESLint
+  enforces this; never silence the rule, move the code.
+- Business rules live in the backend only. `application/` holds view logic,
+  `infrastructure/` is the API client generated from `contracts/`, and no
+  domain rule is repeated in TypeScript.
+- The backend is reached only through the generated client. The session token
+  comes from `getToken()` per request and is never cached.
+
+## Routes and screens
+
+- Every route gets `loading.tsx` and `error.tsx`, and `not-found.tsx` if it
+  takes an ID. Request-time reads go inside `<Suspense>`.
+- Public pages sit in `app/(public)` under the top `Nav`. The signed-in app
+  and staff admin get their own route groups with the App shell. No screen
+  shows both.
+- 1 `h1` per page. Check 360, 768 and 1280 px in both themes: no sideways
+  scroll, 44 px touch targets, a designed phone layout.
+
+## Tests
+
+- Vitest for logic in view code, hooks and formatters (`*.test.ts`).
+- Playwright with axe for every page, at 3 widths in both themes
+  (`e2e/pages.spec.ts`). A new page joins that spec.
+- Never weaken a check: no disabled lint rule, test or axe rule.
