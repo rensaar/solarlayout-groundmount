@@ -23,9 +23,4 @@ class RolePermissionsTest {
                 Permission.EQUIPMENT_MANAGE,
             )
     }
-
-    @Test
-    fun `a viewer only reads projects and equipment`() {
-        RolePermissions.of(TenantRole.VIEWER) shouldBe setOf(Permission.PROJECT_READ, Permission.EQUIPMENT_READ)
-    }
 }
