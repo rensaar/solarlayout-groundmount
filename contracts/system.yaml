@@ -7,8 +7,10 @@ info:
     name: Proprietary
     identifier: LicenseRef-Proprietary
 servers:
-  - url: http://localhost:8080
-    description: Local development
+  - url: /
+    description: >-
+      The platform's own origin. Each environment serves the API from its own
+      host, so the contract names none.
 tags:
   - name: build-info
     description: The build of the running platform.

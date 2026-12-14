@@ -12,9 +12,12 @@
   "scripts": {
     "prepare": "husky",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "lint:contracts": "redocly lint",
+    "lint:voice": "python3 -I scripts/voice-lint-catalogs.py"
   },
   "devDependencies": {
+    "@redocly/cli": "2.91.0",
     "husky": "9.1.7",
     "lint-staged": "17.7.0",
     "prettier": "3.10.2"
