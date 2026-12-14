@@ -16,4 +16,21 @@ dependencyResolutionManagement {
 
 rootProject.name = "solarlayout-groundmount"
 
+include("shared-kernel")
+include("web-support")
+include("test-support")
 include("bootstrap")
+
+// A bounded context: 1 Gradle project per layer in contexts/<name>/<layer>,
+// named <name>-<layer> so that jar names stay unique in the deployable.
+fun context(
+    name: String,
+    vararg layers: String,
+) {
+    for (layer in layers) {
+        include(":$name-$layer")
+        project(":$name-$layer").projectDir = file("contexts/$name/$layer")
+    }
+}
+
+context("system", "domain", "application", "adapter-web", "adapter-runtime")

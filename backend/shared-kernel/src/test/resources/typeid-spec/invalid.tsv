@@ -1,0 +1,24 @@
+# TypeID specification 0.3.0 test vectors, converted from spec/invalid.yml in
+# https://github.com/jetify-com/typeid (Apache License 2.0), updated 2024-04-10.
+# name	typeid
+prefix-uppercase	PREFIX_00000000000000000000000000
+prefix-numeric	12345_00000000000000000000000000
+prefix-period	pre.fix_00000000000000000000000000
+prefix-non-ascii	préfix_00000000000000000000000000
+prefix-spaces	  prefix_00000000000000000000000000
+prefix-64-chars	abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijkl_00000000000000000000000000
+separator-empty-prefix	_00000000000000000000000000
+separator-empty	_
+suffix-short	prefix_1234567890123456789012345
+suffix-long	prefix_123456789012345678901234567
+suffix-spaces	prefix_1234567890123456789012345 
+suffix-uppercase	prefix_0123456789ABCDEFGHJKMNPQRS
+suffix-hyphens	prefix_123456789-123456789-123456
+suffix-wrong-alphabet	prefix_ooooooiiiiiiuuuuuuulllllll
+suffix-ambiguous-crockford	prefix_i23456789ol23456789oi23456
+suffix-hyphens-crockford	prefix_123456789-0123456789-0123456
+suffix-overflow	prefix_8zzzzzzzzzzzzzzzzzzzzzzzzz
+prefix-underscore-start	_prefix_00000000000000000000000000
+prefix-underscore-end	prefix__00000000000000000000000000
+empty	
+prefix-empty	prefix_
