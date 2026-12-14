@@ -165,7 +165,7 @@ Clerk authenticates people and machines. The platform owns its users, tenants an
 - **Tenant = a Clerk organization.** Each tenant has its own ID (`ten_`) mapped once to the Clerk org ID (`tenant.idp_ref`). Each user has its own ID (`usr_`) mapped once to the Clerk user ID (`user_account.idp_ref`).
 - **Signup creates the first org.** A self-signup user gets a new tenant and becomes its admin. There are no personal accounts outside a tenant.
 - **More users join only by invitation.** Invitations are in the model now and switched off by a feature switch. Users cannot create additional orgs. The org switcher appears only for a user in 2 or more orgs.
-- **Tenant roles:** admin, member, viewer, held as Clerk organization roles.
+- **Tenant roles:** admin and member, Clerk's built-in organization roles ([ADR 034](../adr/034-admin-and-member-roles-only.md)).
 
 ### The local copy of identity data
 

@@ -37,3 +37,4 @@ An architecture decision record (ADR) states 1 settled decision: its context, th
 | 031 | [Concurrency, idempotency, pagination and validation errors](031-concurrency-idempotency-pagination-and-validation.md)             | Accepted |
 | 032 | [Equipment Catalog in the first release: items, revisions, files and permissions](032-equipment-catalog-in-the-first-release.md)   | Accepted |
 | 033 | [Local object storage: SeaweedFS and the AWS SDK, with uploads through presigned URLs](033-local-object-storage.md)                | Accepted |
+| 034 | [Admin and member are the only tenant roles](034-admin-and-member-roles-only.md)                                                   | Accepted |
