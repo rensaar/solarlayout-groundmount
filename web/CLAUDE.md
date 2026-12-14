@@ -42,7 +42,8 @@ you use a Next.js API.
 
 - Every route gets `loading.tsx` and `error.tsx`, and `not-found.tsx` if it
   takes an ID. Request-time reads go inside `<Suspense>`.
-- Public pages sit in `app/(public)` under the top `Nav`. The signed-in app
+- Public pages sit in `app/(public)` under the top `Nav`; sign-in and
+  sign-up sit in `app/(auth)`, in the same frame with no links in the `Nav`. The signed-in app
   and staff admin get their own route groups with the App shell. No screen
   shows both.
 - 1 `h1` per page. Check 360, 768 and 1280 px in both themes: no sideways

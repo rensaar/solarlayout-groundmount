@@ -63,6 +63,12 @@ for (const theme of ["light", "dark"] as const) {
           copy.title,
         );
         await expect(page.getByText(copy.subtitle)).toBeVisible();
+        // The page is the way in: the Nav holds the brand and no links.
+        await expect(
+          page
+            .getByRole("navigation", { name: messages.nav.main })
+            .getByRole("link"),
+        ).toHaveText([messages.app.name]);
         await expectNoSidewaysScroll(page);
         await expectAccessible(page);
       });
@@ -166,6 +172,7 @@ test("the public Nav offers sign-in and a new account", async ({ page }) => {
   const nav = page.getByRole("navigation", { name: messages.nav.main });
   await nav.getByRole("link", { name: messages.nav.signUp }).click();
   await expect(page).toHaveURL("/sign-up");
+  await page.goto("/");
   await nav.getByRole("link", { name: messages.nav.signIn }).click();
   await expect(page).toHaveURL("/sign-in");
 });
