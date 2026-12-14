@@ -1,0 +1,32 @@
+<!doctype html>
+<!--
+  The API explorer, served by make dev only (DEVELOPMENT.md, "API explorer").
+  Swagger UI shows each contract in contracts/ as written; "Try it out" calls
+  this backend. Not a product screen: it never ships in the jar.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SolarLayout API explorer (local)</title>
+    <link rel="stylesheet" href="/webjars/swagger-ui/swagger-ui.css" />
+  </head>
+  <body>
+    <div id="explorer"></div>
+    <script src="/webjars/swagger-ui/swagger-ui-bundle.js"></script>
+    <script src="/webjars/swagger-ui/swagger-ui-standalone-preset.js"></script>
+    <script>
+      fetch("/contracts/index.json")
+        .then((response) => response.json())
+        .then((urls) => {
+          window.ui = SwaggerUIBundle({
+            urls,
+            dom_id: "#explorer",
+            presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+            layout: "StandaloneLayout",
+            tryItOutEnabled: true,
+            displayRequestDuration: true,
+          });
+        });
+    </script>
+  </body>
+</html>
