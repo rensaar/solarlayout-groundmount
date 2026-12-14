@@ -1,0 +1,334 @@
+openapi: 3.1.1
+info:
+  title: SolarLayout project API
+  version: 1.0.0
+  description: >-
+    The tenant's projects: each a name, an optional description and notes,
+    and the contracted AC capacity at the point of interconnection (ADR 030).
+    Every request carries a Clerk session token for a session with an
+    active organisation.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: /
+    description: SolarLayout Groundmount API
+security:
+  - clerkSession: []
+tags:
+  - name: projects
+    description: The tenant's projects.
+paths:
+  /v1/projects:
+    get:
+      operationId: listProjects
+      tags:
+        - projects
+      summary: List projects
+      description: The tenant's projects, newest first, 1 page at a time. Needs project:read.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/Cursor"
+        - $ref: "./shared.yaml#/components/parameters/Limit"
+      responses:
+        "200":
+          description: 1 page of projects.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectPage"
+              example:
+                items:
+                  - id: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                    name: Bhadla Phase 2
+                    description: 50 MW AC bid for the state tender
+                    notes: Land survey due in January.
+                    contractedCapacityAc:
+                      value: 50000000
+                      unit: W
+                    version: 3
+                    createdAt: "2026-12-10T06:15:00Z"
+                    updatedAt: "2026-12-14T09:30:00Z"
+                  - id: prj_01kc7v2m3n4p5q6r7s8t9v0w20
+                    name: Pavagada extension
+                    version: 0
+                    createdAt: "2026-12-02T11:00:00Z"
+                    updatedAt: "2026-12-02T11:00:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+    post:
+      operationId: createProject
+      tags:
+        - projects
+      summary: Create a project
+      description: Creates a project in the caller's tenant. Needs project:create.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectInput"
+            example:
+              name: Bhadla Phase 2
+              description: 50 MW AC bid for the state tender
+              contractedCapacityAc:
+                value: 50000000
+                unit: W
+      responses:
+        "201":
+          description: The created project.
+          headers:
+            Location:
+              $ref: "./shared.yaml#/components/headers/Location"
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+              example:
+                id: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                name: Bhadla Phase 2
+                description: 50 MW AC bid for the state tender
+                contractedCapacityAc:
+                  value: 50000000
+                  unit: W
+                version: 0
+                createdAt: "2026-12-14T09:30:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/projects/{projectId}:
+    parameters:
+      - name: projectId
+        in: path
+        required: true
+        description: The project's ID.
+        schema:
+          $ref: "#/components/schemas/ProjectId"
+    get:
+      operationId: getProject
+      tags:
+        - projects
+      summary: Get a project
+      description: 1 project of the caller's tenant. Needs project:read.
+      responses:
+        "200":
+          description: The project.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+              example:
+                id: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                name: Bhadla Phase 2
+                description: 50 MW AC bid for the state tender
+                notes: Land survey due in January.
+                contractedCapacityAc:
+                  value: 50000000
+                  unit: W
+                version: 3
+                createdAt: "2026-12-10T06:15:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+    put:
+      operationId: updateProject
+      tags:
+        - projects
+      summary: Update a project
+      description: >-
+        Replaces the project's name, description, notes and capacity, made
+        from the version in If-Match. A field left out is cleared. Needs
+        project:update.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectInput"
+            example:
+              name: Bhadla Phase 2
+              description: 50 MW AC bid for the state tender
+              notes: Land survey due in January.
+              contractedCapacityAc:
+                value: 50000000
+                unit: W
+      responses:
+        "200":
+          description: The project at its new version.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+              example:
+                id: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                name: Bhadla Phase 2
+                description: 50 MW AC bid for the state tender
+                notes: Land survey due in January.
+                contractedCapacityAc:
+                  value: 50000000
+                  unit: W
+                version: 4
+                createdAt: "2026-12-10T06:15:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+components:
+  securitySchemes:
+    clerkSession:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        A Clerk session token for a session with an active organisation. The
+        web app gets a fresh one for each request.
+  schemas:
+    Power:
+      $ref: "./shared.yaml#/components/schemas/Power"
+    ProjectId:
+      type: string
+      description: A project's ID, a TypeID with the prefix prj.
+      pattern: ^prj_[0-7][0-9a-hjkmnp-tv-z]{25}$
+      examples:
+        - prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+    ProjectInput:
+      type: object
+      description: >-
+        What a person sets on a project. Leading and trailing spaces are
+        removed, and an empty optional text is stored as absent.
+        contractedCapacityAc is the contracted AC capacity at the point of
+        interconnection, more than 0 W, when known.
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          description: The project's name, 1 to 120 characters, not only spaces. Names need not be unique.
+          minLength: 1
+          maxLength: 120
+          examples:
+            - Bhadla Phase 2
+        description:
+          type: string
+          description: A short description, at most 1,000 characters.
+          maxLength: 1000
+          examples:
+            - 50 MW AC bid for the state tender
+        notes:
+          type: string
+          description: Working notes, at most 10,000 characters.
+          maxLength: 10000
+          examples:
+            - Land survey due in January.
+        contractedCapacityAc:
+          $ref: "#/components/schemas/Power"
+    Project:
+      type: object
+      description: >-
+        A project. contractedCapacityAc is the contracted AC capacity at the
+        point of interconnection, when known.
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          $ref: "#/components/schemas/ProjectId"
+        name:
+          type: string
+          description: The project's name.
+          examples:
+            - Bhadla Phase 2
+        description:
+          type: string
+          description: A short description, when set.
+          examples:
+            - 50 MW AC bid for the state tender
+        notes:
+          type: string
+          description: Working notes, when set.
+          examples:
+            - Land survey due in January.
+        contractedCapacityAc:
+          $ref: "#/components/schemas/Power"
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The number of changes since the project was created, also sent as the ETag.
+          examples:
+            - 3
+        createdAt:
+          type: string
+          format: date-time
+          description: When the project was created, in UTC.
+          examples:
+            - "2026-12-10T06:15:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the project last changed, in UTC.
+          examples:
+            - "2026-12-14T09:30:00Z"
+    ProjectPage:
+      type: object
+      description: 1 page of projects, newest first.
+      additionalProperties: false
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Project"
+        next:
+          type: string
+          description: The address of the next page. Absent on the last page.
+          examples:
+            - /v1/projects?limit=50&cursor=AZ0sXgnL7xqm5mSFpwVJhQ
