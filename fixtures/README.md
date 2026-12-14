@@ -92,7 +92,8 @@ manufacturers and 1 central inverter.
 | `central`        | 3,300 kW      |     1 |
 
 They test the Equipment Catalog's OND parser (phase 4): AC ratings, MPPT
-voltage window, maximum DC voltage, MPPT count and efficiency curves, against
+voltage window, maximum DC voltage, MPPT count and maximum and European
+efficiency, against
 `ond_index.json`. The `utility-string` and `central` classes are closest to
 ground-mount projects. The central-inverter file came separately, so
 `ond_index.json` does not list it. It has 3 MPPTs and 5 inputs, and its

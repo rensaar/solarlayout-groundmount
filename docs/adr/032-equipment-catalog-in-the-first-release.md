@@ -36,6 +36,7 @@ Chosen option 1. A nullable tenant column breaks the rule that each tenant row c
 - An item's version counts its changes (a new revision, archiving) and is its ETag (ADR 031).
 - Archiving is final in the first release. An archived item gets no new revisions and cannot be copied, but each of its revisions stays readable.
 - Values are SI: W, V, A, m, kg; temperature coefficients per kelvin; efficiencies and bifaciality as fractions. The parser converts PVsyst's units (kW, mA/°C, mV/°C, %/°C, %).
+- An inverter's efficiency curves stay in its original file, not in the spec. OND files give the main curve in W or in kW, and some give curves only at 3 input voltages; the energy yield, which first needs the curves, decides how to read them.
 
 **Global and tenant items:**
 

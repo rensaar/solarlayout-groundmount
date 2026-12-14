@@ -146,22 +146,14 @@ data class DcInput(
     val inputCount: Int?,
 )
 
-/** 1 point of an inverter's efficiency curve: the AC output at a DC input power. */
-data class EfficiencyPoint(
-    val dcPower: Power,
-    val acPower: Power,
-) {
-    /** AC output over DC input, as a fraction. */
-    val efficiency: Double get() = acPower.watts / dcPower.watts
-}
-
-/** An inverter's efficiency, as fractions. */
+/**
+ * An inverter's efficiency, as fractions. Its efficiency curves stay in the
+ * original file until the energy yield needs them (ADR 032).
+ */
 data class Efficiency(
     val max: Double,
     /** Absent when the file does not state it. */
     val euro: Double?,
-    /** At nominal input voltage, by rising DC power. */
-    val curve: List<EfficiencyPoint>,
 )
 
 /** A grid-tied inverter's spec: its AC ratings, its DC input window and its efficiency. */
@@ -189,9 +181,6 @@ data class InverterSpec(
         }
         v.fraction("efficiency.max", efficiency.max)
         efficiency.euro?.let { v.fraction("efficiency.euro", it) }
-        val curve = efficiency.curve
-        val rising = curve.zipWithNext().all { (a, b) -> b.dcPower > a.dcPower }
-        if (!rising || !curve.all { it.isPossible() }) v.add("efficiency.curve", ViolationCode.INVALID)
         v.throwIfAny()
     }
 
@@ -200,9 +189,6 @@ data class InverterSpec(
         val PHASES = setOf(1, 3)
     }
 }
-
-/** A DC input above 0, and an AC output from 0 up to that input. */
-private fun EfficiencyPoint.isPossible() = dcPower.watts > 0.0 && acPower.watts >= 0.0 && acPower <= dcPower
 
 private fun Violations.name(name: EquipmentName) {
     text("name.manufacturer", name.manufacturer)

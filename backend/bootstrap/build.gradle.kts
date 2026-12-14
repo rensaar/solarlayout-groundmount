@@ -46,6 +46,7 @@ dependencies {
     implementation(project(":equipment-catalog-application"))
     runtimeOnly(project(":equipment-catalog-adapter-web"))
     runtimeOnly(project(":equipment-catalog-adapter-persistence"))
+    runtimeOnly(project(":equipment-catalog-adapter-pvsyst"))
     runtimeOnly(project(":identity-access-adapter-web"))
     runtimeOnly(project(":identity-access-adapter-clerk"))
     runtimeOnly(project(":audit-adapter-persistence"))

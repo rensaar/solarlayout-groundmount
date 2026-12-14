@@ -32,15 +32,12 @@ fun stcRatings(
     maxPowerVoltage: Double = 49.24,
 ) = StcRatings(Power(650.0), Current(13.9), Voltage(58.0), Current(maxPowerCurrent), Voltage(maxPowerVoltage))
 
-fun inverterSpec(
-    dc: DcInput = dcInput(),
-    curve: List<EfficiencyPoint> = listOf(point(1_733.0, 0.0), point(35_000.0, 34_270.0), point(350_000.0, 346_010.0)),
-): InverterSpec =
+fun inverterSpec(dc: DcInput = dcInput()): InverterSpec =
     InverterSpec(
         name = EquipmentName("Chint Power Systems (CPS)", "CPS SCH350KTL-DO/US-800"),
         ac = AcRatings(Power(350_000.0), Power(350_000.0), Voltage(800.0), phases = 3),
         dc = dc,
-        efficiency = Efficiency(max = 0.9901, euro = 0.9849, curve = curve),
+        efficiency = Efficiency(max = 0.9901, euro = 0.9849),
         transformer = Transformer.NONE,
     )
 
@@ -49,11 +46,6 @@ fun dcInput(
     maxMppVoltage: Double = 1500.0,
     maxVoltage: Double = 1500.0,
 ) = DcInput(Voltage(minMppVoltage), Voltage(maxMppVoltage), Voltage(maxVoltage), mpptCount = 15, inputCount = 30)
-
-fun point(
-    dcWatts: Double,
-    acWatts: Double,
-) = EfficiencyPoint(Power(dcWatts), Power(acWatts))
 
 fun sourceFile(name: String = "module.PAN") =
     SourceFile(

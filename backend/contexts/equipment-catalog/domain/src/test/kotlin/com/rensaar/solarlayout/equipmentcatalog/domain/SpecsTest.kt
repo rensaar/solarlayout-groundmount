@@ -46,14 +46,4 @@ class SpecsTest {
             .violations
             .map { it.field } shouldBe listOf("dc.maxVoltage")
     }
-
-    @Test
-    fun `an efficiency curve rises in DC power and never gives out more than it takes in`() {
-        shouldThrow<InvalidInput> { inverterSpec(curve = listOf(point(35_000.0, 34_000.0), point(10_000.0, 9_000.0))) }
-        shouldThrow<InvalidInput> { inverterSpec(curve = listOf(point(35_000.0, 36_000.0))) }
-        inverterSpec(curve = listOf(point(10_000.0, 9_500.0)))
-            .efficiency.curve
-            .single()
-            .efficiency shouldBe 0.95
-    }
 }
