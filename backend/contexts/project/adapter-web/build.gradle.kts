@@ -1,3 +1,4 @@
+// The project endpoints of contracts/project.yaml.
 plugins {
     id("solarlayout.adapter-web")
 }
@@ -10,4 +11,5 @@ openApiContract {
 dependencies {
     implementation(project(":project-application"))
     implementation(project(":web-support"))
+    testImplementation(testFixtures(project(":project-application")))
 }

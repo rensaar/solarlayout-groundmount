@@ -6,5 +6,5 @@ plugins {
 dependencies {
     api(project(":project-domain"))
     api(project(":application-support"))
-    testImplementation(testFixtures(project(":application-support")))
+    testFixturesApi(testFixtures(project(":application-support")))
 }
