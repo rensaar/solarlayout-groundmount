@@ -2,6 +2,7 @@ import { setupClerkTestingToken } from "@clerk/testing/playwright";
 import { expect, test } from "@playwright/test";
 import { messages, pageTitle } from "../lib/messages";
 import { expectAccessible, expectNoSidewaysScroll, useTheme } from "./helpers";
+import { signInAsTestUser } from "./test-user";
 
 // Every page: it loads in the chosen theme, has 1 h1 and the right title,
 // nothing scrolls sideways, and axe passes. Each runs at 3 widths (projects).
@@ -66,6 +67,34 @@ for (const theme of ["light", "dark"] as const) {
         await expectAccessible(page);
       });
     }
+
+    test("/account shows the caller's IDs from the API", async ({ page }) => {
+      await signInAsTestUser(page);
+      await page.goto("/account");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        messages.account.title,
+      );
+      await expect(page).toHaveTitle(pageTitle(messages.account.title));
+      // The contract's example for GET /v1/me, served by e2e/mock-api.ts.
+      const you = page.getByRole("region", { name: messages.account.you });
+      await expect(
+        you.getByRole("row", { name: messages.account.userId }),
+      ).toContainText("usr_01kc7v2m3n4p5q6r7s8t9v0w1x");
+      const organisation = page.getByRole("region", {
+        name: messages.account.organisation,
+      });
+      await expect(
+        organisation.getByRole("row", {
+          name: messages.account.organisationId,
+        }),
+      ).toContainText("ten_01kc7v2m3n4p5q6r7s8t9v0w1y");
+      await expect(
+        organisation.getByRole("row", { name: messages.account.role }),
+      ).toContainText(messages.account.roles.admin);
+      await expectNoSidewaysScroll(page);
+      await expectAccessible(page);
+    });
 
     test("an unknown address is a 404 with a way home", async ({ page }) => {
       const response = await page.goto("/no-such-page");
