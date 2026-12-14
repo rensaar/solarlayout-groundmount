@@ -12,6 +12,7 @@ export interface Project {
   name: string;
   description?: string;
   notes?: string;
+  offtaker?: string;
   contractedCapacityAc?: Power;
   /** The version the backend's ETag names; a change sends it back. */
   version: number;
@@ -24,6 +25,7 @@ export interface ProjectInput {
   name: string;
   description?: string;
   notes?: string;
+  offtaker?: string;
   contractedCapacityAc?: Power;
 }
 

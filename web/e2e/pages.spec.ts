@@ -159,6 +159,9 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByRole("textbox", { name: f.notes })).toHaveValue(
         "Land survey due in January.",
       );
+      await expect(page.getByRole("textbox", { name: f.offtaker })).toHaveValue(
+        "Rajasthan Urja Vikas Nigam",
+      );
       await expectNoSidewaysScroll(page);
       await expectAccessible(page);
     });

@@ -48,6 +48,7 @@ function read(form: FormData) {
     name: text("name"),
     description: text("description"),
     notes: text("notes"),
+    offtaker: text("offtaker"),
     contractedCapacityAc: text("contractedCapacityAc"),
   });
   const input: ProjectInput | undefined = parsed.success

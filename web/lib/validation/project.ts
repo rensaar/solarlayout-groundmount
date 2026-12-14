@@ -24,6 +24,7 @@ export const projectFormSchema = z.object({
   name: z.string({ error: e.required }),
   description: optionalText,
   notes: optionalText,
+  offtaker: optionalText,
   contractedCapacityAc: z.preprocess(
     figure,
     z.number({ error: e.invalid }).finite({ error: e.invalid }).optional(),

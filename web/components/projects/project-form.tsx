@@ -119,6 +119,13 @@ export function ProjectForm({ mode }: { mode: Mode }) {
             )}
           />
         </Field>
+        <Field label={f.offtaker} error={errors.offtaker}>
+          <Input
+            name="offtaker"
+            autoComplete="off"
+            defaultValue={value("offtaker", editing?.offtaker)}
+          />
+        </Field>
         <Field label={f.description} error={errors.description}>
           <Textarea
             name="description"
