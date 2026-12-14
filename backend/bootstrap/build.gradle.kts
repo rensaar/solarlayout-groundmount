@@ -33,9 +33,16 @@ val copyContractsForApiExplorer by tasks.registering(Sync::class) {
 
 dependencies {
     implementation(project(":web-support"))
+    implementation(project(":application-support"))
     implementation(project(":system-application"))
     runtimeOnly(project(":system-adapter-web"))
     runtimeOnly(project(":system-adapter-runtime"))
+    implementation(project(":tenancy-application"))
+    runtimeOnly(project(":tenancy-adapter-web"))
+    runtimeOnly(project(":tenancy-adapter-persistence"))
+    runtimeOnly(project(":identity-access-adapter-web"))
+    runtimeOnly(project(":identity-access-adapter-clerk"))
+    runtimeOnly(project(":audit-adapter-persistence"))
 
     implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.spring.boot.starter.actuator)
@@ -56,6 +63,10 @@ dependencies {
 
     testImplementation(project(":test-support"))
     testImplementation(libs.spring.boot.starter.webmvc.test)
+    testImplementation(libs.spring.boot.starter.security.test)
+    // The token claims the end-to-end tests send, mapped as in production.
+    testImplementation(project(":identity-access-adapter-web"))
+    testImplementation(libs.spring.boot.starter.security.oauth2.resource.server)
     testImplementation(platform(libs.spring.modulith.bom))
     testImplementation(libs.spring.modulith.core)
     testImplementation(libs.konsist)

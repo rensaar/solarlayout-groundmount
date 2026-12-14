@@ -13,13 +13,22 @@ import com.lemonappdev.konsist.api.ext.list.withAnnotationNamed
 object ArchitectureRules {
     private const val BASE = "com.rensaar.solarlayout"
     private const val SHARED_KERNEL = "$BASE.sharedkernel"
+    private const val APPLICATION_SUPPORT = "$BASE.application"
 
     /**
      * Entities that hold global, not tenant, data, as `Class` simple names.
-     * Adding one is an architecture decision that shows in review: phase 4
-     * adds the staff-owned equipment catalog (ADR 007).
+     * Adding one is an architecture decision that shows in review (ADR 007,
+     * ADR 028): tenants and users exist before any tenant is in scope, and
+     * the audit log and outbox carry the tenant as a column of their own.
      */
-    val globalEntities: Set<String> = emptySet()
+    val globalEntities: Set<String> =
+        setOf("TenantEntity", "UserAccountEntity", "AuditLogEntryEntity", "OutboxMessageEntity")
+
+    /**
+     * Use cases that run without an actor, so do not extend UseCase (ADR 026):
+     * the build info is public, and IdentifyCaller is what makes the actor.
+     */
+    val actorlessUseCases: Set<String> = setOf("GetBuildInfo", "IdentifyCaller")
 
     /**
      * Files allowed to run native SQL: the 1 allowlisted read adapter. None
@@ -85,6 +94,19 @@ object ArchitectureRules {
         scope.files
             .filterNot { file -> nativeSqlAllowlist.any { file.path.endsWith(it) } }
             .flatMap { file -> nativeSqlMarkers.filter { it in file.text }.map { "${file.path}: native SQL ($it)" } }
+
+    /**
+     * A use case checks access before it runs: in a context's application
+     * layer, a class with an `invoke` function extends UseCase, which owns
+     * `invoke`, or is listed as actorless (ADR 026).
+     */
+    fun useCases(scope: KoScope): List<String> =
+        scope
+            .classes()
+            .filter { it.packagee?.name?.let { p -> ".application" in p && p != APPLICATION_SUPPORT } == true }
+            .filter { it.functions().any { f -> f.name == "invoke" } }
+            .filterNot { it.name in actorlessUseCases }
+            .map { "${it.path}: ${it.name} has an invoke function; extend UseCase so access is checked" }
 
     /** Every JPA entity has a @TenantId property, or is listed as global. */
     fun tenantEntities(scope: KoScope): List<String> =

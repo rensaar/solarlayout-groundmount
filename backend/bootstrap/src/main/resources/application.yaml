@@ -20,6 +20,19 @@ spring:
     problemdetails:
       enabled: false
 
+solarlayout:
+  clerk:
+    # The Clerk instance whose session tokens the API accepts (ADR 027):
+    # its Frontend API URL, and the origins of the web apps that send them.
+    session:
+      issuer: ${CLERK_ISSUER}
+      authorized-parties: ${CLERK_AUTHORIZED_PARTIES}
+    backend-api:
+      secret-key: ${CLERK_SECRET_KEY}
+  features:
+    # Inviting members to a tenant: in the model, off until its screens ship.
+    invitations: false
+
 server:
   port: ${BACKEND_PORT:8080}
   error:
