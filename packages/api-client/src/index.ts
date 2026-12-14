@@ -1,0 +1,25 @@
+import createClient from "openapi-fetch";
+import type { paths as SystemPaths } from "./generated/system";
+
+export type { components as SystemComponents } from "./generated/system";
+
+/** Where the API is, and how to reach it. */
+export interface ApiClientOptions {
+  /** The API's origin, such as http://localhost:8080. */
+  baseUrl: string;
+  /** A fetch to use instead of the global one, as tests and Next.js need. */
+  fetch?: typeof globalThis.fetch;
+}
+
+/**
+ * 1 typed client per context contract. Paths, parameters and bodies are
+ * checked against the contracts at compile time; this package holds no
+ * hand-written request code.
+ */
+export function createApiClient(options: ApiClientOptions) {
+  return {
+    system: createClient<SystemPaths>(options),
+  };
+}
+
+export type ApiClient = ReturnType<typeof createApiClient>;

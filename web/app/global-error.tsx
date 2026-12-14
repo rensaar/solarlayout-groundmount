@@ -3,7 +3,7 @@
 // The last line of defence: an error in the root layout itself. It replaces
 // the root layout, so it brings its own <html>, stylesheet and theme script.
 import { Alert, Button, Container, Heading, ThemeScript } from "@rensaar/ui";
-import { messages } from "@/lib/messages";
+import { messages, pageTitle } from "@/lib/messages";
 import "./globals.css";
 
 export default function GlobalError({
@@ -18,7 +18,7 @@ export default function GlobalError({
     <html lang="en-IN" suppressHydrationWarning>
       <head>
         <ThemeScript />
-        <title>{`${s.appNotLoaded} · ${messages.app.name}`}</title>
+        <title>{pageTitle(s.appNotLoaded)}</title>
       </head>
       <body>
         <Container className="grid gap-4 py-8">

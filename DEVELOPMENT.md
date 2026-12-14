@@ -85,13 +85,13 @@ over Gradle, pnpm or Docker Compose, with no logic of its own. The Makefile
 reads `.env` and exports its values, so the backend and Compose see the same
 settings.
 
-| Target          | What it does                                                                                             | When                            |
-| --------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `make help`     | Lists the targets                                                                                        | Any time                        |
-| `make dev`      | Starts the database and waits until it is healthy, then runs the backend and the web app side by side    | Daily work                      |
-| `make verify`   | Prettier check, backend `check` (ktlint, detekt, tests), web lint, types, unit tests, Playwright and axe | Before a push; the hook runs it |
-| `make test`     | Backend tests and web unit tests, without a browser                                                      | While working on logic          |
-| `make db-reset` | Deletes the local database volume and starts an empty database                                           | To start again from nothing     |
+| Target          | What it does                                                                                                                                      | When                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `make help`     | Lists the targets                                                                                                                                 | Any time                        |
+| `make dev`      | Starts the database and waits until it is healthy, then runs the backend and the web app side by side                                             | Daily work                      |
+| `make verify`   | Prettier, the [guardrails](#guardrails), backend `check` (ktlint, detekt, tests), the API client, web lint, types, unit tests, Playwright and axe | Before a push; the hook runs it |
+| `make test`     | Backend tests and web unit tests, without a browser                                                                                               | While working on logic          |
+| `make db-reset` | Deletes the local database volume and starts an empty database                                                                                    | To start again from nothing     |
 
 To run one side only: `./backend/gradlew -p backend :bootstrap:bootRun` for
 the backend (with the `.env` values exported) or `pnpm --filter web dev` for
@@ -105,31 +105,40 @@ tool's own site), and read its current documentation.
 
 ### Platform
 
-| Tool                  | Version     | Pinned in                                | Why                                                                                     |
-| --------------------- | ----------- | ---------------------------------------- | --------------------------------------------------------------------------------------- |
-| Java                  | 25 (LTS)    | `backend/gradle/libs.versions.toml`      | Latest LTS ([ADR 003](docs/adr/003-kotlin-spring-boot-java-lts.md)); a Gradle toolchain |
-| Kotlin                | 2.5.0       | `backend/gradle/libs.versions.toml`      | ADR 003                                                                                 |
-| Spring Boot           | 4.2.0       | `backend/gradle/libs.versions.toml`      | ADR 003; its BOM sets the Spring, Jackson, JUnit, Testcontainers and driver versions    |
-| Gradle                | 9.9.4       | `backend/gradle/wrapper/`                | Wrapper with a checksum; configuration cache and build cache on                         |
-| Postgres with PostGIS | 18 with 3.6 | `compose.yaml`, `ApplicationStartupTest` | [ADR 004](docs/adr/004-postgres-with-postgis-on-rds.md); see the note below             |
-| Node.js               | 26 (LTS)    | `.nvmrc`                                 | Latest LTS                                                                              |
-| pnpm                  | 12.29.0     | `package.json` `packageManager`          | [ADR 021](docs/adr/021-pnpm-version-without-corepack.md)                                |
+| Tool                  | Version     | Pinned in                             | Why                                                                                     |
+| --------------------- | ----------- | ------------------------------------- | --------------------------------------------------------------------------------------- |
+| Java                  | 25 (LTS)    | `backend/gradle/libs.versions.toml`   | Latest LTS ([ADR 003](docs/adr/003-kotlin-spring-boot-java-lts.md)); a Gradle toolchain |
+| Kotlin                | 2.5.0       | `backend/gradle/libs.versions.toml`   | ADR 003                                                                                 |
+| Spring Boot           | 4.2.0       | `backend/gradle/libs.versions.toml`   | ADR 003; its BOM sets the Spring, Jackson, JUnit, Testcontainers and driver versions    |
+| Gradle                | 9.9.4       | `backend/gradle/wrapper/`             | Wrapper with a checksum; configuration cache and build cache on                         |
+| Postgres with PostGIS | 18 with 3.6 | `compose.yaml`, `PostgisTestDatabase` | [ADR 004](docs/adr/004-postgres-with-postgis-on-rds.md); see the note below             |
+| Node.js               | 26 (LTS)    | `.nvmrc`                              | Latest LTS                                                                              |
+| pnpm                  | 12.29.0     | `package.json` `packageManager`       | [ADR 021](docs/adr/021-pnpm-version-without-corepack.md)                                |
 
 **Postgres 18 with PostGIS 3.6, not 19 with 3.7.** Production runs on Amazon
 RDS (ADR 004), and local and test databases match it. On 14 Dec 2026, RDS
 offers Postgres 19 only in its preview environment, and its latest documented
-PostGIS for Postgres 18 is 3.6.3. Move Compose and `ApplicationStartupTest`
+PostGIS for Postgres 18 is 3.6.3. Move Compose and `PostgisTestDatabase` (in `backend/test-support`)
 together when RDS supports a newer version.
 
 ### Backend build and checks
 
-| Tool                   | Version               | Why                                                                                                   |
-| ---------------------- | --------------------- | ----------------------------------------------------------------------------------------------------- |
-| ktlint (ktlint-gradle) | 1.8.0 (plugin 15.0.1) | Code style, `ktlint_official`, as a hard gate                                                         |
-| detekt                 | 1.23.8                | Static analysis with its default rules, as a hard gate, no baseline file                              |
-| JUnit                  | 6.1.3                 | Test platform, matching Spring Boot's BOM                                                             |
-| Kotest assertions      | 6.2.7                 | Readable assertions ([testing strategy](docs/architecture/software-architecture.md#testing-strategy)) |
-| Testcontainers         | 2.0.5                 | Real Postgres with PostGIS in tests, through Spring Boot's service connections                        |
+| Tool                           | Version               | Why                                                                                                   |
+| ------------------------------ | --------------------- | ----------------------------------------------------------------------------------------------------- |
+| ktlint (ktlint-gradle)         | 1.8.0 (plugin 15.0.1) | Code style, `ktlint_official`, as a hard gate                                                         |
+| detekt                         | 1.23.8                | Static analysis with its default rules, as a hard gate, no baseline file                              |
+| JUnit                          | 6.1.3                 | Test platform, matching Spring Boot's BOM                                                             |
+| Kotest assertions              | 6.2.7                 | Readable assertions ([testing strategy](docs/architecture/software-architecture.md#testing-strategy)) |
+| Testcontainers                 | 2.0.5                 | Real Postgres with PostGIS in tests, through Spring Boot's service connections                        |
+| openapi-generator              | 7.28.0                | Spring interfaces and models from `contracts/` (`kotlin-spring`, `useSpringBoot4`, interfaces only)   |
+| Spring Modulith                | 2.2.0                 | Checks that contexts use only each other's published API and form no cycle                            |
+| Konsist                        | 0.18.1                | Source rules: imports per layer, native SQL, `@TenantId` on entities                                  |
+| ArchUnit                       | 1.5.1                 | The same layer rules on compiled classes, and no cycles between packages                              |
+| openapi-request-validator-core | 3.0.0                 | `ApiContract`: each controller test checks its exchange against the contract                          |
+
+**Konsist 0.18, not 1.0.** Konsist 1.0 is still a beta. **The validator's
+core module only.** Its MockMvc module still uses `javax.servlet`, so
+`ApiContract` in `backend/test-support` adapts MockMvc to the core module.
 
 **detekt 1.23, not 2.0.** detekt 2.0 is still an alpha. detekt 1.23 accepts
 JVM targets up to 22, so `backend/build-logic/src/main/kotlin/solarlayout.quality.gradle.kts` sets
@@ -157,6 +166,14 @@ newer stable releases where one exists.
 | Prettier                           | 3.10.3         | The whole repository except the backend, which ktlint formats                                         |
 | husky, lint-staged                 | 9.1.7, 17.7.0  | Git hooks, as in `rensaar-ui`                                                                         |
 | lucide-react                       | 1.91.0         | Icons, through the library's `Icon` wrapper                                                           |
+| openapi-typescript, openapi-fetch  | 7.13.0, 0.17.0 | `packages/api-client`: types generated from `contracts/`, and the typed fetch client                  |
+| `@redocly/cli`                     | 2.91.0         | Lints the contracts (`recommended-strict`)                                                            |
+| yaml                               | 2.9.1          | Reads the contracts in the end-to-end tests' mock API                                                 |
+
+**openapi-typescript and TypeScript 6.** openapi-typescript 7.13 declares a
+peer range of TypeScript 5, so `pnpm install` reports an unmet peer. It only
+generates a `.d.ts`-style file and runs correctly with TypeScript 6;
+`make verify` type-checks its output.
 
 pnpm installs no release younger than 1 day (`minimumReleaseAge`). The
 `@rensaar/*` packages are exempt in `pnpm-workspace.yaml`, as in the
@@ -209,19 +226,21 @@ skipped (`CLAUDE.md`, "Never weaken a check").
 
 ## Repository layout
 
-| Path                 | Holds                                                                                                                               |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `Makefile`           | The entry points                                                                                                                    |
-| `compose.yaml`       | Local Postgres with PostGIS                                                                                                         |
-| `backend/`           | The Gradle build: `build-logic/` (convention plugins), `bootstrap/` (the Spring Boot app). [`backend/CLAUDE.md`](backend/CLAUDE.md) |
-| `web/`               | The Next.js app. [`web/CLAUDE.md`](web/CLAUDE.md)                                                                                   |
-| `docs/architecture/` | The architecture document                                                                                                           |
-| `docs/adr/`          | 1 file per settled decision                                                                                                         |
-| `fixtures/`          | Sample files for the parsers. [fixtures/README.md](fixtures/README.md)                                                              |
+| Path                   | Holds                                                                                                                                                                                                                                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Makefile`             | The entry points                                                                                                                                                                                                                        |
+| `compose.yaml`         | Local Postgres with PostGIS                                                                                                                                                                                                             |
+| `backend/`             | The Gradle build: `build-logic/` (convention plugins), `shared-kernel/`, `contexts/<context>/<layer>/`, `web-support/`, `test-support/` and `bootstrap/` (the Spring Boot app and its wiring). [`backend/CLAUDE.md`](backend/CLAUDE.md) |
+| `contracts/`           | The OpenAPI 3.1 contracts, 1 per context, and `shared.yaml` ([ADR 018](docs/adr/018-rest-contract-first-api.md))                                                                                                                        |
+| `packages/api-client/` | The TypeScript client generated from `contracts/`; the generated file is git-ignored                                                                                                                                                    |
+| `web/`                 | The Next.js app. [`web/CLAUDE.md`](web/CLAUDE.md)                                                                                                                                                                                       |
+| `scripts/`             | The guardrail scripts that `make verify` runs                                                                                                                                                                                           |
+| `tools/voice-lint/`    | The pinned copy of the voice linter ([ADR 024](docs/adr/024-vendored-voice-linter.md))                                                                                                                                                  |
+| `docs/architecture/`   | The architecture document                                                                                                                                                                                                               |
+| `docs/adr/`            | 1 file per settled decision                                                                                                                                                                                                             |
+| `fixtures/`            | Sample files for the parsers. [fixtures/README.md](fixtures/README.md)                                                                                                                                                                  |
 
-The architecture's other folders (`contracts/`, `packages/api-client/`,
-`shared-kernel/`, `contexts/`, `docs/how-to/`) arrive with the phase that
-first needs them.
+`docs/how-to/` arrives with the phase that first needs it.
 
 ### Backend convention plugins
 
@@ -233,6 +252,75 @@ Each backend module applies 1 plugin from `backend/build-logic/`.
 | `solarlayout.testing`                 | JUnit 6 with Kotest assertions                                                                 |
 | `solarlayout.quality`                 | ktlint and detekt as hard gates                                                                |
 | `solarlayout.spring-boot-application` | Spring Boot and its BOM, for `bootstrap` only                                                  |
+| `solarlayout.domain`                  | A context's `domain`: Kotlin and the shared kernel, nothing else                               |
+| `solarlayout.application`             | A context's `application`: Kotlin; add its own `domain` and other contexts' `application`      |
+| `solarlayout.adapter`                 | An adapter, `web-support`: Kotlin with Spring's plugin and the Boot BOM                        |
+| `solarlayout.adapter-web`             | A context's `adapter-web`: the above, plus the API interfaces generated from its contract      |
+
+An `adapter-web` names its contract and the package for the generated code:
+
+```kotlin
+openApiContract {
+    name = "system" // contracts/system.yaml
+    packageName = "com.rensaar.solarlayout.system.adapter.web.api"
+}
+```
+
+## Guardrails
+
+`make verify` runs each check below. Each fails the build; none has a
+baseline or an ignore list.
+
+| Check                     | Catches                                                                                                                                                                                           | Where                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Redocly                   | A contract that is invalid or breaks `recommended-strict`                                                                                                                                         | `redocly.yaml`                                    |
+| Voice lint                | A product string that breaks Rensaar Voice V1, in `web/messages/*.json` and every backend `messages/*.properties`                                                                                 | `scripts/voice-lint-catalogs.py`                  |
+| Migrations                | A change, rename or deletion of a Flyway migration that `main` already has                                                                                                                        | `scripts/check-migrations.sh`                     |
+| Konsist                   | Spring, JPA or Jackson in a domain; Spring other than `@Transactional`, JPA or an adapter in an application layer; 1 context's adapter using another's; native SQL; an entity without `@TenantId` | `KonsistArchitectureTest` in `backend/bootstrap`  |
+| ArchUnit, Spring Modulith | The same layer rules on compiled classes; cycles; a context reaching into another's internals                                                                                                     | `BytecodeArchitectureTest` in `backend/bootstrap` |
+| Contract tests            | A controller whose request or response differs from its contract                                                                                                                                  | `ApiContract` in each `adapter-web` test          |
+| ESLint                    | A layer import the wrong way; literal text in JSX; a hex, `rgb()`-style, px or `-[…]` value in any string                                                                                         | `web/eslint.config.mjs`                           |
+
+Each Konsist rule also runs on a planted violation in
+`backend/bootstrap/src/test/resources/architecture-fixtures/`, so a rule that
+stops finding anything fails its own test.
+
+### Contracts
+
+Change the contract first (ADR 018). Then:
+
+1. `pnpm lint:contracts` checks it.
+2. `./backend/gradlew -p backend compileKotlin` regenerates the Spring
+   interfaces; the controller no longer compiles until it matches.
+3. `pnpm --filter @solarlayout/api-client generate` regenerates the client;
+   `pnpm install` does this too.
+
+The web app's end-to-end tests run against `web/e2e/mock-api.ts`, which
+answers each `GET` with its contract's 200 example.
+
+### Voice lint
+
+`pnpm lint:voice` lints every catalog string. A string that ends with `.`,
+`?` or `:` is prose; any other string is a label and gets the label checks
+too.
+
+**Updating the voice linter.** On a branch: copy the new `voice_lint.py` from
+`SolarLayout/claude-plugins` into `tools/voice-lint/`, then put its source
+version, commit and new SHA-256 (`shasum -a 256 tools/voice-lint/voice_lint.py`)
+in `tools/voice-lint/README.md` and `LINTER_SHA256` in
+`scripts/voice-lint-catalogs.py`. Run `pnpm lint:voice` and fix any new
+finding in the same pull request.
+
+### Testcontainers reuse
+
+The backend tests start 1 PostGIS container per test JVM. To keep it between
+runs, turn on reuse once per machine:
+
+```bash
+echo "testcontainers.reuse.enable=true" >> ~/.testcontainers.properties
+```
+
+Without it the tests still pass; each run starts a fresh container.
 
 ## Fixtures
 

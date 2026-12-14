@@ -1,0 +1,8 @@
+# Lints the OpenAPI contracts in contracts/ (make verify). Redocly's
+# recommended rules, every finding an error. shared.yaml holds components
+# only, so it is linted through the contracts that reference it.
+extends:
+  - recommended-strict
+apis:
+  system:
+    root: contracts/system.yaml

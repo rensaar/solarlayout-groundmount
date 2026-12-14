@@ -18,6 +18,36 @@ const layer = (files, forbidden, why) => ({
   },
 });
 
+// The design system's rule "nothing invented" (web/CLAUDE.md): colours, sizes
+// and spacing come only from the theme utilities of @rensaar/ui/theme.css.
+// These patterns find a raw value in any string or template in the code.
+const RAW_STYLE_VALUES = [
+  {
+    pattern: String.raw`#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\w-])`,
+    message:
+      "A hex colour. Use a theme colour utility from @rensaar/ui/theme.css.",
+  },
+  {
+    pattern: String.raw`\b(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch)\(`,
+    message:
+      "A colour function. Use a theme colour utility from @rensaar/ui/theme.css.",
+  },
+  {
+    pattern: String.raw`\b\d+(?:\.\d+)?px\b`,
+    message: "A size in px. Use a theme size or spacing utility.",
+  },
+  {
+    pattern: String.raw`[\w:]-\[[^\]]*\]|(?:^|\s)\[[\w-]+:[^\]]+\]`,
+    message:
+      "An arbitrary Tailwind value in square brackets. Use a theme utility.",
+  },
+];
+
+const rawStyleSelectors = RAW_STYLE_VALUES.flatMap(({ pattern, message }) => [
+  { selector: `Literal[value=/${pattern}/]`, message },
+  { selector: `TemplateElement[value.raw=/${pattern}/]`, message },
+]);
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -74,6 +104,21 @@ const eslintConfig = defineConfig([
     ],
     "The UI reaches the domain through server/ (the composition root), never an adapter or use case directly.",
   ),
+  {
+    files: ["**/*.{ts,tsx}"],
+    rules: { "no-restricted-syntax": ["error", ...rawStyleSelectors] },
+  },
+  {
+    // Every word a person reads comes from messages/en.json, so the voice
+    // linter checks it (web/CLAUDE.md). Props such as className are code.
+    files: ["app/**/*.tsx", "components/**/*.tsx"],
+    rules: {
+      "react/jsx-no-literals": [
+        "error",
+        { noStrings: true, ignoreProps: true, allowedStrings: [] },
+      ],
+    },
+  },
   globalIgnores([
     ".next/**",
     "out/**",

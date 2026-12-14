@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { ThemeProvider, ThemeScript } from "@rensaar/ui";
 import { color } from "@rensaar/tokens";
-import { messages } from "@/lib/messages";
+import { messages, pageTitle } from "@/lib/messages";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    template: `%s · ${messages.app.name}`,
+    template: pageTitle("%s"),
     default: messages.app.title,
   },
   description: messages.app.description,

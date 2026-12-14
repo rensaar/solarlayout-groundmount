@@ -27,5 +27,11 @@
   },
   "nav": {
     "skipToContent": "Skip to content"
+  },
+  "build": {
+    "title": "Build",
+    "lead": "The platform version that is running now, and the commit that produced it.",
+    "version": "Version",
+    "commit": "Commit"
   }
 }

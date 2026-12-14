@@ -1,0 +1,63 @@
+openapi: 3.1.1
+info:
+  title: SolarLayout system API
+  version: 1.0.0
+  description: Information about the running platform, for support and monitoring.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: /
+    description: >-
+      The platform's own origin. Each environment serves the API from its own
+      host, so the contract names none.
+tags:
+  - name: build-info
+    description: The build of the running platform.
+paths:
+  /v1/build-info:
+    get:
+      operationId: getBuildInfo
+      tags:
+        - build-info
+      summary: Get the running build
+      description: >-
+        The version and the git commit of the running platform. Needs no
+        authentication and reveals no tenant data.
+      security: []
+      responses:
+        "200":
+          description: The running build.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BuildInfo"
+              example:
+                version: 0.1.0
+                commit: 732d89f0c1e5b6a4d3f2e1d0c9b8a7f6e5d4c3b2
+        "406":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+components:
+  schemas:
+    BuildInfo:
+      type: object
+      description: The build of the running platform.
+      additionalProperties: false
+      required:
+        - version
+        - commit
+      properties:
+        version:
+          type: string
+          description: The platform version, in semantic versioning.
+          pattern: ^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$
+          examples:
+            - 0.1.0
+        commit:
+          type: string
+          description: The full git commit hash the platform was built from.
+          pattern: ^[0-9a-f]{40}$
+          examples:
+            - 732d89f0c1e5b6a4d3f2e1d0c9b8a7f6e5d4c3b2

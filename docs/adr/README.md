@@ -25,3 +25,7 @@ An architecture decision record (ADR) states 1 settled decision: its context, th
 | 019 | [@rensaar/ui as the only UI source, and Rensaar Voice V1 enforced by make verify](019-rensaar-ui-and-voice-enforced.md)            | Accepted |
 | 020 | [Local-first build in 10 phases, with CI, infrastructure and deployment last](020-local-first-build-in-10-phases.md)               | Accepted |
 | 021 | [pnpm version from packageManager without Corepack](021-pnpm-version-without-corepack.md)                                          | Accepted |
+| 022 | [Own TypeID implementation in the shared kernel](022-own-typeid-implementation.md)                                                 | Accepted |
+| 023 | [Module layout additions: adapter-runtime, web-support, test-support and wiring in bootstrap](023-module-layout-additions.md)      | Accepted |
+| 024 | [Vendored, pinned copy of the voice linter](024-vendored-voice-linter.md)                                                          | Accepted |
+| 025 | [Problem Details from a message catalog, with URN problem types](025-problem-details-catalog.md)                                   | Accepted |

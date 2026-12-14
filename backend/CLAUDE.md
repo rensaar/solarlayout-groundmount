@@ -11,10 +11,12 @@ Rules for the Gradle build in `backend/`, on top of the
   through `make`. `check` runs ktlint, detekt and the tests.
 - Every version is in `gradle/libs.versions.toml`. A module's build file
   names catalog entries, never a version.
-- Each module applies 1 convention plugin from `build-logic/`
-  (`solarlayout.kotlin`, or `solarlayout.spring-boot-application` for
-  `bootstrap`). Build settings shared by modules go into a convention plugin,
-  not into a module's build file.
+- Each module applies 1 convention plugin from `build-logic/`: by layer
+  `solarlayout.domain`, `.application`, `.adapter` or `.adapter-web`;
+  `solarlayout.kotlin` for `shared-kernel` and `test-support`;
+  `solarlayout.spring-boot-application` for `bootstrap`. Build settings
+  shared by modules go into a convention plugin, not into a module's build
+  file. `DEVELOPMENT.md` lists what each gives.
 - The build runs with the configuration cache. Code in a build file must not
   read the `Project` at execution time.
 
@@ -26,6 +28,14 @@ Rules for the Gradle build in `backend/`, on top of the
   table. `domain` depends on nothing but the shared kernel, the Kotlin
   standard library and JTS.
 - `bootstrap` holds only wiring and configuration. Nothing depends on it.
+  Use cases are plain classes; each context's `@Configuration` in
+  `bootstrap` makes them beans (ADR 023).
+- A new context: add it to `settings.gradle.kts` with `context(...)`, its
+  contract in `contracts/`, and its wiring in `bootstrap`. The architecture
+  tests in `bootstrap` then cover it.
+- Every error is a problem from a catalog code (ADR 025). Never put an
+  exception's message in a response.
+- Never edit a Flyway migration that is on `main`; add a new one.
 - Configuration comes from environment variables, named in
   `application.yaml`. Locally the Makefile exports them from `.env`.
 - Compiler warnings are errors. ktlint (`ktlint_official`) and detekt run with
@@ -37,7 +47,9 @@ Rules for the Gradle build in `backend/`, on top of the
 - JUnit 6 with Kotest assertions. Domain and application tests run without
   Spring.
 - Adapter and application-start tests run against the Compose PostGIS image
-  through Testcontainers and `@ServiceConnection`. Keep the image tag in step
+  through `PostgisTestDatabase` (`test-support`). Keep its image tag in step
   with `compose.yaml`.
+- Each `adapter-web` test checks its exchange with
+  `ApiContract("<context>").matches()`.
 - A test proves a rule a user or the business would care about. No tests of
   getters, data classes, mappers without logic or framework behaviour.

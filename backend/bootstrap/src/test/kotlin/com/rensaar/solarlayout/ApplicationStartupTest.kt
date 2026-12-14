@@ -1,27 +1,23 @@
 package com.rensaar.solarlayout
 
+import com.rensaar.solarlayout.testing.PostgisTestDatabase
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.boot.test.context.TestConfiguration
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
-import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
-import org.testcontainers.postgresql.PostgreSQLContainer
-import org.testcontainers.utility.DockerImageName
 
 /**
- * The application starts against the same PostGIS image as Compose, and
- * reports ready only when its database answers. Proves the configuration that
- * `make dev` relies on: datasource wiring and the readiness group. Health
- * components are hidden by default; the test shows them to check the database.
+ * The application starts against the same PostGIS image as Compose: Flyway
+ * migrates, Hibernate validates the schema, and the application reports ready
+ * only when its database answers. Then 1 request runs through every layer of
+ * the walking skeleton, from the controller to the build metadata in the jar.
  */
 @SpringBootTest(properties = ["management.endpoint.health.show-components=always"])
 @AutoConfigureMockMvc
-@Import(ApplicationStartupTest.Database::class)
+@Import(PostgisTestDatabase::class)
 class ApplicationStartupTest {
     @Autowired
     private lateinit var mvc: MockMvc
@@ -35,13 +31,12 @@ class ApplicationStartupTest {
         }
     }
 
-    @TestConfiguration(proxyBeanMethods = false)
-    class Database {
-        @Bean
-        @ServiceConnection
-        fun postgres(): PostgreSQLContainer =
-            PostgreSQLContainer(
-                DockerImageName.parse("postgis/postgis:18-3.6").asCompatibleSubstituteFor("postgres"),
-            )
+    @Test
+    fun `build info reports the version and commit of this build`() {
+        mvc.get("/v1/build-info").andExpect {
+            status { isOk() }
+            jsonPath("$.version") { value(System.getProperty("project.version")) }
+            jsonPath("$.commit") { value(System.getProperty("git.commit")) }
+        }
     }
 }

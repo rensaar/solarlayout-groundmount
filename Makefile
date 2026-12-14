@@ -17,9 +17,14 @@ help: ## List the targets
 dev: db-up ## Start the database, then the backend and the web app together
 	@$(MAKE) --no-print-directory -j 2 dev-backend dev-web
 
-verify: ## Every check: formatting, lint, types, all tests (runs on git push)
+verify: ## Every check: formatting, guardrails, lint, types, all tests (runs on git push)
 	pnpm format:check
+	pnpm lint:contracts
+	pnpm lint:voice
+	./scripts/check-migrations.sh
 	$(GRADLE) check
+	pnpm --filter @solarlayout/api-client generate
+	pnpm --filter @solarlayout/api-client typecheck
 	pnpm --filter web lint
 	pnpm --filter web typecheck
 	pnpm --filter web test
