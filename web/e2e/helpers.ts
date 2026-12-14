@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { THEME_STORAGE_KEY } from "@rensaar/ui/theme-provider";
 
 /** WCAG 2.2 A and AA, the level the design system holds every screen to. */
@@ -30,4 +30,12 @@ export async function expectNoSidewaysScroll(page: Page) {
       document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+}
+
+/** The value a description list gives for a term, as a person reads it. */
+export function valueOf(scope: Page | Locator, term: string): Locator {
+  return scope
+    .getByRole("term")
+    .filter({ hasText: new RegExp(`^${term}$`) })
+    .locator("xpath=following-sibling::dd[1]");
 }

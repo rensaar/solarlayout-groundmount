@@ -12,7 +12,7 @@ import {
   SidebarGroup,
   SidebarLink,
 } from "@rensaar/ui";
-import { CircleUser, type LucideIcon } from "lucide-react";
+import { CircleUser, FolderOpen, type LucideIcon } from "lucide-react";
 import { messages } from "@/lib/messages";
 
 interface Section {
@@ -21,8 +21,9 @@ interface Section {
   icon: LucideIcon;
 }
 
-// The app's sections. Phase 3 adds projects.
+// The app's sections.
 const sections: Section[] = [
+  { href: "/projects", label: messages.nav.projects, icon: FolderOpen },
   { href: "/account", label: messages.nav.account, icon: CircleUser },
 ];
 
@@ -51,7 +52,7 @@ export function AppSidebar() {
   return (
     <Sidebar>
       <SidebarBrand name={messages.app.name} asChild>
-        <Link href="/account" />
+        <Link href="/projects" />
       </SidebarBrand>
       <SidebarGroup>
         <Suspense fallback={<Links path={null} />}>

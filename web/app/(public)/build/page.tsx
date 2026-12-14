@@ -2,14 +2,12 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
   Container,
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
   Heading,
   Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableHeaderCell,
-  TableRow,
-  TableWrap,
   Text,
 } from "@rensaar/ui";
 import { messages } from "@/lib/messages";
@@ -34,27 +32,21 @@ export default function BuildPage() {
 
 async function BuildDetails() {
   const build = await getBuildInfo();
-  // TODO(rensaar-ui#30): a DescriptionList in place of this 2-row table with
-  // row headers, once @rensaar/ui ships one (docs/library-findings.md).
   return (
-    <TableWrap label={m.title}>
-      <Table>
-        <TableBody>
-          <TableRow>
-            <TableHeaderCell scope="row">{m.version}</TableHeaderCell>
-            <TableCell>
-              <code>{build.version}</code>
-            </TableCell>
-          </TableRow>
-          <TableRow>
-            <TableHeaderCell scope="row">{m.commit}</TableHeaderCell>
-            <TableCell>
-              <code title={build.commit}>{build.shortCommit}</code>
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
-    </TableWrap>
+    <DescriptionList>
+      <DescriptionItem>
+        <DescriptionTerm>{m.version}</DescriptionTerm>
+        <DescriptionDetails>
+          <code>{build.version}</code>
+        </DescriptionDetails>
+      </DescriptionItem>
+      <DescriptionItem>
+        <DescriptionTerm>{m.commit}</DescriptionTerm>
+        <DescriptionDetails>
+          <code title={build.commit}>{build.shortCommit}</code>
+        </DescriptionDetails>
+      </DescriptionItem>
+    </DescriptionList>
   );
 }
 

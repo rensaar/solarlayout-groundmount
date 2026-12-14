@@ -49,6 +49,9 @@ paths:
                 role: admin
                 permissions:
                   - member:invite
+                  - project:create
+                  - project:read
+                  - project:update
                 staff: false
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"

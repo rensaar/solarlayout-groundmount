@@ -1,7 +1,12 @@
 import { setupClerkTestingToken } from "@clerk/testing/playwright";
 import { expect, test } from "@playwright/test";
 import { messages, pageTitle } from "../lib/messages";
-import { expectAccessible, expectNoSidewaysScroll, useTheme } from "./helpers";
+import {
+  expectAccessible,
+  expectNoSidewaysScroll,
+  useTheme,
+  valueOf,
+} from "./helpers";
 import { signInAsTestUser } from "./test-user";
 
 // Every page: it loads in the chosen theme, has 1 h1 and the right title,
@@ -35,16 +40,16 @@ for (const theme of ["light", "dark"] as const) {
         messages.build.title,
       );
       await expect(page).toHaveTitle(pageTitle(messages.build.title));
-      // The contract's example, served by e2e/mock-api.ts. By role, so only
-      // what a person sees counts: while React reveals the streamed details,
-      // a hidden copy of them is briefly in the DOM.
-      const details = page.getByRole("table");
-      await expect(
-        details.getByRole("row", { name: messages.build.version }),
-      ).toContainText("0.1.0");
-      await expect(
-        details.getByRole("row", { name: messages.build.commit }),
-      ).toContainText("732d89f0c1e5");
+      // The contract's example, served by e2e/mock-api.ts. Only what a person
+      // sees counts: while React reveals the streamed details, a hidden copy
+      // of them is briefly in the DOM.
+      const details = page.locator("dl").filter({ visible: true });
+      await expect(valueOf(details, messages.build.version)).toContainText(
+        "0.1.0",
+      );
+      await expect(valueOf(details, messages.build.commit)).toContainText(
+        "732d89f0c1e5",
+      );
       await expectNoSidewaysScroll(page);
       await expectAccessible(page);
     });
@@ -84,20 +89,86 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page).toHaveTitle(pageTitle(messages.account.title));
       // The contract's example for GET /v1/me, served by e2e/mock-api.ts.
       const you = page.getByRole("region", { name: messages.account.you });
-      await expect(
-        you.getByRole("row", { name: messages.account.userId }),
-      ).toContainText("usr_01kc7v2m3n4p5q6r7s8t9v0w1x");
+      await expect(valueOf(you, messages.account.userId)).toContainText(
+        "usr_01kc7v2m3n4p5q6r7s8t9v0w1x",
+      );
       const organisation = page.getByRole("region", {
         name: messages.account.organisation,
       });
       await expect(
-        organisation.getByRole("row", {
-          name: messages.account.organisationId,
-        }),
+        valueOf(organisation, messages.account.organisationId),
       ).toContainText("ten_01kc7v2m3n4p5q6r7s8t9v0w1y");
+      await expect(valueOf(organisation, messages.account.role)).toContainText(
+        messages.account.roles.admin,
+      );
+      await expectNoSidewaysScroll(page);
+      await expectAccessible(page);
+    });
+
+    test("/projects lists the organisation's projects", async ({ page }) => {
+      await signInAsTestUser(page);
+      await page.goto("/projects");
+      const p = messages.projects;
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(p.title);
+      await expect(page).toHaveTitle(pageTitle(p.title));
+      // The contract's examples, served by e2e/mock-api.ts: a table from
+      // tablet up, a record list on phones, either way a link per project.
+      const bhadla = page
+        .getByRole("link", { name: "Bhadla Phase 2" })
+        .filter({ visible: true });
+      await expect(bhadla).toHaveAttribute(
+        "href",
+        "/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w1z",
+      );
       await expect(
-        organisation.getByRole("row", { name: messages.account.role }),
-      ).toContainText(messages.account.roles.admin);
+        page.getByText("50 MW").filter({ visible: true }),
+      ).toBeVisible();
+      // The example's role may create projects.
+      await expect(page.getByRole("link", { name: p.new })).toBeVisible();
+      await expectNoSidewaysScroll(page);
+      await expectAccessible(page);
+    });
+
+    test("/projects/new shows the project form", async ({ page }) => {
+      await signInAsTestUser(page);
+      await page.goto("/projects/new");
+      const f = messages.projects.form;
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        messages.projects.create.title,
+      );
+      await expect(page).toHaveTitle(pageTitle(messages.projects.create.title));
+      await expect(page.getByRole("textbox", { name: f.name })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: messages.projects.create.submit }),
+      ).toBeVisible();
+      await expectNoSidewaysScroll(page);
+      await expectAccessible(page);
+    });
+
+    test("/projects/{id} opens the project for editing", async ({ page }) => {
+      await signInAsTestUser(page);
+      await page.goto("/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w1z");
+      const f = messages.projects.form;
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        "Bhadla Phase 2",
+      );
+      await expect(page).toHaveTitle(pageTitle(messages.projects.edit.title));
+      await expect(page.getByRole("textbox", { name: f.name })).toHaveValue(
+        "Bhadla Phase 2",
+      );
+      await expect(page.getByRole("textbox", { name: f.notes })).toHaveValue(
+        "Land survey due in January.",
+      );
+      await expectNoSidewaysScroll(page);
+      await expectAccessible(page);
+    });
+
+    test("a mistyped project ID is not found", async ({ page }) => {
+      await signInAsTestUser(page);
+      await page.goto("/projects/prj_not-an-id");
+      await expect(
+        page.getByRole("heading", { name: messages.projects.edit.notFound }),
+      ).toBeVisible();
       await expectNoSidewaysScroll(page);
       await expectAccessible(page);
     });
@@ -155,12 +226,12 @@ test("the skip link passes the bar to the page", async ({ page }) => {
   await expect(page.getByRole("main")).toBeFocused();
 });
 
-test("a signed-out visit to the account page goes to sign-in", async ({
-  page,
-}) => {
+test("a signed-out visit to an app page goes to sign-in", async ({ page }) => {
   await setupClerkTestingToken({ page });
   await page.goto("/account");
   await expect(page).toHaveURL(/\/sign-in\?redirect_url=.*%2Faccount/);
+  await page.goto("/projects");
+  await expect(page).toHaveURL(/\/sign-in\?redirect_url=.*%2Fprojects/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     messages.signIn.title,
   );
