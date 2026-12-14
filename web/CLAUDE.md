@@ -33,7 +33,8 @@ you use a Next.js API.
 - Business rules live in the backend only. `application/` holds view logic,
   `infrastructure/` is the API client generated from `contracts/`, and no
   domain rule is repeated in TypeScript.
-- The backend is reached only through the generated client. The session token
+- The backend is reached only through the generated client
+  (`@solarlayout/api-client`), from `infrastructure/`, wired in `server/`. The session token
   comes from `getToken()` per request and is never cached.
 
 ## Routes and screens
@@ -50,5 +51,7 @@ you use a Next.js API.
 
 - Vitest for logic in view code, hooks and formatters (`*.test.ts`).
 - Playwright with axe for every page, at 3 widths in both themes
-  (`e2e/pages.spec.ts`). A new page joins that spec.
+  (`e2e/pages.spec.ts`). A new page joins that spec. Pages read the API
+  served by `e2e/mock-api.ts`, which answers with the contracts' examples:
+  to change the data a test sees, change the contract's example.
 - Never weaken a check: no disabled lint rule, test or axe rule.

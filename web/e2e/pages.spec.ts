@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { messages } from "../lib/messages";
+import { messages, pageTitle } from "../lib/messages";
 import { expectAccessible, expectNoSidewaysScroll, useTheme } from "./helpers";
 
 // Every page: it loads in the chosen theme, has 1 h1 and the right title,
@@ -20,6 +20,19 @@ for (const theme of ["light", "dark"] as const) {
       await expectNoSidewaysScroll(page);
       await expectAccessible(page);
       expect(errors).toEqual([]);
+    });
+
+    test("/build shows the running build from the API", async ({ page }) => {
+      await page.goto("/build");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        messages.build.title,
+      );
+      await expect(page).toHaveTitle(pageTitle(messages.build.title));
+      // The contract's example, served by e2e/mock-api.ts.
+      await expect(page.getByTestId("build-version")).toHaveText("0.1.0");
+      await expect(page.getByTestId("build-commit")).toHaveText("732d89f0c1e5");
+      await expectNoSidewaysScroll(page);
+      await expectAccessible(page);
     });
 
     test("an unknown address is a 404 with a way home", async ({ page }) => {

@@ -1,5 +1,6 @@
 packages:
   - web
+  - packages/*
 
 # Dependency install scripts: none needed (sharp's prebuilt binary is used).
 allowBuilds:

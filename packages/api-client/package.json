@@ -1,0 +1,23 @@
+{
+  "name": "@solarlayout/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The typed client of the platform's REST API, generated from the OpenAPI contracts in contracts/ (ADR 018).",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "prepare": "pnpm generate",
+    "generate": "openapi-typescript ../../contracts/system.yaml --output src/generated/system.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "6.0.3"
+  }
+}
