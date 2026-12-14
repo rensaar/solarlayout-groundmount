@@ -1,18 +1,9 @@
 package com.rensaar.solarlayout.tenancy.application
 
-import com.rensaar.solarlayout.application.Actor
 import com.rensaar.solarlayout.application.DuplicateKey
-import com.rensaar.solarlayout.application.EventLog
-import com.rensaar.solarlayout.application.RecordedEvent
 import com.rensaar.solarlayout.application.TenantScope
-import com.rensaar.solarlayout.application.Transactions
-import com.rensaar.solarlayout.sharedkernel.IdGenerator
-import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.sharedkernel.TenantId
-import com.rensaar.solarlayout.sharedkernel.TenantRole
 import com.rensaar.solarlayout.sharedkernel.UserId
-import com.rensaar.solarlayout.sharedkernel.UtcClock
-import com.rensaar.solarlayout.sharedkernel.UuidV7Generator
 import com.rensaar.solarlayout.tenancy.domain.EmailAddress
 import com.rensaar.solarlayout.tenancy.domain.IdpOrganization
 import com.rensaar.solarlayout.tenancy.domain.IdpOrganizationRef
@@ -22,20 +13,6 @@ import com.rensaar.solarlayout.tenancy.domain.Invitation
 import com.rensaar.solarlayout.tenancy.domain.Membership
 import com.rensaar.solarlayout.tenancy.domain.Tenant
 import com.rensaar.solarlayout.tenancy.domain.UserAccount
-import java.time.Instant
-
-val NOW: Instant = Instant.parse("2026-12-14T09:30:00Z")
-val clock = UtcClock { NOW }
-val ids: IdGenerator = UuidV7Generator(clock)
-
-/** Runs each block at once; counts writes so tests can see what was written. */
-class FakeTransactions : Transactions {
-    var writes = 0
-
-    override fun <T> write(block: () -> T): T = block().also { writes++ }
-
-    override fun <T> read(block: () -> T): T = block()
-}
 
 /** Remembers the tenant in scope, as the persistence adapter's holder does. */
 class FakeTenantScope : TenantScope {
@@ -52,14 +29,6 @@ class FakeTenantScope : TenantScope {
         } finally {
             current = previous
         }
-    }
-}
-
-class FakeEventLog : EventLog {
-    val recorded = mutableListOf<RecordedEvent>()
-
-    override fun record(event: RecordedEvent) {
-        recorded += event
     }
 }
 
@@ -142,11 +111,3 @@ class FakeIdentityProvider : IdentityProviderPort {
         name: String,
     ) = apply { organizations[organization] = IdpOrganization(organization, name) }
 }
-
-fun actor(
-    role: TenantRole = TenantRole.ADMIN,
-    permissions: Set<Permission> = emptySet(),
-    staff: Boolean = false,
-    tenantId: TenantId = TenantId.next(ids),
-    userId: UserId = UserId.next(ids),
-) = Actor(tenantId, userId, role, permissions, staff)

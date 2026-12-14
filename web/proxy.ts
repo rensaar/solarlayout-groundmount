@@ -3,7 +3,7 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 // Public first: the home, build and sign-in pages are open; the signed-in app
 // needs a session. The backend checks the session token again on every API
 // request (ADR 027); this only keeps signed-out people out of app pages.
-const isAppRoute = createRouteMatcher(["/account(.*)"]);
+const isAppRoute = createRouteMatcher(["/account(.*)", "/projects(.*)"]);
 
 export default clerkMiddleware(
   async (auth, request) => {

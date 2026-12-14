@@ -8,7 +8,8 @@ Postgres with PostGIS, with Clerk as the identity provider.
 The architecture is [`docs/architecture/software-architecture.md`](docs/architecture/software-architecture.md).
 The build plan is [`CLAUDE_CODE_PROMPT.md`](CLAUDE_CODE_PROMPT.md). Tooling and
 every local procedure are in [`DEVELOPMENT.md`](DEVELOPMENT.md) (written in
-phase 0).
+phase 0). A new context, endpoint, field, migration or string follows its
+guide in [`docs/how-to/`](DEVELOPMENT.md#repository-layout).
 
 ## Standard of work
 
@@ -53,6 +54,12 @@ and what each should show, taken from a real run.
 
 ## Product surfaces
 
+- **Write for the reader's moment.** Before any product text, name who reads
+  it and in what state, often a new user who has arrived, and write what
+  helps them most then: what the thing is, 1 action, a version per role where
+  the next step differs, nothing the product does not do yet, in a neutral,
+  ordinary tone
+  ([Add a string](docs/how-to/add-a-string.md), step 1).
 - **Voice.** Before writing any product text (UI, API error messages,
   emails, reports), invoke `/rensaar-voice:rensaar-voice`. Every product
   string lives in a message catalog, never inline. The voice linter must
@@ -72,6 +79,9 @@ and what each should show, taken from a real run.
 
 - Test logic, not trivia. No tests of getters, data classes, mappers without
   logic, framework behaviour, label text or markup snapshots.
+- **Never pin wording in a test.** Refer to the catalog key
+  (`messages.projects.title`, the problem's code), or check where text comes
+  from and the values it carries (a bound, an ID), not its sentence.
 - Domain and application tests run without Spring. Adapter tests run against
   real Postgres through Testcontainers.
 - **Never weaken a check.** Do not disable or loosen a test, lint rule,

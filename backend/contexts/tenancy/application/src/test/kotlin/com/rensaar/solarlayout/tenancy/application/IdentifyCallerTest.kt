@@ -1,6 +1,11 @@
 package com.rensaar.solarlayout.tenancy.application
 
 import com.rensaar.solarlayout.application.CommonPorts
+import com.rensaar.solarlayout.application.fakes.FakeEventLog
+import com.rensaar.solarlayout.application.fakes.FakeTransactions
+import com.rensaar.solarlayout.application.fakes.actor
+import com.rensaar.solarlayout.application.fakes.clock
+import com.rensaar.solarlayout.application.fakes.ids
 import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.sharedkernel.TenantRole
 import com.rensaar.solarlayout.sharedkernel.UserId
@@ -56,7 +61,7 @@ class IdentifyCallerTest {
             Permission.entries.toSet()
         identifyCaller(CallerClaims(ASHA, RAO_SOLAR, TenantRole.VIEWER, true)).apply {
             role shouldBe TenantRole.VIEWER
-            permissions.shouldBeEmpty()
+            permissions shouldBe setOf(Permission.PROJECT_READ)
             staff shouldBe true
         }
     }

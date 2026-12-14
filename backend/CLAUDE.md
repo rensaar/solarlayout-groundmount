@@ -30,9 +30,13 @@ Rules for the Gradle build in `backend/`, on top of the
 - `bootstrap` holds only wiring and configuration. Nothing depends on it.
   Use cases are plain classes; each context's `@Configuration` in
   `bootstrap` makes them beans (ADR 023).
-- A new context: add it to `settings.gradle.kts` with `context(...)`, its
-  contract in `contracts/`, and its wiring in `bootstrap`. The architecture
-  tests in `bootstrap` then cover it.
+- A new context starts with `make new-context NAME=<name>`, which registers
+  its modules and contract; then follow
+  [Add a context](../docs/how-to/add-a-context.md). The architecture tests in
+  `bootstrap` cover it from the start.
+- A problem's detail is written for the developer whose request
+  failed: what happened, then what to send instead
+  ([Add a string](../docs/how-to/add-a-string.md), step 1).
 - Every error is a problem from a catalog code (ADR 025). Never put an
   exception's message in a response.
 - Never edit a Flyway migration that is on `main`; add a new one.

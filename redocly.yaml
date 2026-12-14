@@ -8,3 +8,5 @@ apis:
     root: contracts/system.yaml
   tenancy:
     root: contracts/tenancy.yaml
+  project:
+    root: contracts/project.yaml

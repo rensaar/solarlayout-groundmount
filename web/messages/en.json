@@ -30,6 +30,7 @@
     "main": "Main",
     "signIn": "Sign in",
     "signUp": "Create account",
+    "projects": "Projects",
     "account": "Account",
     "menu": "Menu"
   },
@@ -63,5 +64,58 @@
       "viewer": "Viewer"
     },
     "noName": "Not set"
+  },
+  "projects": {
+    "title": "Projects",
+    "new": "New project",
+    "list": "Projects",
+    "name": "Name",
+    "capacity": "Contracted capacity (AC)",
+    "updated": "Updated",
+    "updatedOn": "Updated {date}",
+    "notSet": "Not set",
+    "megawatts": "MW",
+    "emptyTitle": "No projects yet",
+    "emptyText": "A project holds the design work for a solar plant.",
+    "emptyTextReadOnly": "A project holds the design work for a solar plant. Admins and members of your organisation create them.",
+    "pages": "Pages",
+    "firstPage": "First page",
+    "nextPage": "Next page",
+    "create": {
+      "title": "New project",
+      "submit": "Create project",
+      "submitting": "Creating project…"
+    },
+    "edit": {
+      "title": "Project",
+      "submit": "Save changes",
+      "submitting": "Saving changes…",
+      "saved": "The project is saved.",
+      "readOnly": "Your role can view projects but not change them.",
+      "notFound": "Project not found",
+      "notFoundDetail": "The address may be mistyped, or the project belongs to another organisation.",
+      "backToProjects": "Go to projects"
+    },
+    "form": {
+      "label": "Project",
+      "name": "Name",
+      "capacity": "Contracted capacity (AC)",
+      "capacityHelp": "The AC power in the grid connection agreement, in megawatts.",
+      "description": "Description",
+      "notes": "Notes",
+      "cancel": "Cancel",
+      "notSaved": "Project not saved",
+      "oneField": "1 field needs a change.",
+      "fields": "{count} fields need a change.",
+      "stale": "Someone changed this project after you opened it. Reload the page to see their changes, then make yours again.",
+      "denied": "Your role cannot change projects. An admin of your organisation can give you the member role.",
+      "errors": {
+        "required": "Enter a value.",
+        "blank": "Enter a value that is not only spaces.",
+        "too-long": "Use at most {limit} characters.",
+        "not-positive": "Enter a value greater than 0.",
+        "invalid": "Enter the capacity in megawatts, like 50 or 12.5."
+      }
+    }
   }
 }

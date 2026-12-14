@@ -22,6 +22,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  * on a 405) but get their text from the catalog. Any other exception is a
  * 500, logged here with its stack trace and never shown to the client. A use
  * case that refuses its actor is a 403; a thing that does not exist, a 404.
+ * Problems with the request's input come first, from [InputProblemsAdvice].
  */
 @RestControllerAdvice
 class ProblemDetailsAdvice(

@@ -18,6 +18,10 @@ you use a Next.js API.
   colours, no rounded corners, no emoji. A missing component is a library finding, fixed
   in `rensaar-ui`, never a lookalike here. Record it in
   [`docs/library-findings.md`](../docs/library-findings.md).
+- Write each string for the person who reads it on that screen, in that
+  state (often a new user): [Add a string](../docs/how-to/add-a-string.md),
+  step 1. An empty state says what the thing is and leaves the action to its
+  1 button.
 - Before writing any product text, invoke `/rensaar-voice:rensaar-voice`.
   Every string a person reads lives in `messages/en.json` and reaches a
   component through `lib/messages.ts`, never as a literal. Library components
@@ -52,8 +56,14 @@ you use a Next.js API.
 ## Tests
 
 - Vitest for logic in view code, hooks and formatters (`*.test.ts`).
-- Playwright with axe for every page, at 3 widths in both themes
-  (`e2e/pages.spec.ts`). A new page joins that spec. Pages read the API
-  served by `e2e/mock-api.ts`, which answers with the contracts' examples:
-  to change the data a test sees, change the contract's example.
+- Playwright with axe on key screens, at desktop width in both themes
+  (`e2e/pages.spec.ts`). A screen whose layout changes with width (a table
+  that becomes a record list) also gets an `@layout` test, which runs at
+  360, 768 and 1280 px. Pages read the API served by `e2e/mock-api.ts`,
+  which answers with the contracts' examples: to change the data a test
+  sees, change the contract's example.
+- A test must fail for a reason a user would care about, and fail only
+  then. No tests of third-party UI (Clerk's forms), of markup a component
+  library already tests, or of a 1-line condition. A flaky test is fixed or
+  deleted, never retried (architecture, "Testing strategy").
 - Never weaken a check: no disabled lint rule, test or axe rule.

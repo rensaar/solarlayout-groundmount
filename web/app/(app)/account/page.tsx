@@ -2,13 +2,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
   AppShellBody,
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
   Heading,
-  Table,
-  TableBody,
-  TableCell,
-  TableHeaderCell,
-  TableRow,
-  TableWrap,
   Text,
 } from "@rensaar/ui";
 import { PageHeader } from "@/components/page-header";
@@ -60,8 +58,6 @@ async function AccountDetails() {
   );
 }
 
-// TODO(rensaar-ui#30): a DescriptionList in place of these tables with row
-// headers, once @rensaar/ui ships one (docs/library-findings.md).
 function Details({
   title,
   rows,
@@ -70,20 +66,16 @@ function Details({
   rows: [string, React.ReactNode][];
 }) {
   return (
-    <section className="grid gap-3">
+    <section aria-label={title} className="grid gap-3">
       <Heading level={2}>{title}</Heading>
-      <TableWrap label={title}>
-        <Table>
-          <TableBody>
-            {rows.map(([label, value]) => (
-              <TableRow key={label}>
-                <TableHeaderCell scope="row">{label}</TableHeaderCell>
-                <TableCell>{value}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableWrap>
+      <DescriptionList>
+        {rows.map(([label, value]) => (
+          <DescriptionItem key={label}>
+            <DescriptionTerm>{label}</DescriptionTerm>
+            <DescriptionDetails>{value}</DescriptionDetails>
+          </DescriptionItem>
+        ))}
+      </DescriptionList>
     </section>
   );
 }
