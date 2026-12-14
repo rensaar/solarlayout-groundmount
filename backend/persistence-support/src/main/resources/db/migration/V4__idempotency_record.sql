@@ -1,5 +1,5 @@
 -- The first response to each create sent with an Idempotency-Key, per
--- tenant (ADR 031). A row with no status is a request still running. Rows
+-- user within a tenant (ADR 031). A row with no status is a request still running. Rows
 -- expire after 24 hours; an expired key is claimed again.
 
 CREATE TABLE idempotency_record (
@@ -17,7 +17,7 @@ CREATE TABLE idempotency_record (
     created_by       uuid        NOT NULL,
     updated_at       timestamptz NOT NULL,
     updated_by       uuid        NOT NULL,
-    UNIQUE (tenant_id, idempotency_key)
+    UNIQUE (tenant_id, created_by, idempotency_key)
 );
 
 CREATE INDEX idempotency_record_expires_at ON idempotency_record (expires_at);

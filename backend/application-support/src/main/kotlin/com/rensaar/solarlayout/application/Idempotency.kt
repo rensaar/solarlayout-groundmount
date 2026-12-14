@@ -34,8 +34,10 @@ sealed interface IdempotencyClaim {
 }
 
 /**
- * The Idempotency-Key records of the tenant in scope (`@TenantId`). Each
- * call runs in a write transaction of the caller's.
+ * The Idempotency-Key records of the tenant in scope (`@TenantId`), each
+ * user's keys apart from every other user's: a colleague's key never replays
+ * a response to someone else. Each call runs in a write transaction of the
+ * caller's.
  */
 interface IdempotencyStore {
     /**
@@ -50,14 +52,18 @@ interface IdempotencyStore {
         at: Instant,
     ): IdempotencyClaim
 
-    /** Keeps [response] as the answer to [key]'s request. */
+    /** Keeps [response] as the answer to the request [by] a user sent with [key]. */
     fun complete(
         key: String,
+        by: UserId,
         response: StoredResponse,
     )
 
-    /** Forgets [key], so that the client can retry with it: its request failed on the server. */
-    fun release(key: String)
+    /** Forgets [by]'s [key], so that the client can retry with it: its request failed on the server. */
+    fun release(
+        key: String,
+        by: UserId,
+    )
 
     companion object {
         val TTL: Duration = Duration.ofHours(24)

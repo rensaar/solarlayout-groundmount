@@ -60,6 +60,28 @@ class ProjectApiTest {
     }
 
     @Test
+    fun `a colleague's Idempotency-Key is their own, so a viewer resending it gets no project`() {
+        val member = Caller.new("member")
+        val viewer = member.colleague("viewer")
+        val key = UUID.randomUUID().toString()
+        create(member, BHADLA, key).andExpect { status { isCreated() } }
+
+        create(viewer, BHADLA, key).andExpect { status { isForbidden() } }
+        ids(member).size shouldBe 1
+    }
+
+    @Test
+    fun `a body over 1 MiB with an Idempotency-Key is refused before it is kept`() {
+        val asha = Caller.new("member")
+        val tooLarge = """{"name": "Bhadla", "notes": "${"x".repeat(1024 * 1024)}"}"""
+
+        create(asha, tooLarge, UUID.randomUUID().toString()).andExpect {
+            status { isContentTooLarge() }
+            jsonPath("$.type") { value("urn:solarlayout:problem:payload-too-large") }
+        }
+    }
+
+    @Test
     fun `2 organisations can use the same Idempotency-Key, and each sees only its own projects`() {
         val asha = Caller.new("member")
         val vikram = Caller.new("member")

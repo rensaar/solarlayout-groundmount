@@ -35,7 +35,8 @@ Chosen option 1. Option 2 makes the replay atomic with the create, but repeats t
 **Idempotency:**
 
 - A `POST` that creates accepts an `Idempotency-Key` of 1 to 255 visible ASCII characters. A request without one runs as usual.
-- A filter in `web-support` stores each key with a SHA-256 fingerprint of the method, path and body, in `idempotency_record`, a tenant-owned table (`@TenantId`).
+- A filter in `web-support` stores each key with a SHA-256 fingerprint of the method, path and body, in `idempotency_record`, a tenant-owned table (`@TenantId`). Keys are each user's own: 2 people in a tenant may send the same key, and neither gets the other's response, which their role may not allow.
+- The filter reads a body of at most 1 MiB and refuses a larger one with 413 before reading it whole. A response over 1 MiB is not kept. A create's body is a few kilobytes; site geometry arrives as file uploads, not through this filter.
 - The same key and fingerprint again returns the first response: status, body, and the `Location` and `ETag` headers. The same key with another body: 422, `idempotency-key-reused`. A key whose first request has not finished: 409, `idempotency-key-in-use`.
 - A 5xx response is not stored, so the client can retry. A record expires after 24 hours; an expired key starts again.
 - The record and the change commit in separate transactions. A crash between them leaves the key in use until it expires; the client then sends a new key.

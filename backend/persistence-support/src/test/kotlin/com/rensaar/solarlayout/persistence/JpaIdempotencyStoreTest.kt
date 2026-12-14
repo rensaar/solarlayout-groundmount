@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.util.UUID
 
-/** Idempotency-Key records on real Postgres: replay, reuse, expiry and tenant isolation (ADR 031). */
+/** Idempotency-Key records on real Postgres: replay, reuse, expiry, and isolation by user and tenant (ADR 031). */
 @DataJpaTest(properties = ["spring.flyway.schemas=persistence", "spring.datasource.hikari.schema=persistence"])
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -69,10 +69,19 @@ class JpaIdempotencyStoreTest {
         claim(expiring, "a")
         complete(expiring)
         claim(released, "a")
-        scope.runAs(tenant) { transactions.write { store.release(released) } }
+        scope.runAs(tenant) { transactions.write { store.release(released, user) } }
 
         claim(expiring, "b", at = NOW.plus(IdempotencyStore.TTL)) shouldBe IdempotencyClaim.Claimed
         claim(released, "b") shouldBe IdempotencyClaim.Claimed
+    }
+
+    @Test
+    fun `2 users may use the same key, and neither sees the other's response`() {
+        val key = newKey()
+        claim(key, "a")
+        complete(key)
+
+        claim(key, "a", by = UserId(UUID.randomUUID())) shouldBe IdempotencyClaim.Claimed
     }
 
     @Test
@@ -89,9 +98,11 @@ class JpaIdempotencyStoreTest {
         fingerprint: String,
         at: Instant = NOW,
         tenant: TenantId = this.tenant,
-    ) = scope.runAs(tenant) { transactions.write { store.claim(key, fingerprint, user, at) } }
+        by: UserId = user,
+    ) = scope.runAs(tenant) { transactions.write { store.claim(key, fingerprint, by, at) } }
 
-    private fun complete(key: String) = scope.runAs(tenant) { transactions.write { store.complete(key, created) } }
+    private fun complete(key: String) =
+        scope.runAs(tenant) { transactions.write { store.complete(key, user, created) } }
 
     private fun newKey() = UUID.randomUUID().toString()
 

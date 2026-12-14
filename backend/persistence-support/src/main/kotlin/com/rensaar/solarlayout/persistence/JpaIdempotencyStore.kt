@@ -17,7 +17,7 @@ import org.springframework.stereotype.Repository
 import java.time.Instant
 import java.util.UUID
 
-/** An Idempotency-Key and the first response to its request, owned by its tenant. */
+/** A user's Idempotency-Key and the first response to its request, owned by their tenant. */
 @Entity
 @Table(name = "idempotency_record")
 class IdempotencyRecordEntity(
@@ -46,7 +46,10 @@ class KeptResponse(
 )
 
 interface IdempotencyRecordRows : JpaRepository<IdempotencyRecordEntity, UUID> {
-    fun findByKey(key: String): IdempotencyRecordEntity?
+    fun findByKeyAndStampCreatedBy(
+        key: String,
+        createdBy: UUID,
+    ): IdempotencyRecordEntity?
 }
 
 @Repository
@@ -60,7 +63,7 @@ class JpaIdempotencyStore(
         by: UserId,
         at: Instant,
     ): IdempotencyClaim {
-        val existing = rows.findByKey(key)
+        val existing = rows.findByKeyAndStampCreatedBy(key, by.uuid)
         if (existing != null && existing.expiresAt.isAfter(at)) return existing.claimFor(fingerprint)
         existing?.let {
             rows.delete(it)
@@ -81,15 +84,22 @@ class JpaIdempotencyStore(
 
     override fun complete(
         key: String,
+        by: UserId,
         response: StoredResponse,
     ) {
-        val record = checkNotNull(rows.findByKey(key)) { "No claim on the Idempotency-Key being completed" }
+        val record =
+            checkNotNull(
+                rows.findByKeyAndStampCreatedBy(key, by.uuid),
+            ) { "No claim on the Idempotency-Key being completed" }
         record.response =
             KeptResponse(response.status, response.contentType, response.location, response.etag, response.body)
     }
 
-    override fun release(key: String) {
-        rows.findByKey(key)?.let(rows::delete)
+    override fun release(
+        key: String,
+        by: UserId,
+    ) {
+        rows.findByKeyAndStampCreatedBy(key, by.uuid)?.let(rows::delete)
     }
 
     private fun IdempotencyRecordEntity.claimFor(fingerprint: String): IdempotencyClaim {

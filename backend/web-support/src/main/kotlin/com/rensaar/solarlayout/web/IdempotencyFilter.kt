@@ -5,6 +5,7 @@ import com.rensaar.solarlayout.application.IdempotencyClaim
 import com.rensaar.solarlayout.application.IdempotencyStore
 import com.rensaar.solarlayout.application.StoredResponse
 import com.rensaar.solarlayout.application.Transactions
+import com.rensaar.solarlayout.sharedkernel.UserId
 import com.rensaar.solarlayout.sharedkernel.UtcClock
 import jakarta.servlet.FilterChain
 import jakarta.servlet.ReadListener
@@ -29,8 +30,10 @@ import java.util.HexFormat
  *
  * The key is claimed in 1 transaction and its response kept in another: the
  * request's own work commits in between. A 5xx response is not kept, so the
- * client can retry with the same key. Bootstrap registers it, after the
- * security filters.
+ * client can retry with the same key. Keys are each user's own: a colleague's
+ * key never replays a response to someone else. Bodies over [MAX_BODY_BYTES]
+ * are refused before they are read whole, and a response over it is not
+ * kept. Bootstrap registers it, after the security filters.
  */
 class IdempotencyFilter(
     private val store: IdempotencyStore,
@@ -52,7 +55,8 @@ class IdempotencyFilter(
             return
         }
         val key = request.getHeader(HEADER)
-        val body = request.inputStream.readAllBytes()
+        val body =
+            boundedBody(request) ?: return problems.write(request, response, HttpStatus.CONTENT_TOO_LARGE)
         val replayable = CachedBodyRequest(request, body)
         val claim =
             try {
@@ -64,12 +68,12 @@ class IdempotencyFilter(
             is IdempotencyClaim.Replay -> replay(claim.response, response)
             IdempotencyClaim.InUse -> problems.write(request, response, HttpStatus.CONFLICT, IN_USE)
             IdempotencyClaim.Reused -> problems.write(request, response, HttpStatus.UNPROCESSABLE_CONTENT, REUSED)
-            IdempotencyClaim.Claimed -> runAndKeep(key, replayable, response, chain)
+            IdempotencyClaim.Claimed -> runAndKeep(Claim(key, actor.userId), replayable, response, chain)
         }
     }
 
     private fun runAndKeep(
-        key: String,
+        claim: Claim,
         request: HttpServletRequest,
         response: HttpServletResponse,
         chain: FilterChain,
@@ -78,16 +82,31 @@ class IdempotencyFilter(
         var kept = false
         try {
             chain.doFilter(request, recorded)
-            if (!HttpStatus.valueOf(recorded.status).is5xxServerError) {
-                transactions.write { store.complete(key, recorded.toStoredResponse()) }
+            if (recorded.isKeepable()) {
+                transactions.write { store.complete(claim.key, claim.by, recorded.toStoredResponse()) }
                 kept = true
             }
         } finally {
             // A request that failed on the server leaves the key free for a retry.
-            if (!kept) transactions.write { store.release(key) }
+            if (!kept) transactions.write { store.release(claim.key, claim.by) }
         }
         recorded.copyBodyToResponse()
     }
+
+    private fun ContentCachingResponseWrapper.isKeepable() =
+        !HttpStatus.valueOf(status).is5xxServerError && contentSize <= MAX_BODY_BYTES
+
+    // The body, or null when it is larger than the filter keeps.
+    private fun boundedBody(request: HttpServletRequest): ByteArray? {
+        if (request.contentLengthLong > MAX_BODY_BYTES) return null
+        val body = request.inputStream.readNBytes(MAX_BODY_BYTES + 1)
+        return body.takeIf { it.size <= MAX_BODY_BYTES }
+    }
+
+    private data class Claim(
+        val key: String,
+        val by: UserId,
+    )
 
     private fun ContentCachingResponseWrapper.toStoredResponse() =
         StoredResponse(
@@ -145,6 +164,9 @@ class IdempotencyFilter(
         const val HEADER = "Idempotency-Key"
         const val IN_USE = "idempotency-key-in-use"
         const val REUSED = "idempotency-key-reused"
+
+        // A create's body is a few kilobytes; geometry comes as file uploads, not here.
+        const val MAX_BODY_BYTES = 1024 * 1024
 
         // 1 to 255 visible ASCII characters; the contract's pattern answers any other key.
         val KEY = Regex("[\\x21-\\x7E]{1,255}")
