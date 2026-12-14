@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Container, Nav, NavBrand, SkipLink, ThemeSwitch } from "@rensaar/ui";
+import { AccountLinks } from "@/components/account-links";
 import { messages } from "@/lib/messages";
 
 // Public pages: the top Nav and a footer, never the App shell (the design
-// system keeps the 2 apart). The signed-in app gets its own route group with
-// the App shell when sign-in arrives.
+// system keeps the 2 apart). The signed-in app is the (app) route group.
 export default function PublicLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-ink">
@@ -15,6 +15,7 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
             <NavBrand name={messages.app.name} asChild>
               <Link href="/" />
             </NavBrand>
+            <AccountLinks />
           </Nav>
         </Container>
       </header>

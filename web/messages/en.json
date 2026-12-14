@@ -26,12 +26,42 @@
     "dark": "Dark"
   },
   "nav": {
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "main": "Main",
+    "signIn": "Sign in",
+    "signUp": "Create account",
+    "account": "Account",
+    "menu": "Menu"
   },
   "build": {
     "title": "Build",
     "lead": "The platform version that is running now, and the commit that produced it.",
     "version": "Version",
     "commit": "Commit"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "subtitle": "Use the email address of your SolarLayout account."
+  },
+  "signUp": {
+    "title": "Create account",
+    "subtitle": "Create an account for your organisation. You become its admin."
+  },
+  "account": {
+    "title": "Account",
+    "lead": "The IDs SolarLayout keeps for you and your organisation. Quote them when you contact support.",
+    "you": "You",
+    "organisation": "Organisation",
+    "name": "Name",
+    "email": "Email",
+    "userId": "User ID",
+    "organisationId": "Organisation ID",
+    "role": "Role",
+    "roles": {
+      "admin": "Admin",
+      "member": "Member",
+      "viewer": "Viewer"
+    },
+    "noName": "Not set"
   }
 }
