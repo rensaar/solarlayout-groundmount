@@ -88,7 +88,7 @@ make verify
 It passes. Phase 3 added:
 
 - **API tests** against real Postgres: create once per key, a body over 1 MiB refused with `413`, a stale `If-Match` refused with `412`, a missing one with `428`, a viewer refused with `403`, and a field error that carries the bound of the rule it breaks (`limit`).
-- **Browser:** `/projects`, `/projects/new`, `/projects/{id}` and the not-found page, at 3 widths in both themes, with axe. The tests find text by its catalog key, never by its wording.
+- **Browser:** the project list and form in both themes with axe, and at 3 widths where their layout changes. The tests find text by its catalog key, never by its wording.
 - **Voice:** the new strings pass the voice linter with 0 errors.
 
 ## What is not here yet

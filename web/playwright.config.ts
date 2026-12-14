@@ -6,8 +6,10 @@ const baseURL = `http://localhost:${String(PORT)}`;
 const apiURL = `http://localhost:${String(MOCK_API_PORT)}`;
 
 /**
- * Pages against a production build, at the design system's 3 reference
- * widths, as in the reference app. Each spec runs in both themes.
+ * Pages against a production build. Key screens run at desktop width in both
+ * themes; a test tagged @layout, for a screen whose layout changes with
+ * width, also runs at the phone and tablet widths (architecture, "Testing
+ * strategy").
  */
 export default defineConfig({
   testDir: "e2e",
@@ -24,6 +26,7 @@ export default defineConfig({
     {
       name: "mobile",
       dependencies: ["clerk"],
+      grep: /@layout/,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 360, height: 780 },
@@ -34,6 +37,7 @@ export default defineConfig({
     {
       name: "tablet",
       dependencies: ["clerk"],
+      grep: /@layout/,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 768, height: 1024 },

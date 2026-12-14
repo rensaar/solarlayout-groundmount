@@ -170,7 +170,7 @@ newer stable releases where one exists.
 | TypeScript                         | 6.0.3          | 7.0.2 exists, but `typescript-eslint` (through `eslint-config-next`) supports only versions below 6.1 |
 | ESLint                             | 10.17.0        | The reference app's rules, layer boundaries included                                                  |
 | Vitest                             | 5.1.2          | Unit tests for view logic; an empty run passes until the first test file exists                       |
-| Playwright, `@axe-core/playwright` | 1.66.0, 4.14.1 | 3 widths (360, 768, 1280 px) in both themes                                                           |
+| Playwright, `@axe-core/playwright` | 1.66.0, 4.14.1 | Key screens at 1280 px in both themes; `@layout` tests at 360, 768 and 1280 px                        |
 | Prettier                           | 3.10.3         | The whole repository except the backend, which ktlint formats                                         |
 | husky, lint-staged                 | 9.1.7, 17.7.0  | Git hooks, as in `rensaar-ui`                                                                         |
 | lucide-react                       | 1.91.0         | Icons, through the library's `Icon` wrapper                                                           |
