@@ -8,18 +8,18 @@ Before the words, name who reads them and when. Most screens are read by someone
 
 1. **Name the reader and the moment.** Who are they, what do they know, what state is the screen in, what can their role do? "A new user, first visit, their organisation has no projects, and their role can create one."
 2. **Say what the thing is.** A cold reader needs to know what a project, a revision or a layout is before they act on it. Let the control carry the action: the button already says "New project", so the text does not repeat it.
-3. **Write 1 version per role when the next step differs.** A viewer cannot create a project, so their empty state says who can.
+3. **Write 1 version per role when the next step differs.** Platform staff add items to the global catalog; a person in an organisation cannot, so their empty state says who does.
 4. **Describe only what the product does today.** A project will hold a site and layouts, but until those screens exist, the text does not promise them. The words grow with the product.
 5. **Use a numeral for a count, not for an article.** "3 projects", but "a project holds the design work for a solar plant": "a" there names a kind of thing, not a number.
 6. **Keep the tone neutral and ordinary.** Write as a colleague would say it. Do not lean on words such as "each", "every", "all" or "never" for emphasis: "Projects appear here", not "Every project appears here".
 7. **Show 1 action once.** When an empty state offers "New project", the page header does not offer it too.
 
-For example, the projects empty state:
+For example, the empty global catalog of PV modules:
 
-| Reader                          | Title           | Text                                                                                                    |
-| ------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------- |
-| A role that can create projects | No projects yet | A project holds the design work for a solar plant. (The "New project" button follows.)                  |
-| A viewer                        | No projects yet | A project holds the design work for a solar plant. Admins and members of your organisation create them. |
+| Reader                                  | Title                                   | Text                                                                                                                          |
+| --------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Platform staff, in the admin console    | No PV modules in the global catalog yet | Import a PAN file to add a module that organisations can copy into their own catalog. (The "Import PAN file" button follows.) |
+| A person in an organisation, in the app | No PV modules in the global catalog yet | Platform staff add modules here from PAN files. Your organisation can copy them.                                              |
 
 An API problem has a reader too: a developer whose request failed. Its detail says what happened, then what to send instead.
 
