@@ -46,6 +46,10 @@ sets each one up.
    <http://localhost:8080/docs/index.html>. The first run downloads Java 25
    and the Gradle dependencies, which takes a few minutes.
 
+   Claude Code runs its own stack beside this one with `make dev-agent`, on
+   ports 3100 and 8180 and its own database
+   ([Local profiles](DEVELOPMENT.md#local-profiles)).
+
 4. Run every check, as the pre-push hook does:
 
    ```bash
