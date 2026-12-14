@@ -33,3 +33,5 @@ An architecture decision record (ADR) states 1 settled decision: its context, th
 | 027 | [Clerk sign-up, organisation settings and session token checks](027-clerk-sign-up-and-session-tokens.md)                           | Accepted |
 | 028 | [Identity copy tables, the tenant scope, and the audit log and outbox](028-identity-copy-tables-tenant-scope-audit-outbox.md)      | Accepted |
 | 029 | [Local profiles for a person and an agent](029-local-profiles-for-a-person-and-an-agent.md)                                        | Accepted |
+| 030 | [Project in the first release: fields, operations and permissions](030-project-in-the-first-release.md)                            | Accepted |
+| 031 | [Concurrency, idempotency, pagination and validation errors](031-concurrency-idempotency-pagination-and-validation.md)             | Accepted |
