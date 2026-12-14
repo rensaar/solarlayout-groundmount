@@ -3,6 +3,12 @@ package com.rensaar.solarlayout.tenancy.application
 import com.rensaar.solarlayout.application.AccessDenied
 import com.rensaar.solarlayout.application.CommonPorts
 import com.rensaar.solarlayout.application.NotFound
+import com.rensaar.solarlayout.application.fakes.FakeEventLog
+import com.rensaar.solarlayout.application.fakes.FakeTransactions
+import com.rensaar.solarlayout.application.fakes.NOW
+import com.rensaar.solarlayout.application.fakes.actor
+import com.rensaar.solarlayout.application.fakes.clock
+import com.rensaar.solarlayout.application.fakes.ids
 import com.rensaar.solarlayout.application.invoke
 import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.sharedkernel.TenantId
@@ -63,7 +69,13 @@ class AccessTest {
         me.user shouldBe adminUser
         me.tenant shouldBe tenant
         me.role shouldBe TenantRole.ADMIN
-        me.permissions shouldContainExactly listOf(Permission.MEMBER_INVITE)
+        me.permissions shouldContainExactly
+            listOf(
+                Permission.MEMBER_INVITE,
+                Permission.PROJECT_CREATE,
+                Permission.PROJECT_READ,
+                Permission.PROJECT_UPDATE,
+            )
     }
 
     @ParameterizedTest

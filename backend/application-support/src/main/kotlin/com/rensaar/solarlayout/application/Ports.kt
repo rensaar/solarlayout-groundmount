@@ -5,6 +5,7 @@ import com.rensaar.solarlayout.sharedkernel.TenantId
 import com.rensaar.solarlayout.sharedkernel.UserId
 import com.rensaar.solarlayout.sharedkernel.UtcClock
 import java.time.Instant
+import java.util.UUID
 
 /**
  * Database transactions. A use case opens 1 for each unit of work; the event
@@ -36,6 +37,14 @@ interface TenantScope {
 class DuplicateKey(
     cause: Throwable,
 ) : RuntimeException("A unique key already exists", cause)
+
+/**
+ * A change was made from a version that is no longer current: someone else
+ * changed the record first. The API answers 412 (ADR 031).
+ */
+class StaleVersion(
+    what: String,
+) : RuntimeException("Stale version: $what")
 
 /**
  * Something that happened, recorded in the audit log and the outbox in the
@@ -71,3 +80,35 @@ class CommonPorts(
     val clock: UtcClock,
     val ids: IdGenerator,
 )
+
+/**
+ * A request for 1 page of a list, newest first (ADR 031): at most [limit]
+ * rows, after the row with ID [after], or from the start.
+ */
+data class PageRequest(
+    val after: UUID?,
+    val limit: Int,
+) {
+    init {
+        require(limit in 1..MAX_LIMIT) { "A page holds 1 to $MAX_LIMIT rows, not $limit" }
+    }
+
+    companion object {
+        const val DEFAULT_LIMIT = 50
+        const val MAX_LIMIT = 200
+    }
+}
+
+/** 1 page of a list. [hasMore] is true when rows follow the last of [items]. */
+data class Page<T>(
+    val items: List<T>,
+    val hasMore: Boolean,
+) {
+    companion object {
+        /** The page from [rows] read with 1 row more than [limit]: the extra row only says that more follow. */
+        fun <T> of(
+            rows: List<T>,
+            limit: Int,
+        ) = Page(rows.take(limit), rows.size > limit)
+    }
+}

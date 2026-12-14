@@ -9,6 +9,15 @@ enum class Permission(
 ) {
     /** Invite a person to join the tenant. */
     MEMBER_INVITE("member:invite"),
+
+    /** See the tenant's projects. */
+    PROJECT_READ("project:read"),
+
+    /** Create a project. */
+    PROJECT_CREATE("project:create"),
+
+    /** Change a project's name, description, notes or capacity. */
+    PROJECT_UPDATE("project:update"),
 }
 
 /**
