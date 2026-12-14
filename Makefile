@@ -19,7 +19,7 @@ export
 GRADLE := ./backend/gradlew -p backend
 
 .DEFAULT_GOAL := help
-.PHONY: help dev dev-agent verify test db-reset db-reset-agent db-up db-create dev-backend dev-web
+.PHONY: help dev dev-agent verify test new-context db-reset db-reset-agent db-up db-create dev-backend dev-web
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -46,6 +46,9 @@ verify: ## Every check: formatting, guardrails, lint, types, all tests (runs on 
 test: ## Unit and integration tests only: backend and web, no browser
 	$(GRADLE) test
 	pnpm --filter web test
+
+new-context: ## Scaffold a bounded context: make new-context NAME=site-survey (docs/how-to/add-a-context.md)
+	@./scripts/new-context.sh "$(NAME)"
 
 db-reset: ## Delete the local database and start it empty
 ifeq ($(DATABASE_NAME),$(POSTGRES_DB))
