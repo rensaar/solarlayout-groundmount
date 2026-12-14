@@ -132,6 +132,7 @@ class ProjectsControllerTest {
                 jsonPath("$.errors[?(@.field == 'name')].code") { value("blank") }
                 jsonPath("$.errors[?(@.field == 'notes')].code") { value("too-long") }
                 jsonPath("$.errors[?(@.field == 'notes')].detail") { value("Use at most 10,000 characters.") }
+                jsonPath("$.errors[?(@.field == 'notes')].limit") { value(10_000) }
             }
     }
 

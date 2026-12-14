@@ -59,11 +59,12 @@ class ProblemFactory(
             setProperty(
                 "errors",
                 violations.map {
-                    mapOf(
+                    listOfNotNull(
                         "field" to it.field,
                         "code" to it.code.code,
                         "detail" to ruleText(it),
-                    )
+                        it.limit?.let { limit -> "limit" to limit },
+                    ).toMap()
                 },
             )
         }
