@@ -71,6 +71,8 @@ class AccessTest {
         me.role shouldBe TenantRole.ADMIN
         me.permissions shouldContainExactly
             listOf(
+                Permission.EQUIPMENT_MANAGE,
+                Permission.EQUIPMENT_READ,
                 Permission.MEMBER_INVITE,
                 Permission.PROJECT_CREATE,
                 Permission.PROJECT_READ,
