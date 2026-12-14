@@ -34,6 +34,8 @@ export default function BuildPage() {
 
 async function BuildDetails() {
   const build = await getBuildInfo();
+  // TODO(rensaar-ui#30): a DescriptionList in place of this 2-row table with
+  // row headers, once @rensaar/ui ships one (docs/library-findings.md).
   return (
     <TableWrap label={m.title}>
       <Table>

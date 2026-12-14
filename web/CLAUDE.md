@@ -16,7 +16,8 @@ you use a Next.js API.
   `@rensaar/ui/theme.css`.
 - No hex, rgb, px or arbitrary Tailwind values in square brackets, no new
   colours, no rounded corners, no emoji. A missing component is a library finding, fixed
-  in `rensaar-ui`, never a lookalike here.
+  in `rensaar-ui`, never a lookalike here. Record it in
+  [`docs/library-findings.md`](../docs/library-findings.md).
 - Before writing any product text, invoke `/rensaar-voice:rensaar-voice`.
   Every string a person reads lives in `messages/en.json` and reaches a
   component through `lib/messages.ts`, never as a literal. Library components
