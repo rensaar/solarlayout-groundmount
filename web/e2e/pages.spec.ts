@@ -28,9 +28,16 @@ for (const theme of ["light", "dark"] as const) {
         messages.build.title,
       );
       await expect(page).toHaveTitle(pageTitle(messages.build.title));
-      // The contract's example, served by e2e/mock-api.ts.
-      await expect(page.getByTestId("build-version")).toHaveText("0.1.0");
-      await expect(page.getByTestId("build-commit")).toHaveText("732d89f0c1e5");
+      // The contract's example, served by e2e/mock-api.ts. By role, so only
+      // what a person sees counts: while React reveals the streamed details,
+      // a hidden copy of them is briefly in the DOM.
+      const details = page.getByRole("table");
+      await expect(
+        details.getByRole("row", { name: messages.build.version }),
+      ).toContainText("0.1.0");
+      await expect(
+        details.getByRole("row", { name: messages.build.commit }),
+      ).toContainText("732d89f0c1e5");
       await expectNoSidewaysScroll(page);
       await expectAccessible(page);
     });
