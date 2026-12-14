@@ -3,8 +3,9 @@ spring:
     name: solarlayout-groundmount
   # Local values come from .env, exported by the Makefile (DEVELOPMENT.md).
   # Other environments set the same variables from their secret store.
+  # DATABASE_NAME lets a local profile use its own database (ADR 029).
   datasource:
-    url: jdbc:postgresql://localhost:${POSTGRES_PORT}/${POSTGRES_DB}
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT}/${DATABASE_NAME:${POSTGRES_DB}}
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
   jpa:

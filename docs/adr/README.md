@@ -32,3 +32,4 @@ An architecture decision record (ADR) states 1 settled decision: its context, th
 | 026 | [Permission checks and transactions in plain code inside each use case](026-permission-checks-in-use-cases.md)                     | Accepted |
 | 027 | [Clerk sign-up, organisation settings and session token checks](027-clerk-sign-up-and-session-tokens.md)                           | Accepted |
 | 028 | [Identity copy tables, the tenant scope, and the audit log and outbox](028-identity-copy-tables-tenant-scope-audit-outbox.md)      | Accepted |
+| 029 | [Local profiles for a person and an agent](029-local-profiles-for-a-person-and-an-agent.md)                                        | Accepted |

@@ -95,6 +95,14 @@ To use the signed-in app, sign in as the shared test user
 [`docs/how-to/sign-in-as-the-test-user.md`](docs/how-to/sign-in-as-the-test-user.md).
 Never create or change Clerk users yourself; ask.
 
+## Running the stack locally
+
+The person runs `make dev` (ports 3000 and 8080). You run only
+`make dev-agent` (ports 3100 and 8180, database `solarlayout_agent`), so both
+stacks run at once: [DEVELOPMENT.md, "Local profiles"](DEVELOPMENT.md#local-profiles).
+Stop only the processes you started, by task or process ID. Never stop
+processes by a name pattern (`pkill -f`).
+
 ## Secrets
 
 Never write a secret into a tracked file, never print one, never ask for one

@@ -23,9 +23,11 @@ it and accepts `424242` as its code. See Clerk's guide to
 
 ## Sign in by hand
 
-1. Start the stack: `make dev` ([DEVELOPMENT.md](../../DEVELOPMENT.md)).
-2. Open <http://localhost:3000/account>. The proxy sends a signed-out visit
-   to `/sign-in`.
+1. Start the stack: `make dev`, or `make dev-agent` for Claude Code
+   ([Local profiles](../../DEVELOPMENT.md#local-profiles)).
+2. Open `/account`: <http://localhost:3000/account>, or
+   <http://localhost:3100/account> on the agent profile. The proxy sends a
+   signed-out visit to `/sign-in`.
 3. Enter `claude+clerk_test@example.com` and press **Continue**.
 4. Enter `424242`. Clerk returns to `/account`.
 
