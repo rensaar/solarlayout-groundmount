@@ -15,6 +15,8 @@ type Words = (typeof en)["equipment"];
 export interface SpecRow {
   label: string;
   value: string;
+  /** Words, not a figure: set as body text rather than as data. */
+  text?: true;
 }
 
 const MILLI = 1000;
@@ -45,11 +47,12 @@ export function pvModuleRows(spec: PvModuleSpec, w: Words): SpecRow[] {
   const l = w.spec.pvModule;
   const technologies: Record<string, string> = w.technologies;
   const rows: (SpecRow | undefined)[] = [
-    { label: l.manufacturer, value: spec.manufacturer },
-    { label: l.model, value: spec.model },
+    { label: l.manufacturer, value: spec.manufacturer, text: true },
+    { label: l.model, value: spec.model, text: true },
     {
       label: l.technology,
       value: technologies[spec.technology] ?? spec.technology,
+      text: true,
     },
     { label: l.cellsInSeries, value: String(spec.cellsInSeries) },
     { label: l.cellsInParallel, value: String(spec.cellsInParallel) },
@@ -118,8 +121,8 @@ export function inverterRows(spec: InverterSpec, w: Words): SpecRow[] {
   const u = w.units;
   const l = w.spec.inverter;
   const rows: (SpecRow | undefined)[] = [
-    { label: l.manufacturer, value: spec.manufacturer },
-    { label: l.model, value: spec.model },
+    { label: l.manufacturer, value: spec.manufacturer, text: true },
+    { label: l.model, value: spec.model, text: true },
     {
       label: l.nominalAcPower,
       value: formatPower(spec.nominalAcPower.value, u),
@@ -132,6 +135,7 @@ export function inverterRows(spec: InverterSpec, w: Words): SpecRow[] {
     {
       label: l.phases,
       value: spec.phases === 1 ? w.phases.single : w.phases.three,
+      text: true,
     },
     {
       label: l.mppVoltage,
@@ -149,7 +153,11 @@ export function inverterRows(spec: InverterSpec, w: Words): SpecRow[] {
     spec.euroEfficiency === undefined
       ? undefined
       : { label: l.euroEfficiency, value: formatPercent(spec.euroEfficiency) },
-    { label: l.transformer, value: w.transformers[spec.transformer] },
+    {
+      label: l.transformer,
+      value: w.transformers[spec.transformer],
+      text: true,
+    },
   ];
   return rows.filter((r) => r !== undefined);
 }

@@ -133,17 +133,23 @@ export function ItemDetail<K extends EquipmentKind>({
       ) : null}
 
       <section aria-label={d.spec} className="grid gap-3">
-        <Heading level={2}>{fill(d.specOf, { number: shown.number })}</Heading>
+        <Heading level={2} size={5}>
+          {fill(d.specOf, { number: shown.number })}
+        </Heading>
         <DescriptionList>
           {rows.map((row) => (
             <DescriptionItem key={row.label}>
               <DescriptionTerm>{row.label}</DescriptionTerm>
-              <DescriptionDetails>{row.value}</DescriptionDetails>
+              <DescriptionDetails numeric={!row.text}>
+                {row.value}
+              </DescriptionDetails>
             </DescriptionItem>
           ))}
           <DescriptionItem>
             <DescriptionTerm>{d.file}</DescriptionTerm>
-            <DescriptionDetails>{shown.file.name}</DescriptionDetails>
+            <DescriptionDetails>
+              <code>{shown.file.name}</code>
+            </DescriptionDetails>
           </DescriptionItem>
           <DescriptionItem>
             <DescriptionTerm>{d.digest}</DescriptionTerm>
@@ -155,7 +161,9 @@ export function ItemDetail<K extends EquipmentKind>({
       </section>
 
       <section aria-label={d.revisions} className="grid gap-3">
-        <Heading level={2}>{d.revisions}</Heading>
+        <Heading level={2} size={5}>
+          {d.revisions}
+        </Heading>
         <div className="tablet:hidden">
           <RecordList aria-label={d.revisions}>
             {item.revisions.map((r) => (
@@ -197,7 +205,9 @@ export function ItemDetail<K extends EquipmentKind>({
                       {fill(e.list.revisionNumber, { number: r.number })}
                     </Link>
                   </TableCell>
-                  <TableCell>{r.file.name}</TableCell>
+                  <TableCell>
+                    <code>{r.file.name}</code>
+                  </TableCell>
                   <TableCell numeric>
                     {formatFileSize(r.file.sizeBytes)}
                   </TableCell>
