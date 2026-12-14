@@ -1,0 +1,16 @@
+{
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "[kotlin]": {
+    "editor.formatOnSave": false
+  },
+  "typescript.tsdk": "web/node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "eslint.workingDirectories": [
+    { "directory": "web", "changeProcessCWD": true }
+  ],
+  "tailwindCSS.experimental.configFile": "web/app/globals.css",
+  "files.associations": {
+    "*.code-workspace": "jsonc"
+  }
+}

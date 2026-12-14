@@ -1,0 +1,9 @@
+{
+  "folders": [
+    { "name": "solarlayout-groundmount", "path": "." },
+    { "name": "backend", "path": "backend" },
+  ],
+  "settings": {
+    "typescript.tsdk": "web/node_modules/typescript/lib",
+  },
+}

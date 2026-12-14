@@ -21,7 +21,10 @@ build/
 # IDEs and the operating system
 .idea/
 *.iml
-.vscode/
+# Shared editor settings are tracked; the rest of .vscode/ stays local.
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
 .DS_Store
 
 # Next.js and Playwright output (web/)
