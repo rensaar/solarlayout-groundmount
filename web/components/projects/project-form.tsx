@@ -30,8 +30,7 @@ function capacity(sent: string | undefined, current: number | undefined) {
   return sent.trim() === "" || Number.isNaN(figure) ? null : figure;
 }
 
-type Mode =
-  { kind: "create" } | { kind: "edit"; project: Project; canChange: boolean };
+type Mode = { kind: "create" } | { kind: "edit"; project: Project };
 
 /**
  * A project's fields, posted to a Server Action. The backend checks every
@@ -61,7 +60,6 @@ export function ProjectForm({ mode }: { mode: Mode }) {
   const fieldErrors = Object.keys(errors).filter((k) => k !== "form").length;
   const value = (name: string, current: string | undefined) =>
     state.fields[name] ?? current ?? "";
-  const readOnly = mode.kind === "edit" && !mode.canChange;
   const copy = editing ? m.edit : m.create;
 
   return (
@@ -71,7 +69,6 @@ export function ProjectForm({ mode }: { mode: Mode }) {
       aria-label={f.label}
       className="grid max-w-tablet gap-6"
     >
-      {readOnly ? <Alert tone="info">{m.edit.readOnly}</Alert> : null}
       {errors.form || fieldErrors > 0 ? (
         <Alert tone="error" title={f.notSaved} role="alert">
           {errors.form ??
@@ -96,7 +93,7 @@ export function ProjectForm({ mode }: { mode: Mode }) {
         </>
       ) : null}
 
-      <fieldset disabled={readOnly} className="m-0 grid gap-4 border-0 p-0">
+      <div className="grid gap-4">
         <Field label={f.name} required error={errors.name}>
           <Input
             name="name"
@@ -133,19 +130,17 @@ export function ProjectForm({ mode }: { mode: Mode }) {
             defaultValue={value("notes", editing?.notes)}
           />
         </Field>
-      </fieldset>
+      </div>
 
-      {readOnly ? null : (
-        // Phones: full-width buttons, the primary on top.
-        <div className="flex flex-col-reverse gap-2 tablet:flex-row *:w-full tablet:*:w-auto">
-          <Button asChild>
-            <Link href="/projects">{f.cancel}</Link>
-          </Button>
-          <Button type="submit" variant="primary" disabled={pending}>
-            {pending ? copy.submitting : copy.submit}
-          </Button>
-        </div>
-      )}
+      {/* Phones: full-width buttons, the primary on top. */}
+      <div className="flex flex-col-reverse gap-2 tablet:flex-row *:w-full tablet:*:w-auto">
+        <Button asChild>
+          <Link href="/projects">{f.cancel}</Link>
+        </Button>
+        <Button type="submit" variant="primary" disabled={pending}>
+          {pending ? copy.submitting : copy.submit}
+        </Button>
+      </div>
     </form>
   );
 }

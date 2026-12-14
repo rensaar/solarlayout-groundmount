@@ -4,7 +4,6 @@ import * as queries from "@/application/projects/queries";
 import type { ProjectInput } from "@/domain/project";
 import { apiProjects } from "@/infrastructure/api-projects";
 import { signedInClient } from "./session";
-import { getMe } from "./tenancy";
 
 // The composition root for the project context. Every call reads the
 // caller's session token afresh.
@@ -32,17 +31,4 @@ export async function updateProject(
   input: ProjectInput,
 ) {
   return commands.updateProject(await projects(), id, version, input);
-}
-
-/**
- * What the caller's role lets them do with projects, from the permissions
- * the backend grants. It only decides which controls to show: the backend
- * checks each request again.
- */
-export async function getProjectRights() {
-  const { permissions } = await getMe();
-  return {
-    create: permissions.includes("project:create"),
-    update: permissions.includes("project:update"),
-  };
 }

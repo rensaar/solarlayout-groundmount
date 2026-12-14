@@ -67,8 +67,7 @@
     "role": "Role",
     "roles": {
       "admin": "Admin",
-      "member": "Member",
-      "viewer": "Viewer"
+      "member": "Member"
     },
     "noName": "Not set"
   },
@@ -84,7 +83,6 @@
     "megawatts": "MW",
     "emptyTitle": "No projects yet",
     "emptyText": "A project holds the design work for a solar plant.",
-    "emptyTextReadOnly": "A project holds the design work for a solar plant. Admins and members of your organisation create them.",
     "pages": "Pages",
     "firstPage": "First page",
     "nextPage": "Next page",
@@ -98,7 +96,6 @@
       "submit": "Save changes",
       "submitting": "Saving changes…",
       "saved": "The project is saved.",
-      "readOnly": "Your role can view projects but not change them.",
       "notFound": "Project not found",
       "notFoundDetail": "The address may be mistyped, or the project belongs to another organisation.",
       "backToProjects": "Go to projects"
@@ -136,7 +133,6 @@
         "hint": "A PVsyst PAN file, up to {limit}.",
         "emptyTenant": "No PV modules yet",
         "emptyTenantText": "Import the PAN file that PVsyst exports for a module, or copy a module from the global catalog.",
-        "emptyTenantReadOnly": "Admins and members of your organisation import PAN files or copy modules from the global catalog.",
         "emptyGlobal": "No PV modules in the global catalog yet",
         "emptyGlobalText": "Platform staff add modules here from PAN files. Your organisation can copy them.",
         "archive": "Archive PV module",
@@ -156,7 +152,6 @@
         "hint": "A PVsyst OND file, up to {limit}.",
         "emptyTenant": "No inverters yet",
         "emptyTenantText": "Import the OND file that PVsyst exports for an inverter, or copy an inverter from the global catalog.",
-        "emptyTenantReadOnly": "Admins and members of your organisation import OND files or copy inverters from the global catalog.",
         "emptyGlobal": "No inverters in the global catalog yet",
         "emptyGlobalText": "Platform staff add inverters here from OND files. Your organisation can copy them.",
         "archive": "Archive inverter",
@@ -206,7 +201,6 @@
       "replaceText": "The new file becomes the next revision. Designs that use this item keep their revision.",
       "cancel": "Cancel",
       "archiving": "Archiving…",
-      "readOnly": "Your role can view equipment but not change it.",
       "revisionNotFound": "Revision not found",
       "revisionNotFoundDetail": "This item has no revision with that number."
     },

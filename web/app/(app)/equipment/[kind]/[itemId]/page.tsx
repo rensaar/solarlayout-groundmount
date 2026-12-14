@@ -16,7 +16,7 @@ import type { EquipmentKind } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
 import { itemPath } from "@/lib/routes";
 import { itemIdPattern, kindSchema } from "@/lib/validation/equipment";
-import { getEquipmentRights, getItem, getRevision } from "@/server/equipment";
+import { getItem, getRevision } from "@/server/equipment";
 import {
   archiveItem,
   copyItem,
@@ -64,35 +64,34 @@ async function Item({
     typeof revision === "string" && REVISION.test(revision)
       ? Number(revision)
       : undefined;
-  const [item, rights] = await Promise.all([
-    getItem(kind, itemId),
-    getEquipmentRights(),
-  ]);
+  const item = await getItem(kind, itemId);
   if (!item) notFound();
   const shown =
     number === undefined || number === item.latest.number
       ? item.latest
       : await getRevision(kind, itemId, number);
   // A global item can be copied in; the organisation's own can be revised
-  // and archived. The global catalog changes only in the admin console.
-  const controls = !rights.manage ? undefined : item.catalog === "global" ? (
-    <CopyItem kind={kind} source={item.id} copy={copyItem} />
-  ) : (
-    <>
-      <ReplaceFile
-        kind={kind}
-        actions={{ startUpload, importFile, reviseItem }}
-        id={item.id}
-        version={item.version}
-      />
-      <ArchiveItem
-        kind={kind}
-        archive={archiveItem}
-        id={item.id}
-        version={item.version}
-      />
-    </>
-  );
+  // and archived (admins and members both may, ADR 034). The global catalog
+  // changes only in the admin console.
+  const controls =
+    item.catalog === "global" ? (
+      <CopyItem kind={kind} source={item.id} copy={copyItem} />
+    ) : (
+      <>
+        <ReplaceFile
+          kind={kind}
+          actions={{ startUpload, importFile, reviseItem }}
+          id={item.id}
+          version={item.version}
+        />
+        <ArchiveItem
+          kind={kind}
+          archive={archiveItem}
+          id={item.id}
+          version={item.version}
+        />
+      </>
+    );
   return (
     <>
       <PageHeader title={item.latest.spec.model} />
@@ -105,11 +104,6 @@ async function Item({
             itemHref={(id) => itemPath(kind, id)}
             tagGlobal
             controls={controls}
-            note={
-              item.catalog === "tenant" && !rights.manage
-                ? e.detail.readOnly
-                : undefined
-            }
           />
         ) : (
           // The item is there; the address names a revision it never had.

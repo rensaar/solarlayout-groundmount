@@ -8,7 +8,7 @@ import {
 } from "@/components/projects/project-list";
 import { ProjectListSkeleton } from "@/components/projects/project-skeletons";
 import { messages } from "@/lib/messages";
-import { getProjectPage, getProjectRights } from "@/server/projects";
+import { getProjectPage } from "@/server/projects";
 
 const m = messages.projects;
 
@@ -17,9 +17,10 @@ export const metadata: Metadata = { title: m.title };
 // A cursor this app's own links carry; anything else starts at the top.
 const CURSOR = /^[A-Za-z0-9_-]{22}$/;
 
-// The frame prerenders; the page of projects and the caller's rights stream
-// in at request time, read with their session token. The header's action
-// waits for them: with no projects yet, the empty state offers "New project"
+// The frame prerenders; the page of projects streams in at request time, read
+// with the caller's session token. Admins and members both create projects
+// (ADR 034), so the page shows "New project" to everyone. The header's action
+// waits for the page: with no projects yet, the empty state offers it
 // instead, so the action shows once (docs/how-to/add-a-string.md).
 export default function ProjectsPage({ searchParams }: PageProps<"/projects">) {
   return (
@@ -37,23 +38,16 @@ async function Projects({
   const { cursor } = await searchParams;
   const after =
     typeof cursor === "string" && CURSOR.test(cursor) ? cursor : undefined;
-  const [page, rights] = await Promise.all([
-    getProjectPage(after),
-    getProjectRights(),
-  ]);
+  const page = await getProjectPage(after);
   const empty = page.items.length === 0 && after === undefined;
   return (
     <>
       <PageHeader
         title={m.title}
-        action={rights.create && !empty ? <NewProjectButton /> : undefined}
+        action={empty ? undefined : <NewProjectButton />}
       />
       <AppShellBody className="grid content-start gap-4">
-        <ProjectList
-          page={page}
-          paged={after !== undefined}
-          canCreate={rights.create}
-        />
+        <ProjectList page={page} paged={after !== undefined} />
       </AppShellBody>
     </>
   );

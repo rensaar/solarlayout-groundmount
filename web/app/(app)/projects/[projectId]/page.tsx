@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { ProjectForm } from "@/components/projects/project-form";
 import { ProjectFormSkeleton } from "@/components/projects/project-skeletons";
 import { messages } from "@/lib/messages";
-import { getProject, getProjectRights } from "@/server/projects";
+import { getProject } from "@/server/projects";
 
 const m = messages.projects.edit;
 
@@ -32,18 +32,13 @@ async function ProjectEditor({
 }) {
   const { projectId } = await params;
   if (!PROJECT_ID.test(projectId)) notFound();
-  const [project, rights] = await Promise.all([
-    getProject(projectId),
-    getProjectRights(),
-  ]);
+  const project = await getProject(projectId);
   if (!project) notFound();
   return (
     <>
       <PageHeader title={project.name} />
       <AppShellBody className="grid content-start gap-4">
-        <ProjectForm
-          mode={{ kind: "edit", project, canChange: rights.update }}
-        />
+        <ProjectForm mode={{ kind: "edit", project }} />
       </AppShellBody>
     </>
   );
