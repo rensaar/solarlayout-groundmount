@@ -6,6 +6,9 @@
 # Confidential sample files (fixtures/README.md)
 /fixtures/private/
 
+# Python bytecode (scripts/, tools/)
+__pycache__/
+
 # Node and pnpm
 node_modules/
 .pnpm-store/

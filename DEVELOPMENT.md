@@ -135,6 +135,7 @@ together when RDS supports a newer version.
 | Konsist                        | 0.18.1                | Source rules: imports per layer, native SQL, `@TenantId` on entities                                  |
 | ArchUnit                       | 1.5.1                 | The same layer rules on compiled classes, and no cycles between packages                              |
 | openapi-request-validator-core | 3.0.0                 | `ApiContract`: each controller test checks its exchange against the contract                          |
+| Swagger UI (webjar)            | 5.36.0                | The API explorer under `make dev` only; `webjars-locator-lite` from the Boot BOM                      |
 
 **Konsist 0.18, not 1.0.** Konsist 1.0 is still a beta. **The validator's
 core module only.** Its MockMvc module still uses `javax.servlet`, so
@@ -240,7 +241,7 @@ skipped (`CLAUDE.md`, "Never weaken a check").
 | `docs/adr/`            | 1 file per settled decision                                                                                                                                                                                                             |
 | `fixtures/`            | Sample files for the parsers. [fixtures/README.md](fixtures/README.md)                                                                                                                                                                  |
 
-`docs/how-to/` arrives with the phase that first needs it.
+`docs/how-to/` holds a walkthrough per phase, `verify-phase-<n>.md`: what the phase built and how to see each part running. Each phase adds its own.
 
 ### Backend convention plugins
 
@@ -297,6 +298,14 @@ Change the contract first (ADR 018). Then:
 
 The web app's end-to-end tests run against `web/e2e/mock-api.ts`, which
 answers each `GET` with its contract's 200 example.
+
+### API explorer
+
+Under `make dev`, <http://localhost:8080/docs/index.html> is Swagger UI over the contracts, with **Try it out** against the running backend. It shows each contract in `contracts/` as written; nothing generates a spec from the code.
+
+- `copyContractsForApiExplorer` in `backend/bootstrap/build.gradle.kts` copies the contracts and the page (`backend/bootstrap/src/api-explorer/`) and lists every contract but `shared.yaml` in `/contracts/index.json`. A new context's contract appears without other changes.
+- Swagger UI comes as a webjar, served by Spring Boot's own `/webjars/**` handling. Spring has no OpenAPI support of its own, and springdoc shows Swagger UI only alongside a spec generated from the code, so neither is used.
+- It is on the `developmentOnly` configuration: `bootRun` has it and the jar does not.
 
 ### Voice lint
 

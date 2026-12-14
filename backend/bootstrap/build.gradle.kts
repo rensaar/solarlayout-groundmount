@@ -4,6 +4,33 @@ plugins {
     id("solarlayout.spring-boot-application")
 }
 
+// The API explorer at /docs/index.html, for make dev only (DEVELOPMENT.md,
+// "API explorer"): Swagger UI over the contracts as written, with the list of
+// contracts generated, so a new context's contract appears without changes.
+val contractsDirectory = layout.settingsDirectory.dir("../contracts")
+val apiExplorerResources = layout.buildDirectory.dir("api-explorer")
+val copyContractsForApiExplorer by tasks.registering(Sync::class) {
+    from(contractsDirectory) {
+        include("*.yaml")
+        into("static/contracts")
+    }
+    from("src/api-explorer")
+    into(apiExplorerResources)
+    // The explorer's list of contracts: every copied contract but shared.yaml,
+    // which holds only components the others refer to.
+    doLast {
+        val contracts = destinationDir.resolve("static/contracts")
+        val list =
+            contracts
+                .listFiles { file -> file.extension == "yaml" && file.name != "shared.yaml" }
+                .orEmpty()
+                .map { it.nameWithoutExtension }
+                .sorted()
+                .joinToString(",") { """{"name":"$it","url":"/contracts/$it.yaml"}""" }
+        contracts.resolve("index.json").writeText("[$list]\n")
+    }
+}
+
 dependencies {
     implementation(project(":web-support"))
     implementation(project(":system-application"))
@@ -16,11 +43,16 @@ dependencies {
     implementation(libs.spring.boot.starter.flyway)
     runtimeOnly(libs.flyway.postgresql)
     runtimeOnly(libs.postgresql)
-    // Trace and span IDs in every log line (architecture, "Observability").
     // Trace and span IDs in every log line. Exporting traces (OTLP) comes with
     // the observability stack in phase 9; until then nothing leaves the process.
     implementation(libs.spring.boot.tracing.otel)
     implementation(libs.micrometer.tracing.otel)
+
+    // The API explorer, for make dev only: developmentOnly reaches bootRun
+    // and never the jar.
+    developmentOnly(libs.swagger.ui)
+    developmentOnly(libs.webjars.locator)
+    developmentOnly(files(apiExplorerResources).builtBy(copyContractsForApiExplorer))
 
     testImplementation(project(":test-support"))
     testImplementation(libs.spring.boot.starter.webmvc.test)

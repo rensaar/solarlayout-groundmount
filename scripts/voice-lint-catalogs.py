@@ -22,6 +22,7 @@ def load_linter():
     digest = hashlib.sha256(LINTER.read_bytes()).hexdigest()
     if digest != LINTER_SHA256:
         sys.exit(f"{LINTER} differs from the pinned copy (SHA-256 {digest}). See tools/voice-lint/README.md.")
+    sys.dont_write_bytecode = True  # leave no __pycache__ in tools/
     sys.path.insert(0, str(LINTER.parent))
     import voice_lint  # noqa: E402  (the vendored module, checked above)
 
