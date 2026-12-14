@@ -1,0 +1,9 @@
+# Written by pnpm in its own style; pnpm rewrites it on every install.
+pnpm-lock.yaml
+# Confidential sample files, and build output.
+fixtures/private/
+backend/
+web/.next/
+web/next-env.d.ts
+web/playwright-report/
+web/test-results/

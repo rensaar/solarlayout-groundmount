@@ -1,0 +1,22 @@
+{
+  "name": "solarlayout-groundmount",
+  "version": "0.0.0",
+  "private": true,
+  "description": "SolarLayout ground-mount platform: the pnpm workspace root, git hooks and repository-wide formatting.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "prettier": "3.10.3"
+  }
+}

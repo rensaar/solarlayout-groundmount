@@ -1,0 +1,2 @@
+# Every push passes the full check first. Never bypass it (--no-verify).
+make verify
