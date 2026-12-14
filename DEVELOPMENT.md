@@ -135,7 +135,9 @@ together when RDS supports a newer version.
 JVM targets up to 22, so `backend/build-logic/src/main/kotlin/solarlayout.quality.gradle.kts` sets
 its parser target to 22. The plain `detekt` task reads source without type
 resolution, so no rule changes. The compiled code targets Java 25. Remove the
-setting when detekt 2.0 is stable.
+setting when detekt 2.0 is stable. The detekt 1.23 plugin also calls 2 Gradle methods that Gradle 10
+and 11 remove; Gradle reports them as "Deprecated Gradle features were used".
+The move to detekt 2.0 clears them.
 
 ### Web
 
