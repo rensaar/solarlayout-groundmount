@@ -189,6 +189,7 @@ components:
             - blank
             - too-long
             - not-positive
+            - too-large
             - invalid
         detail:
           type: string
@@ -199,7 +200,7 @@ components:
           type: integer
           format: int64
           minimum: 0
-          description: The rule's bound, for a client that words the error itself. For too-long, the most characters allowed.
+          description: The rule's bound, for a client that words the error itself. For too-long, the most characters allowed; for too-large, the most bytes.
           examples:
             - 120
     Power:
@@ -221,3 +222,79 @@ components:
           description: The unit, always W.
           enum:
             - W
+    Voltage:
+      type: object
+      description: A voltage, in volts (SI).
+      additionalProperties: false
+      required:
+        - value
+        - unit
+      properties:
+        value:
+          type: number
+          format: double
+          description: The value in volts.
+          examples:
+            - 1500
+        unit:
+          type: string
+          description: The unit, always V.
+          enum:
+            - V
+    Current:
+      type: object
+      description: A current, in amperes (SI).
+      additionalProperties: false
+      required:
+        - value
+        - unit
+      properties:
+        value:
+          type: number
+          format: double
+          description: The value in amperes.
+          examples:
+            - 13.9
+        unit:
+          type: string
+          description: The unit, always A.
+          enum:
+            - A
+    Length:
+      type: object
+      description: A length, in metres (SI).
+      additionalProperties: false
+      required:
+        - value
+        - unit
+      properties:
+        value:
+          type: number
+          format: double
+          description: The value in metres.
+          examples:
+            - 2.384
+        unit:
+          type: string
+          description: The unit, always m.
+          enum:
+            - m
+    Mass:
+      type: object
+      description: A mass, in kilograms (SI).
+      additionalProperties: false
+      required:
+        - value
+        - unit
+      properties:
+        value:
+          type: number
+          format: double
+          description: The value in kilograms.
+          examples:
+            - 31.0
+        unit:
+          type: string
+          description: The unit, always kg.
+          enum:
+            - kg

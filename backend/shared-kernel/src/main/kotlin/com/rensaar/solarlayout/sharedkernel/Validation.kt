@@ -20,6 +20,9 @@ enum class ViolationCode(
     /** A quantity is 0 or less where it must be more than 0. */
     NOT_POSITIVE("not-positive"),
 
+    /** A size is over its limit, such as a file's bytes. */
+    TOO_LARGE("too-large"),
+
     /** A value is not one the field accepts, such as a number out of range or an unknown cursor. */
     INVALID("invalid"),
 }
