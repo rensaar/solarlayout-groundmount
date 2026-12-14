@@ -15,7 +15,7 @@ import tools.jackson.databind.json.JsonMapper
 
 /**
  * Every log line is 1 JSON object (ECS), and a line written inside a span
- * carries that span's trace and span IDs, so a support case can follow a
+ * carries that span's trace and span IDs as ECS `trace.id` and `span.id`, so a support case can follow a
  * request from its log lines to its trace (architecture, "Observability").
  */
 @SpringBootTest
@@ -26,7 +26,7 @@ class TraceLoggingTest {
     private lateinit var tracer: Tracer
 
     @Test
-    fun `a log line inside a span is JSON with the span's trace and span IDs`(output: CapturedOutput) {
+    fun `a log line inside a span is ECS JSON with the span's trace id and span id`(output: CapturedOutput) {
         val span = tracer.nextSpan().name("trace-logging-test").start()
         tracer.withSpan(span).use { LoggerFactory.getLogger(javaClass).info(MARKER) }
         span.end()
@@ -34,8 +34,9 @@ class TraceLoggingTest {
         val line = JsonMapper().readTree(output.out.lines().single { MARKER in it })
 
         line["message"].asString() shouldBe MARKER
-        line["traceId"].asString() shouldBe span.context().traceId()
-        line["spanId"].asString() shouldBe span.context().spanId()
+        line["trace.id"].asString() shouldBe span.context().traceId()
+        line["span.id"].asString() shouldBe span.context().spanId()
+        line.has("traceId") shouldBe false
     }
 
     private companion object {

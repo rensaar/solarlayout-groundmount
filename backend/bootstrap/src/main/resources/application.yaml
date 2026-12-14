@@ -36,6 +36,13 @@ logging:
   structured:
     format:
       console: ecs
+    # Micrometer puts traceId and spanId in the MDC; ECS names them trace.id
+    # and span.id. Boot writes renamed fields as dotted keys, the form Elastic's
+    # own ECS loggers use, so log tools link a line to its trace.
+    json:
+      rename:
+        traceId: trace.id
+        spanId: span.id
 
 management:
   tracing:
