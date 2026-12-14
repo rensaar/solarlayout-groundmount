@@ -17,6 +17,9 @@ dependencies {
     runtimeOnly(libs.flyway.postgresql)
     runtimeOnly(libs.postgresql)
     // Trace and span IDs in every log line (architecture, "Observability").
+    // Trace and span IDs in every log line. Exporting traces (OTLP) comes with
+    // the observability stack in phase 9; until then nothing leaves the process.
+    implementation(libs.spring.boot.tracing.otel)
     implementation(libs.micrometer.tracing.otel)
 
     testImplementation(project(":test-support"))

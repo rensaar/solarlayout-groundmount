@@ -33,6 +33,7 @@ spring-boot-starter-validation = { module = "org.springframework.boot:spring-boo
 spring-boot = { module = "org.springframework.boot:spring-boot" }
 flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
 micrometer-tracing-otel = { module = "io.micrometer:micrometer-tracing-bridge-otel" }
+spring-boot-tracing-otel = { module = "org.springframework.boot:spring-boot-micrometer-tracing-opentelemetry" }
 jakarta-servlet-api = { module = "jakarta.servlet:jakarta.servlet-api" }
 spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
