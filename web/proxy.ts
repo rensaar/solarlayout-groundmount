@@ -24,10 +24,8 @@ export default clerkMiddleware(
       await auth.protect();
       const { sessionClaims } = await auth();
       if (sessionClaims?.platformRole !== STAFF)
-        // Signed in, but not staff: a page that says so, with a 403.
-        return NextResponse.rewrite(new URL("/no-access", request.url), {
-          status: 403,
-        });
+        // Signed in, but not staff: a page that says so, at the same address.
+        return NextResponse.rewrite(new URL("/no-access", request.url));
     }
   },
   // Signed-out people go to this app's sign-in page, not Clerk's hosted one.

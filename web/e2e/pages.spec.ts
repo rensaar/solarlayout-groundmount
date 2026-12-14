@@ -7,7 +7,7 @@ import {
   useTheme,
   valueOf,
 } from "./helpers";
-import { signInAsTestUser } from "./test-user";
+import { signInAsStaffUser, signInAsTestUser } from "./test-user";
 
 // Key screens: each loads in the chosen theme with its h1 and title, shows
 // the API's data, and axe passes. Clerk's own sign-in form is not tested
@@ -165,6 +165,15 @@ for (const theme of ["light", "dark"] as const) {
         k.import,
       );
       await expect(page).toHaveTitle(pageTitle(k.import));
+      await expectAccessible(page);
+    });
+
+    test("/admin opens the staff admin console", async ({ page }) => {
+      await signInAsStaffUser(page);
+      await page.goto("/admin");
+      const a = messages.admin;
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(a.title);
+      await expect(page).toHaveTitle(pageTitle(a.title));
       await expectAccessible(page);
     });
   });

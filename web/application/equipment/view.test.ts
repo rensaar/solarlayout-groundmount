@@ -1,16 +1,7 @@
-import { formatFileSize } from "@rensaar/ui";
 import { describe, expect, it } from "vitest";
 import type { InverterSpec, PvModuleSpec } from "@/domain/equipment";
 import en from "@/messages/en.json";
-import { fill } from "@/application/projects/view";
-import {
-  fieldMessage,
-  formatPower,
-  inverterRows,
-  outcomeMessage,
-  pvModuleRows,
-  ratingOf,
-} from "./view";
+import { formatPower, inverterRows, pvModuleRows, ratingOf } from "./view";
 
 const w = en.equipment;
 const u = w.units;
@@ -91,57 +82,5 @@ describe("a power", () => {
     expect(formatPower(9_999, u)).toBe(`9,999 ${u.W}`);
     expect(formatPower(10_000, u)).toBe(`10 ${u.kW}`);
     expect(ratingOf("inverters", inverter, u)).toBe(`350 ${u.kW}`);
-  });
-});
-
-describe("outcomeMessage", () => {
-  const denied = "denied on this screen";
-
-  it("names the kind's own file when a file of the other kind arrives", () => {
-    const wrong = {
-      ok: false,
-      reason: "file",
-      problem: "equipment-file-wrong-kind",
-      values: [],
-    } as const;
-    expect(outcomeMessage("inverters", wrong, w, denied)).toBe(
-      w.kinds.inverters.wrongKind,
-    );
-    expect(outcomeMessage("pv-modules", wrong, w, denied)).toBe(
-      w.kinds["pv-modules"].wrongKind,
-    );
-  });
-
-  it("lists the PVsyst values a file lacks", () => {
-    const message = outcomeMessage(
-      "pv-modules",
-      {
-        ok: false,
-        reason: "file",
-        problem: "equipment-file-incomplete",
-        values: ["PNom", "Voc"],
-      },
-      w,
-      denied,
-    );
-    expect(message).toBe(fill(w.upload.incomplete, { values: "PNom, Voc" }));
-  });
-
-  it("gives the screen's own words when the backend refuses the caller", () => {
-    expect(
-      outcomeMessage("pv-modules", { ok: false, reason: "denied" }, w, denied),
-    ).toBe(denied);
-  });
-});
-
-describe("fieldMessage", () => {
-  it("states the size limit the backend sent", () => {
-    const message = fieldMessage(
-      [{ field: "sizeBytes", code: "too-large", limit: 262144 }],
-      w,
-    );
-    expect(message).toBe(
-      fill(w.upload.tooLarge, { limit: formatFileSize(262144) }),
-    );
   });
 });

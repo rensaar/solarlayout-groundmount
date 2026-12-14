@@ -9,7 +9,7 @@ const a = messages.admin;
 
 export const metadata: Metadata = { title: a.noAccess };
 
-// proxy.ts shows this page, with a 403, to a signed-in person who opens an
+// proxy.ts shows this page to a signed-in person who opens an
 // admin console address without the staff claim. The h1 names the place
 // they tried to reach; the way back is their projects.
 export default function NoAccessPage() {
