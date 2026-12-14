@@ -10,7 +10,7 @@ info:
 # names none, and the API explorer calls the backend it is served by.
 servers:
   - url: /
-    description: This platform
+    description: SolarLayout Groundmount API
 tags:
   - name: build-info
     description: The build of the running platform.
