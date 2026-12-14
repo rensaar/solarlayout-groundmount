@@ -1,0 +1,76 @@
+import { expect, test } from "@playwright/test";
+import { messages } from "../lib/messages";
+import { expectAccessible, expectNoSidewaysScroll, useTheme } from "./helpers";
+
+// Every page: it loads in the chosen theme, has 1 h1 and the right title,
+// nothing scrolls sideways, and axe passes. Each runs at 3 widths (projects).
+for (const theme of ["light", "dark"] as const) {
+  test.describe(`${theme} theme`, () => {
+    test.beforeEach(async ({ page }) => useTheme(page, theme));
+
+    test("/ renders and is accessible", async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto("/");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        messages.home.title,
+      );
+      await expect(page).toHaveTitle(messages.app.title);
+      await expectNoSidewaysScroll(page);
+      await expectAccessible(page);
+      expect(errors).toEqual([]);
+    });
+
+    test("an unknown address is a 404 with a way home", async ({ page }) => {
+      const response = await page.goto("/no-such-page");
+      expect(response?.status()).toBe(404);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        messages.states.pageNotFound,
+      );
+      await expectNoSidewaysScroll(page);
+      await expectAccessible(page);
+      await page.getByRole("link", { name: messages.states.goHome }).click();
+      await expect(page).toHaveURL("/");
+    });
+  });
+}
+
+test("the footer's theme switch sets the theme and keeps it", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const footer = page.getByRole("contentinfo");
+  const themes = footer.getByRole("radiogroup", { name: messages.theme.label });
+  const dark = themes.getByRole("radio", { name: messages.theme.dark });
+  // Each option is an icon; its word is there for screen readers. A person
+  // clicks the segment, which is the radio's label.
+  await footer
+    .locator("label")
+    .filter({ has: page.getByRole("radio", { name: messages.theme.dark }) })
+    .click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(dark).toBeChecked();
+  // The brand links home.
+  await expect(
+    page.getByRole("link", { name: messages.app.name }),
+  ).toHaveAttribute("href", "/");
+  // On reload ThemeScript sets it from the head, before React runs.
+  await page.goto("/", { waitUntil: "commit" });
+  await page.waitForSelector("body", { state: "attached" });
+  expect(
+    await page.evaluate(() => document.documentElement.dataset.theme),
+  ).toBe("dark");
+});
+
+test("the skip link passes the bar to the page", async ({ page }) => {
+  await page.goto("/");
+  const skip = page.getByRole("link", { name: messages.nav.skipToContent });
+  // Hidden until a keyboard reaches it; it is the first thing it reaches.
+  await expect(skip).not.toBeInViewport();
+  await page.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+});

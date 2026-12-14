@@ -1,0 +1,12 @@
+packages:
+  - web
+
+# Dependency install scripts: none needed (sharp's prebuilt binary is used).
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+
+# pnpm waits a day before installing a new version. Our own packages are
+# exempt, as in the reference app: a library release is reviewed in rensaar-ui.
+minimumReleaseAgeExclude:
+  - "@rensaar/*"

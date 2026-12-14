@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: solarlayout-groundmount
+  # Local values come from .env, exported by the Makefile (DEVELOPMENT.md).
+  # Other environments set the same variables from their secret store.
+  datasource:
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT}/${POSTGRES_DB}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+
+server:
+  port: ${BACKEND_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      # Liveness and readiness groups (/actuator/health/liveness, /readiness),
+      # with the database in readiness.
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState, db

@@ -1,0 +1,32 @@
+# Secrets: copy .env.example to .env and fill it in. Only .env.example is tracked.
+.env
+.env.*
+!.env.example
+
+# Confidential sample files (fixtures/README.md)
+/fixtures/private/
+
+# Node and pnpm
+node_modules/
+.pnpm-store/
+*.tsbuildinfo
+
+# Gradle, Kotlin and the JVM
+.gradle/
+.kotlin/
+build/
+!**/src/**/build/
+*.hprof
+
+# IDEs and the operating system
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Next.js and Playwright output (web/)
+.next/
+next-env.d.ts
+test-results/
+playwright-report/
+blob-report/
