@@ -295,7 +295,7 @@
   },
   "admin": {
     "title": "Admin console",
-    "lead": "Every organisation can copy the items in the global catalog.",
+    "lead": "Organisations copy items from here into their own catalog.",
     "nav": "Admin console",
     "backToApp": "Go to the app",
     "catalogs": "Global catalog",
@@ -305,12 +305,12 @@
     "kinds": {
       "pv-modules": {
         "empty": "No PV modules in the global catalog yet",
-        "emptyText": "Import a PAN file to add a module that every organisation can copy.",
+        "emptyText": "Import a PAN file to add a module that organisations can copy into their own catalog.",
         "back": "Go to global PV modules"
       },
       "inverters": {
         "empty": "No inverters in the global catalog yet",
-        "emptyText": "Import an OND file to add an inverter that every organisation can copy.",
+        "emptyText": "Import an OND file to add an inverter that organisations can copy into their own catalog.",
         "back": "Go to global inverters"
       }
     },
