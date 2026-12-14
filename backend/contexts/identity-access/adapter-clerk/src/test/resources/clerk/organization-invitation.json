@@ -1,0 +1,15 @@
+{
+  "object": "organization_invitation",
+  "id": "orginv_2vikram",
+  "email_address": "vikram@example.com",
+  "role": "org:member",
+  "role_name": "Member",
+  "organization_id": "org_2rao",
+  "status": "pending",
+  "public_metadata": {},
+  "private_metadata": {},
+  "url": null,
+  "expires_at": 1766309400000,
+  "created_at": 1765704600000,
+  "updated_at": 1765704600000
+}

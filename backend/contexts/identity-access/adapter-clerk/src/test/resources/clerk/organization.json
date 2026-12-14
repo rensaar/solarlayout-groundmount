@@ -1,0 +1,17 @@
+{
+  "object": "organization",
+  "id": "org_2rao",
+  "name": "Rao Solar",
+  "slug": "rao-solar",
+  "image_url": null,
+  "has_image": false,
+  "members_count": 1,
+  "pending_invitations_count": 0,
+  "max_allowed_memberships": 5,
+  "admin_delete_enabled": false,
+  "public_metadata": {},
+  "private_metadata": {},
+  "created_by": "user_2asha",
+  "created_at": 1765704600000,
+  "updated_at": 1765704600000
+}
