@@ -21,6 +21,11 @@ sealed class UnreadableSpecFile(
     message: String,
     cause: Throwable? = null,
 ) : RuntimeException(message, cause) {
+    /** No upload of the caller's is at the key the import names. */
+    class NotFound(
+        key: String,
+    ) : UnreadableSpecFile("equipment-file-not-found", "No upload at $key")
+
     /** The file is not a PVsyst file of the kind the import expects. */
     class WrongKind(
         expected: String,

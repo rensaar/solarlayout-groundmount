@@ -18,11 +18,21 @@ object ArchitectureRules {
     /**
      * Entities that hold global, not tenant, data, as `Class` simple names.
      * Adding one is an architecture decision that shows in review (ADR 007,
-     * ADR 028): tenants and users exist before any tenant is in scope, and
-     * the audit log and outbox carry the tenant as a column of their own.
+     * ADR 028): tenants and users exist before any tenant is in scope, the
+     * audit log and outbox carry the tenant as a column of their own, and the
+     * global equipment catalog is read by every tenant (ADR 032).
      */
     val globalEntities: Set<String> =
-        setOf("TenantEntity", "UserAccountEntity", "AuditLogEntryEntity", "OutboxMessageEntity")
+        setOf(
+            "TenantEntity",
+            "UserAccountEntity",
+            "AuditLogEntryEntity",
+            "OutboxMessageEntity",
+            "GlobalPvModuleEntity",
+            "GlobalPvModuleRevisionEntity",
+            "GlobalInverterEntity",
+            "GlobalInverterRevisionEntity",
+        )
 
     /**
      * Use cases that run without an actor, so do not extend UseCase (ADR 026):

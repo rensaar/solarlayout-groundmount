@@ -102,4 +102,12 @@ springBoot {
 tasks.withType<Test>().configureEach {
     systemProperty("project.version", project.version.toString())
     systemProperty("git.commit", gitCommit.get())
+    // The equipment test uploads recorded PVsyst files to a SeaweedFS container.
+    systemProperty("seaweedfs.image", "chrislusf/seaweedfs:${libs.versions.seaweedfs.get()}")
+    systemProperty(
+        "fixtures.dir",
+        layout.settingsDirectory
+            .dir("../fixtures/public")
+            .asFile.path,
+    )
 }
