@@ -3,8 +3,9 @@ info:
   title: SolarLayout project API
   version: 1.0.0
   description: >-
-    The tenant's projects: each a name, an optional description and notes,
-    and the contracted AC capacity at the point of interconnection (ADR 030).
+    The tenant's projects: each a name, an optional description, notes and
+    offtaker, and the contracted AC capacity at the point of interconnection
+    (ADR 030).
     Every request carries a Clerk session token for a session with an
     active organisation.
   license:
@@ -42,6 +43,7 @@ paths:
                     name: Bhadla Phase 2
                     description: 50 MW AC bid for the state tender
                     notes: Land survey due in January.
+                    offtaker: Rajasthan Urja Vikas Nigam
                     contractedCapacityAc:
                       value: 50000000
                       unit: W
@@ -142,6 +144,7 @@ paths:
                 name: Bhadla Phase 2
                 description: 50 MW AC bid for the state tender
                 notes: Land survey due in January.
+                offtaker: Rajasthan Urja Vikas Nigam
                 contractedCapacityAc:
                   value: 50000000
                   unit: W
@@ -162,7 +165,8 @@ paths:
         - projects
       summary: Update a project
       description: >-
-        Replaces the project's name, description, notes and capacity, made
+        Replaces the project's name, description, notes, offtaker and
+        capacity, made
         from the version in If-Match. A field left out is cleared. Needs
         project:update.
       parameters:
@@ -177,6 +181,7 @@ paths:
               name: Bhadla Phase 2
               description: 50 MW AC bid for the state tender
               notes: Land survey due in January.
+              offtaker: Rajasthan Urja Vikas Nigam
               contractedCapacityAc:
                 value: 50000000
                 unit: W
@@ -195,6 +200,7 @@ paths:
                 name: Bhadla Phase 2
                 description: 50 MW AC bid for the state tender
                 notes: Land survey due in January.
+                offtaker: Rajasthan Urja Vikas Nigam
                 contractedCapacityAc:
                   value: 50000000
                   unit: W
@@ -263,6 +269,12 @@ components:
           maxLength: 10000
           examples:
             - Land survey due in January.
+        offtaker:
+          type: string
+          description: The company that buys the plant's power, at most 200 characters.
+          maxLength: 200
+          examples:
+            - Rajasthan Urja Vikas Nigam
         contractedCapacityAc:
           $ref: "#/components/schemas/Power"
     Project:
@@ -295,6 +307,11 @@ components:
           description: Working notes, when set.
           examples:
             - Land survey due in January.
+        offtaker:
+          type: string
+          description: The company that buys the plant's power, when set.
+          examples:
+            - Rajasthan Urja Vikas Nigam
         contractedCapacityAc:
           $ref: "#/components/schemas/Power"
         version:
