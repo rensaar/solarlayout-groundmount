@@ -1,0 +1,16 @@
+{
+  "recommendations": [
+    "JetBrains.kotlin-server",
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "bradlc.vscode-tailwindcss",
+    "ms-playwright.playwright",
+    "editorconfig.editorconfig"
+  ],
+  "unwantedRecommendations": [
+    "fwcd.kotlin",
+    "redhat.java",
+    "vscjava.vscode-java-pack",
+    "oracle.oracle-java"
+  ]
+}

@@ -10,6 +10,7 @@ the settled decisions in [docs/adr/](docs/adr/README.md).
 - [Setting up a machine](#setting-up-a-machine)
 - [Make targets](#make-targets)
 - [Tools and versions](#tools-and-versions)
+- [Editor setup](#editor-setup)
 - [Git hooks](#git-hooks)
 - [Repository layout](#repository-layout)
 - [Fixtures](#fixtures)
@@ -134,7 +135,9 @@ together when RDS supports a newer version.
 JVM targets up to 22, so `backend/build-logic/src/main/kotlin/solarlayout.quality.gradle.kts` sets
 its parser target to 22. The plain `detekt` task reads source without type
 resolution, so no rule changes. The compiled code targets Java 25. Remove the
-setting when detekt 2.0 is stable.
+setting when detekt 2.0 is stable. The detekt 1.23 plugin also calls 2 Gradle methods that Gradle 10
+and 11 remove; Gradle reports them as "Deprecated Gradle features were used".
+The move to detekt 2.0 clears them.
 
 ### Web
 
@@ -158,6 +161,39 @@ newer stable releases where one exists.
 pnpm installs no release younger than 1 day (`minimumReleaseAge`). The
 `@rensaar/*` packages are exempt in `pnpm-workspace.yaml`, as in the
 reference app.
+
+## Editor setup
+
+VS Code and Cursor read the shared settings in `.vscode/`, which recommend the
+extensions below, format with Prettier on save and point ESLint at `web/`.
+
+| Extension                                                             | For                                                  |
+| --------------------------------------------------------------------- | ---------------------------------------------------- |
+| Kotlin by JetBrains (`JetBrains.kotlin-server`)                       | Kotlin: completion, errors, go to definition, rename |
+| ESLint, Prettier, Tailwind CSS IntelliSense, Playwright, EditorConfig | The web app                                          |
+
+Cursor installs extensions from Open VSX, where the Kotlin extension is
+listed too. Do not install the Red Hat or Oracle Java extensions or the older
+`fwcd.kotlin`: they overlap with the JetBrains extension.
+
+1. **Open `solarlayout-groundmount.code-workspace`**, not the folder. It
+   holds 2 folders: the repository and `backend/`. The Kotlin extension
+   imports a Gradle build only from the root of a workspace folder, and the
+   build lives in `backend/`. Opened as a plain folder, the extension reports
+   "no supported build system found in the project root". In a workspace of
+   your own that holds several repositories, add `backend/` as a folder of
+   its own.
+2. **Build once** with `./backend/gradlew -p backend build`, so the Java 25
+   toolchain and the libraries are on disk before the extension imports the
+   build. The extension runs on its own bundled Java runtime.
+3. **Reload the window** after you add or remove a workspace folder: the
+   Kotlin language server reads the folder list only when it starts.
+4. **Use the workspace TypeScript.** Accept the prompt, or run "TypeScript:
+   Select TypeScript Version" and pick "Use Workspace Version", so the editor
+   checks with the same TypeScript as `pnpm typecheck`.
+
+Kotlin files are not formatted on save: ktlint formats them in the
+pre-commit hook, and the language server's formatter can disagree with it.
 
 ## Git hooks
 
