@@ -14,6 +14,7 @@ the settled decisions in [docs/adr/](docs/adr/README.md).
 - [Git hooks](#git-hooks)
 - [Repository layout](#repository-layout)
 - [Fixtures](#fixtures)
+- [Signing in locally](#signing-in-locally)
 - [Troubleshooting](#troubleshooting)
 
 ## Setting up a machine
@@ -336,6 +337,12 @@ Without it the tests still pass; each run starts a fresh container.
 The confidential sample files live in the git-ignored `fixtures/private/`.
 [fixtures/README.md](fixtures/README.md) describes each corpus and the copy
 command that sets the folder up.
+
+## Signing in locally
+
+Clerk's development instance has a shared test user with a fixed code, for
+people and agents alike: follow
+[docs/how-to/sign-in-as-the-test-user.md](docs/how-to/sign-in-as-the-test-user.md).
 
 ## Troubleshooting
 
