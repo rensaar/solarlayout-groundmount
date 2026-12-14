@@ -17,8 +17,8 @@
   "dependencies": {
     "@clerk/nextjs": "7.15.0",
     "@clerk/ui": "1.47.5",
-    "@rensaar/tokens": "^1.0.5",
-    "@rensaar/ui": "^1.7.0",
+    "@rensaar/tokens": "^1.1.0",
+    "@rensaar/ui": "^1.9.0",
     "@solarlayout/api-client": "workspace:*",
     "lucide-react": "1.91.0",
     "next": "16.5.1",

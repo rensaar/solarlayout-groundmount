@@ -61,7 +61,7 @@ class IdentifyCallerTest {
             Permission.entries.toSet()
         identifyCaller(CallerClaims(ASHA, RAO_SOLAR, TenantRole.VIEWER, true)).apply {
             role shouldBe TenantRole.VIEWER
-            permissions shouldBe setOf(Permission.PROJECT_READ)
+            permissions shouldBe setOf(Permission.PROJECT_READ, Permission.EQUIPMENT_READ)
             staff shouldBe true
         }
     }

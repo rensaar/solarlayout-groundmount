@@ -8,13 +8,15 @@ from this folder, as the architecture's testing strategy requires.
 
 The 3 corpora below are confidential. They live in `fixtures/private/`, which
 git ignores, and stay there until a person marks a specific file as safe to
-commit. A file marked safe moves to `fixtures/public/` in its own commit, with
-a line in the table at the end of this file.
+commit. A file marked safe is copied to `fixtures/public/` in its own commit,
+with a line in the table at the end of this file. The corpus keeps its copy,
+so its index stays complete.
 
-This README names no confidential file. Site file names identify candidate
+This README names no confidential file, only the files marked safe at its end. Site file names identify candidate
 sites, so they stay out of every tracked file, test names and messages
-included. Tests refer to a file by its path under `fixtures/private/`, and
-skip with a stated reason when the folder is absent.
+included. Tests read the files marked safe from `fixtures/public/`. A test
+that needs a file only in `fixtures/private/` skips with a stated reason when
+the folder is absent.
 
 ## Setting up `fixtures/private/`
 
@@ -38,7 +40,8 @@ put it in `fixtures/private/ond/ond/central/`.
 
 Each corpus keeps its source's index file, which records the expected values
 for every file: `kmz_areas.json`, `pan_index.json` and `ond_index.json`.
-Tests compare parsed values with these indexes rather than with figures
+Tests compare parsed values with these indexes, or with
+`public/expected.json` for the files marked safe, rather than with figures
 copied into test code.
 
 ### KMZ site boundaries
@@ -89,7 +92,8 @@ manufacturers and 1 central inverter.
 | `central`        | 3,300 kW      |     1 |
 
 They test the Equipment Catalog's OND parser (phase 4): AC ratings, MPPT
-voltage window, maximum DC voltage, MPPT count and efficiency curves, against
+voltage window, maximum DC voltage, MPPT count and maximum and European
+efficiency, against
 `ond_index.json`. The `utility-string` and `central` classes are closest to
 ground-mount projects. The central-inverter file came separately, so
 `ond_index.json` does not list it. It has 3 MPPTs and 5 inputs, and its
@@ -107,4 +111,25 @@ efficiency curves are given at 3 input voltages.
 
 ## Files marked safe to commit
 
-None yet.
+On 14 Dec 2026 the product owner marked 11 equipment files safe to commit:
+1 for each way the PAN and OND formats vary, so the parser tests run on
+every build without `fixtures/private/`. They are published by their
+manufacturers, except the central inverter's, which was supplied on request
+and renamed from its original, non-ASCII name. `public/expected.json` holds
+each file's expected values, taken from `pan_index.json` and `ond_index.json`
+(the central inverter's read from the file by hand), its source and its
+SHA-256.
+
+| File                                                      | Variation it covers                                   |
+| --------------------------------------------------------- | ----------------------------------------------------- |
+| `public/pan/Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN` | Bifacial; Windows-1252 text                           |
+| `public/pan/Heliene_132HC-535-M10-NTYP-SL.PAN`            | Monofacial: `BifacialityFactor` is 0                  |
+| `public/pan/Silfab_SIL-440QD.PAN`                         | No `muVocSpec` key                                    |
+| `public/pan/Silfab_SLG350M.PAN`                           | No `Weight` and no `VMaxIEC` keys                     |
+| `public/pan/Silfab_SIL-630-XL.PAN`                        | Plain ASCII                                           |
+| `public/ond/CPS_CPS-SCH350KTL-DO-US-800.OND`              | Utility string, 3-phase; UTF-8 with a byte-order mark |
+| `public/ond/Solis_S6-EH1P16K03-NV-YD-L-V1.0.OND`          | Single phase                                          |
+| `public/ond/Fronius_Galvo-3.1-1.OND`                      | High-frequency transformer                            |
+| `public/ond/Solis_Solis-255K-EHV-5G-PLUS-V1.OND`          | Display unit W; PVsyst still stores kW                |
+| `public/ond/SMA_Sunny-Tripower-60-10-APP02.OND`           | Windows-1252 text                                     |
+| `public/ond/Sungrow_SG3300UD-20_20230419_V1.OND`          | Central inverter: 3,300 kW, 3 MPPTs, 5 inputs         |

@@ -34,6 +34,7 @@ val copyContractsForApiExplorer by tasks.registering(Sync::class) {
 dependencies {
     implementation(project(":web-support"))
     implementation(project(":application-support"))
+    runtimeOnly(project(":storage-support"))
     implementation(project(":system-application"))
     runtimeOnly(project(":system-adapter-web"))
     runtimeOnly(project(":system-adapter-runtime"))
@@ -43,6 +44,10 @@ dependencies {
     implementation(project(":project-application"))
     runtimeOnly(project(":project-adapter-web"))
     runtimeOnly(project(":project-adapter-persistence"))
+    implementation(project(":equipment-catalog-application"))
+    runtimeOnly(project(":equipment-catalog-adapter-web"))
+    runtimeOnly(project(":equipment-catalog-adapter-persistence"))
+    runtimeOnly(project(":equipment-catalog-adapter-pvsyst"))
     runtimeOnly(project(":identity-access-adapter-web"))
     runtimeOnly(project(":identity-access-adapter-clerk"))
     runtimeOnly(project(":audit-adapter-persistence"))
@@ -97,4 +102,12 @@ springBoot {
 tasks.withType<Test>().configureEach {
     systemProperty("project.version", project.version.toString())
     systemProperty("git.commit", gitCommit.get())
+    // The equipment test uploads recorded PVsyst files to a SeaweedFS container.
+    systemProperty("seaweedfs.image", "chrislusf/seaweedfs:${libs.versions.seaweedfs.get()}")
+    systemProperty(
+        "fixtures.dir",
+        layout.settingsDirectory
+            .dir("../fixtures/public")
+            .asFile.path,
+    )
 }

@@ -5,6 +5,7 @@ import com.rensaar.solarlayout.testing.PostgisTestDatabase
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldStartWith
+import org.hamcrest.Matchers.hasItem
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -46,7 +47,7 @@ class IdentityAndTenancyTest {
         mvc.get("/v1/me") { with(caller.token()) }.andExpect {
             jsonPath("$.tenant.name") { value(caller.organizationName) }
             jsonPath("$.role") { value("admin") }
-            jsonPath("$.permissions[0]") { value("member:invite") }
+            jsonPath("$.permissions") { value(hasItem("member:invite")) }
         }
     }
 

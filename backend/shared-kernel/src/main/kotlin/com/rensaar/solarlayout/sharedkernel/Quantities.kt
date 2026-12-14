@@ -79,6 +79,48 @@ value class Length(
     override fun toString() = "$metres m"
 }
 
+/** Electric potential in volts. */
+@JvmInline
+value class Voltage(
+    val volts: Double,
+) : Comparable<Voltage> {
+    init {
+        requireFinite(volts, "Voltage")
+    }
+
+    override fun compareTo(other: Voltage) = volts.compareTo(other.volts)
+
+    override fun toString() = "$volts V"
+}
+
+/** Electric current in amperes. */
+@JvmInline
+value class Current(
+    val amperes: Double,
+) : Comparable<Current> {
+    init {
+        requireFinite(amperes, "Current")
+    }
+
+    override fun compareTo(other: Current) = amperes.compareTo(other.amperes)
+
+    override fun toString() = "$amperes A"
+}
+
+/** Mass in kilograms. */
+@JvmInline
+value class Mass(
+    val kilograms: Double,
+) : Comparable<Mass> {
+    init {
+        requireFinite(kilograms, "Mass")
+    }
+
+    override fun compareTo(other: Mass) = kilograms.compareTo(other.kilograms)
+
+    override fun toString() = "$kilograms kg"
+}
+
 /** A plane angle in degrees, such as a tilt, an azimuth or a slope. */
 @JvmInline
 value class Angle(

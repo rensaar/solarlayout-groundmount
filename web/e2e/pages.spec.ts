@@ -7,7 +7,7 @@ import {
   useTheme,
   valueOf,
 } from "./helpers";
-import { signInAsTestUser } from "./test-user";
+import { signInAsStaffUser, signInAsTestUser } from "./test-user";
 
 // Key screens: each loads in the chosen theme with its h1 and title, shows
 // the API's data, and axe passes. Clerk's own sign-in form is not tested
@@ -106,6 +106,76 @@ for (const theme of ["light", "dark"] as const) {
       );
       await expectAccessible(page);
     });
+
+    test("/equipment/pv-modules lists the organisation's modules", async ({
+      page,
+    }) => {
+      await signInAsTestUser(page);
+      await page.goto("/equipment/pv-modules");
+      const e = messages.equipment;
+      const k = e.kinds["pv-modules"];
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(k.title);
+      await expect(page).toHaveTitle(pageTitle(k.title));
+      // The contract's example, served by e2e/mock-api.ts.
+      await expect(
+        page
+          .getByRole("link", { name: "144HC-585 M10 NTYP SL Bifacial" })
+          .filter({ visible: true }),
+      ).toHaveAttribute(
+        "href",
+        "/equipment/pv-modules/modl_01kc7v2m3n4p5q6r7s8t9v0w1z",
+      );
+      // The next page keeps the catalog and carries the API's cursor.
+      const pager = page
+        .getByRole("navigation", { name: e.list.pages })
+        .filter({ visible: true });
+      await expect(
+        pager.getByRole("link", { name: e.list.nextPage }),
+      ).toHaveAttribute(
+        "href",
+        "/equipment/pv-modules?catalog=tenant&cursor=AZ0sXgnL7xqm5mSFpwVJhQ",
+      );
+      await expectAccessible(page);
+    });
+
+    test("/equipment/inverters/{id} shows the spec from the API", async ({
+      page,
+    }) => {
+      await signInAsTestUser(page);
+      await page.goto("/equipment/inverters/invrt_01kc7v2m3n4p5q6r7s8t9v0w1z");
+      const e = messages.equipment;
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        "CPS SCH350KTL-DO/US-800",
+      );
+      await expect(page).toHaveTitle(pageTitle(e.kinds.inverters.one));
+      const spec = page.getByRole("region", { name: e.detail.spec });
+      await expect(valueOf(spec, e.spec.inverter.nominalAcPower)).toContainText(
+        "350",
+      );
+      await expectAccessible(page);
+    });
+
+    test("/equipment/pv-modules/import renders and is accessible", async ({
+      page,
+    }) => {
+      await signInAsTestUser(page);
+      await page.goto("/equipment/pv-modules/import");
+      const k = messages.equipment.kinds["pv-modules"];
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        k.import,
+      );
+      await expect(page).toHaveTitle(pageTitle(k.import));
+      await expectAccessible(page);
+    });
+
+    test("/admin opens the staff admin console", async ({ page }) => {
+      await signInAsStaffUser(page);
+      await page.goto("/admin");
+      const a = messages.admin;
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(a.title);
+      await expect(page).toHaveTitle(pageTitle(a.title));
+      await expectAccessible(page);
+    });
   });
 }
 
@@ -176,8 +246,14 @@ test("a mistyped project ID is not found", async ({ page }) => {
 });
 
 // The screens whose layout changes with width: the project list (a record
-// list on phones, a table from tablet up) and the project form.
-for (const path of ["/projects", "/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w1z"]) {
+// list on phones, a table from tablet up), the project form, and the
+// equipment list and item, whose tables become record lists on phones.
+for (const path of [
+  "/projects",
+  "/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w1z",
+  "/equipment/pv-modules",
+  "/equipment/pv-modules/modl_01kc7v2m3n4p5q6r7s8t9v0w1z",
+]) {
   test(`${path} fits the width @layout`, async ({ page }) => {
     await setupClerkTestingToken({ page });
     await signInAsTestUser(page);
@@ -185,7 +261,13 @@ for (const path of ["/projects", "/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w1z"]) {
     await expect(
       page
         .getByRole("link", { name: "Bhadla Phase 2" })
-        .or(page.getByRole("textbox", { name: messages.projects.form.name })),
+        .or(page.getByRole("textbox", { name: messages.projects.form.name }))
+        .or(page.getByRole("link", { name: "144HC-585 M10 NTYP SL Bifacial" }))
+        .or(
+          page.getByRole("heading", { name: "144HC-585 M10 NTYP SL Bifacial" }),
+        )
+        .filter({ visible: true })
+        .first(),
     ).toBeVisible();
     await expectNoSidewaysScroll(page);
   });

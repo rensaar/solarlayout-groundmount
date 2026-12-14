@@ -30,6 +30,15 @@ solarlayout:
       authorized-parties: ${CLERK_AUTHORIZED_PARTIES}
     backend-api:
       secret-key: ${CLERK_SECRET_KEY}
+  storage:
+    # Object storage for uploaded files (ADR 033). S3_ENDPOINT and
+    # S3_PATH_STYLE are set only for a service other than Amazon S3, such as
+    # SeaweedFS locally. The AWS SDK reads AWS_ACCESS_KEY_ID and
+    # AWS_SECRET_ACCESS_KEY itself.
+    bucket: ${S3_BUCKET}
+    region: ${AWS_REGION}
+    endpoint: ${S3_ENDPOINT:}
+    path-style: ${S3_PATH_STYLE:false}
   features:
     # Inviting members to a tenant: in the model, off until its screens ship.
     invitations: false

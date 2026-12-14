@@ -18,3 +18,15 @@ export async function signInAsTestUser(page: Page) {
   await page.goto("/");
   await clerk.signIn({ page, emailAddress: TEST_USER_EMAIL });
 }
+
+/**
+ * The staff test user in the same instance, whose session carries
+ * platformRole staff_admin (docs/how-to/sign-in-as-the-test-user.md).
+ */
+export const STAFF_USER_EMAIL = "claude-staff+clerk_test@solarlayout.app";
+
+/** Signs the page in as the staff test user, as signInAsTestUser does. */
+export async function signInAsStaffUser(page: Page) {
+  await page.goto("/");
+  await clerk.signIn({ page, emailAddress: STAFF_USER_EMAIL });
+}

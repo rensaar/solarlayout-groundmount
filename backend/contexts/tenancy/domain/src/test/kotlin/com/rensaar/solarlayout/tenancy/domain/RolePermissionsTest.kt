@@ -13,13 +13,19 @@ class RolePermissionsTest {
     }
 
     @Test
-    fun `a member works on projects but invites no one`() {
+    fun `a member works on projects and equipment but invites no one`() {
         RolePermissions.of(TenantRole.MEMBER) shouldContainExactlyInAnyOrder
-            listOf(Permission.PROJECT_READ, Permission.PROJECT_CREATE, Permission.PROJECT_UPDATE)
+            listOf(
+                Permission.PROJECT_READ,
+                Permission.PROJECT_CREATE,
+                Permission.PROJECT_UPDATE,
+                Permission.EQUIPMENT_READ,
+                Permission.EQUIPMENT_MANAGE,
+            )
     }
 
     @Test
-    fun `a viewer only reads projects`() {
-        RolePermissions.of(TenantRole.VIEWER) shouldBe setOf(Permission.PROJECT_READ)
+    fun `a viewer only reads projects and equipment`() {
+        RolePermissions.of(TenantRole.VIEWER) shouldBe setOf(Permission.PROJECT_READ, Permission.EQUIPMENT_READ)
     }
 }

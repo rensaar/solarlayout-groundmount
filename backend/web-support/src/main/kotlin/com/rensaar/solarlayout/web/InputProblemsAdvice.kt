@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.ServletWebRequest
 import org.springframework.web.context.request.WebRequest
 import org.springframework.web.method.annotation.HandlerMethodValidationException
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 import tools.jackson.databind.exc.MismatchedInputException
 
 /**
@@ -83,6 +84,13 @@ class InputProblemsAdvice(
             )
         }
     }
+
+    /** A path or query parameter of the wrong type, such as an unknown enum value, is a 422 on that parameter. */
+    @ExceptionHandler(MethodArgumentTypeMismatchException::class)
+    fun handleParameterType(
+        ex: MethodArgumentTypeMismatchException,
+        request: WebRequest,
+    ) = validation(listOf(Violation(ex.name, ViolationCode.INVALID)), request)
 
     /** A change without If-Match is a 428; another missing header, a 400. */
     @ExceptionHandler(MissingRequestHeaderException::class)

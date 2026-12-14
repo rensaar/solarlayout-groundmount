@@ -35,3 +35,5 @@ An architecture decision record (ADR) states 1 settled decision: its context, th
 | 029 | [Local profiles for a person and an agent](029-local-profiles-for-a-person-and-an-agent.md)                                        | Accepted |
 | 030 | [Project in the first release: fields, operations and permissions](030-project-in-the-first-release.md)                            | Accepted |
 | 031 | [Concurrency, idempotency, pagination and validation errors](031-concurrency-idempotency-pagination-and-validation.md)             | Accepted |
+| 032 | [Equipment Catalog in the first release: items, revisions, files and permissions](032-equipment-catalog-in-the-first-release.md)   | Accepted |
+| 033 | [Local object storage: SeaweedFS and the AWS SDK, with uploads through presigned URLs](033-local-object-storage.md)                | Accepted |

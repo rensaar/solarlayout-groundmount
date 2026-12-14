@@ -1,0 +1,43 @@
+import type { Route } from "next";
+import type { EquipmentKind } from "@/domain/equipment";
+
+// Typed routes check a literal address against the app's routes, but not
+// one built from a variable segment such as the equipment kind. These
+// helpers build each equipment address in 1 place, from the route's own
+// segments, and say it is a route.
+
+/** A catalog's list: /equipment/[kind]. */
+export const kindPath = (kind: EquipmentKind) => `/equipment/${kind}` as Route;
+
+/** An item's page: /equipment/[kind]/[itemId]. */
+export const itemPath = (kind: EquipmentKind, id: string) =>
+  `/equipment/${kind}/${id}` as Route;
+
+/** The import of a file: /equipment/[kind]/import. */
+export const importPath = (kind: EquipmentKind) =>
+  `/equipment/${kind}/import` as Route;
+
+/** The admin console's home: /admin. */
+export const ADMIN_HOME = "/admin" as Route;
+
+/**
+ * Which catalog screens: an organisation's, in the app, or the global
+ * catalog's, in the staff admin console. A plain value, so it can reach a
+ * client component; each screen's addresses follow from it.
+ */
+export type Scope = "tenant" | "admin";
+
+export interface CatalogRoutes {
+  list(kind: EquipmentKind): Route;
+  item(kind: EquipmentKind, id: string): Route;
+  import(kind: EquipmentKind): Route;
+}
+
+export const catalogRoutes: Record<Scope, CatalogRoutes> = {
+  tenant: { list: kindPath, item: itemPath, import: importPath },
+  admin: {
+    list: (kind) => `/admin/equipment/${kind}` as Route,
+    item: (kind, id) => `/admin/equipment/${kind}/${id}` as Route,
+    import: (kind) => `/admin/equipment/${kind}/import` as Route,
+  },
+};

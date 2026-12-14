@@ -32,7 +32,14 @@
     "signUp": "Create account",
     "projects": "Projects",
     "account": "Account",
-    "menu": "Menu"
+    "menu": "Menu",
+    "pvModules": "PV modules",
+    "inverters": "Inverters",
+    "accountOf": "Account: {name}",
+    "accountLoading": "Loading account",
+    "manageAccount": "Manage account",
+    "adminConsole": "Admin console",
+    "signOut": "Sign out"
   },
   "build": {
     "title": "Build",
@@ -117,5 +124,196 @@
         "invalid": "Enter the capacity in megawatts, like 50 or 12.5."
       }
     }
+  },
+  "equipment": {
+    "kinds": {
+      "pv-modules": {
+        "title": "PV modules",
+        "one": "PV module",
+        "accept": ".pan,.PAN",
+        "import": "Import PAN file",
+        "dropTitle": "Drag a PAN file here",
+        "hint": "A PVsyst PAN file, up to {limit}.",
+        "emptyTenant": "No PV modules yet",
+        "emptyTenantText": "Import the PAN file that PVsyst exports for a module, or copy a module from the global catalog.",
+        "emptyTenantReadOnly": "Admins and members of your organisation import PAN files or copy modules from the global catalog.",
+        "emptyGlobal": "No PV modules in the global catalog yet",
+        "emptyGlobalText": "Platform staff add modules here from PAN files. Your organisation can copy them.",
+        "archive": "Archive PV module",
+        "archiveTitle": "Archive this PV module?",
+        "archiveText": "It leaves the list and takes no new file. Designs that use it keep their revision. Archiving cannot be undone.",
+        "notFound": "PV module not found",
+        "notFoundDetail": "The address may be mistyped, or the module belongs to another organisation.",
+        "back": "Go to PV modules",
+        "wrongKind": "This is not a PAN file. Choose the PAN file that PVsyst exports for the module."
+      },
+      "inverters": {
+        "title": "Inverters",
+        "one": "Inverter",
+        "accept": ".ond,.OND",
+        "import": "Import OND file",
+        "dropTitle": "Drag an OND file here",
+        "hint": "A PVsyst OND file, up to {limit}.",
+        "emptyTenant": "No inverters yet",
+        "emptyTenantText": "Import the OND file that PVsyst exports for an inverter, or copy an inverter from the global catalog.",
+        "emptyTenantReadOnly": "Admins and members of your organisation import OND files or copy inverters from the global catalog.",
+        "emptyGlobal": "No inverters in the global catalog yet",
+        "emptyGlobalText": "Platform staff add inverters here from OND files. Your organisation can copy them.",
+        "archive": "Archive inverter",
+        "archiveTitle": "Archive this inverter?",
+        "archiveText": "It leaves the list and takes no new file. Designs that use it keep their revision. Archiving cannot be undone.",
+        "notFound": "Inverter not found",
+        "notFoundDetail": "The address may be mistyped, or the inverter belongs to another organisation.",
+        "back": "Go to inverters",
+        "wrongKind": "This is not an OND file. Choose the OND file that PVsyst exports for the inverter."
+      }
+    },
+    "catalogs": {
+      "label": "Catalog",
+      "tenant": "Your organisation",
+      "global": "Global catalog"
+    },
+    "list": {
+      "model": "Model",
+      "manufacturer": "Manufacturer",
+      "rating": "Rating",
+      "revision": "Revision",
+      "updated": "Updated",
+      "revisionNumber": "Revision {number}",
+      "pages": "Pages",
+      "firstPage": "First page",
+      "nextPage": "Next page"
+    },
+    "detail": {
+      "spec": "Specification",
+      "specOf": "Specification from revision {number}",
+      "revisions": "Revisions",
+      "revision": "Revision",
+      "file": "File",
+      "size": "Size",
+      "digest": "SHA-256",
+      "imported": "Imported",
+      "viewing": "Showing revision {number}. The latest is revision {latest}.",
+      "showLatest": "Show the latest revision",
+      "archived": "Archived",
+      "archivedOn": "Archived {date}. It takes no new file and cannot be copied. Designs that use it keep their revision.",
+      "global": "Global catalog",
+      "copiedFrom": "Copied from the global catalog.",
+      "copy": "Copy to your organisation",
+      "copying": "Copying…",
+      "replace": "Replace file",
+      "replaceTitle": "Replace the file",
+      "replaceText": "The new file becomes the next revision. Designs that use this item keep their revision.",
+      "cancel": "Cancel",
+      "archiving": "Archiving…",
+      "readOnly": "Your role can view equipment but not change it.",
+      "revisionNotFound": "Revision not found",
+      "revisionNotFoundDetail": "This item has no revision with that number."
+    },
+    "upload": {
+      "files": "File",
+      "uploading": "Uploading…",
+      "reading": "Reading file…",
+      "choose": "Choose file",
+      "failed": "File not imported",
+      "notSent": "The file could not be sent. Check the connection, then choose the file again.",
+      "tooLarge": "The file is over the limit of {limit}. Choose the PVsyst file itself, not an archive.",
+      "empty": "The file is empty. Choose the file that PVsyst exported.",
+      "notFound": "The upload did not arrive. Choose the file again.",
+      "incomplete": "The file lacks values that a specification needs: {values}. Export the file from PVsyst again with these values filled in.",
+      "invalid": "Values in the file are out of range: {values}. Correct them in PVsyst, then export the file again.",
+      "denied": "Your role cannot change equipment. An admin of your organisation can give you the member role.",
+      "archived": "This item is archived, so it takes no new file and cannot be copied.",
+      "stale": "Someone changed this item after you opened it. Reload the page, then try again."
+    },
+    "spec": {
+      "pvModule": {
+        "manufacturer": "Manufacturer",
+        "model": "Model",
+        "technology": "Cell technology",
+        "cellsInSeries": "Cells in series",
+        "cellsInParallel": "Cells in parallel",
+        "nominalPower": "Nominal power",
+        "shortCircuitCurrent": "Short-circuit current",
+        "openCircuitVoltage": "Open-circuit voltage",
+        "maxPowerCurrent": "Current at maximum power",
+        "maxPowerVoltage": "Voltage at maximum power",
+        "shortCircuitCurrentCoefficient": "Temperature coefficient of current",
+        "openCircuitVoltageCoefficient": "Temperature coefficient of voltage",
+        "maxPowerCoefficient": "Temperature coefficient of power",
+        "maxSystemVoltage": "Maximum system voltage",
+        "bifaciality": "Bifaciality",
+        "size": "Length × width",
+        "weight": "Weight",
+        "efficiency": "Efficiency"
+      },
+      "inverter": {
+        "manufacturer": "Manufacturer",
+        "model": "Model",
+        "nominalAcPower": "Nominal AC power",
+        "maxAcPower": "Maximum AC power",
+        "nominalAcVoltage": "Nominal AC voltage",
+        "phases": "Phases",
+        "mppVoltage": "MPP voltage range",
+        "maxDcVoltage": "Maximum DC voltage",
+        "mpptCount": "MPP trackers",
+        "inputCount": "DC inputs",
+        "maxEfficiency": "Maximum efficiency",
+        "euroEfficiency": "European efficiency",
+        "transformer": "Transformer"
+      }
+    },
+    "technologies": {
+      "mtSiMono": "Monocrystalline silicon",
+      "mtSiPoly": "Polycrystalline silicon",
+      "mtHIT": "Heterojunction",
+      "mtCdTe": "Cadmium telluride",
+      "mtCIS": "CIS thin film",
+      "mtAsiH": "Amorphous silicon"
+    },
+    "phases": {
+      "single": "Single-phase",
+      "three": "3-phase"
+    },
+    "transformers": {
+      "none": "None",
+      "high-frequency": "High-frequency",
+      "low-frequency": "Low-frequency"
+    },
+    "range": "to",
+    "units": {
+      "W": "W",
+      "kW": "kW",
+      "A": "A",
+      "V": "V",
+      "mm": "mm",
+      "kg": "kg",
+      "mAPerC": "mA/°C",
+      "mVPerC": "mV/°C",
+      "pctPerC": "%/°C"
+    }
+  },
+  "admin": {
+    "title": "Admin console",
+    "lead": "Organisations copy items from here into their own catalog.",
+    "nav": "Admin console",
+    "backToApp": "Go to the app",
+    "catalogs": "Global catalog",
+    "denied": "Only platform staff can change the global catalog.",
+    "noAccess": "You do not have access to this page",
+    "noAccessDetail": "The admin console is for platform staff.",
+    "kinds": {
+      "pv-modules": {
+        "empty": "No PV modules in the global catalog yet",
+        "emptyText": "Import a PAN file to add a module that organisations can copy into their own catalog.",
+        "back": "Go to global PV modules"
+      },
+      "inverters": {
+        "empty": "No inverters in the global catalog yet",
+        "emptyText": "Import an OND file to add an inverter that organisations can copy into their own catalog.",
+        "back": "Go to global inverters"
+      }
+    },
+    "backToConsole": "Go to the admin console"
   }
 }

@@ -1,0 +1,2755 @@
+openapi: 3.1.1
+info:
+  title: SolarLayout equipment catalog API
+  version: 1.0.0
+  description: >-
+    The PV modules and inverters a tenant designs with: the global catalog
+    that platform staff keep, and the tenant's own. Each item comes from a
+    PVsyst file (PAN for a module, OND for an inverter) and keeps numbered
+    revisions that never change, so a design keeps the values it was made
+    with (ADR 032). Every request carries a Clerk session token for a
+    session with an active organisation.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: /
+    description: SolarLayout Groundmount API
+security:
+  - clerkSession: []
+tags:
+  - name: uploads
+    description: Uploads of equipment files, straight to storage.
+  - name: pv-modules
+    description: The PV modules of the global catalog and the tenant's.
+  - name: inverters
+    description: The inverters of the global catalog and the tenant's.
+  - name: equipment-admin
+    description: The global catalog, for platform staff (ADR 013).
+paths:
+  /v1/equipment/uploads:
+    post:
+      operationId: createEquipmentUpload
+      tags:
+        - uploads
+      summary: Start an upload
+      description: >-
+        Gives a URL that takes 1 PUT of the file, for 15 minutes, before an import or a new revision names its key. The PUT must send exactly sizeBytes bytes. Needs equipment:manage.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadRequest"
+            example:
+              fileName: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+              sizeBytes: 2190
+      responses:
+        "201":
+          description: Where and how to send the file.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Upload"
+              example:
+                key: tenants/ten_01kc7v2m3n4p5q6r7s8t9v0w1z/equipment/01kc7v3a4b5c6d7e8f9g0h1j2k/Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                url: https://storage.example.com/solarlayout/tenants/ten_01kc7v2m3n4p5q6r7s8t9v0w1z/equipment/01kc7v3a4b5c6d7e8f9g0h1j2k/Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=900
+                headers: {}
+                expiresAt: "2026-12-14T09:45:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/equipment/pv-modules:
+    get:
+      operationId: listPvModules
+      tags:
+        - pv-modules
+      summary: List PV modules
+      description: >-
+        Pv modules of 1 catalog, newest first, 1 page at a time: the tenant's own, or the global catalog that platform staff keep. Needs equipment:read.
+      parameters:
+        - name: catalog
+          in: query
+          required: false
+          description: Which catalog to list. The tenant's own by default.
+          schema:
+            $ref: "#/components/schemas/Catalog"
+        - $ref: "./shared.yaml#/components/parameters/Cursor"
+        - $ref: "./shared.yaml#/components/parameters/Limit"
+      responses:
+        "200":
+          description: 1 page of PV modules.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PvModulePage"
+              example:
+                next: /v1/equipment/pv-modules?catalog=tenant&limit=50&cursor=AZ0sXgnL7xqm5mSFpwVJhQ
+                items:
+                  - id: modl_01kc7v2m3n4p5q6r7s8t9v0w1z
+                    catalog: tenant
+                    latest:
+                      number: 1
+                      createdAt: "2026-12-14T09:30:00Z"
+                      file:
+                        name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                        sizeBytes: 2190
+                        sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                      spec:
+                        manufacturer: Heliene Inc
+                        model: 144HC-585 M10 NTYP SL Bifacial
+                        technology: mtSiMono
+                        cellsInSeries: 72
+                        cellsInParallel: 2
+                        bifaciality: 0.8
+                        nominalPower:
+                          value: 585
+                          unit: W
+                        shortCircuitCurrent:
+                          value: 14.14
+                          unit: A
+                        openCircuitVoltage:
+                          value: 51.79
+                          unit: V
+                        maxPowerCurrent:
+                          value: 13.36
+                          unit: A
+                        maxPowerVoltage:
+                          value: 43.81
+                          unit: V
+                        shortCircuitCurrentCoefficient:
+                          value: 0.0059
+                          unit: A/K
+                        openCircuitVoltageCoefficient:
+                          value: -0.1349
+                          unit: V/K
+                        maxPowerCoefficient:
+                          value: -0.003
+                          unit: 1/K
+                        maxSystemVoltage:
+                          value: 1500
+                          unit: V
+                        width:
+                          value: 1.134
+                          unit: m
+                        length:
+                          value: 2.278
+                          unit: m
+                        weight:
+                          value: 31.5
+                          unit: kg
+                        efficiency: 0.2264
+                    revisions:
+                      - number: 1
+                        createdAt: "2026-12-14T09:30:00Z"
+                        file:
+                          name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                          sizeBytes: 2190
+                          sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                    version: 1
+                    createdAt: "2026-12-14T09:30:00Z"
+                    updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+    post:
+      operationId: importPvModule
+      tags:
+        - pv-modules
+      summary: Import a PV module
+      description: >-
+        Adds a PV module to the tenant's catalog from an uploaded PVsyst PAN file, which becomes its revision 1. The file must be an upload of the tenant's (POST /v1/equipment/uploads). Needs equipment:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FileImport"
+            example:
+              key: tenants/ten_01kc7v2m3n4p5q6r7s8t9v0w1z/equipment/01kc7v3a4b5c6d7e8f9g0h1j2k/Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+              fileName: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+      responses:
+        "201":
+          description: The imported PV module.
+          headers:
+            Location:
+              $ref: "./shared.yaml#/components/headers/Location"
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PvModule"
+              example:
+                id: modl_01kc7v2m3n4p5q6r7s8t9v0w1z
+                catalog: tenant
+                latest:
+                  number: 1
+                  createdAt: "2026-12-14T09:30:00Z"
+                  file:
+                    name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                    sizeBytes: 2190
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                  spec:
+                    manufacturer: Heliene Inc
+                    model: 144HC-585 M10 NTYP SL Bifacial
+                    technology: mtSiMono
+                    cellsInSeries: 72
+                    cellsInParallel: 2
+                    bifaciality: 0.8
+                    nominalPower:
+                      value: 585
+                      unit: W
+                    shortCircuitCurrent:
+                      value: 14.14
+                      unit: A
+                    openCircuitVoltage:
+                      value: 51.79
+                      unit: V
+                    maxPowerCurrent:
+                      value: 13.36
+                      unit: A
+                    maxPowerVoltage:
+                      value: 43.81
+                      unit: V
+                    shortCircuitCurrentCoefficient:
+                      value: 0.0059
+                      unit: A/K
+                    openCircuitVoltageCoefficient:
+                      value: -0.1349
+                      unit: V/K
+                    maxPowerCoefficient:
+                      value: -0.003
+                      unit: 1/K
+                    maxSystemVoltage:
+                      value: 1500
+                      unit: V
+                    width:
+                      value: 1.134
+                      unit: m
+                    length:
+                      value: 2.278
+                      unit: m
+                    weight:
+                      value: 31.5
+                      unit: kg
+                    efficiency: 0.2264
+                revisions:
+                  - number: 1
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                      sizeBytes: 2190
+                      sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                version: 1
+                createdAt: "2026-12-14T09:30:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), or the file gives no
+            spec: equipment-file-not-found, equipment-file-wrong-kind,
+            equipment-file-incomplete or equipment-file-invalid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ImportProblem"
+  /v1/equipment/pv-modules/copies:
+    post:
+      operationId: copyPvModule
+      tags:
+        - pv-modules
+      summary: Copy a global PV module
+      description: >-
+        Adds a copy of a global PV module to the tenant's catalog. Its revision 1 is the global PV module's latest revision, with the same file. Later revisions of the global PV module do not reach the copy. Needs equipment:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PvModuleCopy"
+            example:
+              source: modl_01kc7v2m3n4p5q6r7s8t9v0w20
+      responses:
+        "201":
+          description: The copy.
+          headers:
+            Location:
+              $ref: "./shared.yaml#/components/headers/Location"
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PvModule"
+              example:
+                id: modl_01kc7v2m3n4p5q6r7s8t9v0w1z
+                catalog: tenant
+                copiedFrom: modl_01kc7v2m3n4p5q6r7s8t9v0w20
+                latest:
+                  number: 1
+                  createdAt: "2026-12-14T09:30:00Z"
+                  file:
+                    name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                    sizeBytes: 2190
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                  spec:
+                    manufacturer: Heliene Inc
+                    model: 144HC-585 M10 NTYP SL Bifacial
+                    technology: mtSiMono
+                    cellsInSeries: 72
+                    cellsInParallel: 2
+                    bifaciality: 0.8
+                    nominalPower:
+                      value: 585
+                      unit: W
+                    shortCircuitCurrent:
+                      value: 14.14
+                      unit: A
+                    openCircuitVoltage:
+                      value: 51.79
+                      unit: V
+                    maxPowerCurrent:
+                      value: 13.36
+                      unit: A
+                    maxPowerVoltage:
+                      value: 43.81
+                      unit: V
+                    shortCircuitCurrentCoefficient:
+                      value: 0.0059
+                      unit: A/K
+                    openCircuitVoltageCoefficient:
+                      value: -0.1349
+                      unit: V/K
+                    maxPowerCoefficient:
+                      value: -0.003
+                      unit: 1/K
+                    maxSystemVoltage:
+                      value: 1500
+                      unit: V
+                    width:
+                      value: 1.134
+                      unit: m
+                    length:
+                      value: 2.278
+                      unit: m
+                    weight:
+                      value: 31.5
+                      unit: kg
+                    efficiency: 0.2264
+                revisions:
+                  - number: 1
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                      sizeBytes: 2190
+                      sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                version: 0
+                createdAt: "2026-12-14T09:30:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/equipment/pv-modules/{pvModuleId}:
+    parameters:
+      - name: pvModuleId
+        in: path
+        required: true
+        description: The PV module's ID.
+        schema:
+          $ref: "#/components/schemas/PvModuleId"
+    get:
+      operationId: getPvModule
+      tags:
+        - pv-modules
+      summary: Get a PV module
+      description: >-
+        1 PV module: the tenant's own or a global one, archived or not. Needs equipment:read.
+      responses:
+        "200":
+          description: The PV module.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PvModule"
+              example:
+                id: modl_01kc7v2m3n4p5q6r7s8t9v0w1z
+                catalog: tenant
+                latest:
+                  number: 1
+                  createdAt: "2026-12-14T09:30:00Z"
+                  file:
+                    name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                    sizeBytes: 2190
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                  spec:
+                    manufacturer: Heliene Inc
+                    model: 144HC-585 M10 NTYP SL Bifacial
+                    technology: mtSiMono
+                    cellsInSeries: 72
+                    cellsInParallel: 2
+                    bifaciality: 0.8
+                    nominalPower:
+                      value: 585
+                      unit: W
+                    shortCircuitCurrent:
+                      value: 14.14
+                      unit: A
+                    openCircuitVoltage:
+                      value: 51.79
+                      unit: V
+                    maxPowerCurrent:
+                      value: 13.36
+                      unit: A
+                    maxPowerVoltage:
+                      value: 43.81
+                      unit: V
+                    shortCircuitCurrentCoefficient:
+                      value: 0.0059
+                      unit: A/K
+                    openCircuitVoltageCoefficient:
+                      value: -0.1349
+                      unit: V/K
+                    maxPowerCoefficient:
+                      value: -0.003
+                      unit: 1/K
+                    maxSystemVoltage:
+                      value: 1500
+                      unit: V
+                    width:
+                      value: 1.134
+                      unit: m
+                    length:
+                      value: 2.278
+                      unit: m
+                    weight:
+                      value: 31.5
+                      unit: kg
+                    efficiency: 0.2264
+                revisions:
+                  - number: 1
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                      sizeBytes: 2190
+                      sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                version: 1
+                createdAt: "2026-12-14T09:30:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/equipment/pv-modules/{pvModuleId}/revisions:
+    parameters:
+      - name: pvModuleId
+        in: path
+        required: true
+        description: The PV module's ID.
+        schema:
+          $ref: "#/components/schemas/PvModuleId"
+    post:
+      operationId: revisePvModule
+      tags:
+        - pv-modules
+      summary: Add a revision to a PV module
+      description: >-
+        Adds a revision to 1 of the tenant's PV modules from a new PAN file, made from the version in If-Match. Earlier revisions keep their values. An archived PV module takes no revision. Needs equipment:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FileImport"
+            example:
+              key: tenants/ten_01kc7v2m3n4p5q6r7s8t9v0w1z/equipment/01kc7v3a4b5c6d7e8f9g0h1j2k/Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+              fileName: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+      responses:
+        "200":
+          description: The PV module at its new version.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PvModule"
+              example:
+                id: modl_01kc7v2m3n4p5q6r7s8t9v0w1z
+                catalog: tenant
+                latest:
+                  number: 2
+                  createdAt: "2026-12-14T09:30:00Z"
+                  file:
+                    name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                    sizeBytes: 2190
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                  spec:
+                    manufacturer: Heliene Inc
+                    model: 144HC-585 M10 NTYP SL Bifacial
+                    technology: mtSiMono
+                    cellsInSeries: 72
+                    cellsInParallel: 2
+                    bifaciality: 0.8
+                    nominalPower:
+                      value: 585
+                      unit: W
+                    shortCircuitCurrent:
+                      value: 14.14
+                      unit: A
+                    openCircuitVoltage:
+                      value: 51.79
+                      unit: V
+                    maxPowerCurrent:
+                      value: 13.36
+                      unit: A
+                    maxPowerVoltage:
+                      value: 43.81
+                      unit: V
+                    shortCircuitCurrentCoefficient:
+                      value: 0.0059
+                      unit: A/K
+                    openCircuitVoltageCoefficient:
+                      value: -0.1349
+                      unit: V/K
+                    maxPowerCoefficient:
+                      value: -0.003
+                      unit: 1/K
+                    maxSystemVoltage:
+                      value: 1500
+                      unit: V
+                    width:
+                      value: 1.134
+                      unit: m
+                    length:
+                      value: 2.278
+                      unit: m
+                    weight:
+                      value: 31.5
+                      unit: kg
+                    efficiency: 0.2264
+                revisions:
+                  - number: 1
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                      sizeBytes: 2190
+                      sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                  - number: 2
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                      sizeBytes: 2190
+                      sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                version: 2
+                createdAt: "2026-12-14T09:30:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), or the file gives no
+            spec: equipment-file-not-found, equipment-file-wrong-kind,
+            equipment-file-incomplete or equipment-file-invalid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ImportProblem"
+  /v1/equipment/pv-modules/{pvModuleId}/revisions/{number}:
+    parameters:
+      - name: pvModuleId
+        in: path
+        required: true
+        description: The PV module's ID.
+        schema:
+          $ref: "#/components/schemas/PvModuleId"
+      - name: number
+        in: path
+        required: true
+        description: The revision's number, from 1.
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+    get:
+      operationId: getPvModuleRevision
+      tags:
+        - pv-modules
+      summary: Get a revision of a PV module
+      description: >-
+        1 revision of a PV module, as a design pins it: readable whether the PV module is global or the tenant's, archived or not. Needs equipment:read.
+      responses:
+        "200":
+          description: The revision.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PvModuleRevision"
+              example:
+                number: 1
+                createdAt: "2026-12-14T09:30:00Z"
+                file:
+                  name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                  sizeBytes: 2190
+                  sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                spec:
+                  manufacturer: Heliene Inc
+                  model: 144HC-585 M10 NTYP SL Bifacial
+                  technology: mtSiMono
+                  cellsInSeries: 72
+                  cellsInParallel: 2
+                  bifaciality: 0.8
+                  nominalPower:
+                    value: 585
+                    unit: W
+                  shortCircuitCurrent:
+                    value: 14.14
+                    unit: A
+                  openCircuitVoltage:
+                    value: 51.79
+                    unit: V
+                  maxPowerCurrent:
+                    value: 13.36
+                    unit: A
+                  maxPowerVoltage:
+                    value: 43.81
+                    unit: V
+                  shortCircuitCurrentCoefficient:
+                    value: 0.0059
+                    unit: A/K
+                  openCircuitVoltageCoefficient:
+                    value: -0.1349
+                    unit: V/K
+                  maxPowerCoefficient:
+                    value: -0.003
+                    unit: 1/K
+                  maxSystemVoltage:
+                    value: 1500
+                    unit: V
+                  width:
+                    value: 1.134
+                    unit: m
+                  length:
+                    value: 2.278
+                    unit: m
+                  weight:
+                    value: 31.5
+                    unit: kg
+                  efficiency: 0.2264
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/equipment/pv-modules/{pvModuleId}/archive:
+    parameters:
+      - name: pvModuleId
+        in: path
+        required: true
+        description: The PV module's ID.
+        schema:
+          $ref: "#/components/schemas/PvModuleId"
+    post:
+      operationId: archivePvModule
+      tags:
+        - pv-modules
+      summary: Archive a PV module
+      description: >-
+        Archives 1 of the tenant's PV modules, made from the version in If-Match. It leaves lists of the tenant's catalog, takes no new revision and cannot be copied; its revisions stay readable for the designs that pin them. Archiving an archived PV module changes nothing. Needs equipment:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: The archived PV module.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PvModule"
+              example:
+                id: modl_01kc7v2m3n4p5q6r7s8t9v0w1z
+                catalog: tenant
+                archivedAt: "2026-12-14T11:00:00Z"
+                latest:
+                  number: 1
+                  createdAt: "2026-12-14T09:30:00Z"
+                  file:
+                    name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                    sizeBytes: 2190
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                  spec:
+                    manufacturer: Heliene Inc
+                    model: 144HC-585 M10 NTYP SL Bifacial
+                    technology: mtSiMono
+                    cellsInSeries: 72
+                    cellsInParallel: 2
+                    bifaciality: 0.8
+                    nominalPower:
+                      value: 585
+                      unit: W
+                    shortCircuitCurrent:
+                      value: 14.14
+                      unit: A
+                    openCircuitVoltage:
+                      value: 51.79
+                      unit: V
+                    maxPowerCurrent:
+                      value: 13.36
+                      unit: A
+                    maxPowerVoltage:
+                      value: 43.81
+                      unit: V
+                    shortCircuitCurrentCoefficient:
+                      value: 0.0059
+                      unit: A/K
+                    openCircuitVoltageCoefficient:
+                      value: -0.1349
+                      unit: V/K
+                    maxPowerCoefficient:
+                      value: -0.003
+                      unit: 1/K
+                    maxSystemVoltage:
+                      value: 1500
+                      unit: V
+                    width:
+                      value: 1.134
+                      unit: m
+                    length:
+                      value: 2.278
+                      unit: m
+                    weight:
+                      value: 31.5
+                      unit: kg
+                    efficiency: 0.2264
+                revisions:
+                  - number: 1
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                      sizeBytes: 2190
+                      sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                version: 2
+                createdAt: "2026-12-14T09:30:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/admin/equipment/pv-modules:
+    post:
+      operationId: importGlobalPvModule
+      tags:
+        - equipment-admin
+      summary: Import a global PV module
+      description: >-
+        Adds a PV module to the global catalog, which every tenant reads, from a PVsyst PAN file uploaded through POST /v1/admin/equipment/uploads. Platform staff only.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FileImport"
+            example:
+              key: global/equipment/01kc7v3a4b5c6d7e8f9g0h1j2k/Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+              fileName: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+      responses:
+        "201":
+          description: The imported PV module.
+          headers:
+            Location:
+              $ref: "./shared.yaml#/components/headers/Location"
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PvModule"
+              example:
+                id: modl_01kc7v2m3n4p5q6r7s8t9v0w1z
+                catalog: global
+                latest:
+                  number: 1
+                  createdAt: "2026-12-14T09:30:00Z"
+                  file:
+                    name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                    sizeBytes: 2190
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                  spec:
+                    manufacturer: Heliene Inc
+                    model: 144HC-585 M10 NTYP SL Bifacial
+                    technology: mtSiMono
+                    cellsInSeries: 72
+                    cellsInParallel: 2
+                    bifaciality: 0.8
+                    nominalPower:
+                      value: 585
+                      unit: W
+                    shortCircuitCurrent:
+                      value: 14.14
+                      unit: A
+                    openCircuitVoltage:
+                      value: 51.79
+                      unit: V
+                    maxPowerCurrent:
+                      value: 13.36
+                      unit: A
+                    maxPowerVoltage:
+                      value: 43.81
+                      unit: V
+                    shortCircuitCurrentCoefficient:
+                      value: 0.0059
+                      unit: A/K
+                    openCircuitVoltageCoefficient:
+                      value: -0.1349
+                      unit: V/K
+                    maxPowerCoefficient:
+                      value: -0.003
+                      unit: 1/K
+                    maxSystemVoltage:
+                      value: 1500
+                      unit: V
+                    width:
+                      value: 1.134
+                      unit: m
+                    length:
+                      value: 2.278
+                      unit: m
+                    weight:
+                      value: 31.5
+                      unit: kg
+                    efficiency: 0.2264
+                revisions:
+                  - number: 1
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                      sizeBytes: 2190
+                      sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                version: 1
+                createdAt: "2026-12-14T09:30:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), or the file gives no
+            spec: equipment-file-not-found, equipment-file-wrong-kind,
+            equipment-file-incomplete or equipment-file-invalid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ImportProblem"
+  /v1/admin/equipment/pv-modules/{pvModuleId}/revisions:
+    parameters:
+      - name: pvModuleId
+        in: path
+        required: true
+        description: The PV module's ID.
+        schema:
+          $ref: "#/components/schemas/PvModuleId"
+    post:
+      operationId: reviseGlobalPvModule
+      tags:
+        - equipment-admin
+      summary: Add a revision to a global PV module
+      description: >-
+        Adds a revision to a global PV module from a new PAN file, made from the version in If-Match. Copies that tenants made keep their own revisions. Platform staff only.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FileImport"
+            example:
+              key: global/equipment/01kc7v3a4b5c6d7e8f9g0h1j2k/Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+              fileName: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+      responses:
+        "200":
+          description: The PV module at its new version.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PvModule"
+              example:
+                id: modl_01kc7v2m3n4p5q6r7s8t9v0w1z
+                catalog: global
+                latest:
+                  number: 2
+                  createdAt: "2026-12-14T09:30:00Z"
+                  file:
+                    name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                    sizeBytes: 2190
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                  spec:
+                    manufacturer: Heliene Inc
+                    model: 144HC-585 M10 NTYP SL Bifacial
+                    technology: mtSiMono
+                    cellsInSeries: 72
+                    cellsInParallel: 2
+                    bifaciality: 0.8
+                    nominalPower:
+                      value: 585
+                      unit: W
+                    shortCircuitCurrent:
+                      value: 14.14
+                      unit: A
+                    openCircuitVoltage:
+                      value: 51.79
+                      unit: V
+                    maxPowerCurrent:
+                      value: 13.36
+                      unit: A
+                    maxPowerVoltage:
+                      value: 43.81
+                      unit: V
+                    shortCircuitCurrentCoefficient:
+                      value: 0.0059
+                      unit: A/K
+                    openCircuitVoltageCoefficient:
+                      value: -0.1349
+                      unit: V/K
+                    maxPowerCoefficient:
+                      value: -0.003
+                      unit: 1/K
+                    maxSystemVoltage:
+                      value: 1500
+                      unit: V
+                    width:
+                      value: 1.134
+                      unit: m
+                    length:
+                      value: 2.278
+                      unit: m
+                    weight:
+                      value: 31.5
+                      unit: kg
+                    efficiency: 0.2264
+                revisions:
+                  - number: 1
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                      sizeBytes: 2190
+                      sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                  - number: 2
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                      sizeBytes: 2190
+                      sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                version: 2
+                createdAt: "2026-12-14T09:30:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), or the file gives no
+            spec: equipment-file-not-found, equipment-file-wrong-kind,
+            equipment-file-incomplete or equipment-file-invalid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ImportProblem"
+  /v1/admin/equipment/pv-modules/{pvModuleId}/archive:
+    parameters:
+      - name: pvModuleId
+        in: path
+        required: true
+        description: The PV module's ID.
+        schema:
+          $ref: "#/components/schemas/PvModuleId"
+    post:
+      operationId: archiveGlobalPvModule
+      tags:
+        - equipment-admin
+      summary: Archive a global PV module
+      description: >-
+        Archives a global PV module, made from the version in If-Match. Tenants can no longer copy it; its revisions stay readable. Platform staff only.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: The archived PV module.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PvModule"
+              example:
+                id: modl_01kc7v2m3n4p5q6r7s8t9v0w1z
+                catalog: global
+                archivedAt: "2026-12-14T11:00:00Z"
+                latest:
+                  number: 1
+                  createdAt: "2026-12-14T09:30:00Z"
+                  file:
+                    name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                    sizeBytes: 2190
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                  spec:
+                    manufacturer: Heliene Inc
+                    model: 144HC-585 M10 NTYP SL Bifacial
+                    technology: mtSiMono
+                    cellsInSeries: 72
+                    cellsInParallel: 2
+                    bifaciality: 0.8
+                    nominalPower:
+                      value: 585
+                      unit: W
+                    shortCircuitCurrent:
+                      value: 14.14
+                      unit: A
+                    openCircuitVoltage:
+                      value: 51.79
+                      unit: V
+                    maxPowerCurrent:
+                      value: 13.36
+                      unit: A
+                    maxPowerVoltage:
+                      value: 43.81
+                      unit: V
+                    shortCircuitCurrentCoefficient:
+                      value: 0.0059
+                      unit: A/K
+                    openCircuitVoltageCoefficient:
+                      value: -0.1349
+                      unit: V/K
+                    maxPowerCoefficient:
+                      value: -0.003
+                      unit: 1/K
+                    maxSystemVoltage:
+                      value: 1500
+                      unit: V
+                    width:
+                      value: 1.134
+                      unit: m
+                    length:
+                      value: 2.278
+                      unit: m
+                    weight:
+                      value: 31.5
+                      unit: kg
+                    efficiency: 0.2264
+                revisions:
+                  - number: 1
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                      sizeBytes: 2190
+                      sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                version: 2
+                createdAt: "2026-12-14T09:30:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/equipment/inverters:
+    get:
+      operationId: listInverters
+      tags:
+        - inverters
+      summary: List inverters
+      description: >-
+        Inverters of 1 catalog, newest first, 1 page at a time: the tenant's own, or the global catalog that platform staff keep. Needs equipment:read.
+      parameters:
+        - name: catalog
+          in: query
+          required: false
+          description: Which catalog to list. The tenant's own by default.
+          schema:
+            $ref: "#/components/schemas/Catalog"
+        - $ref: "./shared.yaml#/components/parameters/Cursor"
+        - $ref: "./shared.yaml#/components/parameters/Limit"
+      responses:
+        "200":
+          description: 1 page of inverters.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InverterPage"
+              example:
+                next: /v1/equipment/inverters?catalog=tenant&limit=50&cursor=AZ0sXgnL7xqm5mSFpwVJhQ
+                items:
+                  - id: invrt_01kc7v2m3n4p5q6r7s8t9v0w1z
+                    catalog: tenant
+                    latest:
+                      number: 1
+                      createdAt: "2026-12-14T09:30:00Z"
+                      file:
+                        name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                        sizeBytes: 3651
+                        sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                      spec:
+                        manufacturer: Chint Power Systems (CPS)
+                        model: CPS SCH350KTL-DO/US-800
+                        nominalAcPower:
+                          value: 350000
+                          unit: W
+                        maxAcPower:
+                          value: 350000
+                          unit: W
+                        nominalAcVoltage:
+                          value: 800
+                          unit: V
+                        phases: 3
+                        minMppVoltage:
+                          value: 500
+                          unit: V
+                        maxMppVoltage:
+                          value: 1500
+                          unit: V
+                        maxDcVoltage:
+                          value: 1500
+                          unit: V
+                        mpptCount: 15
+                        inputCount: 30
+                        maxEfficiency: 0.991
+                        euroEfficiency: 0.9849
+                        transformer: none
+                    revisions:
+                      - number: 1
+                        createdAt: "2026-12-14T09:30:00Z"
+                        file:
+                          name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                          sizeBytes: 3651
+                          sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                    version: 1
+                    createdAt: "2026-12-14T09:30:00Z"
+                    updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+    post:
+      operationId: importInverter
+      tags:
+        - inverters
+      summary: Import a inverter
+      description: >-
+        Adds a inverter to the tenant's catalog from an uploaded PVsyst OND file, which becomes its revision 1. The file must be an upload of the tenant's (POST /v1/equipment/uploads). Needs equipment:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FileImport"
+            example:
+              key: tenants/ten_01kc7v2m3n4p5q6r7s8t9v0w1z/equipment/01kc7v3a4b5c6d7e8f9g0h1j2k/CPS_CPS-SCH350KTL-DO-US-800.OND
+              fileName: CPS_CPS-SCH350KTL-DO-US-800.OND
+      responses:
+        "201":
+          description: The imported inverter.
+          headers:
+            Location:
+              $ref: "./shared.yaml#/components/headers/Location"
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inverter"
+              example:
+                id: invrt_01kc7v2m3n4p5q6r7s8t9v0w1z
+                catalog: tenant
+                latest:
+                  number: 1
+                  createdAt: "2026-12-14T09:30:00Z"
+                  file:
+                    name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                    sizeBytes: 3651
+                    sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                  spec:
+                    manufacturer: Chint Power Systems (CPS)
+                    model: CPS SCH350KTL-DO/US-800
+                    nominalAcPower:
+                      value: 350000
+                      unit: W
+                    maxAcPower:
+                      value: 350000
+                      unit: W
+                    nominalAcVoltage:
+                      value: 800
+                      unit: V
+                    phases: 3
+                    minMppVoltage:
+                      value: 500
+                      unit: V
+                    maxMppVoltage:
+                      value: 1500
+                      unit: V
+                    maxDcVoltage:
+                      value: 1500
+                      unit: V
+                    mpptCount: 15
+                    inputCount: 30
+                    maxEfficiency: 0.991
+                    euroEfficiency: 0.9849
+                    transformer: none
+                revisions:
+                  - number: 1
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                      sizeBytes: 3651
+                      sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                version: 1
+                createdAt: "2026-12-14T09:30:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), or the file gives no
+            spec: equipment-file-not-found, equipment-file-wrong-kind,
+            equipment-file-incomplete or equipment-file-invalid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ImportProblem"
+  /v1/equipment/inverters/copies:
+    post:
+      operationId: copyInverter
+      tags:
+        - inverters
+      summary: Copy a global inverter
+      description: >-
+        Adds a copy of a global inverter to the tenant's catalog. Its revision 1 is the global inverter's latest revision, with the same file. Later revisions of the global inverter do not reach the copy. Needs equipment:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InverterCopy"
+            example:
+              source: invrt_01kc7v2m3n4p5q6r7s8t9v0w20
+      responses:
+        "201":
+          description: The copy.
+          headers:
+            Location:
+              $ref: "./shared.yaml#/components/headers/Location"
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inverter"
+              example:
+                id: invrt_01kc7v2m3n4p5q6r7s8t9v0w1z
+                catalog: tenant
+                copiedFrom: invrt_01kc7v2m3n4p5q6r7s8t9v0w20
+                latest:
+                  number: 1
+                  createdAt: "2026-12-14T09:30:00Z"
+                  file:
+                    name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                    sizeBytes: 3651
+                    sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                  spec:
+                    manufacturer: Chint Power Systems (CPS)
+                    model: CPS SCH350KTL-DO/US-800
+                    nominalAcPower:
+                      value: 350000
+                      unit: W
+                    maxAcPower:
+                      value: 350000
+                      unit: W
+                    nominalAcVoltage:
+                      value: 800
+                      unit: V
+                    phases: 3
+                    minMppVoltage:
+                      value: 500
+                      unit: V
+                    maxMppVoltage:
+                      value: 1500
+                      unit: V
+                    maxDcVoltage:
+                      value: 1500
+                      unit: V
+                    mpptCount: 15
+                    inputCount: 30
+                    maxEfficiency: 0.991
+                    euroEfficiency: 0.9849
+                    transformer: none
+                revisions:
+                  - number: 1
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                      sizeBytes: 3651
+                      sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                version: 0
+                createdAt: "2026-12-14T09:30:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/equipment/inverters/{inverterId}:
+    parameters:
+      - name: inverterId
+        in: path
+        required: true
+        description: The inverter's ID.
+        schema:
+          $ref: "#/components/schemas/InverterId"
+    get:
+      operationId: getInverter
+      tags:
+        - inverters
+      summary: Get a inverter
+      description: >-
+        1 inverter: the tenant's own or a global one, archived or not. Needs equipment:read.
+      responses:
+        "200":
+          description: The inverter.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inverter"
+              example:
+                id: invrt_01kc7v2m3n4p5q6r7s8t9v0w1z
+                catalog: tenant
+                latest:
+                  number: 1
+                  createdAt: "2026-12-14T09:30:00Z"
+                  file:
+                    name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                    sizeBytes: 3651
+                    sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                  spec:
+                    manufacturer: Chint Power Systems (CPS)
+                    model: CPS SCH350KTL-DO/US-800
+                    nominalAcPower:
+                      value: 350000
+                      unit: W
+                    maxAcPower:
+                      value: 350000
+                      unit: W
+                    nominalAcVoltage:
+                      value: 800
+                      unit: V
+                    phases: 3
+                    minMppVoltage:
+                      value: 500
+                      unit: V
+                    maxMppVoltage:
+                      value: 1500
+                      unit: V
+                    maxDcVoltage:
+                      value: 1500
+                      unit: V
+                    mpptCount: 15
+                    inputCount: 30
+                    maxEfficiency: 0.991
+                    euroEfficiency: 0.9849
+                    transformer: none
+                revisions:
+                  - number: 1
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                      sizeBytes: 3651
+                      sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                version: 1
+                createdAt: "2026-12-14T09:30:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/equipment/inverters/{inverterId}/revisions:
+    parameters:
+      - name: inverterId
+        in: path
+        required: true
+        description: The inverter's ID.
+        schema:
+          $ref: "#/components/schemas/InverterId"
+    post:
+      operationId: reviseInverter
+      tags:
+        - inverters
+      summary: Add a revision to a inverter
+      description: >-
+        Adds a revision to 1 of the tenant's inverters from a new OND file, made from the version in If-Match. Earlier revisions keep their values. An archived inverter takes no revision. Needs equipment:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FileImport"
+            example:
+              key: tenants/ten_01kc7v2m3n4p5q6r7s8t9v0w1z/equipment/01kc7v3a4b5c6d7e8f9g0h1j2k/CPS_CPS-SCH350KTL-DO-US-800.OND
+              fileName: CPS_CPS-SCH350KTL-DO-US-800.OND
+      responses:
+        "200":
+          description: The inverter at its new version.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inverter"
+              example:
+                id: invrt_01kc7v2m3n4p5q6r7s8t9v0w1z
+                catalog: tenant
+                latest:
+                  number: 2
+                  createdAt: "2026-12-14T09:30:00Z"
+                  file:
+                    name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                    sizeBytes: 3651
+                    sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                  spec:
+                    manufacturer: Chint Power Systems (CPS)
+                    model: CPS SCH350KTL-DO/US-800
+                    nominalAcPower:
+                      value: 350000
+                      unit: W
+                    maxAcPower:
+                      value: 350000
+                      unit: W
+                    nominalAcVoltage:
+                      value: 800
+                      unit: V
+                    phases: 3
+                    minMppVoltage:
+                      value: 500
+                      unit: V
+                    maxMppVoltage:
+                      value: 1500
+                      unit: V
+                    maxDcVoltage:
+                      value: 1500
+                      unit: V
+                    mpptCount: 15
+                    inputCount: 30
+                    maxEfficiency: 0.991
+                    euroEfficiency: 0.9849
+                    transformer: none
+                revisions:
+                  - number: 1
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                      sizeBytes: 3651
+                      sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                  - number: 2
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                      sizeBytes: 3651
+                      sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                version: 2
+                createdAt: "2026-12-14T09:30:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), or the file gives no
+            spec: equipment-file-not-found, equipment-file-wrong-kind,
+            equipment-file-incomplete or equipment-file-invalid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ImportProblem"
+  /v1/equipment/inverters/{inverterId}/revisions/{number}:
+    parameters:
+      - name: inverterId
+        in: path
+        required: true
+        description: The inverter's ID.
+        schema:
+          $ref: "#/components/schemas/InverterId"
+      - name: number
+        in: path
+        required: true
+        description: The revision's number, from 1.
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+    get:
+      operationId: getInverterRevision
+      tags:
+        - inverters
+      summary: Get a revision of a inverter
+      description: >-
+        1 revision of a inverter, as a design pins it: readable whether the inverter is global or the tenant's, archived or not. Needs equipment:read.
+      responses:
+        "200":
+          description: The revision.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InverterRevision"
+              example:
+                number: 1
+                createdAt: "2026-12-14T09:30:00Z"
+                file:
+                  name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                  sizeBytes: 3651
+                  sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                spec:
+                  manufacturer: Chint Power Systems (CPS)
+                  model: CPS SCH350KTL-DO/US-800
+                  nominalAcPower:
+                    value: 350000
+                    unit: W
+                  maxAcPower:
+                    value: 350000
+                    unit: W
+                  nominalAcVoltage:
+                    value: 800
+                    unit: V
+                  phases: 3
+                  minMppVoltage:
+                    value: 500
+                    unit: V
+                  maxMppVoltage:
+                    value: 1500
+                    unit: V
+                  maxDcVoltage:
+                    value: 1500
+                    unit: V
+                  mpptCount: 15
+                  inputCount: 30
+                  maxEfficiency: 0.991
+                  euroEfficiency: 0.9849
+                  transformer: none
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/equipment/inverters/{inverterId}/archive:
+    parameters:
+      - name: inverterId
+        in: path
+        required: true
+        description: The inverter's ID.
+        schema:
+          $ref: "#/components/schemas/InverterId"
+    post:
+      operationId: archiveInverter
+      tags:
+        - inverters
+      summary: Archive a inverter
+      description: >-
+        Archives 1 of the tenant's inverters, made from the version in If-Match. It leaves lists of the tenant's catalog, takes no new revision and cannot be copied; its revisions stay readable for the designs that pin them. Archiving an archived inverter changes nothing. Needs equipment:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: The archived inverter.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inverter"
+              example:
+                id: invrt_01kc7v2m3n4p5q6r7s8t9v0w1z
+                catalog: tenant
+                archivedAt: "2026-12-14T11:00:00Z"
+                latest:
+                  number: 1
+                  createdAt: "2026-12-14T09:30:00Z"
+                  file:
+                    name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                    sizeBytes: 3651
+                    sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                  spec:
+                    manufacturer: Chint Power Systems (CPS)
+                    model: CPS SCH350KTL-DO/US-800
+                    nominalAcPower:
+                      value: 350000
+                      unit: W
+                    maxAcPower:
+                      value: 350000
+                      unit: W
+                    nominalAcVoltage:
+                      value: 800
+                      unit: V
+                    phases: 3
+                    minMppVoltage:
+                      value: 500
+                      unit: V
+                    maxMppVoltage:
+                      value: 1500
+                      unit: V
+                    maxDcVoltage:
+                      value: 1500
+                      unit: V
+                    mpptCount: 15
+                    inputCount: 30
+                    maxEfficiency: 0.991
+                    euroEfficiency: 0.9849
+                    transformer: none
+                revisions:
+                  - number: 1
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                      sizeBytes: 3651
+                      sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                version: 2
+                createdAt: "2026-12-14T09:30:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/admin/equipment/inverters:
+    post:
+      operationId: importGlobalInverter
+      tags:
+        - equipment-admin
+      summary: Import a global inverter
+      description: >-
+        Adds a inverter to the global catalog, which every tenant reads, from a PVsyst OND file uploaded through POST /v1/admin/equipment/uploads. Platform staff only.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FileImport"
+            example:
+              key: global/equipment/01kc7v3a4b5c6d7e8f9g0h1j2k/CPS_CPS-SCH350KTL-DO-US-800.OND
+              fileName: CPS_CPS-SCH350KTL-DO-US-800.OND
+      responses:
+        "201":
+          description: The imported inverter.
+          headers:
+            Location:
+              $ref: "./shared.yaml#/components/headers/Location"
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inverter"
+              example:
+                id: invrt_01kc7v2m3n4p5q6r7s8t9v0w1z
+                catalog: global
+                latest:
+                  number: 1
+                  createdAt: "2026-12-14T09:30:00Z"
+                  file:
+                    name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                    sizeBytes: 3651
+                    sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                  spec:
+                    manufacturer: Chint Power Systems (CPS)
+                    model: CPS SCH350KTL-DO/US-800
+                    nominalAcPower:
+                      value: 350000
+                      unit: W
+                    maxAcPower:
+                      value: 350000
+                      unit: W
+                    nominalAcVoltage:
+                      value: 800
+                      unit: V
+                    phases: 3
+                    minMppVoltage:
+                      value: 500
+                      unit: V
+                    maxMppVoltage:
+                      value: 1500
+                      unit: V
+                    maxDcVoltage:
+                      value: 1500
+                      unit: V
+                    mpptCount: 15
+                    inputCount: 30
+                    maxEfficiency: 0.991
+                    euroEfficiency: 0.9849
+                    transformer: none
+                revisions:
+                  - number: 1
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                      sizeBytes: 3651
+                      sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                version: 1
+                createdAt: "2026-12-14T09:30:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), or the file gives no
+            spec: equipment-file-not-found, equipment-file-wrong-kind,
+            equipment-file-incomplete or equipment-file-invalid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ImportProblem"
+  /v1/admin/equipment/inverters/{inverterId}/revisions:
+    parameters:
+      - name: inverterId
+        in: path
+        required: true
+        description: The inverter's ID.
+        schema:
+          $ref: "#/components/schemas/InverterId"
+    post:
+      operationId: reviseGlobalInverter
+      tags:
+        - equipment-admin
+      summary: Add a revision to a global inverter
+      description: >-
+        Adds a revision to a global inverter from a new OND file, made from the version in If-Match. Copies that tenants made keep their own revisions. Platform staff only.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FileImport"
+            example:
+              key: global/equipment/01kc7v3a4b5c6d7e8f9g0h1j2k/CPS_CPS-SCH350KTL-DO-US-800.OND
+              fileName: CPS_CPS-SCH350KTL-DO-US-800.OND
+      responses:
+        "200":
+          description: The inverter at its new version.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inverter"
+              example:
+                id: invrt_01kc7v2m3n4p5q6r7s8t9v0w1z
+                catalog: global
+                latest:
+                  number: 2
+                  createdAt: "2026-12-14T09:30:00Z"
+                  file:
+                    name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                    sizeBytes: 3651
+                    sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                  spec:
+                    manufacturer: Chint Power Systems (CPS)
+                    model: CPS SCH350KTL-DO/US-800
+                    nominalAcPower:
+                      value: 350000
+                      unit: W
+                    maxAcPower:
+                      value: 350000
+                      unit: W
+                    nominalAcVoltage:
+                      value: 800
+                      unit: V
+                    phases: 3
+                    minMppVoltage:
+                      value: 500
+                      unit: V
+                    maxMppVoltage:
+                      value: 1500
+                      unit: V
+                    maxDcVoltage:
+                      value: 1500
+                      unit: V
+                    mpptCount: 15
+                    inputCount: 30
+                    maxEfficiency: 0.991
+                    euroEfficiency: 0.9849
+                    transformer: none
+                revisions:
+                  - number: 1
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                      sizeBytes: 3651
+                      sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                  - number: 2
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                      sizeBytes: 3651
+                      sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                version: 2
+                createdAt: "2026-12-14T09:30:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), or the file gives no
+            spec: equipment-file-not-found, equipment-file-wrong-kind,
+            equipment-file-incomplete or equipment-file-invalid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ImportProblem"
+  /v1/admin/equipment/inverters/{inverterId}/archive:
+    parameters:
+      - name: inverterId
+        in: path
+        required: true
+        description: The inverter's ID.
+        schema:
+          $ref: "#/components/schemas/InverterId"
+    post:
+      operationId: archiveGlobalInverter
+      tags:
+        - equipment-admin
+      summary: Archive a global inverter
+      description: >-
+        Archives a global inverter, made from the version in If-Match. Tenants can no longer copy it; its revisions stay readable. Platform staff only.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: The archived inverter.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inverter"
+              example:
+                id: invrt_01kc7v2m3n4p5q6r7s8t9v0w1z
+                catalog: global
+                archivedAt: "2026-12-14T11:00:00Z"
+                latest:
+                  number: 1
+                  createdAt: "2026-12-14T09:30:00Z"
+                  file:
+                    name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                    sizeBytes: 3651
+                    sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                  spec:
+                    manufacturer: Chint Power Systems (CPS)
+                    model: CPS SCH350KTL-DO/US-800
+                    nominalAcPower:
+                      value: 350000
+                      unit: W
+                    maxAcPower:
+                      value: 350000
+                      unit: W
+                    nominalAcVoltage:
+                      value: 800
+                      unit: V
+                    phases: 3
+                    minMppVoltage:
+                      value: 500
+                      unit: V
+                    maxMppVoltage:
+                      value: 1500
+                      unit: V
+                    maxDcVoltage:
+                      value: 1500
+                      unit: V
+                    mpptCount: 15
+                    inputCount: 30
+                    maxEfficiency: 0.991
+                    euroEfficiency: 0.9849
+                    transformer: none
+                revisions:
+                  - number: 1
+                    createdAt: "2026-12-14T09:30:00Z"
+                    file:
+                      name: CPS_CPS-SCH350KTL-DO-US-800.OND
+                      sizeBytes: 3651
+                      sha256: c1452e6159912aa398970d71c69e5cd50f970b39e503395ed76731b2d5eb603a
+                version: 2
+                createdAt: "2026-12-14T09:30:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/admin/equipment/uploads:
+    post:
+      operationId: createGlobalEquipmentUpload
+      tags:
+        - equipment-admin
+      summary: Start an upload for the global catalog
+      description: >-
+        Gives a URL that takes 1 PUT of the file, for 15 minutes, before a global import or revision names its key. The PUT must send exactly sizeBytes bytes. Platform staff only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadRequest"
+            example:
+              fileName: Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+              sizeBytes: 2190
+      responses:
+        "201":
+          description: Where and how to send the file.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Upload"
+              example:
+                key: global/equipment/01kc7v3a4b5c6d7e8f9g0h1j2k/Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+                url: https://storage.example.com/solarlayout/global/equipment/01kc7v3a4b5c6d7e8f9g0h1j2k/Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=900
+                headers: {}
+                expiresAt: "2026-12-14T09:45:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+components:
+  securitySchemes:
+    clerkSession:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        A Clerk session token for a session with an active organisation. The
+        web app gets a fresh one for each request.
+  schemas:
+    Power:
+      $ref: "./shared.yaml#/components/schemas/Power"
+    Voltage:
+      $ref: "./shared.yaml#/components/schemas/Voltage"
+    Current:
+      $ref: "./shared.yaml#/components/schemas/Current"
+    Length:
+      $ref: "./shared.yaml#/components/schemas/Length"
+    Mass:
+      $ref: "./shared.yaml#/components/schemas/Mass"
+    Catalog:
+      type: string
+      description: The global catalog that platform staff keep, or the tenant's own.
+      enum:
+        - tenant
+        - global
+      default: tenant
+    SourceFile:
+      type: object
+      description: The file a revision's values came from, as uploaded.
+      additionalProperties: false
+      required:
+        - name
+        - sizeBytes
+        - sha256
+      properties:
+        name:
+          type: string
+          description: The file's name when it was uploaded.
+          examples:
+            - Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+        sizeBytes:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The file's size in bytes.
+          examples:
+            - 2190
+        sha256:
+          type: string
+          description: The SHA-256 digest of the file, in lowercase hex.
+          pattern: ^[0-9a-f]{64}$
+          examples:
+            - 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+    RevisionSummary:
+      type: object
+      description: "1 revision in a list: its number, when it was added and its file."
+      additionalProperties: false
+      required:
+        - number
+        - createdAt
+        - file
+      properties:
+        number:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The revision's number, from 1.
+          examples:
+            - 1
+        createdAt:
+          type: string
+          format: date-time
+          description: When the revision was added, in UTC.
+          examples:
+            - "2026-12-14T09:30:00Z"
+        file:
+          $ref: "#/components/schemas/SourceFile"
+    FileImport:
+      type: object
+      description: An uploaded file to read, by the key its upload gave.
+      additionalProperties: false
+      required:
+        - key
+        - fileName
+      properties:
+        key:
+          type: string
+          description: The key from the upload's response.
+          minLength: 1
+          maxLength: 400
+          examples:
+            - tenants/ten_01kc7v2m3n4p5q6r7s8t9v0w1z/equipment/01kc7v3a4b5c6d7e8f9g0h1j2k/Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+        fileName:
+          type: string
+          description: The file's name as the person chose it, 1 to 255 characters.
+          minLength: 1
+          maxLength: 255
+          examples:
+            - Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+    UploadRequest:
+      type: object
+      description: A file to upload.
+      additionalProperties: false
+      required:
+        - fileName
+        - sizeBytes
+      properties:
+        fileName:
+          type: string
+          description: The file's name, 1 to 255 characters.
+          minLength: 1
+          maxLength: 255
+          examples:
+            - Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+        sizeBytes:
+          type: integer
+          format: int64
+          description: The file's exact size in bytes, from 1 to 262,144 (256 KiB).
+          examples:
+            - 2190
+    Upload:
+      type: object
+      description: >-
+        Where to send a file: 1 PUT to url, with headers and the file as the
+        body, before expiresAt. Then name key in an import or a new revision.
+      additionalProperties: false
+      required:
+        - key
+        - url
+        - headers
+        - expiresAt
+      properties:
+        key:
+          type: string
+          description: The file's key, for the import or the new revision.
+          examples:
+            - tenants/ten_01kc7v2m3n4p5q6r7s8t9v0w1z/equipment/01kc7v3a4b5c6d7e8f9g0h1j2k/Heliene_144HC-585-M10-NTYP-SL-Bifacial_2.PAN
+        url:
+          type: string
+          format: uri
+          description: The address to PUT the file to.
+        headers:
+          type: object
+          description: Headers the PUT must send, besides those a browser sets itself.
+          additionalProperties:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+          description: When the URL stops working, in UTC.
+          examples:
+            - "2026-12-14T09:45:00Z"
+    ImportProblem:
+      type: object
+      description: >-
+        Why an import or a new revision failed. For validation-failed, errors
+        lists the request's fields that break a rule. For
+        equipment-file-incomplete, values lists the PVsyst keys the file lacks;
+        for equipment-file-invalid, the values that break a rule, as the spec or
+        the file names them.
+      required:
+        - type
+        - title
+        - status
+        - detail
+      properties:
+        type:
+          type: string
+          format: uri
+          description: A stable identifier of the kind of problem.
+          examples:
+            - urn:solarlayout:problem:equipment-file-incomplete
+        title:
+          type: string
+          description: A short summary of the problem, the same for every occurrence.
+        status:
+          type: integer
+          const: 422
+          description: The HTTP status code.
+        detail:
+          type: string
+          description: What happened in this occurrence, and what to do next.
+        instance:
+          type: string
+          description: The path of the request that failed.
+        errors:
+          type: array
+          minItems: 1
+          items:
+            $ref: "./shared.yaml#/components/schemas/FieldError"
+        values:
+          type: array
+          description: The values the problem is about, when it names any.
+          items:
+            type: string
+          examples:
+            - - PNom
+              - Voc
+    CurrentPerKelvin:
+      type: object
+      description: A change of current per kelvin of cell temperature.
+      additionalProperties: false
+      required:
+        - value
+        - unit
+      properties:
+        value:
+          type: number
+          format: double
+          description: The value in A/K.
+          examples:
+            - 0.0059
+        unit:
+          type: string
+          description: The unit, always A/K.
+          enum:
+            - A/K
+    VoltagePerKelvin:
+      type: object
+      description: A change of voltage per kelvin of cell temperature.
+      additionalProperties: false
+      required:
+        - value
+        - unit
+      properties:
+        value:
+          type: number
+          format: double
+          description: The value in V/K.
+          examples:
+            - -0.1349
+        unit:
+          type: string
+          description: The unit, always V/K.
+          enum:
+            - V/K
+    FractionPerKelvin:
+      type: object
+      description: "A relative change per kelvin of cell temperature: -0.003 is -0.3 % per kelvin."
+      additionalProperties: false
+      required:
+        - value
+        - unit
+      properties:
+        value:
+          type: number
+          format: double
+          description: The value in 1/K.
+          examples:
+            - -0.003
+        unit:
+          type: string
+          description: The unit, always 1/K.
+          enum:
+            - 1/K
+    PvModuleSpec:
+      type: object
+      description: >-
+        A PV module's values at standard test conditions (1,000 W/m², 25 °C
+        cells), in SI units. nominalPower is the power at those conditions; width
+        is the short side and length the long side. openCircuitVoltageCoefficient,
+        maxSystemVoltage (the highest system voltage under IEC) and weight are
+        absent when the file does not give them.
+      additionalProperties: false
+      required:
+        - manufacturer
+        - model
+        - technology
+        - cellsInSeries
+        - cellsInParallel
+        - nominalPower
+        - shortCircuitCurrent
+        - openCircuitVoltage
+        - maxPowerCurrent
+        - maxPowerVoltage
+        - shortCircuitCurrentCoefficient
+        - maxPowerCoefficient
+        - width
+        - length
+        - efficiency
+      properties:
+        manufacturer:
+          type: string
+          description: The maker, as the file names it.
+          examples:
+            - Heliene Inc
+        model:
+          type: string
+          description: The model, as the file names it.
+          examples:
+            - 144HC-585 M10 NTYP SL Bifacial
+        technology:
+          type: string
+          description: The cell technology, as PVsyst names it.
+          examples:
+            - mtSiMono
+        cellsInSeries:
+          type: integer
+          format: int32
+          description: Cells in series.
+          minimum: 1
+          examples:
+            - 72
+        cellsInParallel:
+          type: integer
+          format: int32
+          description: Strings of cells in parallel.
+          minimum: 1
+          examples:
+            - 2
+        bifaciality:
+          type: number
+          format: double
+          description: The rear side's gain as a fraction of the front's. Absent for a monofacial module.
+          exclusiveMinimum: 0
+          maximum: 1
+          examples:
+            - 0.8
+        nominalPower:
+          $ref: "#/components/schemas/Power"
+        shortCircuitCurrent:
+          $ref: "#/components/schemas/Current"
+        openCircuitVoltage:
+          $ref: "#/components/schemas/Voltage"
+        maxPowerCurrent:
+          $ref: "#/components/schemas/Current"
+        maxPowerVoltage:
+          $ref: "#/components/schemas/Voltage"
+        shortCircuitCurrentCoefficient:
+          $ref: "#/components/schemas/CurrentPerKelvin"
+        openCircuitVoltageCoefficient:
+          $ref: "#/components/schemas/VoltagePerKelvin"
+        maxPowerCoefficient:
+          $ref: "#/components/schemas/FractionPerKelvin"
+        maxSystemVoltage:
+          $ref: "#/components/schemas/Voltage"
+        width:
+          $ref: "#/components/schemas/Length"
+        length:
+          $ref: "#/components/schemas/Length"
+        weight:
+          $ref: "#/components/schemas/Mass"
+        efficiency:
+          type: number
+          format: double
+          description: Nominal power over area at 1,000 W/m², as a fraction.
+          exclusiveMinimum: 0
+          maximum: 1
+          examples:
+            - 0.2264
+    InverterSpec:
+      type: object
+      description: >-
+        A grid-tied inverter's values, in SI units. minMppVoltage and
+        maxMppVoltage bound the maximum power point window; maxDcVoltage is the
+        highest DC input voltage.
+      additionalProperties: false
+      required:
+        - manufacturer
+        - model
+        - nominalAcPower
+        - maxAcPower
+        - nominalAcVoltage
+        - phases
+        - minMppVoltage
+        - maxMppVoltage
+        - maxDcVoltage
+        - mpptCount
+        - maxEfficiency
+        - transformer
+      properties:
+        manufacturer:
+          type: string
+          description: The maker, as the file names it.
+          examples:
+            - Chint Power Systems (CPS)
+        model:
+          type: string
+          description: The model, as the file names it.
+          examples:
+            - CPS SCH350KTL-DO/US-800
+        nominalAcPower:
+          $ref: "#/components/schemas/Power"
+        maxAcPower:
+          $ref: "#/components/schemas/Power"
+        nominalAcVoltage:
+          $ref: "#/components/schemas/Voltage"
+        phases:
+          type: integer
+          format: int32
+          description: 1 for single-phase output, 3 for 3-phase.
+          enum:
+            - 1
+            - 3
+        minMppVoltage:
+          $ref: "#/components/schemas/Voltage"
+        maxMppVoltage:
+          $ref: "#/components/schemas/Voltage"
+        maxDcVoltage:
+          $ref: "#/components/schemas/Voltage"
+        mpptCount:
+          type: integer
+          format: int32
+          description: Maximum power point trackers.
+          minimum: 1
+          examples:
+            - 15
+        inputCount:
+          type: integer
+          format: int32
+          description: DC inputs. Absent when the file does not give it.
+          minimum: 1
+          examples:
+            - 30
+        maxEfficiency:
+          type: number
+          format: double
+          description: The highest efficiency, as a fraction.
+          exclusiveMinimum: 0
+          maximum: 1
+          examples:
+            - 0.991
+        euroEfficiency:
+          type: number
+          format: double
+          description: The European weighted efficiency, as a fraction. Absent when the file does not give it.
+          exclusiveMinimum: 0
+          maximum: 1
+          examples:
+            - 0.9849
+        transformer:
+          type: string
+          description: How the inverter separates its DC and AC sides.
+          enum:
+            - none
+            - high-frequency
+            - low-frequency
+    PvModuleId:
+      type: string
+      description: A PV module's ID, a TypeID with the prefix modl.
+      pattern: ^modl_[0-7][0-9a-hjkmnp-tv-z]{25}$
+      examples:
+        - modl_01kc7v2m3n4p5q6r7s8t9v0w1z
+    PvModule:
+      type: object
+      description: >-
+        A PV module of the global catalog or the tenant's: its latest revision
+        and the list of its revisions, oldest first. copiedFrom names the global
+        PV module a copy came from.
+      additionalProperties: false
+      required:
+        - id
+        - catalog
+        - latest
+        - revisions
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          $ref: "#/components/schemas/PvModuleId"
+        catalog:
+          $ref: "#/components/schemas/Catalog"
+        copiedFrom:
+          $ref: "#/components/schemas/PvModuleId"
+        archivedAt:
+          type: string
+          format: date-time
+          description: When the PV module was archived, in UTC. Absent while it is in use.
+          examples:
+            - "2026-12-14T11:00:00Z"
+        latest:
+          $ref: "#/components/schemas/PvModuleRevision"
+        revisions:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/RevisionSummary"
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The number of changes since the PV module was added, also sent as the ETag.
+          examples:
+            - 1
+        createdAt:
+          type: string
+          format: date-time
+          description: When the PV module was added, in UTC.
+          examples:
+            - "2026-12-14T09:30:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the PV module last changed, in UTC.
+          examples:
+            - "2026-12-14T09:30:00Z"
+    PvModuleRevision:
+      type: object
+      description: "1 revision of a PV module: its values and the file they came from. A revision never changes."
+      additionalProperties: false
+      required:
+        - number
+        - createdAt
+        - file
+        - spec
+      properties:
+        number:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The revision's number, from 1.
+          examples:
+            - 1
+        createdAt:
+          type: string
+          format: date-time
+          description: When the revision was added, in UTC.
+          examples:
+            - "2026-12-14T09:30:00Z"
+        file:
+          $ref: "#/components/schemas/SourceFile"
+        spec:
+          $ref: "#/components/schemas/PvModuleSpec"
+    PvModulePage:
+      type: object
+      description: 1 page of PV modules, newest first.
+      additionalProperties: false
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PvModule"
+        next:
+          type: string
+          description: The address of the next page. Absent on the last page.
+          examples:
+            - /v1/equipment/pv-modules?catalog=tenant&limit=50&cursor=AZ0sXgnL7xqm5mSFpwVJhQ
+    PvModuleCopy:
+      type: object
+      description: The global PV module to copy.
+      additionalProperties: false
+      required:
+        - source
+      properties:
+        source:
+          $ref: "#/components/schemas/PvModuleId"
+    InverterId:
+      type: string
+      description: A inverter's ID, a TypeID with the prefix invrt.
+      pattern: ^invrt_[0-7][0-9a-hjkmnp-tv-z]{25}$
+      examples:
+        - invrt_01kc7v2m3n4p5q6r7s8t9v0w1z
+    Inverter:
+      type: object
+      description: >-
+        A inverter of the global catalog or the tenant's: its latest revision
+        and the list of its revisions, oldest first. copiedFrom names the global
+        inverter a copy came from.
+      additionalProperties: false
+      required:
+        - id
+        - catalog
+        - latest
+        - revisions
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          $ref: "#/components/schemas/InverterId"
+        catalog:
+          $ref: "#/components/schemas/Catalog"
+        copiedFrom:
+          $ref: "#/components/schemas/InverterId"
+        archivedAt:
+          type: string
+          format: date-time
+          description: When the inverter was archived, in UTC. Absent while it is in use.
+          examples:
+            - "2026-12-14T11:00:00Z"
+        latest:
+          $ref: "#/components/schemas/InverterRevision"
+        revisions:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/RevisionSummary"
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The number of changes since the inverter was added, also sent as the ETag.
+          examples:
+            - 1
+        createdAt:
+          type: string
+          format: date-time
+          description: When the inverter was added, in UTC.
+          examples:
+            - "2026-12-14T09:30:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the inverter last changed, in UTC.
+          examples:
+            - "2026-12-14T09:30:00Z"
+    InverterRevision:
+      type: object
+      description: "1 revision of a inverter: its values and the file they came from. A revision never changes."
+      additionalProperties: false
+      required:
+        - number
+        - createdAt
+        - file
+        - spec
+      properties:
+        number:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The revision's number, from 1.
+          examples:
+            - 1
+        createdAt:
+          type: string
+          format: date-time
+          description: When the revision was added, in UTC.
+          examples:
+            - "2026-12-14T09:30:00Z"
+        file:
+          $ref: "#/components/schemas/SourceFile"
+        spec:
+          $ref: "#/components/schemas/InverterSpec"
+    InverterPage:
+      type: object
+      description: 1 page of inverters, newest first.
+      additionalProperties: false
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Inverter"
+        next:
+          type: string
+          description: The address of the next page. Absent on the last page.
+          examples:
+            - /v1/equipment/inverters?catalog=tenant&limit=50&cursor=AZ0sXgnL7xqm5mSFpwVJhQ
+    InverterCopy:
+      type: object
+      description: The global inverter to copy.
+      additionalProperties: false
+      required:
+        - source
+      properties:
+        source:
+          $ref: "#/components/schemas/InverterId"

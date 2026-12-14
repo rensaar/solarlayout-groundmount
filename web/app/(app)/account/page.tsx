@@ -67,7 +67,9 @@ function Details({
 }) {
   return (
     <section aria-label={title} className="grid gap-3">
-      <Heading level={2}>{title}</Heading>
+      <Heading level={2} size={5}>
+        {title}
+      </Heading>
       <DescriptionList>
         {rows.map(([label, value]) => (
           <DescriptionItem key={label}>

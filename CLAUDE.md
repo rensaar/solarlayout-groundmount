@@ -23,6 +23,12 @@ Each phase ends with `docs/how-to/verify-phase-<n>.md`: a walkthrough with
 the commands and addresses that show each part of the phase running locally,
 and what each should show, taken from a real run.
 
+Work from the sources, never from a summary or a task label. Before building
+each layer, re-read the approved plan and the architecture's section for it,
+and keep a decision's words in the task that carries it. Before the phase
+report, check each item of the plan and the phase's row against the code; if
+the code differs, stop and ask.
+
 ## Authority
 
 - **Architecture:** the architecture document > `CLAUDE_CODE_PROMPT.md` > your
@@ -100,8 +106,10 @@ and what each should show, taken from a real run.
 
 ## Signing in locally
 
-To use the signed-in app, sign in as the shared test user
-(`claude+clerk_test@example.com`, code `424242`):
+To use the signed-in app, sign in as the shared tenant test user
+(`claude+clerk_test@example.com`, code `424242`); for the staff admin
+screens, as the staff test user (`claude-staff+clerk_test@solarlayout.app`,
+same code):
 [`docs/how-to/sign-in-as-the-test-user.md`](docs/how-to/sign-in-as-the-test-user.md).
 Never create or change Clerk users yourself; ask.
 

@@ -10,7 +10,7 @@
   },
   "scripts": {
     "prepare": "pnpm generate",
-    "generate": "openapi-typescript ../../contracts/system.yaml --output src/generated/system.ts && openapi-typescript ../../contracts/tenancy.yaml --output src/generated/tenancy.ts && openapi-typescript ../../contracts/project.yaml --output src/generated/project.ts",
+    "generate": "openapi-typescript ../../contracts/system.yaml --output src/generated/system.ts && openapi-typescript ../../contracts/tenancy.yaml --output src/generated/tenancy.ts && openapi-typescript ../../contracts/project.yaml --output src/generated/project.ts && openapi-typescript ../../contracts/equipment-catalog.yaml --output src/generated/equipment-catalog.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
