@@ -374,11 +374,11 @@ The build, not memory or goodwill, keeps the architecture intact. Each rule belo
 
 The platform runs on AWS in 3 environments, each with its own Clerk application, database and secrets.
 
-| Environment | Purpose                               | Clerk                                     | Data                                                                    |
-| ----------- | ------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------- |
-| Local       | Development on a laptop               | Separate Clerk app (development instance) | Postgres with PostGIS in Docker Compose; LocalStack for S3, SQS and SNS |
-| Staging     | Integration, end-to-end tests, review | Separate Clerk app                        | RDS Postgres with PostGIS, own S3 buckets                               |
-| Production  | Customers                             | Separate Clerk app (production instance)  | RDS Postgres with PostGIS, own S3 buckets                               |
+| Environment | Purpose                               | Clerk                                     | Data                                                                                             |
+| ----------- | ------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Local       | Development on a laptop               | Separate Clerk app (development instance) | Postgres with PostGIS and SeaweedFS for S3 (ADR 033) in Docker Compose; SQS and SNS from phase 6 |
+| Staging     | Integration, end-to-end tests, review | Separate Clerk app                        | RDS Postgres with PostGIS, own S3 buckets                                                        |
+| Production  | Customers                             | Separate Clerk app (production instance)  | RDS Postgres with PostGIS, own S3 buckets                                                        |
 
 - **Backend runtime:** container image on Amazon ECS with AWS Fargate (no servers to manage). EKS is not planned.
 - **Web app runtime:** to be decided; it needs to reach the API and Clerk only.
