@@ -100,8 +100,10 @@ and what each should show, taken from a real run.
 
 ## Signing in locally
 
-To use the signed-in app, sign in as the shared test user
-(`claude+clerk_test@example.com`, code `424242`):
+To use the signed-in app, sign in as the shared tenant test user
+(`claude+clerk_test@example.com`, code `424242`); for the staff admin
+screens, as the staff test user (`claude-staff+clerk_test@solarlayout.app`,
+same code):
 [`docs/how-to/sign-in-as-the-test-user.md`](docs/how-to/sign-in-as-the-test-user.md).
 Never create or change Clerk users yourself; ask.
 
