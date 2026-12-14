@@ -4,14 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import type { Route } from "next";
-import { UserButton } from "@clerk/nextjs";
-import {
-  Sidebar,
-  SidebarBrand,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarLink,
-} from "@rensaar/ui";
+import { Sidebar, SidebarBrand, SidebarGroup, SidebarLink } from "@rensaar/ui";
 import {
   CircleUser,
   Cpu,
@@ -72,10 +65,6 @@ export function AppSidebar() {
           <CurrentLinks />
         </Suspense>
       </SidebarGroup>
-      <SidebarFooter>
-        {/* Clerk's account menu: profile, security and sign out, themed in lib/clerk.ts. */}
-        <UserButton showName />
-      </SidebarFooter>
     </Sidebar>
   );
 }
