@@ -15,6 +15,7 @@ the settled decisions in [docs/adr/](docs/adr/README.md).
 - [Repository layout](#repository-layout)
 - [Fixtures](#fixtures)
 - [Clerk](#clerk)
+- [Local profiles](#local-profiles)
 - [Troubleshooting](#troubleshooting)
 
 ## Setting up a machine
@@ -88,13 +89,15 @@ over Gradle, pnpm or Docker Compose, with no logic of its own. The Makefile
 reads `.env` and exports its values, so the backend and Compose see the same
 settings.
 
-| Target          | What it does                                                                                                                                      | When                            |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `make help`     | Lists the targets                                                                                                                                 | Any time                        |
-| `make dev`      | Starts the database and waits until it is healthy, then runs the backend and the web app side by side                                             | Daily work                      |
-| `make verify`   | Prettier, the [guardrails](#guardrails), backend `check` (ktlint, detekt, tests), the API client, web lint, types, unit tests, Playwright and axe | Before a push; the hook runs it |
-| `make test`     | Backend tests and web unit tests, without a browser                                                                                               | While working on logic          |
-| `make db-reset` | Deletes the local database volume and starts an empty database                                                                                    | To start again from nothing     |
+| Target                | What it does                                                                                                                                      | When                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `make help`           | Lists the targets                                                                                                                                 | Any time                        |
+| `make dev`            | Starts the database and waits until it is healthy, then runs the backend and the web app side by side                                             | Daily work                      |
+| `make verify`         | Prettier, the [guardrails](#guardrails), backend `check` (ktlint, detekt, tests), the API client, web lint, types, unit tests, Playwright and axe | Before a push; the hook runs it |
+| `make test`           | Backend tests and web unit tests, without a browser                                                                                               | While working on logic          |
+| `make db-reset`       | Deletes the local database volume and starts an empty database                                                                                    | To start again from nothing     |
+| `make dev-agent`      | `make dev` on the agent profile's ports and database ([Local profiles](#local-profiles))                                                          | For Claude Code only            |
+| `make db-reset-agent` | Empties the agent profile's database only                                                                                                         | For Claude Code only            |
 
 To run one side only: `./backend/gradlew -p backend :bootstrap:bootRun` for
 the backend (with the `.env` values exported) or `pnpm --filter web dev` for
@@ -363,6 +366,32 @@ Clerk testing token and to sign in.
 The development instance has a shared test user with a fixed code, for
 people and agents alike: follow
 [docs/how-to/sign-in-as-the-test-user.md](docs/how-to/sign-in-as-the-test-user.md).
+
+## Local profiles
+
+A person and Claude Code each run their own stack from the same checkout, at
+the same time ([ADR 029](docs/adr/029-local-profiles-for-a-person-and-an-agent.md)).
+`make dev` is the person's; `make dev-agent` is Claude Code's, with the
+overrides in [`profiles/agent.env`](profiles/agent.env).
+
+|                      | `make dev`    | `make dev-agent`                           |
+| -------------------- | ------------- | ------------------------------------------ |
+| Web                  | 3000          | 3100                                       |
+| Backend              | 8080          | 8180                                       |
+| Database             | `solarlayout` | `solarlayout_agent`, in the same container |
+| Next.js build folder | `web/.next`   | `web/.next-agent`                          |
+
+- Both read `.env` for secrets. The profile file holds none.
+- The first `make dev-agent` creates `solarlayout_agent` and Flyway migrates
+  it. `make db-reset-agent` empties it; the shared volume is untouched.
+- `make verify` runs beside either stack: the end-to-end tests use ports 3200
+  and 3299.
+- Both stacks serve the same working tree, so an edit reloads in both.
+
+Checked on 14 Dec 2026, with both stacks running: web on 3000 and 3100 and
+backends on 8080 and 8180 all answered 200, the backends connected to
+`solarlayout` and `solarlayout_agent`, and the test user signed in on 3100
+was provisioned in `solarlayout_agent` only.
 
 ## Troubleshooting
 
