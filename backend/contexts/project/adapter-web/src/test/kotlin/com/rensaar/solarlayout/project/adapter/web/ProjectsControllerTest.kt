@@ -194,11 +194,11 @@ class ProjectsControllerTest {
     }
 
     @Test
-    fun `a viewer reads but cannot create or update`() {
+    fun `a caller who may only read cannot create or update`() {
         val id = create()
 
-        mvc.get("/v1/projects/$id") { with(signedIn(viewer)) }.andExpect { status { isOk() } }
-        mvc.post("/v1/projects") { json(BHADLA, viewer) }.andExpect {
+        mvc.get("/v1/projects/$id") { with(signedIn(reader)) }.andExpect { status { isOk() } }
+        mvc.post("/v1/projects") { json(BHADLA, reader) }.andExpect {
             status { isForbidden() }
             match(contract.matches())
         }
@@ -234,7 +234,7 @@ class ProjectsControllerTest {
 
     private fun list(path: String): String =
         mvc
-            .get(path) { with(signedIn(viewer)) }
+            .get(path) { with(signedIn(reader)) }
             .andExpect {
                 status { isOk() }
                 match(contract.matches())
@@ -269,6 +269,6 @@ class ProjectsControllerTest {
 
         val writer =
             actor(permissions = setOf(Permission.PROJECT_READ, Permission.PROJECT_CREATE, Permission.PROJECT_UPDATE))
-        val viewer = actor(permissions = setOf(Permission.PROJECT_READ), tenantId = writer.tenantId)
+        val reader = actor(permissions = setOf(Permission.PROJECT_READ), tenantId = writer.tenantId)
     }
 }

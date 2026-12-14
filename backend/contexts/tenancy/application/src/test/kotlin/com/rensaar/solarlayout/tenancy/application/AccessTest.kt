@@ -25,8 +25,6 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.EnumSource
 
 /** Each use case's access rule, and what it does once access is granted. */
 class AccessTest {
@@ -47,7 +45,7 @@ class AccessTest {
 
     @Test
     fun `staff read any tenant, whichever tenant they act in`() {
-        val staff = actor(TenantRole.VIEWER, staff = true)
+        val staff = actor(TenantRole.MEMBER, staff = true)
 
         GetTenantForStaff(tenants, transactions)(staff, tenant.id) shouldBe tenant
     }
@@ -80,10 +78,9 @@ class AccessTest {
             )
     }
 
-    @ParameterizedTest
-    @EnumSource(value = TenantRole::class, names = ["MEMBER", "VIEWER"])
-    fun `only a role that holds member invite may invite`(role: TenantRole) {
-        val caller = actor(role, RolePermissions.of(role), tenantId = admin.tenantId)
+    @Test
+    fun `a member may not invite`() {
+        val caller = actor(TenantRole.MEMBER, RolePermissions.of(TenantRole.MEMBER), tenantId = admin.tenantId)
 
         shouldThrow<AccessDenied> { inviteMember(enabled = true)(caller, INVITATION) }
         clerk.invitations.shouldBeEmpty()

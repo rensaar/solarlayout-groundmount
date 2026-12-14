@@ -27,7 +27,7 @@ curl -i http://localhost:8080/v1/projects
 
 Open <http://localhost:3000> and sign in. The sidebar starts with **Projects**, and the brand links there too.
 
-With no projects in your organisation, `/projects` shows an empty state: the title **No projects yet**, 1 line on what a project is, and 1 **New project** button. The page header shows no button while the list is empty, so the action appears once. A viewer, who cannot create projects, reads who can create them instead and sees no button.
+With no projects in your organisation, `/projects` shows an empty state: the title **No projects yet**, 1 line on what a project is, and 1 **New project** button. The page header shows no button while the list is empty, so the action appears once.
 
 ## 4. Create a project
 
@@ -87,7 +87,7 @@ make verify
 
 It passes. Phase 3 added:
 
-- **API tests** against real Postgres: create once per key, a body over 1 MiB refused with `413`, a stale `If-Match` refused with `412`, a missing one with `428`, a viewer refused with `403`, and a field error that carries the bound of the rule it breaks (`limit`).
+- **API tests** against real Postgres: create once per key, a body over 1 MiB refused with `413`, a stale `If-Match` refused with `412`, a missing one with `428`, a caller who may only read refused with `403`, and a field error that carries the bound of the rule it breaks (`limit`).
 - **Browser:** the project list and form in both themes with axe, and at 3 widths where their layout changes. The tests find text by its catalog key, never by its wording.
 - **Voice:** the new strings pass the voice linter with 0 errors.
 

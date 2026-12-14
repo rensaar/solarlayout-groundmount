@@ -13,6 +13,7 @@ import com.rensaar.solarlayout.tenancy.domain.EmailAddress
 import com.rensaar.solarlayout.tenancy.domain.IdpOrganizationRef
 import com.rensaar.solarlayout.tenancy.domain.IdpUserRef
 import com.rensaar.solarlayout.tenancy.domain.Membership
+import com.rensaar.solarlayout.tenancy.domain.RolePermissions
 import com.rensaar.solarlayout.tenancy.domain.UserAccount
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -59,9 +60,9 @@ class IdentifyCallerTest {
     fun `the actor's permissions come from the token's role`() {
         identifyCaller(CallerClaims(ASHA, RAO_SOLAR, TenantRole.ADMIN, false)).permissions shouldBe
             Permission.entries.toSet()
-        identifyCaller(CallerClaims(ASHA, RAO_SOLAR, TenantRole.VIEWER, true)).apply {
-            role shouldBe TenantRole.VIEWER
-            permissions shouldBe setOf(Permission.PROJECT_READ, Permission.EQUIPMENT_READ)
+        identifyCaller(CallerClaims(ASHA, RAO_SOLAR, TenantRole.MEMBER, true)).apply {
+            role shouldBe TenantRole.MEMBER
+            permissions shouldBe RolePermissions.of(TenantRole.MEMBER)
             staff shouldBe true
         }
     }

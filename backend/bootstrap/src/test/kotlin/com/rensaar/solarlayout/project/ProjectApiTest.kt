@@ -5,8 +5,10 @@ import com.rensaar.solarlayout.Caller
 import com.rensaar.solarlayout.FakeClerk
 import com.rensaar.solarlayout.testing.PostgisTestDatabase
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -60,14 +62,15 @@ class ProjectApiTest {
     }
 
     @Test
-    fun `a colleague's Idempotency-Key is their own, so a viewer resending it gets no project`() {
-        val member = Caller.new("member")
-        val viewer = member.colleague("viewer")
+    fun `a colleague's Idempotency-Key is their own, so a colleague using it creates their own project`() {
+        val asha = Caller.new("member")
+        val vikram = asha.colleague("member")
         val key = UUID.randomUUID().toString()
-        create(member, BHADLA, key).andExpect { status { isCreated() } }
+        val ashas = idOf(create(asha, BHADLA, key).andExpect { status { isCreated() } })
 
-        create(viewer, BHADLA, key).andExpect { status { isForbidden() } }
-        ids(member).size shouldBe 1
+        val vikrams = idOf(create(vikram, BHADLA, key).andExpect { status { isCreated() } })
+        vikrams shouldNotBe ashas
+        ids(asha) shouldContainExactlyInAnyOrder listOf(ashas, vikrams)
     }
 
     @Test
@@ -110,19 +113,6 @@ class ProjectApiTest {
         }
         mvc.get("/v1/projects/$id") { with(vikram.token()) }.andExpect {
             jsonPath("$.name") { value("Bhadla Phase 2A") }
-        }
-    }
-
-    @Test
-    fun `a viewer reads the projects but cannot create one`() {
-        val admin = Caller.new("admin")
-        val viewer = admin.colleague("viewer")
-        val id = idOf(create(admin, BHADLA).andExpect { status { isCreated() } })
-
-        ids(viewer) shouldBe listOf(id)
-        create(viewer, BHADLA).andExpect {
-            status { isForbidden() }
-            jsonPath("$.type") { value("urn:solarlayout:problem:access-denied") }
         }
     }
 

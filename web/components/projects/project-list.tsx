@@ -36,20 +36,18 @@ const capacityOf = (p: Project) =>
 export function ProjectList({
   page,
   paged,
-  canCreate,
 }: {
   page: ProjectPage;
   /** Whether this is a later page, so the first is a link away. */
   paged: boolean;
-  canCreate: boolean;
 }) {
   if (page.items.length === 0 && !paged)
     return (
       <EmptyState
         icon={FolderOpen}
         title={m.emptyTitle}
-        description={canCreate ? m.emptyText : m.emptyTextReadOnly}
-        action={canCreate ? <NewProjectButton /> : undefined}
+        description={m.emptyText}
+        action={<NewProjectButton />}
         titleLevel={2}
       />
     );

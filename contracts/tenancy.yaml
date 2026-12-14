@@ -122,7 +122,6 @@ components:
       enum:
         - admin
         - member
-        - viewer
     Me:
       type: object
       description: The signed-in caller and the tenant they act in.

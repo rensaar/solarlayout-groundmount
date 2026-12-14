@@ -13,7 +13,7 @@ import type { Catalog, EquipmentKind } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
 import { importPath, itemPath, kindPath } from "@/lib/routes";
 import { kindSchema } from "@/lib/validation/equipment";
-import { getEquipmentRights, getItemPage } from "@/server/equipment";
+import { getItemPage } from "@/server/equipment";
 
 const e = messages.equipment;
 
@@ -27,8 +27,7 @@ export async function generateMetadata({
   return { title: kind.success ? e.kinds[kind.data].title : undefined };
 }
 
-// The frame prerenders; both catalogs' first pages and the caller's rights
-// stream in at request time. The tab a link names opens first, at the page
+// The frame prerenders; both catalogs' first pages stream in at request time. The tab a link names opens first, at the page
 // its cursor names; the other starts at the top.
 export default async function EquipmentPage({
   params,
@@ -57,25 +56,24 @@ async function Catalogs({
       ? query.cursor
       : undefined;
   const after = (catalog: Catalog) => (catalog === open ? cursor : undefined);
-  const [tenant, global, rights] = await Promise.all([
+  const [tenant, global] = await Promise.all([
     getItemPage(kind, "tenant", after("tenant")),
     getItemPage(kind, "global", after("global")),
-    getEquipmentRights(),
   ]);
   const pages = { tenant, global };
   const k = e.kinds[kind];
   const importButton = (
     <ImportButton href={importPath(kind)} label={k.import} />
   );
-  // The organisation's catalog, for anyone who may add to it; the global
-  // one is read-only here, kept by platform staff in the admin console.
+  // Admins and members both add to the organisation's catalog (ADR 034); the
+  // global one is read-only here, kept by platform staff in the admin console.
   const empty = {
     tenant: (
       <EmptyCatalog
         kind={kind}
         title={k.emptyTenant}
-        description={rights.manage ? k.emptyTenantText : k.emptyTenantReadOnly}
-        action={rights.manage ? importButton : undefined}
+        description={k.emptyTenantText}
+        action={importButton}
       />
     ),
     global: (
@@ -99,7 +97,7 @@ async function Catalogs({
     <>
       <PageHeader
         title={k.title}
-        action={rights.manage && !noTenantItems ? importButton : undefined}
+        action={noTenantItems ? undefined : importButton}
       />
       <AppShellBody className="grid content-start gap-4">
         <Tabs defaultValue={open}>

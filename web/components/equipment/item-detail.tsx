@@ -51,7 +51,6 @@ export function ItemDetail<K extends EquipmentKind>({
   shown,
   itemHref,
   controls,
-  note,
   tagGlobal = false,
 }: {
   kind: K;
@@ -61,8 +60,6 @@ export function ItemDetail<K extends EquipmentKind>({
   itemHref(id: string): Route;
   /** The buttons for the changes the caller may make. */
   controls?: ReactNode;
-  /** A line on what the caller may not do, where they would look for it. */
-  note?: string;
   /** Whether to mark a global item, on a screen that shows both catalogs. */
   tagGlobal?: boolean;
 }) {
@@ -114,7 +111,6 @@ export function ItemDetail<K extends EquipmentKind>({
           {controls}
         </div>
       )}
-      {note ? <Alert tone="info">{note}</Alert> : null}
 
       <section aria-label={d.spec} className="grid gap-3">
         <Heading level={2} size={5}>

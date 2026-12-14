@@ -5,7 +5,6 @@ import * as queries from "@/application/equipment/queries";
 import type { Catalog, EquipmentKind } from "@/domain/equipment";
 import { apiEquipment } from "@/infrastructure/api-equipment";
 import { signedInClient } from "./session";
-import { getMe } from "./tenancy";
 
 // The composition root for the equipment catalog. Every call reads the
 // caller's session token afresh.
@@ -80,17 +79,4 @@ export async function archiveItem(
   version: number,
 ) {
   return commands.archive(await equipment(), kind, catalog, id, version);
-}
-
-/**
- * What the caller may do with their organisation's equipment, from the
- * permissions the backend grants. It only decides which controls to show:
- * the backend checks each request again.
- */
-export async function getEquipmentRights() {
-  const { permissions } = await getMe();
-  return {
-    /** Import, revise, copy into and archive the organisation's catalog. */
-    manage: permissions.includes("equipment:manage"),
-  };
 }

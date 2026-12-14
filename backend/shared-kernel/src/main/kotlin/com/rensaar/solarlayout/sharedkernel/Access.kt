@@ -28,15 +28,15 @@ enum class Permission(
 
 /**
  * A person's role in 1 tenant, held as a Clerk organisation role (ADR 027).
- * Only the tenancy context turns a role into permissions; nothing else
- * decides by role.
+ * Only Clerk's built-in roles are used (ADR 034): any other role in a token
+ * is refused. Only the tenancy context turns a role into permissions;
+ * nothing else decides by role.
  */
 enum class TenantRole(
     val code: String,
 ) {
     ADMIN("admin"),
     MEMBER("member"),
-    VIEWER("viewer"),
     ;
 
     companion object {
