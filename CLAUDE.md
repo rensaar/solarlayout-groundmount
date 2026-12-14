@@ -1,0 +1,99 @@
+# SolarLayout ground-mount: standing rules for Claude Code
+
+This repository is the SolarLayout ground-mount platform: a B2B, multi-tenant
+product for utility-scale solar design, built to grow into wind, BESS and EMS.
+It is a Kotlin and Spring Boot modular monolith with a Next.js web app, on
+Postgres with PostGIS, with Clerk as the identity provider.
+
+The architecture is [`docs/architecture/software-architecture.md`](docs/architecture/software-architecture.md).
+The build plan is [`CLAUDE_CODE_PROMPT.md`](CLAUDE_CODE_PROMPT.md). Tooling and
+every local procedure are in [`DEVELOPMENT.md`](DEVELOPMENT.md) (written in
+phase 0).
+
+## Standard of work
+
+Build at high speed, with no proof-of-concept code. Every line that reaches
+`main` is production code: designed, tested and documented. Act as a senior
+staff engineer with long experience in domain-driven design and software
+architecture, who also respects business constraints. Speed comes from
+sequence, scope and tooling, never from lower standards.
+
+## Authority
+
+- **Architecture:** the architecture document > `CLAUDE_CODE_PROMPT.md` > your
+  own judgement. If you find a real problem in the architecture, stop and say
+  so. Do not work around it.
+- **Visual design:** brand book > design system tokens > `@rensaar/ui` > this
+  repository's docs > your own judgement.
+- **Words:** Rensaar Voice V1.
+- A settled decision is an ADR in `docs/adr/`. Changing one takes a new ADR.
+
+## Architecture rules
+
+- **Hexagonal and DDD.** `domain` depends on nothing but the shared kernel,
+  the Kotlin standard library and JTS. `application` depends on `domain`.
+  Adapters depend inward. Never move code to silence a boundary rule: put it
+  in the right layer.
+- **Contexts talk through published application APIs or domain events.** No
+  context reads another context's tables.
+- **Tenant isolation.** Every tenant-owned JPA entity has `@TenantId`. The
+  tenant comes from the token, never from a request parameter. No native SQL
+  outside the allowlisted read adapter.
+- **Authorization by permission** (`project:create`, `revision:issue`), never
+  by role name or ownership.
+- **IDs are TypeIDs** (`prj_`, `usr_`, `ten_`), 1 value class per type.
+  Never expose a raw UUID.
+- **Quantities in SI** as value classes. Timestamps in UTC.
+- **Contract first.** Change the OpenAPI file in `contracts/` before the
+  controller or the client.
+
+## Product surfaces
+
+- **Voice.** Before writing any product text (UI, API error messages,
+  emails, reports), invoke `/rensaar-voice:rensaar-voice`. Every product
+  string lives in a message catalog, never inline. The voice linter must
+  report 0 errors.
+- **Visual design.** Before building or restyling a screen, invoke
+  `/rensaar-design-system:rensaar-design-system` and say which source it used
+  and its version. Build only from `@rensaar/ui` and the theme utilities in
+  `@rensaar/ui/theme.css`. No hex, rgb, px or arbitrary Tailwind values
+  (`-[...]`), no new colours, no rounded corners, no emoji.
+- **Missing component.** Do not build a lookalike here. Record a library
+  finding and fix it in `rensaar-ui`, as the reference app describes.
+- **The reference app** (`rensaar-ui-ref-impl-app`) is the template for the
+  web app's setup, routes, layers and tests. Business rules live in the
+  backend only.
+
+## Testing
+
+- Test logic, not trivia. No tests of getters, data classes, mappers without
+  logic, framework behaviour, label text or markup snapshots.
+- Domain and application tests run without Spring. Adapter tests run against
+  real Postgres through Testcontainers.
+- **Never weaken a check.** Do not disable or loosen a test, lint rule,
+  architecture rule or axe rule to get green. If a check fails and cannot be
+  fixed cleanly, stop and report.
+
+## Dependencies and versions
+
+- Check the current stable version before adding or upgrading anything
+  (`npm view <pkg> version`, Maven Central, the tool's own docs). Read the
+  current docs; do not rely on memory.
+- If a tool's current setup differs from the architecture document, follow
+  the tool and write an ADR.
+- `@rensaar/*` packages come only from GitHub Packages, set up as
+  `rensaar-ui/docs/PACKAGE-ACCESS.md` describes.
+
+## Secrets
+
+Never write a secret into a tracked file, never print one, never ask for one
+in chat. Local secrets live in git-ignored `.env` files; `.env.example`
+lists the names with empty values. The `NPM_TOKEN` lives in `~/.npmrc` only.
+
+## Git
+
+- 1 branch per phase or piece of work; small conventional commits.
+- Merge to `main` only when `make verify` passes. Never bypass the hooks
+  (`--no-verify`).
+- Ask before pushing, adding a remote, or changing any GitHub, Clerk or AWS
+  setting.

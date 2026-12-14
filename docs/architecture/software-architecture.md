@@ -1,0 +1,510 @@
+# SolarLayout ground-mount: software architecture
+
+14 Dec 2026 · Arun Patra
+
+This file is the source of truth for the architecture. Change it by pull request, together with an ADR in `docs/adr/` for every new or changed decision.
+
+## Purpose, scope and status
+
+This document sets the technical foundation of the Rensaar platform: a B2B, multi-tenant product for renewable energy design (solar, wind, BESS, EMS). It records the architecture and the decisions behind it, so that every later business domain is added the same way.
+
+**In scope for the first release:**
+
+- Platform capabilities: identity, tenancy, roles, internal staff administration, audit, entitlement checks.
+- A first slice of the core domain: Project, Site (with terrain), Equipment Catalog, Pre-bid Estimation and Detailed Design.
+- The engineering system: module structure, persistence, API standards, testing, CI guardrails, environments.
+
+**Out of scope, decided later:** compliance targets, availability targets (SLO, RPO, RTO), the observability vendor, the container orchestrator choice between ECS and EKS, rate limiting, enterprise SSO and MFA.
+
+**Status:** draft for review by the 2 platform engineers. Decisions in the ADR section are accepted unless marked otherwise.
+
+## Goals, principles and non-negotiables
+
+The goal is a platform that is hard to degrade by design: the build fails before a bad structure reaches main. Rigour comes from tooling, not ceremony, because the team is 2 senior engineers.
+
+**Non-negotiables:**
+
+1. Domain-driven design, from the first commit.
+2. Hexagonal architecture: the domain depends on nothing; adapters depend on ports.
+3. Clean, readable code. No proof-of-concept code on main.
+4. Every decision that leads to tangled code, poor testability, poor performance or a known anti-pattern is stopped in review or by the build.
+5. Fast, lean CI.
+6. Tests that prove logic. No tests of trivial getters, labels or framework behaviour.
+7. Every product surface follows Rensaar Voice V1 and the Rensaar Design System V1, through the `rensaar-ui` library.
+
+**Working principles:**
+
+- **A modular monolith, not microservices.** 1 deployable application, split into modules with enforced boundaries.
+- **Clerk is infrastructure, not the system of record for the product.** The platform keeps its own users, tenants and memberships.
+- **Ready for full B2B, built gradually.** The model supports many users per tenant from day one; the first release runs with 1 admin user per tenant.
+- **Capabilities, not processes.** Pre-bid and detailed design are independent capabilities. The platform does not encode a bid process.
+- **Replaceable vendors, within reason.** Clerk and AWS sit behind ports. A switch is a project, not a rewrite, and not a push-button change.
+
+## System context
+
+The platform is 1 backend and 1 web app on AWS, with Clerk for identity. Every caller reaches the backend with a token it verifies, and the backend alone talks to the database, files, queues and elevation sources.
+
+```mermaid
+flowchart TB
+  people["Customer users and staff<br/>Browser"]
+  clerk["Clerk<br/>Identity provider"]
+  web["Web app<br/>Next.js, TypeScript, @rensaar/ui"]
+  partners["Partner apps and scripts<br/>OAuth apps, API keys"]
+  backend["Platform backend<br/>Kotlin, Spring Boot, modular monolith<br/>Amazon ECS on Fargate"]
+  db[("RDS Postgres<br/>with PostGIS")]
+  s3["Amazon S3<br/>Files and DEMs"]
+  mq["SQS and SNS<br/>Jobs and events"]
+  elev["Elevation sources<br/>Copernicus, SRTM"]
+  people -- HTTPS --> web
+  people -- "Sign-in and session tokens" --> clerk
+  web -- "REST with bearer token" --> backend
+  partners -- "OAuth token or API key" --> backend
+  backend <-- "JWKS, Backend API, webhooks" --> clerk
+  backend --> db
+  backend --> s3
+  backend --> mq
+  backend --> elev
+```
+
+The web app never calls Clerk's Backend API or the database; partners and scripts never see the web app.
+
+## Bounded contexts and context map
+
+The first release has 6 core contexts and 5 platform contexts. Core contexts reference each other by ID only; anti-corruption layers (ACL) translate every external format at the edge.
+
+```mermaid
+flowchart TB
+  subgraph core["Core domain"]
+    eq["Equipment Catalog<br/>Global and tenant items<br/>ACL: PAN and OND files"]
+    prj["Project<br/>Name, notes, capacity (AC)"]
+    site["Site<br/>Parcels, obstructions<br/>ACL: KML, KMZ, DXF, map"]
+    pb["Pre-bid Estimation<br/>Scenarios to compare"]
+    dd["Detailed Design<br/>Numbered revisions, frozen once issued"]
+    ter["Terrain<br/>DEM, slope, aspect<br/>ACL: survey, Copernicus"]
+    site -- "1 site per project" --> prj
+    ter -- "per site" --> site
+    pb -- "reference by ID" --> prj
+    pb -- "pin revisions" --> eq
+    dd -- "reference by ID" --> prj
+    dd -- "pin revisions" --> eq
+  end
+  subgraph platform["Platform"]
+    id["Identity<br/>Clerk adapter, tokens, sync"]
+    ten["Tenancy<br/>Tenants, members, roles, invites"]
+    adm["Administration<br/>Staff only, view as tenant"]
+    aud["Audit<br/>Append-only log from outbox"]
+    ent["Entitlements<br/>Plan limits, stub adapter now"]
+  end
+  platform -- "tenant, user, permissions" --> core
+```
+
+Pre-bid Estimation and Detailed Design both reference Project and pin Equipment Catalog revisions, and neither references the other. Future domains (Resource Assessment, Layout, Energy Yield, BESS, EMS) join as new core contexts in the same way.
+
+## Module and code structure
+
+The backend is a Gradle multi-module build with 1 module group per bounded context, and 4 layers inside each. The build enforces the direction of every dependency.
+
+```text
+platform-backend/
+  build-logic/                  convention plugins: Kotlin, detekt, ktlint, test setup
+  shared-kernel/                IDs (TypeID), quantities (SI), TenantId, time, Result types
+  contexts/
+    project/
+      domain/                   pure Kotlin: aggregates, value objects, domain events
+      application/              use cases, inbound and outbound ports, transactions
+      adapter-web/              REST controllers, DTOs, Problem Details mapping
+      adapter-persistence/      JPA entities, repositories, mappers, Flyway scripts
+    site/  terrain/  equipment-catalog/  prebid-estimation/  detailed-design/
+    identity-access/  tenancy/  administration/  audit/  entitlements/
+  bootstrap/                    Spring Boot application, wiring, configuration
+```
+
+**Dependency rules (checked by `make verify`):**
+
+| Layer | May depend on | Must not depend on |
+| --- | --- | --- |
+| domain | shared-kernel, Kotlin stdlib, JTS | Spring, JPA, Jackson, any adapter |
+| application | domain, shared-kernel | Spring web, JPA, adapters |
+| adapter-\* | application, domain | another context's adapters |
+| bootstrap | everything | nothing depends on it |
+
+- **Between contexts:** a context calls another only through that context's published application API or domain events. No context reads another context's tables.
+- **Spring in the application layer:** only `@Transactional` and constructor injection, through a thin annotation allowlist. Everything else stays in adapters and bootstrap.
+- **Shared kernel:** small and stable. A type enters it only when 3 or more contexts need it and it has no business rules of its own context.
+- **Monorepo:** the backend, the Next.js app and the OpenAPI contracts live in 1 repository. The TypeScript API client is generated from the contracts in the build.
+
+## Core domain model
+
+The first slice has 6 core contexts. Each aggregate references others by ID only, and every aggregate carries its `TenantId`, except global catalog items.
+
+| Context | Aggregate | Key contents | Rules |
+| --- | --- | --- | --- |
+| Project | `Project` (`prj_`) | name, description, notes, contracted capacity in W AC at the point of interconnection | 1 project has exactly 1 site. |
+| Site | `Site` (`site_`) | 1 or more boundary parcels; obstructions and exclusions by type (tree, building, water body, road, transmission line with right-of-way buffer), each with an optional height in m | Unique `ProjectId`. Geometry stored in WGS84 (EPSG:4326). |
+| Site import (anti-corruption layer) | `SiteImport` (`simp_`) | uploaded KML, KMZ or DXF, or shapes drawn on the map, parsed into a draft geometry | The user reviews the draft and confirms it into the Site. DXF needs a coordinate system or an anchor point from the user. |
+| Terrain | `TerrainModel` (`terr_`) | DEM reference in S3, source, resolution, vertical datum, derived slope and aspect | Source priority: user survey, then Copernicus DEM GLO-30, then SRTM or NASADEM. |
+| Equipment Catalog | `PvModule` (`modl_`), `Inverter` (`invrt_`) | immutable spec revisions; the original PAN or OND file kept in S3 | Global items owned by staff; tenant items owned by a tenant, optionally copied from a global item. Archive only, never delete. |
+| Pre-bid Estimation | `Scenario` (`scen_`) | mounting type (fixed tilt, tracker), inverter topology (string, central), pinned equipment revisions | Parallel alternatives, editable, compared side by side. |
+| Detailed Design | `DesignRevision` (`drev_`) | numbered revisions (Rev A, Rev 0, Rev 1), free equipment choice | An issued revision is frozen. |
+
+**Decisions inside the model:**
+
+- **Pre-bid and detailed design are separate contexts.** Both reference `ProjectId` and neither knows the other. Any user can work in either. There is no persona, no "winning bid" and no promotion from scenario to revision. A user who wants to reuse a scenario looks it up and re-enters it.
+- **Equipment revisions are pinned.** A scenario or design revision pins a spec revision, so a later edit to the equipment never changes an existing design. An archived item stays readable for every design that pins it.
+- **Terrain is its own context** behind an `ElevationSourcePort`. Each DEM is clipped to the site bounding box plus a buffer and stored as a Cloud-Optimized GeoTIFF in S3. The vertical datum (EGM2008 or the WGS84 ellipsoid) is always recorded, because mixing them shifts heights by tens of metres. Slope and aspect are computed in an asynchronous job.
+- **The UI shows the terrain source.** A 30 m satellite DEM measures surface height, including trees and buildings, to within a few metres. It suits pre-bid work; detailed design should use a survey.
+- **Satellite imagery is a map base layer in the frontend,** not domain data.
+- **Later contexts** follow the same pattern: Resource Assessment (weather and irradiance from PVGIS, NASA POWER or Solargis, each behind its own anti-corruption layer), Layout, Energy Yield, BESS, EMS.
+
+## Identity, tenancy and access
+
+Clerk authenticates people and machines. The platform owns its users, tenants and memberships, and Clerk remains the single source of truth for identity facts.
+
+### Tenants and users
+
+- **Tenant = a Clerk organization.** Each tenant has its own ID (`ten_`) mapped once to the Clerk org ID (`tenant.idp_ref`). Each user has its own ID (`usr_`) mapped once to the Clerk user ID (`user_account.idp_ref`).
+- **Signup creates the first org.** A self-signup user gets a new tenant and becomes its admin. There are no personal accounts outside a tenant.
+- **More users join only by invitation.** Invitations are in the model now and switched off by a feature switch. Users cannot create additional orgs. The org switcher appears only for a user in 2 or more orgs.
+- **Tenant roles:** admin, member, viewer, held as Clerk organization roles.
+
+### The local copy of identity data
+
+- **Clerk owns** name, email, memberships and roles. Clerk's profile and org screens change Clerk directly, so it must be the master. Avatars stay in Clerk as URLs.
+- **The platform keeps a read-only copy** in `user_account`, `tenant` and `membership`. Application code never edits these rows directly. A change goes to Clerk through the `IdentityProviderPort`, and the copy updates from Clerk.
+- **Sync uses 3 mechanisms:** Clerk webhooks (main path, verified with Svix, idempotent, events older than `idp_updated_at` dropped), just-in-time provisioning on the first request from an unknown user or org, and a nightly reconciliation job.
+- **Authorization never reads the copy.** Roles and tenant come from the token on every request, so a stale copy cannot grant access.
+
+### Authorization
+
+- **Checks use permissions, never roles or ownership.** Code checks `project:create`, `revision:issue`, `equipment:manage` and similar. A mapping in 1 place turns roles into permissions. In the first release the single admin holds them all.
+- **The tenant comes from the token** (`org_id`), never from a path or query parameter.
+- **Every record carries `created_by` and `updated_by`** (`usr_`) from day one.
+
+### Internal staff
+
+- **Staff role** is app-level: `platformRole: "staff_admin"` in Clerk user `publicMetadata`, set only by the backend and exposed as a session token claim. Staff are not modelled as a tenant.
+- **Admin API** lives under `/v1/admin/**` with its own authorization rules. Admin screens sit in their own Next.js route group; hiding them in the UI is not the control.
+- **Staff accounts** are limited to the company email domain. Every staff action is audited.
+- **View as tenant** uses Clerk actor (impersonation) tokens and is recorded in the audit log.
+- **MFA for staff** is deferred.
+
+### Machine and partner access
+
+| Caller | Mechanism | Verification in Spring |
+| --- | --- | --- |
+| The web app | Clerk session token (JWT, about 60 s life) | Local, against the instance JWKS; `iss` and `azp` checked |
+| Partner apps acting for a user | Clerk OAuth application access token (JWT), with scopes and a consent screen | Local, against JWKS |
+| Customer scripts and integrations | Clerk org-scoped API key | Call to Clerk `POST /api_keys/verify`, result cached 30 to 60 s |
+
+All 3 produce the same `Principal` (tenant, subject, scopes), so the domain never sees how a caller signed in. Only API keys with backend-issued scopes are accepted. Clerk OAuth refresh tokens do not expire, so revocation is part of the partner offboarding procedure.
+
+## Data and persistence
+
+Postgres on Amazon RDS, with PostGIS, holds all product data in 1 shared schema. Every tenant table has a `tenant_id` column, and isolation is enforced in the persistence layer and by the build.
+
+### Tenant isolation
+
+- **Hibernate `@TenantId`** on every tenant-owned JPA entity adds the tenant filter to every query and sets the tenant on every insert.
+- **A build rule fails** when a persistence entity has no tenant ID and is not explicitly marked global. Global tables in the first release: the staff-owned equipment catalog, plans and entitlements.
+- **Native SQL is banned** outside 1 allowlisted read adapter, because it bypasses the Hibernate filter.
+- **Staff cross-tenant reads** go through a separate, explicitly named read path, never through the normal repositories.
+- **An integration test proves** that tenant A cannot read or write tenant B's data, for every repository.
+- **Row-level security is not used now.** It can be added later without code changes.
+
+### ORM and migrations
+
+- **Spring Data JPA (Hibernate)** only inside `adapter-persistence`. JPA entities are separate classes from domain aggregates, with explicit mappers. The `kotlin-jpa` and `allopen` plugins apply to adapter modules only.
+- **Hibernate Spatial** maps PostGIS geometry in the Site adapter.
+- **Flyway** with versioned SQL scripts, 1 migration history for the whole database. Scripts never change after merge. `ddl-auto` is `validate` in every environment.
+- **Optimistic locking:** a `version` column on every aggregate root, exposed to the API as an ETag.
+
+### IDs
+
+- **TypeID format:** a type prefix and a UUIDv7 in base32, for example `prj_01jf8x5k2m3n4p5q6r7s8t9v0w`. UUIDv7 is time-ordered, which keeps indexes compact.
+- **Domain:** 1 Kotlin `@JvmInline value class` per ID type, so passing the wrong ID does not compile.
+- **Database:** native `uuid` columns. The prefix is added and checked at the edges by Jackson and Spring converters and by OpenAPI patterns.
+- **Prefixes avoid Clerk's own** (`user_`, `org_`): the platform uses `usr_` and `ten_`.
+
+### Units and time
+
+- **SI internally**, as Kotlin value classes: `Power` in W, `Energy` in Wh, lengths in m, angles in degrees. Display units (kWp, MWac, MWh) exist only at the edges. No JSR-385 dependency.
+- **All timestamps in UTC** (`timestamptz`, `Instant`). A site carries its IANA time zone for local-time display and solar calculations.
+
+### Audit and events
+
+- **Audit log:** every state change and every staff action, with tenant, actor, impersonator if any, action, target and time. Append-only, kept indefinitely for now. Tenants cannot see their log in the first release; a staff switch can enable it later.
+- **Transactional outbox:** domain events are written to an `outbox` table in the same transaction as the change, then published asynchronously. The audit log and integration events both read from it.
+
+## REST API standards
+
+The API is contract-first: the OpenAPI 3.1 document is written and reviewed before the controller, and both the server stubs and the TypeScript client are checked against it by `make verify`.
+
+| Topic | Standard |
+| --- | --- |
+| Resources | Plural nouns, nested at most 1 level (`/v1/projects/{projectId}/scenarios`). Actions that are not CRUD use a sub-resource (`/v1/design-revisions/{id}/issue`). |
+| Versioning | Major version in the path (`/v1`). Additive changes within a version; a breaking change means `/v2`. |
+| Errors | RFC 9457 Problem Details (`application/problem+json`) through Spring `ProblemDetail`. `type` is a stable URI per error; `title` and `detail` come from the Kotlin message catalog and follow Rensaar Voice. No exception text reaches a client. |
+| Validation | 422 with a field-level list in the Problem Details `errors` extension. |
+| Concurrency | `ETag` on every aggregate; `If-Match` required on `PUT`, `PATCH` and `DELETE`; 412 on a mismatch. |
+| Idempotency | `Idempotency-Key` header accepted on every `POST` that creates; replays return the first response. |
+| Pagination | Cursor based (`cursor`, `limit`, default 50, maximum 200), with a `next` link. |
+| Filtering and sorting | Explicit, documented query parameters per resource. No generic query language. |
+| IDs | TypeID strings only; the API never exposes a raw UUID or a database key. |
+| Time and units | ISO 8601 UTC timestamps. Quantities as objects with SI values, for example `{"value": 2400000, "unit": "W"}`. |
+| Admin API | `/v1/admin/**`, separate OpenAPI tag, staff permission required. |
+| Security headers | HSTS, `X-Content-Type-Options`, strict CORS limited to the web app origins. |
+
+Rate limiting and an API gateway are deferred until partner access opens.
+
+## Async work, files and integration on AWS
+
+Asynchronous work runs on AWS managed services behind ports, fed by the transactional outbox. No self-managed broker is introduced.
+
+- **Outbox relay:** a scheduled publisher reads unpublished outbox rows and sends them to Amazon SNS topics (fan-out) or SQS queues (work items). Delivery is at least once, so every consumer is idempotent.
+- **Jobs:** long work (DEM fetch and clipping, slope and aspect, file parsing, future yield and layout runs) is a job record plus an SQS message. Job status is exposed through the API, and the UI polls it.
+- **Files:** uploads go straight to Amazon S3 through presigned URLs, scoped by tenant prefix. The API stores only the object key, checksum, size and type. Originals (KML, KMZ, DXF, PAN, OND, surveys) are kept for provenance.
+- **Inbound integrations:** Clerk webhooks arrive at 1 endpoint, are verified with the Svix library, and are processed idempotently.
+- **Outbound integrations:** Clerk Backend API through the Java SDK `com.clerk:backend-api`, behind `IdentityProviderPort`, with retries, backoff on HTTP 429 and a circuit breaker (Resilience4j). Elevation sources behind `ElevationSourcePort`.
+- **Library:** Spring Cloud AWS for SQS, SNS and S3. Amazon EventBridge is the option if cross-system routing rules grow.
+
+## Frontend, rensaar-ui, voice and visual design
+
+The web app is Next.js in TypeScript and builds every screen from `@rensaar/ui` and `@rensaar/tokens`, published from the `rensaar-ui` repository to GitHub Packages. That library is the only route by which Rensaar Design System V1 reaches the product, so the app is compliant from day one and a major release of `rensaar-ui` restyles every Rensaar app at once.
+
+### Application structure
+
+- **Reference:** `rensaar-ui-ref-impl-app` is the template for project setup, providers, theming, routes and tests. The web app copies its conventions: Tailwind CSS with `@rensaar/ui/theme.css`, `loading.tsx` and `error.tsx` on every route (`not-found.tsx` where a route takes an ID), Playwright with axe at 360, 768 and 1280 px in both themes, and its ESLint layer rules.
+- **Business rules live in the backend only.** The web app keeps the reference app's layering (`app` and `components`, `server`, `application`, `infrastructure`), but its `infrastructure` is the generated API client and its `application` holds only view logic. No domain rule is duplicated in TypeScript.
+- **Package access:** `@rensaar/*` come only from GitHub Packages, set up as the library's `PACKAGE-ACCESS.md` describes. The repository `.npmrc` names the registry only; the token lives in each engineer's `~/.npmrc`.
+- **Route groups:** customer app and staff admin in separate route groups. Admin code is never shipped to customer routes.
+- **API access:** only through the TypeScript client generated from the OpenAPI contracts. The session token comes from `getToken()` per request and is never cached.
+- **Light and dark themes** on every screen from the first release.
+
+### Visual design rules
+
+- **Only `@rensaar/ui` components and theme utilities.** Lint bans other UI kits (MUI, shadcn, Chakra and similar), hex, rgb and px values, arbitrary Tailwind values (`-[...]`), ad-hoc font families and inline style colours, as in the reference app.
+- **Icons** only through the library's Lucide wrapper.
+- **App-level composites** may combine `@rensaar/ui` components. A missing or ill-fitting component is not rebuilt as a lookalike in the app: it is recorded as a library finding and fixed in `rensaar-ui`, as the reference app's process describes.
+- **New tokens or components** start in the design system artifact, then `rensaar-ui`, never in the app.
+- **Version:** `@rensaar/ui` and `@rensaar/tokens` are pinned, and upgrades arrive by reviewed pull request. A major version of the library is a deliberate, reviewed restyle.
+
+### Voice rules
+
+- **Rensaar Voice V1 applies to every product surface:** UI text, API error messages, emails, generated reports and PDFs, and any in-app assistant.
+- **No hard-coded text.** Every product string lives in a message catalog, in Next.js and in Kotlin. A lint rule bans literal text in JSX.
+- **The voice linter runs in `make verify`** on every catalog: `voice_lint.py --labels` for labels, prose mode for longer text. The build fails on any error.
+- **1 formatting module per stack** (TypeScript, Kotlin) for amounts (`₹ 4,82,500`), units (`2.4 MWp`, `5 m`), dates (`12 Dec 2026`) and percentages. Direct `Intl` or `toLocaleString` calls are banned outside it.
+- **In-app assistant:** if one is added, its system prompt carries the voice guide's runtime block unchanged.
+
+### Instructions for engineers and AI tools
+
+- A `CLAUDE.md` at the repository root and in the web app states: use `/rensaar-voice:rensaar-voice` for any product text and `/rensaar-design-system:rensaar-design-system` with `rensaar-ui` for any UI work; run `/rensaar-voice:check` and `/rensaar-design-system:check` before a pull request.
+- The pull request template's definition of done: voice lint at 0 errors, design system check passed, both themes checked, no new colours or tokens.
+
+## Security and observability baseline
+
+Security and observability are built into the first release through standard Spring and AWS mechanisms, not custom frameworks.
+
+**Security:**
+
+- Spring Security OAuth2 resource server; 1 authentication provider per token type, producing 1 `Principal`.
+- Method security (`@PreAuthorize`) on application use cases, with permission names, not role names.
+- Secrets (`CLERK_SECRET_KEY`, webhook secret, database credentials) in AWS Secrets Manager, with separate values per environment. No secret in a repository or an image.
+- Dependency scanning in `make verify`, and container image scanning once images are built in phase 9; a critical finding fails the build.
+- Database credentials for the application role cannot alter schema. Flyway runs with a separate migration role.
+- Encryption at rest for RDS and S3; TLS everywhere.
+
+**Observability:**
+
+- Structured JSON logs (Logback), each line with trace ID, span ID, tenant ID and user ID. No personal data or tokens in logs.
+- Micrometer metrics and OpenTelemetry traces, exported over OTLP so the backend vendor can be chosen later.
+- Health and readiness endpoints from Spring Boot Actuator; management endpoints not exposed publicly.
+- Correlation ID propagated from the web app through the API, outbox messages and jobs.
+
+## Testing strategy
+
+Every test must fail for a reason a user or the business would care about. Tests are placed where the logic is, and the domain carries most of them.
+
+| Level | What it proves | Tools | Runs |
+| --- | --- | --- | --- |
+| Domain | Business rules, invariants, value object behaviour, state transitions | JUnit 5, Kotest assertions, no Spring | Every build, milliseconds |
+| Application | Use case orchestration, permission checks, events emitted | Fakes for outbound ports, no Spring | Every build |
+| Persistence adapter | Mapping, queries, tenant isolation, Flyway scripts | Testcontainers Postgres with PostGIS | Every build, for changed modules |
+| Web adapter and contract | Requests and responses match the OpenAPI contract; Problem Details shapes; authorization per endpoint | Spring `@WebMvcTest`, contract validation | Every build, for changed modules |
+| Integration (anti-corruption layers) | Parsers for KML, KMZ, DXF, PAN, OND, DEM sources; Clerk adapter | Recorded sample files, WireMock for Clerk | Every build, for changed modules |
+| End to end | 5 to 10 critical journeys: signup to first project, site import, scenario, revision issue, staff view as tenant | Playwright against staging-like stack | Main branch and pre-release |
+| Frontend | Logic in hooks and formatters; accessibility (axe) on key screens in both themes | Vitest, Playwright, axe | Every build for changed packages |
+
+**Rules:**
+
+- **No tests of trivial code:** getters, data classes, mappers without logic, framework behaviour, UI label text or snapshot tests of markup.
+- **Mutation testing** (Pitest) on domain modules only, run nightly, to prove that tests detect broken logic.
+- **Test data builders** per aggregate, in a test fixtures source set; no shared mutable fixtures.
+- **Flaky tests are fixed or deleted** within 1 working day; no retry-until-green in CI.
+- **Architecture tests** (next section) are part of the test suite and fail the build.
+
+## Guardrails and CI
+
+The build, not memory or goodwill, keeps the architecture intact. Each rule below fails `make verify` when broken, and fails the pull request once CI exists in phase 9.
+
+| Guardrail | Enforced by |
+| --- | --- |
+| Layer and context dependency direction | Gradle module dependencies, Konsist and ArchUnit tests, Spring Modulith verification |
+| No Spring, JPA or Jackson in domain modules | Konsist import allowlist |
+| Every persistence entity has a tenant ID or is marked global | Konsist rule |
+| No native SQL outside the allowlisted read adapter | Konsist rule |
+| Permission checks on every application use case | Konsist rule on use case classes |
+| Code style and complexity | ktlint and detekt as hard gates, no baseline file |
+| API matches the contract | OpenAPI validation, generated TypeScript client compiled in the same build |
+| Flyway scripts immutable after merge | Checksum check against main |
+| Frontend uses only `@rensaar/ui` and theme utilities | ESLint rules from the reference app |
+| No literal product text; voice lint at 0 errors | ESLint rule, `voice_lint.py` on catalogs |
+| Dependencies and images free of critical vulnerabilities | Dependency scanner in `make verify`; image scanner from phase 9 |
+
+**Keeping CI fast:**
+
+- Only changed modules and their dependents are built and tested; Gradle build cache and configuration cache on.
+- Testcontainers reused within a CI job; 1 Postgres container per job.
+- End-to-end tests and mutation testing run on main and nightly, not on every pull request.
+- Target: a pull request build under 10 minutes.
+
+**Working agreement:** trunk-based development with short-lived branches, every change by pull request, and 1 ADR per significant decision, stored in the repository.
+
+## Environments and deployment
+
+The platform runs on AWS in 3 environments, each with its own Clerk application, database and secrets.
+
+| Environment | Purpose | Clerk | Data |
+| --- | --- | --- | --- |
+| Local | Development on a laptop | Separate Clerk app (development instance) | Postgres with PostGIS in Docker Compose; LocalStack for S3, SQS and SNS |
+| Staging | Integration, end-to-end tests, review | Separate Clerk app | RDS Postgres with PostGIS, own S3 buckets |
+| Production | Customers | Separate Clerk app (production instance) | RDS Postgres with PostGIS, own S3 buckets |
+
+- **Backend runtime:** container image on Amazon ECS with AWS Fargate (no servers to manage). EKS is not planned.
+- **Web app runtime:** to be decided; it needs to reach the API and Clerk only.
+- **Infrastructure as code:** every AWS resource defined in code; the tool (Terraform or AWS CDK) is a deferred decision.
+- **Releases:** the same image is promoted from staging to production. Flyway migrations run as a separate step before the new version takes traffic, and every migration stays compatible with the previous application version.
+- **Versions:** latest stable Java LTS, Kotlin and Spring Boot at project start, upgraded deliberately by pull request.
+
+## Sequence of work
+
+The foundation is built local-first in 10 phases, each with a goal and an exit check that a person can run. CI, cloud infrastructure and deployment come last, because the local `make verify` command becomes the CI job unchanged. Tooling and every local procedure are documented in `DEVELOPMENT.md`, which the `CLAUDE.md` files link to.
+
+### Speed rules
+
+- **Speed comes from sequence, scope and tooling, never from lower standards.** Every merged line meets this document. There is no proof-of-concept mode.
+- **1 command checks everything:** `make verify`. A pre-push hook runs it, so main stays green without CI. Bypassing the hook (`--no-verify`) is not allowed.
+- **Vertical slices.** Each slice runs from database to screen, with tests, catalog strings and docs, before the next one starts.
+- **Project is the golden path.** It is built first, exactly as every later context will be, and a scaffold task copies its structure.
+- **Defer what no phase needs yet:** webhooks, LocalStack, the outbox relay, CI, deployment. Each deferral is listed under open items.
+- **Decide once.** A settled decision is an ADR. Reopening it takes a new ADR.
+- **Spikes are disposable.** An experiment lives on a branch that is deleted; its findings go into an ADR or a how-to, never into main as code.
+
+### Local tooling
+
+| Need | Tool | Reason |
+| --- | --- | --- |
+| Entry points | GNU Make (root `Makefile`): `dev`, `verify`, `test`, `db-reset`, `new-context` | Preinstalled on macOS and Linux; thin wrappers over Gradle and pnpm, no logic of its own |
+| Tool versions | JDK through Gradle toolchains (downloaded on first build); Node from `.nvmrc`; pnpm from `packageManager` through Corepack | Versions pinned in files the build already reads; no extra version manager |
+| Git hooks | husky and lint-staged | The same tools as `rensaar-ui`: format and lint staged files on commit, `make verify` on push |
+| Backend build | Gradle Kotlin DSL, version catalog, convention plugins in `build-logic`, build and configuration cache | Consistent modules, fast incremental builds |
+| Frontend workspace | pnpm workspaces, Turborepo only if build times need it | Web app, generated API client and shared config in 1 install |
+| Local services | Docker Compose: `postgis/postgis`; LocalStack (S3, SQS, SNS) from phase 4 | Real Postgres with PostGIS; AWS services without an account |
+| Test databases | Testcontainers, reuse enabled | Isolated, real database per test run |
+| API contracts | OpenAPI 3.1 in `contracts/`; openapi-generator `kotlin-spring` (interfaces only); openapi-typescript with openapi-fetch | Contract-first on both sides with small generated code |
+| Code quality | ktlint, detekt, Konsist, ArchUnit, Spring Modulith; ESLint (reference app rules), Prettier; `voice_lint.py` | The guardrails in this document |
+| Tests | JUnit 5, Kotest assertions, Vitest, Playwright, axe | The testing strategy in this document |
+| Identity locally | Separate Clerk app, development instance | Clerk is hosted, so local work needs internet; webhook forwarding through the Clerk CLI arrives in phase 8 |
+| AI tools | Claude Code with `CLAUDE.md` and the Rensaar Voice and Design System skills | Generated code follows the same rules as written code |
+
+### Repository layout
+
+```text
+solarlayout-groundmount/
+  Makefile              entry points: dev, verify, test, db-reset, new-context
+  package.json          pnpm workspace root, husky and lint-staged
+  .nvmrc  .npmrc        Node version; GitHub Packages registry for @rensaar
+  compose.yaml          Postgres with PostGIS; LocalStack from phase 4
+  README.md             what this is, and from clone to running app on 1 page
+  DEVELOPMENT.md        tooling, local setup, every procedure
+  CLAUDE.md             rules for AI tools: architecture, voice, design system
+  docs/
+    architecture/       this document
+    adr/                1 file per decision (MADR template)
+    how-to/             add a context, add an endpoint, add a migration, add a string
+  contracts/            OpenAPI 3.1, 1 file per context
+  backend/              Gradle build, see Module and code structure
+  web/                  Next.js app
+  packages/api-client/  generated TypeScript client
+  fixtures/             real KML, KMZ, DXF, PAN, OND and DEM sample files
+```
+
+### Phases
+
+| Phase | Goal | Delivers | Exit check |
+| --- | --- | --- | --- |
+| 0. Repository and toolchain | A fresh clone runs in minutes | Layout above, `Makefile`, husky and lint-staged, Compose, Gradle `build-logic`, empty Spring Boot app, Next.js app on `rensaar-ui` in both themes, README, `DEVELOPMENT.md`, `CLAUDE.md`, the ADR files, a first fixture corpus | On a clean laptop, following `DEVELOPMENT.md`, `make dev` starts database, backend and web app; `make verify` passes |
+| 1. Guardrails and walking skeleton | Breaking the architecture fails the build | Shared kernel (TypeID, SI quantities, `TenantId`), Konsist and ArchUnit rules, detekt and ktlint gates, Flyway baseline, Problem Details, JSON logs with trace IDs, the contract pipeline on both sides, UI and voice lint, 1 contract-first endpoint end to end | Each planted violation (Spring import in the domain, raw hex colour, literal JSX text, a voice error) fails `verify` |
+| 2. Identity and tenancy | Every request knows its tenant, user and permissions | Clerk app, sign-up that creates the first org, resource server, `Principal`, just-in-time provisioning, tenant, user and membership tables, permission mapping, staff claim, `/v1/me`, audit and outbox tables | A new sign-up sees its `usr_` and `ten_` IDs; the cross-tenant test and the staff-only endpoint test pass |
+| 3. Golden path: Project | 1 context built the way every later context is built | Project from domain to screen: ETag, idempotency, pagination, catalog strings, tests at each level; `how-to/add-a-context.md`; `make new-context` scaffold | The second engineer adds a field to Project from the how-to alone, and it passes `verify` first time |
+| 4. Equipment Catalog | Tenants and staff manage equipment | Global and tenant items, spec revisions, archive, copy from global, PAN and OND parser, uploads to LocalStack S3, staff admin screens | Fixture PAN and OND files import with correct values; an archived item stays readable where pinned |
+| 5. Site and site import | A project has a confirmed site geometry | PostGIS mapping, KML and KMZ import, map drawing, DXF import with coordinate system input, draft review and confirm | Fixture files land in the right place on the map; invalid geometry is rejected with a voice-compliant message |
+| 6. Terrain and async jobs | Long work runs outside requests | Outbox relay, SQS and SNS in LocalStack, job records and status API, Copernicus GLO-30 fetch, Cloud-Optimized GeoTIFF storage, slope and aspect, terrain source in the UI | A terrain job completes, survives a restart mid-run, and records source, resolution and vertical datum |
+| 7. Pre-bid Estimation and Detailed Design | Both capabilities work on a project | Scenarios and comparison, design revisions and issue, pinned equipment revisions | Editing equipment changes no existing scenario or revision; an issued revision rejects edits |
+| 8. Platform completion | The identity copy stays correct and staff can support tenants | Clerk webhooks and nightly reconciliation, view as tenant, entitlements stub, API key and OAuth token verification | Removing a member in Clerk updates the local copy within seconds; an impersonated action appears in the audit log |
+| 9. CI, infrastructure and deployment | The same gate runs on every pull request, and staging runs | CI job running `make verify`, infrastructure as code, ECS on Fargate, RDS, S3, SQS, staging Clerk app, end-to-end journeys on staging | A pull request with a planted violation fails CI; staging passes the end-to-end journeys |
+
+### Working as 2 engineers
+
+- **Phases 0 to 2:** 1 engineer on the backend foundation; 1 on the web shell, `rensaar-ui` integration and the contract pipeline. The two meet at `/v1/me`.
+- **Phase 3:** both engineers build Project together, because it sets the pattern for everything after it.
+- **Phases 4 to 8:** split by context, for example Equipment Catalog and Site in parallel, then Terrain and the 2 design contexts.
+- **Every day:** trunk-based, small pull requests, reviewed by the other engineer the same day.
+
+### Definition of done for every slice
+
+- [ ] Domain and application tests prove the rules; adapter tests run against real Postgres.
+- [ ] OpenAPI contract changed first; the generated client compiles.
+- [ ] Product strings are in catalogs and pass the voice linter.
+- [ ] Screens use `@rensaar/ui` only and work in both themes at 360, 768 and 1280 px.
+- [ ] `make verify` passes locally through the pre-push hook.
+- [ ] README or how-to updated when a process changes; an ADR for every new decision.
+
+## Architecture decision records
+
+20 decisions are accepted. Each becomes a separate ADR file in the repository, with context, decision, alternatives and consequences.
+
+| ADR | Decision | Main alternative rejected |
+| --- | --- | --- |
+| 001 | Modular monolith, 1 deployable | Microservices |
+| 002 | Hexagonal architecture with DDD; Gradle module per context and layer | Package-only layering |
+| 003 | Kotlin, latest Spring Boot and Java LTS | Java |
+| 004 | Postgres with PostGIS on RDS | Separate geospatial store |
+| 005 | Flyway with SQL migrations | Liquibase |
+| 006 | Spring Data JPA in adapters only; JPA entities separate from domain | JPA annotations on domain classes; Spring Data JDBC |
+| 007 | Shared schema, `tenant_id` on every tenant table, Hibernate `@TenantId` and build rules | Row-level security now; schema or database per tenant |
+| 008 | Clerk as identity provider; tenant = Clerk organization | Self-hosted identity server |
+| 009 | Local read-only copy of identity data; Clerk is the source of truth; sync by webhooks, just-in-time provisioning and nightly reconciliation | Runtime joins with Clerk; 2-way sync |
+| 010 | Own IDs (`usr_`, `ten_`) mapped to Clerk IDs | Clerk IDs as primary keys |
+| 011 | TypeID semantic IDs over UUIDv7, stored as `uuid` | Bare UUIDs; text IDs in the database |
+| 012 | Permission-based authorization; roles mapped to permissions in 1 place | Role checks in code |
+| 013 | Staff role in Clerk `publicMetadata`; admin API under `/v1/admin` | Staff as an internal tenant |
+| 014 | Partner access by Clerk OAuth applications; customer access by Clerk org API keys | Own authorization server |
+| 015 | Entitlements context and port now, permissive adapter until plans are defined | Plan checks in code |
+| 016 | Pre-bid Estimation and Detailed Design as separate contexts; no bid process | 1 design entity with a kind flag |
+| 017 | Immutable equipment spec revisions, pinned by designs; archive only | Live references to editable specs |
+| 018 | REST contract-first with OpenAPI 3.1, RFC 9457 errors, ETags, idempotency keys, cursor pagination | Code-first API |
+| 019 | `@rensaar/ui` as the only UI source; Rensaar Voice V1 on every product surface, enforced by `make verify` | Guidelines without enforcement |
+| 020 | Local-first build in 10 phases; 1 verify command enforced by a pre-push hook; CI, infrastructure and deployment last | CI and cloud environments from day one |
+
+## Deferred decisions and open items
+
+7 items are deliberately left open. None blocks the first release.
+
+- [ ] Compliance targets and data retention policy (handled as a separate topic).
+- [ ] Availability targets: SLO, RPO, RTO, backup and multi-AZ setup.
+- [ ] Infrastructure as code tool: Terraform or AWS CDK.
+- [ ] Observability backend: CloudWatch, Grafana or Datadog (OTLP export keeps this open).
+- [ ] Web app hosting on AWS.
+- [ ] Plans and entitlements: names and limits for Free and Paid, for example `report.download`.
+- [ ] Staff MFA, rate limiting and an API gateway, before partner access opens.
