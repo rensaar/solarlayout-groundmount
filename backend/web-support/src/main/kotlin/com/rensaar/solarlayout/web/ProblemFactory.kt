@@ -1,0 +1,77 @@
+package com.rensaar.solarlayout.web
+
+import org.springframework.context.i18n.LocaleContextHolder
+import org.springframework.context.support.ResourceBundleMessageSource
+import org.springframework.http.HttpStatusCode
+import org.springframework.http.ProblemDetail
+import org.springframework.stereotype.Component
+import java.net.URI
+
+/**
+ * A catalog of problems: a properties file with a title and a detail for each
+ * problem code, as `problem.<code>.title` and `problem.<code>.detail`. The
+ * text follows Rensaar Voice and passes the voice linter (make verify).
+ */
+class ProblemCatalog(
+    val basename: String,
+)
+
+/**
+ * Builds the body of every error response. A problem's text comes only from
+ * a catalog, never from an exception, so no internal detail reaches a client.
+ * A code with no catalog entry is a programming error and fails loudly.
+ */
+@Component
+class ProblemFactory(
+    catalogs: List<ProblemCatalog>,
+) {
+    private val messages =
+        ResourceBundleMessageSource().apply {
+            catalogs.forEach { addBasenames(it.basename) }
+            setDefaultEncoding(Charsets.UTF_8.name())
+            setFallbackToSystemLocale(false)
+        }
+
+    /** The problem [code], answered with [status], for the request to [path]. */
+    fun create(
+        code: String,
+        status: HttpStatusCode,
+        path: String?,
+    ): ProblemDetail =
+        ProblemDetail.forStatus(status).apply {
+            type = URI.create("$TYPE_PREFIX$code")
+            title = text(code, "title")
+            detail = text(code, "detail")
+            instance = path?.let(URI::create)
+        }
+
+    /** The generic problem for an error that has only an HTTP [status]. */
+    fun forStatus(
+        status: HttpStatusCode,
+        path: String?,
+    ): ProblemDetail = create(genericCode(status), status, path)
+
+    private fun text(
+        code: String,
+        part: String,
+    ) = messages.getMessage("problem.$code.$part", null, LocaleContextHolder.getLocale())
+
+    private fun genericCode(status: HttpStatusCode): String =
+        GENERIC_CODES[status.value()] ?: if (status.is4xxClientError) "request-rejected" else "internal-error"
+
+    companion object {
+        /** Problem types are URNs: stable names that promise no web page (ADR 025). */
+        const val TYPE_PREFIX = "urn:solarlayout:problem:"
+
+        private val GENERIC_CODES =
+            mapOf(
+                400 to "bad-request",
+                404 to "not-found",
+                405 to "method-not-allowed",
+                406 to "not-acceptable",
+                413 to "payload-too-large",
+                415 to "unsupported-media-type",
+                503 to "service-unavailable",
+            )
+    }
+}

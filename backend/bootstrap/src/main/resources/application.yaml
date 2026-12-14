@@ -7,11 +7,42 @@ spring:
     url: jdbc:postgresql://localhost:${POSTGRES_PORT}/${POSTGRES_DB}
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
+  jpa:
+    # Flyway owns the schema; Hibernate only checks that it matches (ADR 005).
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    locations: classpath:db/migration
+  mvc:
+    # A request for an unknown path raises an exception, so it gets a
+    # Problem Details body like every other error.
+    problemdetails:
+      enabled: false
 
 server:
   port: ${BACKEND_PORT:8080}
+  error:
+    # Error bodies come from ProblemErrorController, never from exception text.
+    include-message: never
+    include-stacktrace: never
+    include-exception: false
+    whitelabel:
+      enabled: false
+
+logging:
+  # 1 JSON object per line, with the trace and span IDs (architecture,
+  # "Observability"). ECS is Elastic Common Schema; any log backend reads it.
+  structured:
+    format:
+      console: ecs
 
 management:
+  tracing:
+    sampling:
+      # Every request carries a trace ID in its logs. Export of traces arrives
+      # with the OpenTelemetry collector in phase 9.
+      probability: 1.0
   endpoints:
     web:
       exposure:
