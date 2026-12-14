@@ -1,0 +1,63 @@
+# SolarLayout ground-mount
+
+The SolarLayout ground-mount platform: a multi-tenant product for designing
+utility-scale solar plants, built to grow into wind, BESS and EMS. It is a
+Kotlin and Spring Boot modular monolith with a Next.js web app, on Postgres
+with PostGIS, with Clerk for sign-in.
+
+| Read                                                                                 | For                                                            |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| [Architecture](docs/architecture/software-architecture.md)                           | The design, the bounded contexts and the build sequence        |
+| [`DEVELOPMENT.md`](DEVELOPMENT.md)                                                   | Machine set-up, every `make` target, versions, troubleshooting |
+| [ADRs](docs/adr/README.md)                                                           | The settled decisions                                          |
+| [root](CLAUDE.md), [backend](backend/CLAUDE.md) and [web](web/CLAUDE.md) `CLAUDE.md` | The standing rules, for people and for Claude Code             |
+
+## From clone to running app
+
+You need Docker, a JDK 17 or later, Node.js 26, pnpm and a token for the
+`@rensaar` packages. [`DEVELOPMENT.md`](DEVELOPMENT.md#setting-up-a-machine)
+sets each one up.
+
+1. Copy the local settings, then set `POSTGRES_PASSWORD` in `.env`:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Install the workspace, the git hooks and the test browser:
+
+   ```bash
+   pnpm install
+   ```
+
+   ```bash
+   pnpm --filter web exec playwright install chromium
+   ```
+
+3. Start the database, the backend and the web app:
+
+   ```bash
+   make dev
+   ```
+
+   The web app is at <http://localhost:3000>, the backend's health at
+   <http://localhost:8080/actuator/health>. The first run downloads Java 25
+   and the Gradle dependencies, which takes a few minutes.
+
+4. Run every check, as the pre-push hook does:
+
+   ```bash
+   make verify
+   ```
+
+`make help` lists the other targets.
+
+## Repository
+
+| Path                                       | Holds                                                            |
+| ------------------------------------------ | ---------------------------------------------------------------- |
+| `backend/`                                 | Gradle build: convention plugins and the Spring Boot application |
+| `web/`                                     | Next.js app on `@rensaar/ui`                                     |
+| `docs/`                                    | Architecture and ADRs                                            |
+| `fixtures/`                                | Sample files for the parsers ([README](fixtures/README.md))      |
+| `Makefile`, `compose.yaml`, `package.json` | Entry points, local database, pnpm workspace                     |
