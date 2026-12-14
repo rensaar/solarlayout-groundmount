@@ -7,3 +7,5 @@ web/.next/
 web/next-env.d.ts
 web/playwright-report/
 web/test-results/
+# Generated from contracts/ (packages/api-client); never edited by hand.
+packages/api-client/src/generated/

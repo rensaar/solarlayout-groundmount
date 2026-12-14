@@ -14,8 +14,9 @@ node_modules/
 # Gradle, Kotlin and the JVM
 .gradle/
 .kotlin/
-build/
-!**/src/**/build/
+# Gradle output, in the backend only: web/app has a route named build.
+backend/**/build/
+!backend/**/src/**/build/
 *.hprof
 
 # IDEs and the operating system
