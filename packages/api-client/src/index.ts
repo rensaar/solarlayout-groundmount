@@ -1,8 +1,10 @@
 import createClient from "openapi-fetch";
+import type { paths as EquipmentCatalogPaths } from "./generated/equipment-catalog";
 import type { paths as ProjectPaths } from "./generated/project";
 import type { paths as SystemPaths } from "./generated/system";
 import type { paths as TenancyPaths } from "./generated/tenancy";
 
+export type { components as EquipmentCatalogComponents } from "./generated/equipment-catalog";
 export type { components as ProjectComponents } from "./generated/project";
 export type { components as SystemComponents } from "./generated/system";
 export type { components as TenancyComponents } from "./generated/tenancy";
@@ -33,6 +35,7 @@ export function createApiClient({
     ? { ...options, headers: { Authorization: `Bearer ${sessionToken}` } }
     : options;
   return {
+    equipmentCatalog: createClient<EquipmentCatalogPaths>(clientOptions),
     project: createClient<ProjectPaths>(clientOptions),
     system: createClient<SystemPaths>(clientOptions),
     tenancy: createClient<TenancyPaths>(clientOptions),

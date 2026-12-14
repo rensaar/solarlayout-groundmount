@@ -12,8 +12,15 @@ import {
   SidebarGroup,
   SidebarLink,
 } from "@rensaar/ui";
-import { CircleUser, FolderOpen, type LucideIcon } from "lucide-react";
+import {
+  CircleUser,
+  Cpu,
+  FolderOpen,
+  SolarPanel,
+  type LucideIcon,
+} from "lucide-react";
 import { messages } from "@/lib/messages";
+import { kindPath } from "@/lib/routes";
 
 interface Section {
   href: Route;
@@ -24,6 +31,12 @@ interface Section {
 // The app's sections.
 const sections: Section[] = [
   { href: "/projects", label: messages.nav.projects, icon: FolderOpen },
+  {
+    href: kindPath("pv-modules"),
+    label: messages.nav.pvModules,
+    icon: SolarPanel,
+  },
+  { href: kindPath("inverters"), label: messages.nav.inverters, icon: Cpu },
   { href: "/account", label: messages.nav.account, icon: CircleUser },
 ];
 
