@@ -25,6 +25,9 @@ copy leaves out each repository's `.git` folder and its fetch scripts.
 for d in kmz pan ond; do rsync -a --exclude .git --exclude scripts ../solarlayout-$d-repo/ fixtures/private/$d/; done
 ```
 
+The central-inverter file is not in `solarlayout-ond-repo`. Ask for it, and
+put it in `fixtures/private/ond/ond/central/`.
+
 ## Corpora
 
 | Folder                  | Source repository      | Commit    | Files | Format              |
@@ -75,26 +78,30 @@ temperature coefficients, cell layout, bifaciality and dimensions, against
 
 ### OND inverter files
 
-PVsyst definitions of grid-tied string inverters from 8 manufacturers.
+PVsyst definitions of grid-tied inverters: string inverters from 8
+manufacturers and 1 central inverter.
 
 | Size class       | AC rating     | Files |
 | ---------------- | ------------- | ----: |
 | `residential`    | up to 20 kW   |   232 |
 | `commercial`     | 20 to 100 kW  |   123 |
 | `utility-string` | 100 to 500 kW |    58 |
+| `central`        | 3,300 kW      |     1 |
 
 They test the Equipment Catalog's OND parser (phase 4): AC ratings, MPPT
 voltage window, maximum DC voltage, MPPT count and efficiency curves, against
-`ond_index.json`. The `utility-string` class is closest to ground-mount
-projects.
+`ond_index.json`. The `utility-string` and `central` classes are closest to
+ground-mount projects. The central-inverter file came separately, so
+`ond_index.json` does not list it. It has 3 MPPTs and 5 inputs, and its
+efficiency curves are given at 3 input voltages.
 
 ## Gaps
 
 - **No KML, DXF or DEM samples yet.** Site import needs plain KML and DXF
   files, and Terrain needs a survey DEM. They are needed before phases 5
   and 6.
-- **No central inverters.** No manufacturer publishes OND files above 500 kW
-  AC.
+- **1 central inverter.** No manufacturer publishes OND files above 500 kW
+  AC. The corpus has 1, supplied on request.
 - **No tier-1 or Indian modules.** Their PAN files come from manufacturers on
   request.
 
