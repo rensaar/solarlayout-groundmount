@@ -1,6 +1,6 @@
 # Verify phase 4 by hand
 
-Phase 4 added the Equipment Catalog: PV modules and inverters, read from the PAN and OND files that PVsyst exports. Each organisation keeps its own catalog, and platform staff keep a global one that every organisation reads and copies from. Each item keeps its revisions: a new file adds a revision and never changes an old one, so a design keeps the spec it was made with. An item is archived, never deleted. Files go from the browser straight to object storage (SeaweedFS locally) through a URL the API signs ([ADR 032](../adr/032-equipment-catalog-in-the-first-release.md), [ADR 033](../adr/033-local-object-storage.md)). This walkthrough shows each part running on your machine in about 20 minutes. Each step gives the command or address and what you should see; the values come from a run on 14 Dec 2026.
+Phase 4 added the Equipment Catalog: PV modules and inverters, read from the PAN and OND files that PVsyst exports. Each organisation keeps its own catalog, and platform staff keep a global one that every organisation reads and copies from. Each item keeps its revisions: a new file adds a revision and never changes an old one, so a design keeps the spec it was made with. An item is archived, never deleted. Files go from the browser straight to object storage (SeaweedFS locally) through a URL the API signs ([ADR 032](../adr/032-equipment-catalog-in-the-first-release.md), [ADR 033](../adr/033-local-object-storage.md)). This walkthrough shows each part running on your machine in about 20 minutes. Each step gives the command or address and what you should see; the values come from runs on 14 and 15 Dec 2026.
 
 ## Before you start
 
@@ -78,9 +78,17 @@ Press **Archive PV module**. The dialog says what archiving keeps and that it ca
 
 On `/equipment/inverters`, import `fixtures/public/ond/Sungrow_SG3300UD-20_20230419_V1.OND`. Its page shows `SG3300UD-20`: 3,300 kW nominal and 3,960 kW maximum AC power, an MPP range of 938 to 1,500 V, 3 MPP trackers, 5 DC inputs, efficiencies of 97% and 95%, and no transformer. Power reads in kilowatts from 10 kW up.
 
-## 10. The global catalog, as staff
+## 10. The admin console, as staff
 
-Sign out, and sign in as the staff user. On `/equipment/pv-modules?catalog=global` the **Global catalog** tab is open, and its empty state offers **Import PAN file to the global catalog**. Import `fixtures/public/pan/Silfab_SIL-440QD.PAN`: the page shows the module with a **Global catalog** tag. Its file is stored under `global/equipment/`, and the requests went to `/v1/admin/equipment/**`, which only a staff token passes.
+Staff change the global catalog in the admin console, apart from the app. As the tenant user, open the avatar at the right end of the header: the menu shows your name and email, **Manage account** and **Sign out**, and no admin console. Open `http://localhost:3100/admin` anyway: the page says **You do not have access to this page**, **The admin console is for platform staff.**, with **Go to projects**.
+
+Sign out from the same menu, and sign in as the staff user. The avatar menu now also has **Admin console**; it opens `/admin`, with its own sidebar: **Admin console**, then **Global catalog** with **PV modules** and **Inverters**, and **Go to the app** at the foot.
+
+- **Inverters** with none yet shows **No inverters in the global catalog yet**, 1 line on what an import adds, and **Import OND file**.
+- Import `fixtures/public/ond/Fronius_Galvo-3.1-1.OND`. The item opens under `/admin/equipment/inverters/invrt_…`: **Galvo 3.1-1_OND**, Fronius International, 3,100 W, single-phase, 1 MPPT, with **Replace file** and **Archive inverter**.
+- The list shows it: 3,100 W, revision 1. Its file is stored under `global/equipment/`, and the changes went to `/v1/admin/equipment/**`, which only a staff token passes.
+
+Import `fixtures/public/pan/Silfab_SIL-440QD.PAN` the same way under **PV modules**, for the next step.
 
 ## 11. Copy from the global catalog
 
@@ -109,7 +117,7 @@ It passes. Phase 4 added:
 - **Architecture:** the 4 global entities are allowed without a tenant ID; every other new entity carries one.
 - **API tests**, each checked against the contract: an upload over 256 KiB (`422`, `too-large` with its `limit`), a file that gives no spec (`422`, naming the values it lacks), an archived item (`409`), staff-only changes to the global catalog, and paging by cursor that keeps the catalog.
 - **Storage tests** against SeaweedFS: a signed upload accepts only the size in its signature, and only at its own key.
-- **Browser:** the list, an item and the import page in both themes with axe; the list and item at 360, 768 and 1280 px.
+- **Browser:** the list, an item, the import page and the admin console in both themes with axe; the list and item at 360, 768 and 1280 px.
 - **Voice:** the new strings pass the voice linter with 0 errors.
 
 ## What is not here yet
