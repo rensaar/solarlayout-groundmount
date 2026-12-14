@@ -31,6 +31,8 @@ Chosen option: "the split below". Option 2 needs native SQL, which bypasses the 
 - **Provisioning** runs in 3 short transactions, each idempotent: the user, then the tenant, then the membership inside `TenantScope.runAs(tenantId)`. A concurrent first request that loses a race on a unique Clerk ID reads the winner's row.
 - **The current tenant** is a holder in `persistence-support`. The security filter sets it from the token for the request; Hibernate's tenant resolver reads it. With no tenant set, it returns the nil UUID, which matches no row.
 - **`audit_log` and `outbox`** are global, append-only, with a nullable `tenant_id` column set from the event. Both are written by the `audit` context's persistence adapter, through the `EventLog` port, in the same transaction as the change. No relay publishes the outbox yet; phase 6 adds it.
+- **Context modules:** `identity-access` has adapters only, `adapter-web` (token checks and the request's actor) and `adapter-clerk` (the Backend API), because the tenancy context owns the identity copy and the use cases. `audit` has `adapter-persistence` only, behind the `EventLog` port.
+- **Spring Modulith:** a detection strategy (`ContextApiDetection`) publishes each context's `application` and `domain` packages as its API, so 1 context's adapter may call another context's use cases, never its adapters.
 - **New shared modules:** `application-support` (plain Kotlin: `Actor`, `UseCase`, `Access`, and the `Transactions`, `TenantScope` and `EventLog` ports) and `persistence-support` (Spring: the tenant holder and resolver, and the port implementations).
 
 ### Consequences

@@ -29,7 +29,7 @@ Chosen option: "explicit Actor, declared access, transactions as a port".
 
 - **`Actor`** (module `application-support`): the tenant, the user, the permissions and whether the caller is staff. Every use case that a person or a job runs takes it as its first argument.
 - **`UseCase<C, R>`**: declares its `Access`, either `Access.Requires(permission)` or `Access.AnyMember`. Its `invoke(actor, command)` is final: it checks the access, then calls the protected `execute`. A use case cannot skip the check.
-- **`Permission`** (shared kernel): 1 enum of permission names, such as `member:invite`. Code checks permissions, never roles (ADR 012 stands). The mapping from roles to permissions stays in 1 place, in the identity-access domain.
+- **`Permission`** (shared kernel): 1 enum of permission names, such as `member:invite`. Code checks permissions, never roles (ADR 012 stands). The mapping from roles to permissions stays in 1 place, `RolePermissions` in the tenancy domain, beside the memberships that hold the roles.
 - **Transactions:** a `Transactions` port with `read` and `write`, implemented with Spring's `TransactionTemplate` in `persistence-support`. **Tenant scope:** a `TenantScope` port that runs a block as 1 tenant, for the moments before the request's own tenant is known, such as provisioning a new member.
 - **Spring Security** still does the coarse layer: it verifies the token, rejects unauthenticated requests and requests from a session with no organisation, and refuses `/v1/admin/**` to anyone who is not staff.
 

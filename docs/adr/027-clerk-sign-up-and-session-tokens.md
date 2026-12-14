@@ -33,6 +33,7 @@ Chosen option: "Clerk's settings, with the token checks below". Option 2 adds a 
 - **Allow new members to delete organizations** off. Deleting a tenant is a platform action, not a profile screen's.
 - Roles: `org:admin` (creator role), `org:member` (default role) and the custom role `org:viewer`, all in the default role set. The backend maps each to permissions (ADR 012).
 - Session token claim `platformRole` set to `{{user.public_metadata.platformRole}}`.
+- Sign-in and sign-up by email code. **Sign-up with password** is off, to stop abuse; a person proves their address before an account exists.
 
 **Token checks** (Spring Security resource server):
 
@@ -40,6 +41,12 @@ Chosen option: "Clerk's settings, with the token checks below". Option 2 adds a 
 - `iss` equals the Frontend API URL. `azp` is 1 of the configured web app origins.
 - `exp` and `nbf`, with Clerk's 5 seconds of clock skew.
 - A token whose `sts` claim is present and is not `active` (Clerk sends `pending` while a session task, such as choosing an organisation, is open), or that has no `o` (organisation) claim, is refused with a problem that says to choose an organisation. `o.rol` (`admin`, `member` or `viewer`, without the `org:` prefix) gives the role.
+- A token with an `act` claim (Clerk impersonation) is refused with 403 until phase 8 builds staff impersonation with its audit trail.
+
+**Web app:**
+
+- Clerk's prebuilt components (`<SignIn>`, `<SignUp>`, `<UserButton>`), each session task included, styled only through Clerk's `appearance` options: the design system's theme variables, square corners, no shadows and no animations. Clerk's headings come from the message catalog through `localization`.
+- The components are bundled at the pinned version of `@clerk/ui` (the `ui` prop), not loaded from Clerk's CDN, so a Clerk release cannot change a screen until the dependency is upgraded.
 
 ### Consequences
 
@@ -56,7 +63,7 @@ Bad:
 
 ### Confirmation
 
-Backend tests sign tokens with a test key and prove that each check above refuses a bad token. The phase walkthrough signs up a new user and shows the new tenant and its admin.
+Backend tests sign tokens with a test key and prove that each check above refuses a bad token. The phase walkthrough signs in a new user and shows the new tenant and its admin. A shared test user with a fixed code serves people and agents locally ([sign in as the test user](../how-to/sign-in-as-the-test-user.md)).
 
 ## More information
 
