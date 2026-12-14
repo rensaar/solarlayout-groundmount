@@ -9,6 +9,7 @@ with PostGIS, with Clerk for sign-in.
 | ------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
 | [Architecture](docs/architecture/software-architecture.md)                           | The design, the bounded contexts and the build sequence        |
 | [`DEVELOPMENT.md`](DEVELOPMENT.md)                                                   | Machine set-up, every `make` target, versions, troubleshooting |
+| [Verify a phase](docs/how-to/)                                                       | Walkthroughs that show each phase running on your machine      |
 | [ADRs](docs/adr/README.md)                                                           | The settled decisions                                          |
 | [root](CLAUDE.md), [backend](backend/CLAUDE.md) and [web](web/CLAUDE.md) `CLAUDE.md` | The standing rules, for people and for Claude Code             |
 
@@ -41,7 +42,8 @@ sets each one up.
    ```
 
    The web app is at <http://localhost:3000>, the backend's health at
-   <http://localhost:8080/actuator/health>. The first run downloads Java 25
+   <http://localhost:8080/actuator/health> and the API explorer at
+   <http://localhost:8080/docs/index.html>. The first run downloads Java 25
    and the Gradle dependencies, which takes a few minutes.
 
 4. Run every check, as the pre-push hook does:

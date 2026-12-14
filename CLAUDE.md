@@ -18,6 +18,10 @@ staff engineer with long experience in domain-driven design and software
 architecture, who also respects business constraints. Speed comes from
 sequence, scope and tooling, never from lower standards.
 
+Each phase ends with `docs/how-to/verify-phase-<n>.md`: a walkthrough with
+the commands and addresses that show each part of the phase running locally,
+and what each should show, taken from a real run.
+
 ## Authority
 
 - **Architecture:** the architecture document > `CLAUDE_CODE_PROMPT.md` > your
