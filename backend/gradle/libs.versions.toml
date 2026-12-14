@@ -17,6 +17,11 @@ openapi-request-validator = "3.0.0"
 swagger-ui = "5.36.0"
 clerk-backend-api = "6.1.0"
 wiremock = "3.13.2"
+# Object storage through S3 (ADR 033). Spring Cloud AWS can replace it once
+# it has a stable release for Spring Boot 4.
+aws-sdk = "2.60.4"
+# The local S3 service, in compose.yaml and the storage adapter test (ADR 033).
+seaweedfs = "4.57"
 
 [libraries]
 # Plugins, as dependencies of the convention plugins in build-logic.
@@ -70,3 +75,7 @@ webjars-locator = { module = "org.webjars:webjars-locator-lite" }
 # Clerk, the identity provider (ADR 008), and its stand-in for tests.
 clerk-backend-api = { module = "com.clerk:backend-api", version.ref = "clerk-backend-api" }
 wiremock = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremock" }
+
+# Object storage (ADR 033).
+aws-sdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "aws-sdk" }
+aws-s3 = { module = "software.amazon.awssdk:s3" }

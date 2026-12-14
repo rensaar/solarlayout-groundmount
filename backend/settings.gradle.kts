@@ -20,6 +20,7 @@ include("shared-kernel")
 include("application-support")
 include("persistence-support")
 include("web-support")
+include("storage-support")
 include("test-support")
 include("bootstrap")
 

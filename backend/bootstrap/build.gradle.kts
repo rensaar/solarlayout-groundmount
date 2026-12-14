@@ -34,6 +34,7 @@ val copyContractsForApiExplorer by tasks.registering(Sync::class) {
 dependencies {
     implementation(project(":web-support"))
     implementation(project(":application-support"))
+    runtimeOnly(project(":storage-support"))
     implementation(project(":system-application"))
     runtimeOnly(project(":system-adapter-web"))
     runtimeOnly(project(":system-adapter-runtime"))

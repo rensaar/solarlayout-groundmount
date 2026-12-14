@@ -14,6 +14,7 @@ the settled decisions in [docs/adr/](docs/adr/README.md).
 - [Git hooks](#git-hooks)
 - [Repository layout](#repository-layout)
 - [Fixtures](#fixtures)
+- [Object storage](#object-storage)
 - [Clerk](#clerk)
 - [Local profiles](#local-profiles)
 - [Troubleshooting](#troubleshooting)
@@ -46,8 +47,9 @@ Set-up takes about 10 minutes, most of it downloads.
 
    It prints a version. E401 means the token is missing or expired.
 
-6. **Local settings.** Copy the example and set a password of your choice for
-   the local database:
+6. **Local settings.** Copy the example, then set a password of your choice
+   for the local database and a key pair of your choice for local object
+   storage ([Object storage](#object-storage)):
 
    ```bash
    cp .env.example .env
@@ -112,15 +114,17 @@ tool's own site), and read its current documentation.
 
 ### Platform
 
-| Tool                  | Version     | Pinned in                             | Why                                                                                     |
-| --------------------- | ----------- | ------------------------------------- | --------------------------------------------------------------------------------------- |
-| Java                  | 25 (LTS)    | `backend/gradle/libs.versions.toml`   | Latest LTS ([ADR 003](docs/adr/003-kotlin-spring-boot-java-lts.md)); a Gradle toolchain |
-| Kotlin                | 2.5.0       | `backend/gradle/libs.versions.toml`   | ADR 003                                                                                 |
-| Spring Boot           | 4.2.0       | `backend/gradle/libs.versions.toml`   | ADR 003; its BOM sets the Spring, Jackson, JUnit, Testcontainers and driver versions    |
-| Gradle                | 9.9.4       | `backend/gradle/wrapper/`             | Wrapper with a checksum; configuration cache and build cache on                         |
-| Postgres with PostGIS | 18 with 3.6 | `compose.yaml`, `PostgisTestDatabase` | [ADR 004](docs/adr/004-postgres-with-postgis-on-rds.md); see the note below             |
-| Node.js               | 26 (LTS)    | `.nvmrc`                              | Latest LTS                                                                              |
-| pnpm                  | 12.29.0     | `package.json` `packageManager`       | [ADR 021](docs/adr/021-pnpm-version-without-corepack.md)                                |
+| Tool                  | Version     | Pinned in                                           | Why                                                                                     |
+| --------------------- | ----------- | --------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Java                  | 25 (LTS)    | `backend/gradle/libs.versions.toml`                 | Latest LTS ([ADR 003](docs/adr/003-kotlin-spring-boot-java-lts.md)); a Gradle toolchain |
+| Kotlin                | 2.5.0       | `backend/gradle/libs.versions.toml`                 | ADR 003                                                                                 |
+| Spring Boot           | 4.2.0       | `backend/gradle/libs.versions.toml`                 | ADR 003; its BOM sets the Spring, Jackson, JUnit, Testcontainers and driver versions    |
+| Gradle                | 9.9.4       | `backend/gradle/wrapper/`                           | Wrapper with a checksum; configuration cache and build cache on                         |
+| Postgres with PostGIS | 18 with 3.6 | `compose.yaml`, `PostgisTestDatabase`               | [ADR 004](docs/adr/004-postgres-with-postgis-on-rds.md); see the note below             |
+| SeaweedFS             | 4.57        | `compose.yaml`, `backend/gradle/libs.versions.toml` | Local S3 ([ADR 033](docs/adr/033-local-object-storage.md))                              |
+| AWS SDK for Java      | 2.60.4      | `backend/gradle/libs.versions.toml`                 | S3 behind the `ObjectStorage` port (ADR 033)                                            |
+| Node.js               | 26 (LTS)    | `.nvmrc`                                            | Latest LTS                                                                              |
+| pnpm                  | 12.29.0     | `package.json` `packageManager`                     | [ADR 021](docs/adr/021-pnpm-version-without-corepack.md)                                |
 
 **Postgres 18 with PostGIS 3.6, not 19 with 3.7.** Production runs on Amazon
 RDS (ADR 004), and local and test databases match it. On 14 Dec 2026, RDS
@@ -237,7 +241,7 @@ skipped (`CLAUDE.md`, "Never weaken a check").
 | Path                   | Holds                                                                                                                                                                                                                                   |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Makefile`             | The entry points                                                                                                                                                                                                                        |
-| `compose.yaml`         | Local Postgres with PostGIS                                                                                                                                                                                                             |
+| `compose.yaml`         | Local Postgres with PostGIS, and SeaweedFS for S3                                                                                                                                                                                       |
 | `backend/`             | The Gradle build: `build-logic/` (convention plugins), `shared-kernel/`, `contexts/<context>/<layer>/`, `web-support/`, `test-support/` and `bootstrap/` (the Spring Boot app and its wiring). [`backend/CLAUDE.md`](backend/CLAUDE.md) |
 | `contracts/`           | The OpenAPI 3.1 contracts, 1 per context, and `shared.yaml` ([ADR 018](docs/adr/018-rest-contract-first-api.md))                                                                                                                        |
 | `packages/api-client/` | The TypeScript client generated from `contracts/`; the generated file is git-ignored                                                                                                                                                    |
@@ -351,6 +355,25 @@ The confidential sample files live in the git-ignored `fixtures/private/`.
 [fixtures/README.md](fixtures/README.md) describes each corpus and the copy
 command that sets the folder up.
 
+## Object storage
+
+Uploaded files, such as PAN and OND files, go to S3. Locally that is
+SeaweedFS in `compose.yaml` ([ADR 033](docs/adr/033-local-object-storage.md)),
+at <http://localhost:8333>. A browser uploads straight to it through a URL the
+backend signs; the backend reads the file when an import names it.
+
+| Name                                         | Value                                                                             |
+| -------------------------------------------- | --------------------------------------------------------------------------------- |
+| `S3_PORT`, `S3_BUCKET`                       | `8333` and `solarlayout`. Compose creates the bucket when SeaweedFS starts        |
+| `S3_ENDPOINT`, `S3_PATH_STYLE`               | `http://localhost:8333` and `true`. Left out for Amazon S3                        |
+| `AWS_REGION`                                 | `us-east-1`                                                                       |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | A key pair of your choice. SeaweedFS takes it at start; the backend signs with it |
+
+Both profiles share the bucket: keys start with the tenant's ID, and the 2
+databases hold different tenants. SeaweedFS accepts uploads from the 2 local
+web apps only. The storage adapter's test starts its own SeaweedFS through
+Testcontainers.
+
 ## Clerk
 
 Clerk is the identity provider ([ADR 008](docs/adr/008-clerk-as-identity-provider.md));
@@ -403,14 +426,14 @@ was provisioned in `solarlayout_agent` only.
 
 ## Troubleshooting
 
-| Symptom                                                              | Cause and fix                                                                                                                                                                                                                                                                                                     |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm install`: E401 for `@rensaar/*`                                | `NPM_TOKEN` is empty in this shell, or the token has expired. GitHub lists the token as "Expired" under Settings, Developer settings, Tokens (classic). Regenerate it and store it again (`PACKAGE-ACCESS.md`, step 2, with `-U`), then open a new terminal                                                       |
-| `make dev` or `make db-reset`: "Set POSTGRES_PASSWORD in .env"       | `.env` is missing or a value is empty. Copy `.env.example` to `.env` and fill it in                                                                                                                                                                                                                               |
-| Compose: port 5432 already allocated                                 | Another Postgres is running. Stop it, or set another `POSTGRES_PORT` in `.env`                                                                                                                                                                                                                                    |
-| Gradle wrapper: "Downloading … gradle-9.9.4-bin.zip failed: timeout" | The JVM cannot reach the download host, which `curl` may still reach. Download the zip with `curl -L`, check its SHA-256 against `distributionSha256Sum` in `gradle-wrapper.properties`, and copy it into the folder the wrapper created under `~/.gradle/wrapper/dists/gradle-9.9.4-bin/`. Run the wrapper again |
-| Backend tests: "Could not find a valid Docker environment"           | Docker is not running. Start it and check with `docker info`                                                                                                                                                                                                                                                      |
-| Lint: `no-restricted-imports` with a layer message                   | An import points outward. Move the code to the right layer ([`web/CLAUDE.md`](web/CLAUDE.md))                                                                                                                                                                                                                     |
-| Playwright: `Executable doesn't exist`                               | The browser is not installed: `pnpm --filter web exec playwright install chromium`                                                                                                                                                                                                                                |
-| Playwright runs against old code                                     | A server is still on port 3200 from an earlier run. Stop it                                                                                                                                                                                                                                                       |
-| Styles missing for a library component                               | `web/app/globals.css` must `@source` the library's `dist`                                                                                                                                                                                                                                                         |
+| Symptom                                                                         | Cause and fix                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install`: E401 for `@rensaar/*`                                           | `NPM_TOKEN` is empty in this shell, or the token has expired. GitHub lists the token as "Expired" under Settings, Developer settings, Tokens (classic). Regenerate it and store it again (`PACKAGE-ACCESS.md`, step 2, with `-U`), then open a new terminal                                                       |
+| `make dev` or `make db-reset`: "Set POSTGRES_PASSWORD in .env", or another name | `.env` is missing or a value is empty. Copy `.env.example` to `.env` and fill it in; compare it with `.env.example` after a pull                                                                                                                                                                                  |
+| Compose: port 5432 already allocated                                            | Another Postgres is running. Stop it, or set another `POSTGRES_PORT` in `.env`                                                                                                                                                                                                                                    |
+| Gradle wrapper: "Downloading … gradle-9.9.4-bin.zip failed: timeout"            | The JVM cannot reach the download host, which `curl` may still reach. Download the zip with `curl -L`, check its SHA-256 against `distributionSha256Sum` in `gradle-wrapper.properties`, and copy it into the folder the wrapper created under `~/.gradle/wrapper/dists/gradle-9.9.4-bin/`. Run the wrapper again |
+| Backend tests: "Could not find a valid Docker environment"                      | Docker is not running. Start it and check with `docker info`                                                                                                                                                                                                                                                      |
+| Lint: `no-restricted-imports` with a layer message                              | An import points outward. Move the code to the right layer ([`web/CLAUDE.md`](web/CLAUDE.md))                                                                                                                                                                                                                     |
+| Playwright: `Executable doesn't exist`                                          | The browser is not installed: `pnpm --filter web exec playwright install chromium`                                                                                                                                                                                                                                |
+| Playwright runs against old code                                                | A server is still on port 3200 from an earlier run. Stop it                                                                                                                                                                                                                                                       |
+| Styles missing for a library component                                          | `web/app/globals.css` must `@source` the library's `dist`                                                                                                                                                                                                                                                         |

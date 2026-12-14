@@ -20,5 +20,38 @@ services:
       timeout: 5s
       retries: 30
 
+  s3:
+    # SeaweedFS in mini mode: S3 for uploaded files (ADR 033). Pinned, and the
+    # same release as the storage adapter test (gradle/libs.versions.toml).
+    # It creates the bucket at start. Browsers may upload to it only from the
+    # 2 local web apps (make dev and make dev-agent).
+    image: chrislusf/seaweedfs:4.57
+    command:
+      - mini
+      - -dir=/data
+      - -bucket=${S3_BUCKET:?Set S3_BUCKET in .env}
+      - -s3.allowedOrigins=http://localhost:3000,http://localhost:3100
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?Set AWS_ACCESS_KEY_ID in .env}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?Set AWS_SECRET_ACCESS_KEY in .env}
+    ports:
+      - "127.0.0.1:${S3_PORT:?Set S3_PORT in .env}:8333"
+    volumes:
+      - s3-data:/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-q",
+          "-O",
+          "/dev/null",
+          "http://127.0.0.1:8333/healthz",
+        ]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
 volumes:
   db-data:
+  s3-data:
