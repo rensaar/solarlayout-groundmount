@@ -8,7 +8,8 @@ Postgres with PostGIS, with Clerk as the identity provider.
 The architecture is [`docs/architecture/software-architecture.md`](docs/architecture/software-architecture.md).
 The build plan is [`CLAUDE_CODE_PROMPT.md`](CLAUDE_CODE_PROMPT.md). Tooling and
 every local procedure are in [`DEVELOPMENT.md`](DEVELOPMENT.md) (written in
-phase 0).
+phase 0). A new context, endpoint, field, migration or string follows its
+guide in [`docs/how-to/`](DEVELOPMENT.md#repository-layout).
 
 ## Standard of work
 

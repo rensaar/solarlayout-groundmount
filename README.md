@@ -5,13 +5,13 @@ utility-scale solar plants, built to grow into wind, BESS and EMS. It is a
 Kotlin and Spring Boot modular monolith with a Next.js web app, on Postgres
 with PostGIS, with Clerk for sign-in.
 
-| Read                                                                                 | For                                                            |
-| ------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| [Architecture](docs/architecture/software-architecture.md)                           | The design, the bounded contexts and the build sequence        |
-| [`DEVELOPMENT.md`](DEVELOPMENT.md)                                                   | Machine set-up, every `make` target, versions, troubleshooting |
-| [Verify a phase](docs/how-to/)                                                       | Walkthroughs that show each phase running on your machine      |
-| [ADRs](docs/adr/README.md)                                                           | The settled decisions                                          |
-| [root](CLAUDE.md), [backend](backend/CLAUDE.md) and [web](web/CLAUDE.md) `CLAUDE.md` | The standing rules, for people and for Claude Code             |
+| Read                                                                                 | For                                                                 |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| [Architecture](docs/architecture/software-architecture.md)                           | The design, the bounded contexts and the build sequence             |
+| [`DEVELOPMENT.md`](DEVELOPMENT.md)                                                   | Machine set-up, every `make` target, versions, troubleshooting      |
+| [How-tos](docs/how-to/)                                                              | Each phase running on your machine, and guides for everyday changes |
+| [ADRs](docs/adr/README.md)                                                           | The settled decisions                                               |
+| [root](CLAUDE.md), [backend](backend/CLAUDE.md) and [web](web/CLAUDE.md) `CLAUDE.md` | The standing rules, for people and for Claude Code                  |
 
 ## From clone to running app
 

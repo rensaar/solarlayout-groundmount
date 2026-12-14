@@ -89,15 +89,16 @@ over Gradle, pnpm or Docker Compose, with no logic of its own. The Makefile
 reads `.env` and exports its values, so the backend and Compose see the same
 settings.
 
-| Target                | What it does                                                                                                                                      | When                            |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `make help`           | Lists the targets                                                                                                                                 | Any time                        |
-| `make dev`            | Starts the database and waits until it is healthy, then runs the backend and the web app side by side                                             | Daily work                      |
-| `make verify`         | Prettier, the [guardrails](#guardrails), backend `check` (ktlint, detekt, tests), the API client, web lint, types, unit tests, Playwright and axe | Before a push; the hook runs it |
-| `make test`           | Backend tests and web unit tests, without a browser                                                                                               | While working on logic          |
-| `make db-reset`       | Deletes the local database volume and starts an empty database                                                                                    | To start again from nothing     |
-| `make dev-agent`      | `make dev` on the agent profile's ports and database ([Local profiles](#local-profiles))                                                          | For Claude Code only            |
-| `make db-reset-agent` | Empties the agent profile's database only                                                                                                         | For Claude Code only            |
+| Target                         | What it does                                                                                                                                      | When                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `make help`                    | Lists the targets                                                                                                                                 | Any time                             |
+| `make dev`                     | Starts the database and waits until it is healthy, then runs the backend and the web app side by side                                             | Daily work                           |
+| `make verify`                  | Prettier, the [guardrails](#guardrails), backend `check` (ktlint, detekt, tests), the API client, web lint, types, unit tests, Playwright and axe | Before a push; the hook runs it      |
+| `make test`                    | Backend tests and web unit tests, without a browser                                                                                               | While working on logic               |
+| `make db-reset`                | Deletes the local database volume and starts an empty database                                                                                    | To start again from nothing          |
+| `make dev-agent`               | `make dev` on the agent profile's ports and database ([Local profiles](#local-profiles))                                                          | For Claude Code only                 |
+| `make db-reset-agent`          | Empties the agent profile's database only                                                                                                         | For Claude Code only                 |
+| `make new-context NAME=<name>` | Scaffolds a bounded context: its 4 modules, its contract, and their registration ([Add a context](docs/how-to/add-a-context.md))                  | When the architecture adds a context |
 
 To run one side only: `./backend/gradlew -p backend :bootstrap:bootRun` for
 the backend (with the `.env` values exported) or `pnpm --filter web dev` for
@@ -247,7 +248,14 @@ skipped (`CLAUDE.md`, "Never weaken a check").
 | `docs/adr/`            | 1 file per settled decision                                                                                                                                                                                                             |
 | `fixtures/`            | Sample files for the parsers. [fixtures/README.md](fixtures/README.md)                                                                                                                                                                  |
 
-`docs/how-to/` holds a walkthrough per phase, `verify-phase-<n>.md`: what the phase built and how to see each part running. Each phase adds its own.
+`docs/how-to/` holds a walkthrough per phase, `verify-phase-<n>.md`: what the phase built and how to see each part running. Each phase adds its own. It also holds the guides for everyday changes, each built on the project context:
+
+| Guide                                             | For                                                                   |
+| ------------------------------------------------- | --------------------------------------------------------------------- |
+| [Add a context](docs/how-to/add-a-context.md)     | A new bounded context, from `make new-context` to its screens         |
+| [Add an endpoint](docs/how-to/add-an-endpoint.md) | A new endpoint, or a new field on a resource, from contract to screen |
+| [Add a migration](docs/how-to/add-a-migration.md) | A schema change                                                       |
+| [Add a string](docs/how-to/add-a-string.md)       | Any word a person or an API client reads                              |
 
 ### Backend convention plugins
 
