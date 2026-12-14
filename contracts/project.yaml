@@ -53,6 +53,7 @@ paths:
                     version: 0
                     createdAt: "2026-12-02T11:00:00Z"
                     updatedAt: "2026-12-02T11:00:00Z"
+                next: /v1/projects?limit=50&cursor=AZ0sXgnL7xqm5mSFpwVJhQ
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"
         "403":

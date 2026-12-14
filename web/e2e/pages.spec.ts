@@ -125,7 +125,29 @@ for (const theme of ["light", "dark"] as const) {
       ).toBeVisible();
       // The example's role may create projects.
       await expect(page.getByRole("link", { name: p.new })).toBeVisible();
+      // The example has a next page: on the first page, only "next" leads on,
+      // carrying the API's cursor.
+      const pager = page.getByRole("navigation", { name: p.pages });
+      await expect(
+        pager.getByRole("link", { name: p.firstPage }),
+      ).toHaveAttribute("aria-disabled", "true");
+      await expect(
+        pager.getByRole("link", { name: p.nextPage }),
+      ).toHaveAttribute("href", "/projects?cursor=AZ0sXgnL7xqm5mSFpwVJhQ");
       await expectNoSidewaysScroll(page);
+      await expectAccessible(page);
+    });
+
+    test("a later page of projects leads back to the first", async ({
+      page,
+    }) => {
+      await signInAsTestUser(page);
+      await page.goto("/projects?cursor=AZ0sXgnL7xqm5mSFpwVJhQ");
+      const p = messages.projects;
+      const pager = page.getByRole("navigation", { name: p.pages });
+      await expect(
+        pager.getByRole("link", { name: p.firstPage }),
+      ).toHaveAttribute("href", "/projects");
       await expectAccessible(page);
     });
 

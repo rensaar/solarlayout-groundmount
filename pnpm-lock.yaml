@@ -223,8 +223,8 @@ importers:
         specifier: ^1.0.5
         version: 1.0.5
       '@rensaar/ui':
-        specifier: ^1.6.0
-        version: 1.6.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        specifier: ^1.7.0
+        version: 1.7.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@solarlayout/api-client':
         specifier: workspace:*
         version: link:../packages/api-client
@@ -1627,8 +1627,8 @@ packages:
     resolution: {integrity: sha512-faBN1Je128Xw1/XRg1KCrHji4VfMO/6pUOS95W5/1CJYnOkowIOfN2pIuyz/bzxxlfNv/BF7In5iKrBbZHQjLA==, tarball: https://npm.pkg.github.com/download/@rensaar/tokens/1.0.5/e49b5071f0ebf1c834142bb0f22863bc5bdd4393}
     engines: {node: '>=22.12.0'}
 
-  '@rensaar/ui@1.6.0':
-    resolution: {integrity: sha512-Zk+knitCoi0O6lJqKd+Loho2uoBw2J5etV2EkcGvziS1bwAGMdmJ43PjTbOuuwZpc7etvMg4qAifgHoMOAmMwQ==, tarball: https://npm.pkg.github.com/download/@rensaar/ui/1.6.0/c2388cd6820ac2587e046556fdfbc57242cb025c}
+  '@rensaar/ui@1.7.0':
+    resolution: {integrity: sha512-koP7AY6mu97TquKYzkLmUVu6N36b1+P6J0p/gpsRMOt1bxXf4HfFmTgU+yD36TkzzfEDavDvIJ7iHnr0O3uVCQ==, tarball: https://npm.pkg.github.com/download/@rensaar/ui/1.7.0/b5383fbf0b9f8dcadf9febad2f73e28ab02fa59d}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       react: ^19.0.0
@@ -5169,7 +5169,7 @@ snapshots:
 
   '@rensaar/tokens@1.0.5': {}
 
-  '@rensaar/ui@1.6.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@rensaar/ui@1.7.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@daypicker/react': 10.0.2(@types/react@19.3.3)(react@19.3.1)
       '@rensaar/tokens': 1.0.5

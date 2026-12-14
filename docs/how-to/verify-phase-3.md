@@ -59,6 +59,8 @@ Open the project from the list. Its page, `/projects/prj_01m9tm9mmcehtsa7ytjjs4k
 
 A mistyped address, such as `/projects/prj_00000000000000000000000000`, shows the not-found page.
 
+A list longer than 1 page ends with the pager: first page and next page, the 2 steps a list paged by cursor has. The first is disabled on the first page, the next on the last.
+
 ## 7. On a phone
 
 Narrow the window to 375 px. The list becomes a record list instead of a table, the form's buttons stack, and nothing scrolls sideways.
@@ -93,4 +95,3 @@ It passes. Phase 3 added:
 
 - A project holds no site, layout or revision yet; later phases add them.
 - No delete or archive for a project.
-- The list moves forward a page at a time, with **First page** and **Next page**; a cursor-paged `Pagination` component is [rensaar-ui#33](https://github.com/rensaar/rensaar-ui/issues/33).

@@ -2,6 +2,9 @@ import Link from "next/link";
 import {
   Button,
   EmptyState,
+  PageFirst,
+  PageNext,
+  Pagination,
   RecordLink,
   RecordList,
   RecordListItem,
@@ -90,28 +93,20 @@ export function ProjectList({
           </TableBody>
         </Table>
       </TableWrap>
-      {/* TODO(rensaar-ui#33): the library's pagination for cursor-paged
-          lists, once it has one (docs/library-findings.md). */}
       {paged || page.nextCursor ? (
-        <nav aria-label={m.pages} className="flex flex-wrap gap-2">
-          {paged ? (
-            <Button asChild>
-              <Link href="/projects">{m.firstPage}</Link>
-            </Button>
-          ) : null}
-          {page.nextCursor ? (
-            <Button asChild>
-              <Link
-                href={{
-                  pathname: "/projects",
-                  query: { cursor: page.nextCursor },
-                }}
-              >
-                {m.nextPage}
-              </Link>
-            </Button>
-          ) : null}
-        </nav>
+        <Pagination label={m.pages}>
+          <PageFirst asChild disabled={!paged} aria-label={m.firstPage}>
+            <Link href="/projects" />
+          </PageFirst>
+          <PageNext asChild disabled={!page.nextCursor} aria-label={m.nextPage}>
+            <Link
+              href={{
+                pathname: "/projects",
+                query: { cursor: page.nextCursor },
+              }}
+            />
+          </PageNext>
+        </Pagination>
       ) : null}
     </>
   );
