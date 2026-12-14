@@ -74,6 +74,9 @@ for (const theme of ["light", "dark"] as const) {
             .getByRole("navigation", { name: messages.nav.main })
             .getByRole("link"),
         ).toHaveText([messages.app.name]);
+        // Clerk draws the logo link empty and adds the dashboard's logo when
+        // the image arrives: check the form once it has.
+        await expect(page.locator(".cl-logoImage")).toBeVisible();
         await expectNoSidewaysScroll(page);
         await expectAccessible(page);
       });

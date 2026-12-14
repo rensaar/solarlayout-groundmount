@@ -13,14 +13,9 @@ export const clerkAppearance: Appearance = {
   // Clerk's styles sit in their own layer, under Tailwind's utilities
   // (app/globals.css declares the order).
   cssLayerName: "clerk",
-  options: {
-    // Rensaar moves little: no fades or slides. This also keeps axe from
-    // reading text halfway through a fade-in.
-    animations: false,
-    // The page's top bar carries the brand. With no logo in the dashboard,
-    // Clerk still draws a fallback logo link in the form: leave it out.
-    logoPlacement: "none",
-  },
+  // Rensaar moves little: no fades or slides. This also keeps axe from
+  // reading text halfway through a fade-in.
+  options: { animations: false },
   variables: {
     colorPrimary: "var(--color-accent)",
     colorPrimaryForeground: "var(--color-bg)",
