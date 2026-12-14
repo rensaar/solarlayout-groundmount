@@ -44,7 +44,8 @@ class DuplicateKey(
  */
 class StaleVersion(
     what: String,
-) : RuntimeException("Stale version: $what")
+    cause: Throwable? = null,
+) : RuntimeException("Stale version: $what", cause)
 
 /**
  * Something that happened, recorded in the audit log and the outbox in the

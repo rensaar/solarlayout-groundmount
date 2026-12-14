@@ -1,7 +1,9 @@
 package com.rensaar.solarlayout.web
 
+import com.rensaar.solarlayout.sharedkernel.Violation
 import org.springframework.context.i18n.LocaleContextHolder
 import org.springframework.context.support.ResourceBundleMessageSource
+import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
 import org.springframework.http.ProblemDetail
 import org.springframework.stereotype.Component
@@ -45,6 +47,27 @@ class ProblemFactory(
             instance = path?.let(URI::create)
         }
 
+    /**
+     * The 422 problem for input that breaks [violations], with an
+     * `errors` entry for each: the field, the rule's code and the rule's text.
+     */
+    fun validation(
+        violations: List<Violation>,
+        path: String?,
+    ): ProblemDetail =
+        create(VALIDATION_FAILED, HttpStatus.UNPROCESSABLE_CONTENT, path).apply {
+            setProperty(
+                "errors",
+                violations.map {
+                    mapOf(
+                        "field" to it.field,
+                        "code" to it.code.code,
+                        "detail" to ruleText(it),
+                    )
+                },
+            )
+        }
+
     /** The generic problem for an error that has only an HTTP [status]. */
     fun forStatus(
         status: HttpStatusCode,
@@ -56,12 +79,22 @@ class ProblemFactory(
         part: String,
     ) = messages.getMessage("problem.$code.$part", null, LocaleContextHolder.getLocale())
 
+    private fun ruleText(violation: Violation) =
+        messages.getMessage(
+            "violation.${violation.code.code}.detail",
+            arrayOf<Any>(violation.limit ?: 0),
+            LocaleContextHolder.getLocale(),
+        )
+
     private fun genericCode(status: HttpStatusCode): String =
         GENERIC_CODES[status.value()] ?: if (status.is4xxClientError) "request-rejected" else "internal-error"
 
     companion object {
         /** Problem types are URNs: stable names that promise no web page (ADR 025). */
         const val TYPE_PREFIX = "urn:solarlayout:problem:"
+
+        /** The problem of input that breaks 1 or more rules (ADR 031). */
+        const val VALIDATION_FAILED = "validation-failed"
 
         private val GENERIC_CODES =
             mapOf(

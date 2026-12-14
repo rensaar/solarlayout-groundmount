@@ -19,6 +19,9 @@ object CurrentActor {
         actor: Actor,
     ) = request.setAttribute(ATTRIBUTE, actor)
 
+    /** The actor bound to [request], or null for a request that is not signed in. */
+    fun find(request: HttpServletRequest): Actor? = request.getAttribute(ATTRIBUTE) as Actor?
+
     /**
      * The actor of the request on this thread. Fails when there is none: a
      * controller that needs an actor is behind authentication, so a missing

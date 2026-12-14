@@ -72,7 +72,8 @@ components:
   responses:
     ValidationProblem:
       description: >-
-        The request breaks 1 or more rules. The errors list names each field
+        The request breaks 1 or more rules, or reuses an Idempotency-Key with
+        another request. For broken rules, the errors list names each field
         and the rule it breaks.
       content:
         application/problem+json:
@@ -125,18 +126,47 @@ components:
           examples:
             - /v1/projects/prj_01jf8x5k2m3n4p5q6r7s8t9v0w
     ValidationProblem:
-      description: A problem with the request's input, with 1 entry for each broken rule.
-      allOf:
-        - $ref: "#/components/schemas/Problem"
-        - type: object
-          required:
-            - errors
-          properties:
-            errors:
-              type: array
-              minItems: 1
-              items:
-                $ref: "#/components/schemas/FieldError"
+      type: object
+      description: >-
+        A problem with the request's input: a Problem with an errors list.
+        For validation-failed, errors has 1 entry for each broken rule;
+        idempotency-key-reused has none.
+      required:
+        - type
+        - title
+        - status
+        - detail
+      properties:
+        type:
+          type: string
+          format: uri
+          description: A stable identifier of the kind of problem.
+          examples:
+            - urn:solarlayout:problem:validation-failed
+        title:
+          type: string
+          description: A short summary of the problem, the same for every occurrence.
+          examples:
+            - Invalid input
+        status:
+          type: integer
+          const: 422
+          description: The HTTP status code.
+        detail:
+          type: string
+          description: What happened in this occurrence, and what to do next.
+          examples:
+            - 1 or more fields break a rule. The errors list names each field and what it needs.
+        instance:
+          type: string
+          description: The path of the request that failed.
+          examples:
+            - /v1/projects
+        errors:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/FieldError"
     FieldError:
       type: object
       description: 1 rule that 1 field of the request breaks.

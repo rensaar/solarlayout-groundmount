@@ -4,7 +4,6 @@
 // fixtures are the in-memory ports every context's application tests use.
 plugins {
     id("solarlayout.application")
-    `java-test-fixtures`
 }
 
 dependencies {
