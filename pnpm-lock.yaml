@@ -220,11 +220,11 @@ importers:
         specifier: 1.47.5
         version: 1.47.5(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
       '@rensaar/tokens':
-        specifier: ^1.0.5
-        version: 1.0.5
+        specifier: ^1.1.0
+        version: 1.1.0
       '@rensaar/ui':
-        specifier: ^1.7.0
-        version: 1.7.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        specifier: ^1.9.0
+        version: 1.9.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@solarlayout/api-client':
         specifier: workspace:*
         version: link:../packages/api-client
@@ -1623,12 +1623,12 @@ packages:
     resolution: {integrity: sha512-f4X045YvM+H2q7C3yyeyNSxBXtAipqA0PVDztV5/TgBTIrvi2HwHxZB4XK19Yuc+q6Vpkx47ejFNODGmSd631g==}
     engines: {node: '>=18.17.0', npm: '>=9.5.0'}
 
-  '@rensaar/tokens@1.0.5':
-    resolution: {integrity: sha512-faBN1Je128Xw1/XRg1KCrHji4VfMO/6pUOS95W5/1CJYnOkowIOfN2pIuyz/bzxxlfNv/BF7In5iKrBbZHQjLA==, tarball: https://npm.pkg.github.com/download/@rensaar/tokens/1.0.5/e49b5071f0ebf1c834142bb0f22863bc5bdd4393}
+  '@rensaar/tokens@1.1.0':
+    resolution: {integrity: sha512-EBAUS5n2H4qj++W32xlUDWx+rkFUqYY4qJxeqpx980e6tbJOYLipzr6I5FNVp/BupHOXVMIVcxgYUxjJTCqdoA==, tarball: https://npm.pkg.github.com/download/@rensaar/tokens/1.1.0/c9729fc38f5a217dec0fd03406d6d148d707a355}
     engines: {node: '>=22.12.0'}
 
-  '@rensaar/ui@1.7.0':
-    resolution: {integrity: sha512-koP7AY6mu97TquKYzkLmUVu6N36b1+P6J0p/gpsRMOt1bxXf4HfFmTgU+yD36TkzzfEDavDvIJ7iHnr0O3uVCQ==, tarball: https://npm.pkg.github.com/download/@rensaar/ui/1.7.0/b5383fbf0b9f8dcadf9febad2f73e28ab02fa59d}
+  '@rensaar/ui@1.9.0':
+    resolution: {integrity: sha512-1cXBljuyO9+mRmVMVhlSLDyId7vlQrPaiQg7wZv46yYFqgLIIASbwr2xCIymFRpp5SKw/dD4zkEViBBm8oVwhg==, tarball: https://npm.pkg.github.com/download/@rensaar/ui/1.9.0/4f34a05a2767a3aab00d46afbf7858b0c66bc495}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       react: ^19.0.0
@@ -5167,12 +5167,12 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@rensaar/tokens@1.0.5': {}
+  '@rensaar/tokens@1.1.0': {}
 
-  '@rensaar/ui@1.7.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@rensaar/ui@1.9.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@daypicker/react': 10.0.2(@types/react@19.3.3)(react@19.3.1)
-      '@rensaar/tokens': 1.0.5
+      '@rensaar/tokens': 1.1.0
       class-variance-authority: 0.7.1
       clsx: 2.1.1
       date-fns: 4.4.0
