@@ -4,7 +4,7 @@ import { ItemNotFound } from "@/components/equipment/item-not-found";
 export default function NotFound() {
   return (
     <Suspense>
-      <ItemNotFound />
+      <ItemNotFound scope="tenant" />
     </Suspense>
   );
 }

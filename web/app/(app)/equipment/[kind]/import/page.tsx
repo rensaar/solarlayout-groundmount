@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { AppShellBody, Text } from "@rensaar/ui";
 import { PageHeader } from "@/components/page-header";
 import { FileImport } from "@/components/equipment/file-import";
-import type { Catalog, EquipmentKind } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
 import { kindSchema } from "@/lib/validation/equipment";
+import { importFile, reviseItem, startUpload } from "../../actions";
 
 const e = messages.equipment;
 
@@ -17,53 +16,24 @@ export async function generateMetadata({
   return { title: kind.success ? e.kinds[kind.data].import : undefined };
 }
 
-// Static per kind; the catalog comes from the address at request time. The
-// backend checks the caller's right to import into it.
+// Into the organisation's catalog; the backend checks the caller's role.
+// The global catalog takes files only in the admin console.
 export default async function ImportPage({
   params,
-  searchParams,
 }: PageProps<"/equipment/[kind]/import">) {
   const parsed = kindSchema.safeParse((await params).kind);
   if (!parsed.success) notFound();
-  return (
-    <Suspense fallback={<Importer kind={parsed.data} catalog="tenant" />}>
-      <CatalogImporter kind={parsed.data} searchParams={searchParams} />
-    </Suspense>
-  );
-}
-
-async function CatalogImporter({
-  kind,
-  searchParams,
-}: {
-  kind: EquipmentKind;
-  searchParams: PageProps<"/equipment/[kind]/import">["searchParams"];
-}) {
-  const { catalog } = await searchParams;
-  return (
-    <Importer
-      kind={kind}
-      catalog={catalog === "global" ? "global" : "tenant"}
-    />
-  );
-}
-
-function Importer({
-  kind,
-  catalog,
-}: {
-  kind: EquipmentKind;
-  catalog: Catalog;
-}) {
-  const k = e.kinds[kind];
+  const k = e.kinds[parsed.data];
   return (
     <>
-      <PageHeader title={catalog === "global" ? k.importGlobal : k.import} />
+      <PageHeader title={k.import} />
       <AppShellBody className="grid max-w-tablet content-start gap-4">
-        <Text tone="muted">
-          {catalog === "global" ? k.emptyGlobalStaff : k.emptyTenantText}
-        </Text>
-        <FileImport kind={kind} catalog={catalog} mode={{ kind: "import" }} />
+        <Text tone="muted">{k.emptyTenantText}</Text>
+        <FileImport
+          kind={parsed.data}
+          actions={{ startUpload, importFile, reviseItem }}
+          mode={{ kind: "import" }}
+        />
       </AppShellBody>
     </>
   );

@@ -3,10 +3,15 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AppShellBody, Tab, TabList, TabPanel, Tabs } from "@rensaar/ui";
 import { PageHeader } from "@/components/page-header";
-import { ImportButton, ItemList } from "@/components/equipment/item-list";
+import {
+  EmptyCatalog,
+  ImportButton,
+  ItemList,
+} from "@/components/equipment/item-list";
 import { ItemListSkeleton } from "@/components/equipment/skeletons";
 import type { Catalog, EquipmentKind } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
+import { importPath, itemPath, kindPath } from "@/lib/routes";
 import { kindSchema } from "@/lib/validation/equipment";
 import { getEquipmentRights, getItemPage } from "@/server/equipment";
 
@@ -58,17 +63,43 @@ async function Catalogs({
     getEquipmentRights(),
   ]);
   const pages = { tenant, global };
-  const canImport = { tenant: rights.manage, global: rights.manageGlobal };
-  const empty = tenant.items.length === 0 && after("tenant") === undefined;
+  const k = e.kinds[kind];
+  const importButton = (
+    <ImportButton href={importPath(kind)} label={k.import} />
+  );
+  // The organisation's catalog, for anyone who may add to it; the global
+  // one is read-only here, kept by platform staff in the admin console.
+  const empty = {
+    tenant: (
+      <EmptyCatalog
+        kind={kind}
+        title={k.emptyTenant}
+        description={rights.manage ? k.emptyTenantText : k.emptyTenantReadOnly}
+        action={rights.manage ? importButton : undefined}
+      />
+    ),
+    global: (
+      <EmptyCatalog
+        kind={kind}
+        title={k.emptyGlobal}
+        description={k.emptyGlobalText}
+      />
+    ),
+  };
+  const links = (catalog: Catalog) => ({
+    item: (id: string) => itemPath(kind, id),
+    page: (cursor?: string) => ({
+      pathname: kindPath(kind),
+      query: cursor ? { catalog, cursor } : { catalog },
+    }),
+  });
+  const noTenantItems =
+    tenant.items.length === 0 && after("tenant") === undefined;
   return (
     <>
       <PageHeader
-        title={e.kinds[kind].title}
-        action={
-          rights.manage && !empty ? (
-            <ImportButton kind={kind} catalog="tenant" />
-          ) : undefined
-        }
+        title={k.title}
+        action={rights.manage && !noTenantItems ? importButton : undefined}
       />
       <AppShellBody className="grid content-start gap-4">
         <Tabs defaultValue={open}>
@@ -78,19 +109,12 @@ async function Catalogs({
           </TabList>
           {(["tenant", "global"] as const).map((catalog) => (
             <TabPanel key={catalog} value={catalog} className="grid gap-4 pt-4">
-              {catalog === "global" &&
-              rights.manageGlobal &&
-              global.items.length > 0 ? (
-                <div>
-                  <ImportButton kind={kind} catalog="global" primary={false} />
-                </div>
-              ) : null}
               <ItemList
                 kind={kind}
-                catalog={catalog}
                 page={pages[catalog]}
                 paged={after(catalog) !== undefined}
-                canImport={canImport[catalog]}
+                links={links(catalog)}
+                empty={empty[catalog]}
               />
             </TabPanel>
           ))}

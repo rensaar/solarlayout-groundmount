@@ -9,19 +9,24 @@ import {
   FileList,
   formatFileSize,
 } from "@rensaar/ui";
-import {
-  importFile,
-  reviseItem,
-  startUpload,
-  type StepResult,
-} from "@/app/(app)/equipment/actions";
 import { fill } from "@/application/projects/view";
-import type { Catalog, EquipmentKind } from "@/domain/equipment";
+import type { EquipmentKind } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
 import { MAX_FILE_BYTES } from "@/lib/validation/equipment";
+import type { StepResult, UploadTarget } from "@/server/equipment-steps";
 
 const e = messages.equipment;
 const u = e.upload;
+
+/**
+ * The Server Actions of 1 catalog: the app's for the organisation's, the
+ * admin console's for the global one. A server page passes them in.
+ */
+export interface FileActions {
+  startUpload(request: unknown): Promise<StepResult<UploadTarget>>;
+  importFile(request: unknown): Promise<StepResult>;
+  reviseItem(request: unknown): Promise<StepResult>;
+}
 
 type Mode =
   | { kind: "import" }
@@ -42,12 +47,12 @@ type Step =
  */
 export function FileImport({
   kind,
-  catalog,
+  actions,
   mode,
   onDone,
 }: {
   kind: EquipmentKind;
-  catalog: Catalog;
+  actions: FileActions;
   mode: Mode;
   /** After a revision is added; an import opens the new item instead. */
   onDone?: () => void;
@@ -67,9 +72,8 @@ export function FileImport({
         message: fill(u.tooLarge, { limit: formatFileSize(MAX_FILE_BYTES) }),
       });
     setStep({ state: "uploading", file });
-    const target = await startUpload({
+    const target = await actions.startUpload({
       kind,
-      catalog,
       fileName: file.name,
       sizeBytes: file.size,
     });
@@ -90,16 +94,14 @@ export function FileImport({
     if (mode.kind === "import") {
       if (key.current?.file !== file)
         key.current = { file, value: crypto.randomUUID() };
-      result = await importFile({
+      result = await actions.importFile({
         kind,
-        catalog,
         ...ref,
         idempotencyKey: key.current.value,
       });
     } else {
-      result = await reviseItem({
+      result = await actions.reviseItem({
         kind,
-        catalog,
         id: mode.id,
         version: mode.version,
         ...ref,

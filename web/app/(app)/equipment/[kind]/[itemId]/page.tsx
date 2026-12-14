@@ -6,12 +6,24 @@ import { AppShellBody, Button, EmptyState } from "@rensaar/ui";
 import { SearchX } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { ItemDetail } from "@/components/equipment/item-detail";
+import {
+  ArchiveItem,
+  CopyItem,
+  ReplaceFile,
+} from "@/components/equipment/item-actions";
 import { ItemDetailSkeleton } from "@/components/equipment/skeletons";
 import type { EquipmentKind } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
 import { itemPath } from "@/lib/routes";
 import { itemIdPattern, kindSchema } from "@/lib/validation/equipment";
 import { getEquipmentRights, getItem, getRevision } from "@/server/equipment";
+import {
+  archiveItem,
+  copyItem,
+  importFile,
+  reviseItem,
+  startUpload,
+} from "../../actions";
 
 const e = messages.equipment;
 
@@ -61,12 +73,44 @@ async function Item({
     number === undefined || number === item.latest.number
       ? item.latest
       : await getRevision(kind, itemId, number);
+  // A global item can be copied in; the organisation's own can be revised
+  // and archived. The global catalog changes only in the admin console.
+  const controls = !rights.manage ? undefined : item.catalog === "global" ? (
+    <CopyItem kind={kind} source={item.id} copy={copyItem} />
+  ) : (
+    <>
+      <ReplaceFile
+        kind={kind}
+        actions={{ startUpload, importFile, reviseItem }}
+        id={item.id}
+        version={item.version}
+      />
+      <ArchiveItem
+        kind={kind}
+        archive={archiveItem}
+        id={item.id}
+        version={item.version}
+      />
+    </>
+  );
   return (
     <>
       <PageHeader title={item.latest.spec.model} />
       <AppShellBody className="grid content-start gap-4">
         {shown ? (
-          <ItemDetail kind={kind} item={item} shown={shown} rights={rights} />
+          <ItemDetail
+            kind={kind}
+            item={item}
+            shown={shown}
+            itemHref={(id) => itemPath(kind, id)}
+            tagGlobal
+            controls={controls}
+            note={
+              item.catalog === "tenant" && !rights.manage
+                ? e.detail.readOnly
+                : undefined
+            }
+          />
         ) : (
           // The item is there; the address names a revision it never had.
           <EmptyState

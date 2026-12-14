@@ -83,16 +83,14 @@ export async function archiveItem(
 }
 
 /**
- * What the caller may do with equipment, from the permissions the backend
- * grants and its staff claim. It only decides which controls to show: the
- * backend checks each request again.
+ * What the caller may do with their organisation's equipment, from the
+ * permissions the backend grants. It only decides which controls to show:
+ * the backend checks each request again.
  */
 export async function getEquipmentRights() {
-  const { permissions, staff } = await getMe();
+  const { permissions } = await getMe();
   return {
     /** Import, revise, copy into and archive the organisation's catalog. */
     manage: permissions.includes("equipment:manage"),
-    /** The same for the global catalog. */
-    manageGlobal: staff,
   };
 }

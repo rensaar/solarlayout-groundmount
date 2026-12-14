@@ -14,14 +14,16 @@ import {
   Icon,
 } from "@rensaar/ui";
 import { Archive, Copy, FileUp } from "lucide-react";
-import {
-  archiveItem,
-  copyItem,
-  type ItemFormState,
-} from "@/app/(app)/equipment/actions";
-import type { Catalog, EquipmentKind } from "@/domain/equipment";
+import type { EquipmentKind } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
-import { FileImport } from "./file-import";
+import type { ItemFormState } from "@/server/equipment-steps";
+import { FileImport, type FileActions } from "./file-import";
+
+/** A form's Server Action: the state it answered last, then the form. */
+type FormAction = (
+  previous: ItemFormState,
+  form: FormData,
+) => Promise<ItemFormState>;
 
 const e = messages.equipment;
 const d = e.detail;
@@ -34,16 +36,18 @@ const d = e.detail;
 export function CopyItem({
   kind,
   source,
+  copy,
 }: {
   kind: EquipmentKind;
   source: string;
+  copy: FormAction;
 }) {
   const key = useRef<string | null>(null);
   const [state, action, pending] = useActionState(
     async (previous: ItemFormState, form: FormData) => {
       key.current ??= crypto.randomUUID();
       form.set("idempotencyKey", key.current);
-      const next = await copyItem(previous, form);
+      const next = await copy(previous, form);
       if (next.message) key.current = null;
       return next;
     },
@@ -71,12 +75,12 @@ export function CopyItem({
 /** Adds the next revision from a new file, in a dialog. */
 export function ReplaceFile({
   kind,
-  catalog,
+  actions,
   id,
   version,
 }: {
   kind: EquipmentKind;
-  catalog: Catalog;
+  actions: FileActions;
   id: string;
   version: number;
 }) {
@@ -94,7 +98,7 @@ export function ReplaceFile({
         <DialogDescription>{d.replaceText}</DialogDescription>
         <FileImport
           kind={kind}
-          catalog={catalog}
+          actions={actions}
           mode={{ kind: "revise", id, version }}
           onDone={() => setOpen(false)}
         />
@@ -111,17 +115,17 @@ export function ReplaceFile({
 /** Archives the item after a confirmation that says what archiving keeps. */
 export function ArchiveItem({
   kind,
-  catalog,
+  archive,
   id,
   version,
 }: {
   kind: EquipmentKind;
-  catalog: Catalog;
+  archive: FormAction;
   id: string;
   version: number;
 }) {
   const k = e.kinds[kind];
-  const [state, action, pending] = useActionState(archiveItem, {});
+  const [state, action, pending] = useActionState(archive, {});
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -140,7 +144,6 @@ export function ArchiveItem({
             </Alert>
           ) : null}
           <input type="hidden" name="kind" value={kind} />
-          <input type="hidden" name="catalog" value={catalog} />
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="version" value={version} />
           <DialogActions>

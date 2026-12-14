@@ -1,4 +1,6 @@
+import type { Route } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   Button,
   EmptyState,
@@ -19,63 +21,47 @@ import {
 import { Cpu, SolarPanel } from "lucide-react";
 import { ratingOf } from "@/application/equipment/view";
 import { formatDate } from "@/application/projects/view";
-import type {
-  Catalog,
-  EquipmentKind,
-  ItemPage,
-  SpecOf,
-} from "@/domain/equipment";
+import type { EquipmentKind, ItemPage, SpecOf } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
-import { importPath, itemPath, kindPath } from "@/lib/routes";
 
 const e = messages.equipment;
 const l = e.list;
 
 export const KIND_ICONS = { "pv-modules": SolarPanel, inverters: Cpu };
 
+/** Where a list's links go: an item, and a page of the list by its cursor. */
+export interface ListLinks {
+  item(id: string): Route;
+  /** The first page without a cursor, a later page with one. */
+  page(cursor?: string): {
+    pathname: Route;
+    query: Partial<Record<string, string>>;
+  };
+}
+
 /**
  * 1 catalog's items in use, newest first: a record list on phones and a
  * table from tablet up, as the design system's Record list card asks, with
- * a link to the next page while there is one.
+ * a link to the next page while there is one. With no items, the screen's
+ * own empty state.
  */
 export function ItemList<K extends EquipmentKind>({
   kind,
-  catalog,
   page,
   paged,
-  canImport,
+  links,
+  empty,
 }: {
   kind: K;
-  catalog: Catalog;
   page: ItemPage<SpecOf[K]>;
   /** Whether this is a later page, so the first is a link away. */
   paged: boolean;
-  /** Whether the caller may import into this catalog. */
-  canImport: boolean;
+  links: ListLinks;
+  /** What the screen shows when the catalog has no items. */
+  empty: ReactNode;
 }) {
   const k = e.kinds[kind];
-  if (page.items.length === 0 && !paged) {
-    const description =
-      catalog === "global"
-        ? canImport
-          ? k.emptyGlobalStaff
-          : k.emptyGlobalText
-        : canImport
-          ? k.emptyTenantText
-          : k.emptyTenantReadOnly;
-    return (
-      <EmptyState
-        icon={KIND_ICONS[kind]}
-        title={catalog === "global" ? k.emptyGlobal : k.emptyTenant}
-        description={description}
-        action={
-          canImport ? <ImportButton kind={kind} catalog={catalog} /> : undefined
-        }
-        titleLevel={2}
-      />
-    );
-  }
-  const first = { pathname: kindPath(kind), query: { catalog } };
+  if (page.items.length === 0 && !paged) return empty;
   return (
     <>
       <div className="tablet:hidden">
@@ -85,7 +71,7 @@ export function ItemList<K extends EquipmentKind>({
               key={item.id}
               title={
                 <RecordLink asChild>
-                  <Link href={itemPath(kind, item.id)}>
+                  <Link href={links.item(item.id)}>
                     {item.latest.spec.model}
                   </Link>
                 </RecordLink>
@@ -111,7 +97,7 @@ export function ItemList<K extends EquipmentKind>({
             {page.items.map((item) => (
               <TableRow key={item.id}>
                 <TableCell>
-                  <Link href={itemPath(kind, item.id)}>
+                  <Link href={links.item(item.id)}>
                     {item.latest.spec.model}
                   </Link>
                 </TableCell>
@@ -129,15 +115,10 @@ export function ItemList<K extends EquipmentKind>({
       {paged || page.nextCursor ? (
         <Pagination label={l.pages}>
           <PageFirst asChild disabled={!paged} aria-label={l.firstPage}>
-            <Link href={first} />
+            <Link href={links.page()} />
           </PageFirst>
           <PageNext asChild disabled={!page.nextCursor} aria-label={l.nextPage}>
-            <Link
-              href={{
-                ...first,
-                query: { catalog, cursor: page.nextCursor },
-              }}
-            />
+            <Link href={links.page(page.nextCursor)} />
           </PageNext>
         </Pagination>
       ) : null}
@@ -145,27 +126,42 @@ export function ItemList<K extends EquipmentKind>({
   );
 }
 
-/** Opens the import of a file; secondary where the page has its primary. */
-export function ImportButton({
+/** An empty catalog: what belongs here, and the screen's 1 action, if any. */
+export function EmptyCatalog({
   kind,
-  catalog,
-  primary = true,
+  title,
+  description,
+  action,
 }: {
   kind: EquipmentKind;
-  catalog: Catalog;
+  title: string;
+  description: string;
+  action?: ReactNode;
+}) {
+  return (
+    <EmptyState
+      icon={KIND_ICONS[kind]}
+      title={title}
+      description={description}
+      action={action}
+      titleLevel={2}
+    />
+  );
+}
+
+/** Opens the import of a file; secondary where the page has its primary. */
+export function ImportButton({
+  href,
+  label,
+  primary = true,
+}: {
+  href: Route;
+  label: string;
   primary?: boolean;
 }) {
-  const k = e.kinds[kind];
   return (
     <Button asChild variant={primary ? "primary" : "secondary"}>
-      <Link
-        href={{
-          pathname: importPath(kind),
-          query: catalog === "global" ? { catalog } : {},
-        }}
-      >
-        {catalog === "global" ? k.importGlobal : k.import}
-      </Link>
+      <Link href={href}>{label}</Link>
     </Button>
   );
 }

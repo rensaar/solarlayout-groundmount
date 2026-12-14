@@ -3,11 +3,11 @@ import { EQUIPMENT_KINDS, type EquipmentKind } from "@/domain/equipment";
 
 // The shapes the catalog's Server Actions take from the browser, checked
 // because input from a browser is untrusted. The rules a file or an item
-// follows are the backend's: it answers with problems.
+// follows are the backend's: it answers with problems. The catalog is never
+// among them: each screen's actions fix their own (the app's, the
+// organisation's; the admin console's, the global catalog).
 
 export const kindSchema = z.enum(EQUIPMENT_KINDS);
-
-export const catalogSchema = z.enum(["tenant", "global"]);
 
 const PREFIX: Record<EquipmentKind, string> = {
   "pv-modules": "modl",
@@ -24,7 +24,6 @@ export const MAX_FILE_BYTES = 256 * 1024;
 
 export const uploadRequestSchema = z.object({
   kind: kindSchema,
-  catalog: catalogSchema,
   fileName: z.string().min(1).max(255),
   sizeBytes: z.number().int().positive(),
 });
@@ -39,17 +38,15 @@ export const idempotencyKeySchema = z.string().regex(/^[\x21-\x7E]{1,255}$/);
 
 export const versionSchema = z.coerce.number().int().min(0);
 
-/** An import: the uploaded file, and the catalog and kind it becomes an item of. */
+/** An import: the uploaded file, and the kind it becomes an item of. */
 export const importSchema = fileRefSchema.extend({
   kind: kindSchema,
-  catalog: catalogSchema,
   idempotencyKey: idempotencyKeySchema,
 });
 
 /** A revision: the uploaded file, and the item at the version the page read. */
 export const reviseSchema = fileRefSchema.extend({
   kind: kindSchema,
-  catalog: catalogSchema,
   id: z.string(),
   version: versionSchema,
 });

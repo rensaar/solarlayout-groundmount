@@ -1,4 +1,6 @@
+import type { Route } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   Alert,
   DescriptionDetails,
@@ -34,43 +36,45 @@ import type {
   SpecOf,
 } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
-import { itemPath } from "@/lib/routes";
-import { ArchiveItem, CopyItem, ReplaceFile } from "./item-actions";
 
 const e = messages.equipment;
 const d = e.detail;
 
-export interface ItemRights {
-  manage: boolean;
-  manageGlobal: boolean;
-}
-
 /**
  * 1 item: the spec of the revision shown (the latest, or one a design
- * pins), its source file, every revision, and the changes the caller's
- * rights allow. An archived item takes none of them.
+ * pins), its source file and every revision. The screen passes the changes
+ * the caller may make; an archived item shows none of them.
  */
 export function ItemDetail<K extends EquipmentKind>({
   kind,
   item,
   shown,
-  rights,
+  itemHref,
+  controls,
+  note,
+  tagGlobal = false,
 }: {
   kind: K;
   item: EquipmentItem<SpecOf[K]>;
   shown: Revision<SpecOf[K]>;
-  rights: ItemRights;
+  /** The page of an item on this screen. */
+  itemHref(id: string): Route;
+  /** The buttons for the changes the caller may make. */
+  controls?: ReactNode;
+  /** A line on what the caller may not do, where they would look for it. */
+  note?: string;
+  /** Whether to mark a global item, on a screen that shows both catalogs. */
+  tagGlobal?: boolean;
 }) {
-  const global = item.catalog === "global";
+  const global = tagGlobal && item.catalog === "global";
   const archived = item.archivedAt !== undefined;
-  const owns = global ? rights.manageGlobal : rights.manage;
   const rows: SpecRow[] =
     kind === "pv-modules"
       ? pvModuleRows(shown.spec as PvModuleSpec, e)
       : inverterRows(shown.spec as InverterSpec, e);
   const href = (number: number) =>
     ({
-      pathname: itemPath(kind, item.id),
+      pathname: itemHref(item.id),
       query: number === item.latest.number ? {} : { revision: number },
     }) as const;
 
@@ -101,36 +105,16 @@ export function ItemDetail<K extends EquipmentKind>({
       ) : null}
       {item.copiedFrom ? (
         <p>
-          <Link href={itemPath(kind, item.copiedFrom)}>{d.copiedFrom}</Link>
+          <Link href={itemHref(item.copiedFrom)}>{d.copiedFrom}</Link>
         </p>
       ) : null}
 
-      {archived ? null : (
+      {archived || !controls ? null : (
         <div className="flex flex-col gap-2 tablet:flex-row tablet:flex-wrap *:w-full tablet:*:w-auto">
-          {global && rights.manage ? (
-            <CopyItem kind={kind} source={item.id} />
-          ) : null}
-          {owns ? (
-            <>
-              <ReplaceFile
-                kind={kind}
-                catalog={item.catalog}
-                id={item.id}
-                version={item.version}
-              />
-              <ArchiveItem
-                kind={kind}
-                catalog={item.catalog}
-                id={item.id}
-                version={item.version}
-              />
-            </>
-          ) : null}
+          {controls}
         </div>
       )}
-      {!global && !rights.manage ? (
-        <Alert tone="info">{d.readOnly}</Alert>
-      ) : null}
+      {note ? <Alert tone="info">{note}</Alert> : null}
 
       <section aria-label={d.spec} className="grid gap-3">
         <Heading level={2} size={5}>

@@ -16,3 +16,28 @@ export const itemPath = (kind: EquipmentKind, id: string) =>
 /** The import of a file: /equipment/[kind]/import. */
 export const importPath = (kind: EquipmentKind) =>
   `/equipment/${kind}/import` as Route;
+
+/** The admin console's home: /admin. */
+export const ADMIN_HOME = "/admin" as Route;
+
+/**
+ * Which catalog screens: an organisation's, in the app, or the global
+ * catalog's, in the staff admin console. A plain value, so it can reach a
+ * client component; each screen's addresses follow from it.
+ */
+export type Scope = "tenant" | "admin";
+
+export interface CatalogRoutes {
+  list(kind: EquipmentKind): Route;
+  item(kind: EquipmentKind, id: string): Route;
+  import(kind: EquipmentKind): Route;
+}
+
+export const catalogRoutes: Record<Scope, CatalogRoutes> = {
+  tenant: { list: kindPath, item: itemPath, import: importPath },
+  admin: {
+    list: (kind) => `/admin/equipment/${kind}` as Route,
+    item: (kind, id) => `/admin/equipment/${kind}/${id}` as Route,
+    import: (kind) => `/admin/equipment/${kind}/import` as Route,
+  },
+};

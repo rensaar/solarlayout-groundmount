@@ -34,7 +34,12 @@
     "account": "Account",
     "menu": "Menu",
     "pvModules": "PV modules",
-    "inverters": "Inverters"
+    "inverters": "Inverters",
+    "accountOf": "Account: {name}",
+    "accountLoading": "Loading account",
+    "manageAccount": "Manage account",
+    "adminConsole": "Admin console",
+    "signOut": "Sign out"
   },
   "build": {
     "title": "Build",
@@ -127,7 +132,6 @@
         "one": "PV module",
         "accept": ".pan,.PAN",
         "import": "Import PAN file",
-        "importGlobal": "Import PAN file to the global catalog",
         "dropTitle": "Drag a PAN file here",
         "hint": "A PVsyst PAN file, up to {limit}.",
         "emptyTenant": "No PV modules yet",
@@ -135,7 +139,6 @@
         "emptyTenantReadOnly": "Admins and members of your organisation import PAN files or copy modules from the global catalog.",
         "emptyGlobal": "No PV modules in the global catalog yet",
         "emptyGlobalText": "Platform staff add modules here from PAN files. Your organisation can copy them.",
-        "emptyGlobalStaff": "Import a PAN file to add a module that every organisation can copy.",
         "archive": "Archive PV module",
         "archiveTitle": "Archive this PV module?",
         "archiveText": "It leaves the list and takes no new file. Designs that use it keep their revision. Archiving cannot be undone.",
@@ -149,7 +152,6 @@
         "one": "Inverter",
         "accept": ".ond,.OND",
         "import": "Import OND file",
-        "importGlobal": "Import OND file to the global catalog",
         "dropTitle": "Drag an OND file here",
         "hint": "A PVsyst OND file, up to {limit}.",
         "emptyTenant": "No inverters yet",
@@ -157,7 +159,6 @@
         "emptyTenantReadOnly": "Admins and members of your organisation import OND files or copy inverters from the global catalog.",
         "emptyGlobal": "No inverters in the global catalog yet",
         "emptyGlobalText": "Platform staff add inverters here from OND files. Your organisation can copy them.",
-        "emptyGlobalStaff": "Import an OND file to add an inverter that every organisation can copy.",
         "archive": "Archive inverter",
         "archiveTitle": "Archive this inverter?",
         "archiveText": "It leaves the list and takes no new file. Designs that use it keep their revision. Archiving cannot be undone.",
@@ -222,7 +223,6 @@
       "incomplete": "The file lacks values that a specification needs: {values}. Export the file from PVsyst again with these values filled in.",
       "invalid": "Values in the file are out of range: {values}. Correct them in PVsyst, then export the file again.",
       "denied": "Your role cannot change equipment. An admin of your organisation can give you the member role.",
-      "deniedGlobal": "Only platform staff can change the global catalog.",
       "archived": "This item is archived, so it takes no new file and cannot be copied.",
       "stale": "Someone changed this item after you opened it. Reload the page, then try again."
     },
@@ -292,5 +292,28 @@
       "mVPerC": "mV/°C",
       "pctPerC": "%/°C"
     }
+  },
+  "admin": {
+    "title": "Admin console",
+    "lead": "Every organisation can copy the items in the global catalog.",
+    "nav": "Admin console",
+    "backToApp": "Go to the app",
+    "catalogs": "Global catalog",
+    "denied": "Only platform staff can change the global catalog.",
+    "noAccess": "You do not have access to this page",
+    "noAccessDetail": "The admin console is for platform staff.",
+    "kinds": {
+      "pv-modules": {
+        "empty": "No PV modules in the global catalog yet",
+        "emptyText": "Import a PAN file to add a module that every organisation can copy.",
+        "back": "Go to global PV modules"
+      },
+      "inverters": {
+        "empty": "No inverters in the global catalog yet",
+        "emptyText": "Import an OND file to add an inverter that every organisation can copy.",
+        "back": "Go to global inverters"
+      }
+    },
+    "backToConsole": "Go to the admin console"
   }
 }

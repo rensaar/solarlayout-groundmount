@@ -1,9 +1,12 @@
+import { formatFileSize } from "@rensaar/ui";
 import type {
   EquipmentKind,
   InverterSpec,
   PvModuleSpec,
 } from "@/domain/equipment";
 import type en from "@/messages/en.json";
+import { fill } from "@/application/projects/view";
+import type { FieldProblem, ItemOutcome } from "./ports";
 
 // How the catalog screens show a spec: the units people read on a
 // datasheet, from the SI values the API sends. Units and formats only: the
@@ -171,4 +174,55 @@ export function ratingOf(
   return kind === "pv-modules"
     ? formatPower((spec as PvModuleSpec).nominalPower.value, u)
     : formatPower((spec as InverterSpec).nominalAcPower.value, u);
+}
+
+/** A change the backend refused, by why. */
+export type FailedOutcome<S = unknown> = Exclude<ItemOutcome<S>, { ok: true }>;
+
+/** The first broken rule, in the catalog's words: a file too large, mostly. */
+export function fieldMessage(problems: FieldProblem[], w: Words): string {
+  const tooLarge = problems.find((p) => p.code === "too-large");
+  if (tooLarge)
+    return fill(w.upload.tooLarge, {
+      limit: formatFileSize(tooLarge.limit ?? 0),
+    });
+  return w.upload.notFound;
+}
+
+/**
+ * What a person reads when the backend refuses a change, and what to do
+ * next. `denied` differs by screen: an organisation's role, or staff.
+ */
+export function outcomeMessage(
+  kind: EquipmentKind,
+  outcome: FailedOutcome,
+  w: Words,
+  denied: string,
+): string {
+  const u = w.upload;
+  switch (outcome.reason) {
+    case "file": {
+      const values = outcome.values.join(", ");
+      switch (outcome.problem) {
+        case "equipment-file-wrong-kind":
+          return w.kinds[kind].wrongKind;
+        case "equipment-file-incomplete":
+          return fill(u.incomplete, { values });
+        case "equipment-file-invalid":
+          return fill(u.invalid, { values });
+        case "equipment-file-not-found":
+          return u.notFound;
+      }
+      break;
+    }
+    case "invalid":
+      return fieldMessage(outcome.problems, w);
+    case "archived":
+      return u.archived;
+    case "stale":
+      return u.stale;
+    case "denied":
+      return denied;
+  }
+  return u.notFound;
 }
