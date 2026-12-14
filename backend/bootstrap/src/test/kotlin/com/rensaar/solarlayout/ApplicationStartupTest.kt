@@ -41,7 +41,7 @@ class ApplicationStartupTest {
         @ServiceConnection
         fun postgres(): PostgreSQLContainer =
             PostgreSQLContainer(
-                DockerImageName.parse("postgis/postgis:18-3.7").asCompatibleSubstituteFor("postgres"),
+                DockerImageName.parse("postgis/postgis:18-3.6").asCompatibleSubstituteFor("postgres"),
             )
     }
 }
