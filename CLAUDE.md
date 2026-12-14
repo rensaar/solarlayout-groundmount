@@ -79,6 +79,9 @@ and what each should show, taken from a real run.
 
 - Test logic, not trivia. No tests of getters, data classes, mappers without
   logic, framework behaviour, label text or markup snapshots.
+- **Never pin wording in a test.** Refer to the catalog key
+  (`messages.projects.title`, the problem's code), or check where text comes
+  from and the values it carries (a bound, an ID), not its sentence.
 - Domain and application tests run without Spring. Adapter tests run against
   real Postgres through Testcontainers.
 - **Never weaken a check.** Do not disable or loosen a test, lint rule,

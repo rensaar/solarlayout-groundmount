@@ -48,6 +48,8 @@ A value goes into a string through a `{placeholder}`, filled with `fill` from `w
 
 A field error that the backend reports is worded in the web app, by its code (`required`, `blank`, `too-long`, `not-positive`, `invalid`) in `projects.form.errors`: a new code needs a string there.
 
+A test never pins the wording. An end-to-end test finds text by its key (`messages.projects.form.name`); a backend test checks a problem's `type` and the values in it, or reads the catalog. Changing a sentence then breaks no test.
+
 ## 4. Lint it
 
 ```bash

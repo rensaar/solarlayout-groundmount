@@ -28,6 +28,7 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.util.ResourceBundle
 
 /**
  * Every error reaches the client as Problem Details with catalog text, and
@@ -42,13 +43,16 @@ class ProblemDetailsTest {
     @LocalServerPort
     private var port = 0
 
+    // The catalog's words, read from it: tests check where text comes from, not its wording.
+    private val catalog = ResourceBundle.getBundle("messages/problems")
+
     @Test
     fun `an unexpected exception is a 500 with catalog text and no internal detail`() {
         mvc.get("/test/failure").andExpect {
             status { isInternalServerError() }
             content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
             jsonPath("$.type") { value("urn:solarlayout:problem:internal-error") }
-            jsonPath("$.title") { value("Unexpected error") }
+            jsonPath("$.title") { value(catalog.getString("problem.internal-error.title")) }
             jsonPath("$.instance") { value("/test/failure") }
             content { string(not(containsString(SECRET))) }
             content { string(not(containsString("Exception"))) }

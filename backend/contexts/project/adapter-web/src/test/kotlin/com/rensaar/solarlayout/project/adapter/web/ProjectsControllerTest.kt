@@ -19,6 +19,8 @@ import com.rensaar.solarlayout.web.InputProblemsAdvice
 import com.rensaar.solarlayout.web.ProblemDetailsAdvice
 import com.rensaar.solarlayout.web.ProblemFactory
 import io.kotest.matchers.shouldBe
+import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.hasItem
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -131,7 +133,8 @@ class ProjectsControllerTest {
                 jsonPath("$.type") { value("urn:solarlayout:problem:validation-failed") }
                 jsonPath("$.errors[?(@.field == 'name')].code") { value("blank") }
                 jsonPath("$.errors[?(@.field == 'notes')].code") { value("too-long") }
-                jsonPath("$.errors[?(@.field == 'notes')].detail") { value("Use at most 10,000 characters.") }
+                // The detail's wording is the catalog's; the test checks only that it carries the bound.
+                jsonPath("$.errors[?(@.field == 'notes')].detail") { value(hasItem(containsString("10,000"))) }
                 jsonPath("$.errors[?(@.field == 'notes')].limit") { value(10_000) }
             }
     }

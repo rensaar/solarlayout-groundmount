@@ -18,9 +18,7 @@ describe("project values", () => {
   });
 
   it("fills placeholders and leaves unknown ones as written", () => {
-    expect(fill("Use at most {limit} characters.", { limit: 120 })).toBe(
-      "Use at most 120 characters.",
-    );
+    expect(fill("{count} of {total}", { count: 2, total: 5 })).toBe("2 of 5");
     expect(fill("{count} of {total}", { count: 2 })).toBe("2 of {total}");
   });
 });
