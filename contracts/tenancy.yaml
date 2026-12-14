@@ -1,0 +1,206 @@
+openapi: 3.1.1
+info:
+  title: SolarLayout tenancy API
+  version: 1.0.0
+  description: >-
+    The signed-in caller, the tenant they act in, and the staff view of
+    tenants. Every request carries a Clerk session token for a session with
+    an active organisation.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+# Relative: each environment serves the API from its own host (see system.yaml).
+servers:
+  - url: /
+    description: SolarLayout Groundmount API
+security:
+  - clerkSession: []
+tags:
+  - name: me
+    description: The signed-in caller.
+  - name: admin
+    description: Staff only. Reads and actions across tenants.
+paths:
+  /v1/me:
+    get:
+      operationId: getMe
+      tags:
+        - me
+      summary: Get the signed-in caller
+      description: >-
+        The caller's user, the tenant of the session's active organisation,
+        the caller's role there and the permissions it gives. The first
+        request of a new user or tenant creates their records.
+      responses:
+        "200":
+          description: The signed-in caller.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+              example:
+                user:
+                  id: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+                  email: asha@example.com
+                  name: Asha Rao
+                tenant:
+                  id: ten_01kc7v2m3n4p5q6r7s8t9v0w1y
+                  name: Rao Solar
+                role: admin
+                permissions:
+                  - member:invite
+                staff: false
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/admin/tenants/{tenantId}:
+    get:
+      operationId: getTenantForStaff
+      tags:
+        - admin
+      summary: Get any tenant, as staff
+      description: Staff only. The tenant with this ID, whichever tenant the caller acts in.
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          description: The tenant's ID.
+          schema:
+            $ref: "#/components/schemas/TenantId"
+      responses:
+        "200":
+          description: The tenant.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTenant"
+              example:
+                id: ten_01kc7v2m3n4p5q6r7s8t9v0w1y
+                name: Rao Solar
+                createdAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+components:
+  securitySchemes:
+    clerkSession:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        A Clerk session token for a session with an active organisation. The
+        web app gets a fresh one for each request.
+  schemas:
+    UserId:
+      type: string
+      description: A user's ID, a TypeID with the prefix usr.
+      pattern: ^usr_[0-7][0-9a-hjkmnp-tv-z]{25}$
+      examples:
+        - usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+    TenantId:
+      type: string
+      description: A tenant's ID, a TypeID with the prefix ten.
+      pattern: ^ten_[0-7][0-9a-hjkmnp-tv-z]{25}$
+      examples:
+        - ten_01kc7v2m3n4p5q6r7s8t9v0w1y
+    Role:
+      type: string
+      description: The caller's role in the tenant.
+      enum:
+        - admin
+        - member
+        - viewer
+    Me:
+      type: object
+      description: The signed-in caller and the tenant they act in.
+      additionalProperties: false
+      required:
+        - user
+        - tenant
+        - role
+        - permissions
+        - staff
+      properties:
+        user:
+          $ref: "#/components/schemas/MeUser"
+        tenant:
+          $ref: "#/components/schemas/MeTenant"
+        role:
+          $ref: "#/components/schemas/Role"
+        permissions:
+          type: array
+          description: The permissions the caller holds in this tenant, sorted by name.
+          items:
+            type: string
+            pattern: ^[a-z]+(:[a-z]+)+$
+          examples:
+            - - member:invite
+        staff:
+          type: boolean
+          description: Whether the caller is platform staff.
+    MeUser:
+      type: object
+      description: The caller's user.
+      additionalProperties: false
+      required:
+        - id
+        - email
+      properties:
+        id:
+          $ref: "#/components/schemas/UserId"
+        email:
+          type: string
+          format: email
+          description: The user's primary email address.
+          examples:
+            - asha@example.com
+        name:
+          type: string
+          description: The user's full name, when they gave one.
+          examples:
+            - Asha Rao
+    MeTenant:
+      type: object
+      description: The tenant of the session's active organisation.
+      additionalProperties: false
+      required:
+        - id
+        - name
+      properties:
+        id:
+          $ref: "#/components/schemas/TenantId"
+        name:
+          type: string
+          description: The tenant's name.
+          examples:
+            - Rao Solar
+    AdminTenant:
+      type: object
+      description: A tenant, as staff see it.
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - createdAt
+      properties:
+        id:
+          $ref: "#/components/schemas/TenantId"
+        name:
+          type: string
+          description: The tenant's name.
+          examples:
+            - Rao Solar
+        createdAt:
+          type: string
+          format: date-time
+          description: When the platform first saw the tenant, in UTC.
+          examples:
+            - "2026-12-14T09:30:00Z"

@@ -25,6 +25,7 @@ class KonsistArchitectureTest {
         ADAPTER_ISOLATION("adapter-isolation", ArchitectureRules::adapterIsolation),
         NATIVE_SQL("native-sql", ArchitectureRules::nativeSql),
         TENANT_ENTITIES("tenant-entities", ArchitectureRules::tenantEntities),
+        USE_CASES("use-cases", ArchitectureRules::useCases),
     }
 
     @Test
@@ -37,6 +38,15 @@ class KonsistArchitectureTest {
             "com.rensaar.solarlayout.system.application",
             "com.rensaar.solarlayout.system.adapter.web",
             "com.rensaar.solarlayout.web",
+            "com.rensaar.solarlayout.application",
+            "com.rensaar.solarlayout.persistence",
+            "com.rensaar.solarlayout.tenancy.domain",
+            "com.rensaar.solarlayout.tenancy.application",
+            "com.rensaar.solarlayout.tenancy.adapter.persistence",
+            "com.rensaar.solarlayout.tenancy.adapter.web",
+            "com.rensaar.solarlayout.identityaccess.adapter.web",
+            "com.rensaar.solarlayout.identityaccess.adapter.clerk",
+            "com.rensaar.solarlayout.audit.adapter.persistence",
         )
     }
 

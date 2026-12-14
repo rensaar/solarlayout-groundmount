@@ -129,7 +129,7 @@ platform-backend/
 | bootstrap   | everything                        | nothing depends on it             |
 
 - **Between contexts:** a context calls another only through that context's published application API or domain events. No context reads another context's tables.
-- **Spring in the application layer:** only `@Transactional` and constructor injection, through a thin annotation allowlist. Everything else stays in adapters and bootstrap.
+- **Spring in the application layer:** none. Use cases are plain classes that bootstrap wires; transactions and the tenant scope are ports (ADR 026).
 - **Shared kernel:** small and stable. A type enters it only when 3 or more contexts need it and it has no business rules of its own context.
 - **Monorepo:** the backend, the Next.js app and the OpenAPI contracts live in 1 repository. The TypeScript API client is generated from the contracts in the build.
 
@@ -308,7 +308,7 @@ Security and observability are built into the first release through standard Spr
 **Security:**
 
 - Spring Security OAuth2 resource server; 1 authentication provider per token type, producing 1 `Principal`.
-- Method security (`@PreAuthorize`) on application use cases, with permission names, not role names.
+- Each application use case declares the permission it needs, by name, never by role, and checks it in plain code before it runs (ADR 026).
 - Secrets (`CLERK_SECRET_KEY`, webhook secret, database credentials) in AWS Secrets Manager, with separate values per environment. No secret in a repository or an image.
 - Dependency scanning in `make verify`, and container image scanning once images are built in phase 9; a critical finding fails the build.
 - Database credentials for the application role cannot alter schema. Flyway runs with a separate migration role.

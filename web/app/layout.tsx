@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { ClerkProvider } from "@clerk/nextjs";
+import { ui } from "@clerk/ui";
 import { ThemeProvider, ThemeScript } from "@rensaar/ui";
 import { color } from "@rensaar/tokens";
+import { clerkAppearance, clerkLocalization } from "@/lib/clerk";
 import { messages, pageTitle } from "@/lib/messages";
 import "./globals.css";
 
@@ -25,7 +28,9 @@ export const viewport: Viewport = {
 
 // As in the reference app and the library README's "Theming" section:
 // ThemeScript sets data-theme before the first paint (no flash), and
-// ThemeProvider keeps it in sync for useTheme().
+// ThemeProvider keeps it in sync for useTheme(). ClerkProvider sits inside
+// <body>, as Clerk's Next.js guide places it, with Clerk's UI bundled at the
+// version in package.json rather than loaded from Clerk's CDN.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en-IN" suppressHydrationWarning>
@@ -33,7 +38,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeScript />
       </head>
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ClerkProvider
+          ui={ui}
+          appearance={clerkAppearance}
+          localization={clerkLocalization}
+          signInUrl="/sign-in"
+          signUpUrl="/sign-up"
+          signInFallbackRedirectUrl="/account"
+          signUpFallbackRedirectUrl="/account"
+        >
+          <ThemeProvider>{children}</ThemeProvider>
+        </ClerkProvider>
       </body>
     </html>
   );

@@ -9,6 +9,7 @@ plugins {
 
 dependencies {
     api(platform(SpringBootPlugin.BOM_COORDINATES))
+    api(project(":shared-kernel"))
     api(libs.spring.boot.starter.test)
     api(libs.spring.boot.testcontainers)
     api(libs.testcontainers.postgresql)

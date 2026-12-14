@@ -14,6 +14,7 @@ the settled decisions in [docs/adr/](docs/adr/README.md).
 - [Git hooks](#git-hooks)
 - [Repository layout](#repository-layout)
 - [Fixtures](#fixtures)
+- [Clerk](#clerk)
 - [Troubleshooting](#troubleshooting)
 
 ## Setting up a machine
@@ -50,6 +51,8 @@ Set-up takes about 10 minutes, most of it downloads.
    ```bash
    cp .env.example .env
    ```
+
+   Then fill in the 4 Clerk values, as [Clerk](#clerk) describes.
 
 7. **Install** the workspace and the browser for the end-to-end tests. The
    install also sets up the git hooks.
@@ -336,6 +339,30 @@ Without it the tests still pass; each run starts a fresh container.
 The confidential sample files live in the git-ignored `fixtures/private/`.
 [fixtures/README.md](fixtures/README.md) describes each corpus and the copy
 command that sets the folder up.
+
+## Clerk
+
+Clerk is the identity provider ([ADR 008](docs/adr/008-clerk-as-identity-provider.md));
+its settings are in [ADR 027](docs/adr/027-clerk-sign-up-and-session-tokens.md).
+Local work uses the development instance of the SolarLayout Groundmount
+application in the Clerk dashboard. `.env` holds 4 values from it:
+
+| Name                                | Where it comes from                                                                             |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | API keys page, publishable key (`pk_test_…`)                                                    |
+| `CLERK_SECRET_KEY`                  | API keys page, secret key (`sk_test_…`). A secret: paste it into `.env` only                    |
+| `CLERK_ISSUER`                      | The Frontend API URL on the API keys page, such as `https://example-name-00.clerk.accounts.dev` |
+| `CLERK_AUTHORIZED_PARTIES`          | The web app origins, comma-separated: `http://localhost:3000`                                   |
+
+The backend checks every session token against `CLERK_ISSUER` and
+`CLERK_AUTHORIZED_PARTIES`. The end-to-end tests use the 2 keys to get a
+Clerk testing token and to sign in.
+
+### Signing in locally
+
+The development instance has a shared test user with a fixed code, for
+people and agents alike: follow
+[docs/how-to/sign-in-as-the-test-user.md](docs/how-to/sign-in-as-the-test-user.md).
 
 ## Troubleshooting
 

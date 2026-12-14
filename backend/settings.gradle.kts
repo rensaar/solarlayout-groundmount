@@ -17,6 +17,8 @@ dependencyResolutionManagement {
 rootProject.name = "solarlayout-groundmount"
 
 include("shared-kernel")
+include("application-support")
+include("persistence-support")
 include("web-support")
 include("test-support")
 include("bootstrap")
@@ -34,3 +36,6 @@ fun context(
 }
 
 context("system", "domain", "application", "adapter-web", "adapter-runtime")
+context("tenancy", "domain", "application", "adapter-web", "adapter-persistence")
+context("identity-access", "adapter-web", "adapter-clerk")
+context("audit", "adapter-persistence")

@@ -88,6 +88,13 @@ and what each should show, taken from a real run.
 - `@rensaar/*` packages come only from GitHub Packages, set up as
   `rensaar-ui/docs/PACKAGE-ACCESS.md` describes.
 
+## Signing in locally
+
+To use the signed-in app, sign in as the shared test user
+(`claude+clerk_test@example.com`, code `424242`):
+[`docs/how-to/sign-in-as-the-test-user.md`](docs/how-to/sign-in-as-the-test-user.md).
+Never create or change Clerk users yourself; ask.
+
 ## Secrets
 
 Never write a secret into a tracked file, never print one, never ask for one

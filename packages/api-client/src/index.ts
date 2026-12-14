@@ -1,12 +1,19 @@
 import createClient from "openapi-fetch";
 import type { paths as SystemPaths } from "./generated/system";
+import type { paths as TenancyPaths } from "./generated/tenancy";
 
 export type { components as SystemComponents } from "./generated/system";
+export type { components as TenancyComponents } from "./generated/tenancy";
 
 /** Where the API is, and how to reach it. */
 export interface ApiClientOptions {
   /** The API's origin, such as http://localhost:8080. */
   baseUrl: string;
+  /**
+   * The caller's Clerk session token, sent as a bearer token. Leave it out
+   * for public endpoints such as the build info.
+   */
+  sessionToken?: string;
   /** A fetch to use instead of the global one, as tests and Next.js need. */
   fetch?: typeof globalThis.fetch;
 }
@@ -16,9 +23,16 @@ export interface ApiClientOptions {
  * checked against the contracts at compile time; this package holds no
  * hand-written request code.
  */
-export function createApiClient(options: ApiClientOptions) {
+export function createApiClient({
+  sessionToken,
+  ...options
+}: ApiClientOptions) {
+  const clientOptions = sessionToken
+    ? { ...options, headers: { Authorization: `Bearer ${sessionToken}` } }
+    : options;
   return {
-    system: createClient<SystemPaths>(options),
+    system: createClient<SystemPaths>(clientOptions),
+    tenancy: createClient<TenancyPaths>(clientOptions),
   };
 }
 

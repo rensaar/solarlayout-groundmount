@@ -6,3 +6,5 @@ extends:
 apis:
   system:
     root: contracts/system.yaml
+  tenancy:
+    root: contracts/tenancy.yaml

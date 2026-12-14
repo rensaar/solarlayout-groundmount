@@ -29,3 +29,6 @@ An architecture decision record (ADR) states 1 settled decision: its context, th
 | 023 | [Module layout additions: adapter-runtime, web-support, test-support and wiring in bootstrap](023-module-layout-additions.md)      | Accepted |
 | 024 | [Vendored, pinned copy of the voice linter](024-vendored-voice-linter.md)                                                          | Accepted |
 | 025 | [Problem Details from a message catalog, with URN problem types](025-problem-details-catalog.md)                                   | Accepted |
+| 026 | [Permission checks and transactions in plain code inside each use case](026-permission-checks-in-use-cases.md)                     | Accepted |
+| 027 | [Clerk sign-up, organisation settings and session token checks](027-clerk-sign-up-and-session-tokens.md)                           | Accepted |
+| 028 | [Identity copy tables, the tenant scope, and the audit log and outbox](028-identity-copy-tables-tenant-scope-audit-outbox.md)      | Accepted |

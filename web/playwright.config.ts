@@ -18,8 +18,12 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL, trace: "retain-on-failure" },
   projects: [
+    // A Clerk testing token for the run (e2e/global.setup.ts). A setup
+    // project, not globalSetup, so its environment reaches the workers.
+    { name: "clerk", testMatch: /global\.setup\.ts/ },
     {
       name: "mobile",
+      dependencies: ["clerk"],
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 360, height: 780 },
@@ -29,6 +33,7 @@ export default defineConfig({
     },
     {
       name: "tablet",
+      dependencies: ["clerk"],
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 768, height: 1024 },
@@ -36,6 +41,7 @@ export default defineConfig({
     },
     {
       name: "desktop",
+      dependencies: ["clerk"],
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1280, height: 800 },

@@ -1,6 +1,6 @@
 # 012. Permission-based authorisation, with roles mapped to permissions in 1 place
 
-- Status: Accepted
+- Status: Accepted; its mechanism (`@PreAuthorize`) is amended by [026](026-permission-checks-in-use-cases.md)
 - Date: 14 Dec 2026
 - Deciders: the 2 platform engineers
 

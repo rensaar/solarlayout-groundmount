@@ -1,3 +1,6 @@
+/* Clerk's component styles in their own layer, under Tailwind's utilities,
+   as Clerk's guide for Tailwind CSS v4 says (lib/clerk.ts, cssLayerName). */
+@layer theme, base, clerk, components, utilities;
 @import "tailwindcss";
 @import "@rensaar/ui/theme.css";
 @source "../node_modules/@rensaar/ui/dist"; /* Tailwind v4 does not scan node_modules */
