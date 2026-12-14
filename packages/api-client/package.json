@@ -10,7 +10,7 @@
   },
   "scripts": {
     "prepare": "pnpm generate",
-    "generate": "openapi-typescript ../../contracts/system.yaml --output src/generated/system.ts",
+    "generate": "openapi-typescript ../../contracts/system.yaml --output src/generated/system.ts && openapi-typescript ../../contracts/tenancy.yaml --output src/generated/tenancy.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
