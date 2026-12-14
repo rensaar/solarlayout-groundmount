@@ -6,11 +6,11 @@ info:
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
+# Relative: each environment serves the API from its own host, so the contract
+# names none, and the API explorer calls the backend it is served by.
 servers:
   - url: /
-    description: >-
-      The platform's own origin. Each environment serves the API from its own
-      host, so the contract names none.
+    description: This platform
 tags:
   - name: build-info
     description: The build of the running platform.
