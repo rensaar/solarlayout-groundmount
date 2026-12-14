@@ -13,6 +13,9 @@ export const clerkAppearance: Appearance = {
   // Clerk's styles sit in their own layer, under Tailwind's utilities
   // (app/globals.css declares the order).
   cssLayerName: "clerk",
+  // Rensaar moves little: no fades or slides. This also keeps axe from
+  // reading text halfway through a fade-in.
+  options: { animations: false },
   variables: {
     colorPrimary: "var(--color-accent)",
     colorPrimaryForeground: "var(--color-bg)",
@@ -38,6 +41,8 @@ export const clerkAppearance: Appearance = {
   elements: {
     cardBox: "shadow-none border border-divider",
     card: "shadow-none",
+    // The primary button is the one solid object: a flat fill, no shading.
+    formButtonPrimary: "shadow-none bg-none",
     // The footer sits on the ground behind a hairline: surface is for inputs only.
     footer: "bg-transparent border-t border-divider",
   },
