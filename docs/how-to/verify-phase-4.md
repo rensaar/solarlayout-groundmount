@@ -1,6 +1,6 @@
 # Verify phase 4 by hand
 
-Phase 4 added the Equipment Catalog: PV modules and inverters, read from the PAN and OND files that PVsyst exports. Each organisation keeps its own catalog, and platform staff keep a global one that every organisation reads and copies from. Each item keeps its revisions: a new file adds a revision and never changes an old one, so a design keeps the spec it was made with. An item is archived, never deleted. Files go from the browser straight to object storage (SeaweedFS locally) through a URL the API signs ([ADR 032](../adr/032-equipment-catalog-in-the-first-release.md), [ADR 033](../adr/033-local-object-storage.md)). This walkthrough shows each part running on your machine in about 20 minutes. Each step gives the command or address and what you should see; the values come from runs on 14 and 15 Dec 2026.
+Phase 4 added the Equipment Catalog: PV modules and inverters, read from the PAN and OND files that PVsyst exports. Each organisation keeps its own catalog, and platform staff keep a global one that organisations copy items from. Each item keeps its revisions: a new file adds a revision and never changes an old one, so a design keeps the spec it was made with. An item is archived, never deleted. Files go from the browser straight to object storage (SeaweedFS locally) through a URL the API signs ([ADR 032](../adr/032-equipment-catalog-in-the-first-release.md), [ADR 033](../adr/033-local-object-storage.md)). This walkthrough shows each part running on your machine in about 20 minutes. Each step gives the command or address and what you should see; the values come from runs on 14 and 15 Dec 2026.
 
 ## Before you start
 
@@ -80,23 +80,23 @@ On `/equipment/inverters`, import `fixtures/public/ond/Sungrow_SG3300UD-20_20230
 
 ## 10. The admin console, as staff
 
-Staff change the global catalog in the admin console, apart from the app. As the tenant user, open the avatar at the right end of the header: the menu shows your name and email, **Manage account** and **Sign out**, and no admin console. Open `http://localhost:3100/admin` anyway: the page says **You do not have access to this page**, **The admin console is for platform staff.**, with **Go to projects**.
+Staff change the global catalog in the admin console, apart from the app. As the tenant user, open the avatar at the right end of the header: the menu shows your name and email, **Manage account** and **Sign out**, and no admin console. Open `http://localhost:3000/admin` anyway: the page says **You do not have access to this page**, **The admin console is for platform staff.**, with **Go to projects**. The page answers with status 200, as every page of this app does: Next.js sends the start of the page before any access check runs. The admin API refuses the same person with `403` (`EquipmentControllersTest`).
 
-Sign out from the same menu, and sign in as the staff user. The avatar menu now also has **Admin console**; it opens `/admin`, with its own sidebar: **Admin console**, then **Global catalog** with **PV modules** and **Inverters**, and **Go to the app** at the foot.
+Sign out from the same menu, and sign in as the staff user. The avatar menu now also has **Admin console**; it opens `/admin`, with its own sidebar: **Admin console**, then **Global catalog** with **PV modules** and **Inverters**, and **Go to the app** at the foot. The home says **Organisations copy items from here into their own catalog.** and links to both lists.
 
 - **Inverters** with none yet shows **No inverters in the global catalog yet**, 1 line on what an import adds, and **Import OND file**.
 - Import `fixtures/public/ond/Fronius_Galvo-3.1-1.OND`. The item opens under `/admin/equipment/inverters/invrt_…`: **Galvo 3.1-1_OND**, Fronius International, 3,100 W, single-phase, 1 MPPT, with **Replace file** and **Archive inverter**.
 - The list shows it: 3,100 W, revision 1. Its file is stored under `global/equipment/`, and the changes went to `/v1/admin/equipment/**`, which only a staff token passes.
 
-Import `fixtures/public/pan/Silfab_SIL-440QD.PAN` the same way under **PV modules**, for the next step.
+Import `fixtures/public/pan/Silfab_SIL-440QD.PAN` the same way under **PV modules**, for the next step. Its page opens under `/admin/equipment/pv-modules/modl_…`: **SIL-440QD**, Silfab Solar Inc., 440 W, with its file under `global/equipment/`.
 
 ## 11. Copy from the global catalog
 
-Sign out, and sign in as the tenant user again. Open the Silfab module: it carries the **Global catalog** tag and 1 action, **Copy to your organisation**. Press it. The copy opens as your organisation's item, **Copied from the global catalog** with a link back, and with **Replace file** and **Archive**. The copy's revision points at the same stored file as the global one; nothing is uploaded twice.
+Sign out, and sign in as the tenant user again. On `/equipment/pv-modules`, open the **Global catalog** tab and the Silfab module: it carries the **Global catalog** tag and 1 action, **Copy to your organisation**. Press it. The copy opens as your organisation's item, **Copied from the global catalog** with a link back, and with **Replace file** and **Archive**. The copy's revision points at the same stored file as the global one; nothing is uploaded twice.
 
 ## 12. On a phone
 
-Narrow the window to 375 px. The list becomes a record list, the spec stacks label over value, the long digest wraps, and the revisions become a record list. Nothing scrolls sideways.
+Narrow the window to 360 px. The list becomes a record list, the spec stacks label over value, the long digest wraps, and the revisions become a record list. Nothing scrolls sideways.
 
 ## 13. The exit check
 
