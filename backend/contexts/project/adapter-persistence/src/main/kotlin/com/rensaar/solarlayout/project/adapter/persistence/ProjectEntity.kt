@@ -34,5 +34,6 @@ class ProjectDetailsColumns(
     var name: String,
     var description: String?,
     var notes: String?,
+    var offtaker: String?,
     @Column(name = "contracted_capacity_ac_w") var contractedCapacityAcWatts: Double?,
 )

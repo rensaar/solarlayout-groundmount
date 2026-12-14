@@ -71,12 +71,14 @@ class JpaProjectRepository(
             id = ProjectId(id),
             tenantId = TenantId(tenantId),
             details =
-                with(details) { ProjectDetails.of(name, description, notes, contractedCapacityAcWatts?.let(::Power)) },
+                with(details) {
+                    ProjectDetails.of(name, description, notes, contractedCapacityAcWatts?.let(::Power), offtaker)
+                },
             version = checkNotNull(version) { "A stored project has no version" },
             createdAt = stamp.createdAt,
             updatedAt = stamp.updatedAt,
         )
 
     private fun ProjectDetails.toColumns() =
-        ProjectDetailsColumns(name, description, notes, contractedCapacityAc?.watts)
+        ProjectDetailsColumns(name, description, notes, offtaker, contractedCapacityAc?.watts)
 }

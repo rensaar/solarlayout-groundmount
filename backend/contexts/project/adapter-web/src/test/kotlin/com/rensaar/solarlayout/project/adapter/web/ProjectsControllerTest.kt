@@ -88,13 +88,14 @@ class ProjectsControllerTest {
 
         mvc
             .put("/v1/projects/$id") {
-                json("""{"name": "Bhadla Phase 2A", "notes": "Revised bid"}""")
+                json("""{"name": "Bhadla Phase 2A", "notes": "Revised bid", "offtaker": "  RUVNL "}""")
                 header("If-Match", "\"0\"")
             }.andExpect {
                 status { isOk() }
                 match(contract.matches())
                 header { string("ETag", "\"1\"") }
                 jsonPath("$.notes") { value("Revised bid") }
+                jsonPath("$.offtaker") { value("RUVNL") }
                 jsonPath("$.contractedCapacityAc") { doesNotExist() }
             }
     }

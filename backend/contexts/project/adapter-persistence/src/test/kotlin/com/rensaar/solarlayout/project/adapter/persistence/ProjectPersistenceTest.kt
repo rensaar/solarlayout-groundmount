@@ -62,7 +62,11 @@ class ProjectPersistenceTest {
     @Test
     fun `a project is stored and read back whole, at version 0`() {
         val tenant = TenantId.next(ids)
-        val project = newProject(tenant, ProjectDetails.of("Bhadla", "Bid", "Survey due", Power(50_000_000.0)))
+        val project =
+            newProject(
+                tenant,
+                ProjectDetails.of("Bhadla", "Bid", "Survey due", Power(50_000_000.0), "Rajasthan Urja Vikas Nigam"),
+            )
 
         scope.runAs(tenant) { transactions.read { projects.find(project.id) } } shouldBe project
     }

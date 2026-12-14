@@ -83,7 +83,7 @@ class ProjectsController(
 }
 
 private fun ProjectInput.toDetails() =
-    ProjectDetails.of(name, description, notes, contractedCapacityAc?.let { Watts(it.`value`) })
+    ProjectDetails.of(name, description, notes, contractedCapacityAc?.let { Watts(it.`value`) }, offtaker)
 
 private fun Project.toResponse() =
     ProjectResponse(
@@ -91,6 +91,7 @@ private fun Project.toResponse() =
         name = details.name,
         description = details.description,
         notes = details.notes,
+        offtaker = details.offtaker,
         contractedCapacityAc = details.contractedCapacityAc?.let { Power(it.watts, Power.Unit.W) },
         version = version,
         createdAt = createdAt.atOffset(ZoneOffset.UTC),

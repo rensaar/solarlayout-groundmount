@@ -27,6 +27,8 @@ class ProjectDetails private constructor(
     val name: String,
     val description: String?,
     val notes: String?,
+    /** The company that buys the plant's power, when known. */
+    val offtaker: String?,
     /** The contracted AC capacity at the point of interconnection, when known. */
     val contractedCapacityAc: Power?,
 ) {
@@ -35,14 +37,16 @@ class ProjectDetails private constructor(
             name == other.name &&
             description == other.description &&
             notes == other.notes &&
+            offtaker == other.offtaker &&
             contractedCapacityAc == other.contractedCapacityAc
 
-    override fun hashCode() = listOf(name, description, notes, contractedCapacityAc).hashCode()
+    override fun hashCode() = listOf(name, description, notes, offtaker, contractedCapacityAc).hashCode()
 
     companion object {
         const val NAME_MAX = 120
         const val DESCRIPTION_MAX = 1_000
         const val NOTES_MAX = 10_000
+        const val OFFTAKER_MAX = 200
 
         /**
          * Trims each text and stores an empty optional one as absent. Fails
@@ -54,6 +58,7 @@ class ProjectDetails private constructor(
             description: String? = null,
             notes: String? = null,
             contractedCapacityAc: Power? = null,
+            offtaker: String? = null,
         ): ProjectDetails {
             val violations = Violations()
             val details =
@@ -61,6 +66,7 @@ class ProjectDetails private constructor(
                     name = violations.requiredText("name", name, NAME_MAX),
                     description = violations.optionalText("description", description, DESCRIPTION_MAX),
                     notes = violations.optionalText("notes", notes, NOTES_MAX),
+                    offtaker = violations.optionalText("offtaker", offtaker, OFFTAKER_MAX),
                     contractedCapacityAc = contractedCapacityAc,
                 )
             if (contractedCapacityAc != null && contractedCapacityAc.watts <= 0.0) {
