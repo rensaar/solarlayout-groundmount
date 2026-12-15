@@ -19,19 +19,6 @@ const layer = (files, forbidden, why) => ({
   },
 });
 
-// The design system's rule "nothing invented" (web/CLAUDE.md) is
-// rensaar/no-literals, from the library's own preset. It misses 1 colour
-// function, which is banned here until the library has it.
-// TODO(rensaar-ui#55): remove once rensaar/no-literals reports hwb().
-const HWB = String.raw`\bhwb\(`;
-const hwbSelectors = [
-  `Literal[value=/${HWB}/]`,
-  `TemplateElement[value.raw=/${HWB}/]`,
-].map((selector) => ({
-  selector,
-  message: "A colour function. Use a theme colour utility.",
-}));
-
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -88,11 +75,8 @@ const eslintConfig = defineConfig([
     ],
     "The UI reaches the domain through server/ (the composition root), never an adapter or use case directly.",
   ),
+  // The design system's rule "nothing invented" (web/CLAUDE.md).
   designTokens(),
-  {
-    files: ["**/*.{ts,tsx}"],
-    rules: { "no-restricted-syntax": ["error", ...hwbSelectors] },
-  },
   {
     // Every word a person reads comes from messages/en.json, so the voice
     // linter checks it (web/CLAUDE.md). Props such as className are code.

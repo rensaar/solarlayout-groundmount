@@ -12,7 +12,6 @@ import {
   Input,
   NumberInput,
   Textarea,
-  parseNumber,
 } from "@rensaar/ui";
 import {
   createProject,
@@ -45,18 +44,12 @@ type Mode = { kind: "create" } | { kind: "edit"; project: Project };
 export function ProjectForm({ mode }: { mode: Mode }) {
   const editing = mode.kind === "edit" ? mode.project : undefined;
   const key = useRef<string | null>(null);
-  const figure = useRef<HTMLInputElement>(null);
   const [state, formAction, pending] = useActionState(
     async (previous: ProjectFormState, form: FormData) => {
       if (!editing) {
         key.current ??= crypto.randomUUID();
         form.set("idempotencyKey", key.current);
       }
-      // TODO(rensaar-ui#55): NumberInput sends nothing for text that is not a
-      // number, so send the text: the action then says what to enter.
-      const typed = figure.current?.value ?? "";
-      if (Number.isNaN(parseNumber(typed)))
-        form.set("contractedCapacityAc", typed);
       const next = editing
         ? await updateProject(previous, form)
         : await createProject(previous, form);
@@ -119,7 +112,6 @@ export function ProjectForm({ mode }: { mode: Mode }) {
             help={f.capacityHelp}
           >
             <NumberInput
-              ref={figure}
               name="contractedCapacityAc"
               invalidMessage={f.errors.invalid}
               unit={m.megawatts}

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Container, SkipLink, ThemeSwitch } from "@rensaar/ui";
+import { SkipLink, ThemeSwitch } from "@rensaar/ui";
 import { SiteLogo, SiteNav } from "@rensaar/ui/marketing";
 import { messages } from "@/lib/messages";
 
@@ -55,10 +55,10 @@ export function PublicFrame({
       >
         {children}
       </main>
-      <footer className="border-t border-default">
-        <Container className="flex max-w-marketing justify-end py-6">
+      <footer className="border-t border-default px-margin-mobile tablet:px-margin-tablet desktop:px-margin-desktop">
+        <div className="mx-auto flex max-w-marketing justify-end py-6">
           <FooterThemeSwitch />
-        </Container>
+        </div>
       </footer>
     </div>
   );

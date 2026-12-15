@@ -13,6 +13,16 @@ type Element = keyof typeof clerkAppearance.elements;
 type Frame = keyof typeof clerkAppearance.signIn.elements;
 /** Only beside a password, which this app does not ask for. */
 type NotShown = "formFieldHintText" | "formFieldSuccessText";
+/** The account window, which no form here opens: checked by eye on an upgrade. */
+type AccountWindow =
+  | "avatarImageActionsUpload"
+  | "badge"
+  | "button"
+  | "formButtonReset"
+  | "menuButton"
+  | "navbarButton"
+  | "navbarButtonIcon"
+  | "profileSectionPrimaryButton";
 type Look = readonly [property: string, value: string];
 
 const color = (name: string) => `var(--rw-color-${name})`;
@@ -81,7 +91,7 @@ const codeError = {
 
 // Fails the type check when the library styles an element no step checks.
 ({ ...start, ...startError, ...code, ...codeError }) satisfies Record<
-  Exclude<Element, NotShown>,
+  Exclude<Element, NotShown | AccountWindow>,
   Look
 >;
 
