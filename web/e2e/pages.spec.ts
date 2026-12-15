@@ -10,9 +10,9 @@ import {
 import { signInAsStaffUser, signInAsTestUser } from "./test-user";
 
 // Key screens: each loads in the chosen theme with its h1 and title, shows
-// the API's data, and axe passes. Clerk's own sign-in form is not tested
-// here: it is Clerk's markup. Signed-in pages use the development instance
-// in .env, with a testing token (e2e/global.setup.ts).
+// the API's data, and axe passes. How Clerk's forms behave is Clerk's to test;
+// that they wear our look is checked in clerk-look.spec.ts. Signed-in pages use
+// the development instance in .env, with a testing token (e2e/global.setup.ts).
 for (const theme of ["light", "dark"] as const) {
   test.describe(`${theme} theme`, () => {
     test.beforeEach(async ({ page }) => {
@@ -234,6 +234,21 @@ test("an unknown address is a 404 with a way home", async ({ page }) => {
   await expectAccessible(page);
   await page.getByRole("link", { name: messages.states.goHome }).click();
   await expect(page).toHaveURL("/");
+});
+
+test("a capacity that is not a number is refused, not dropped", async ({
+  page,
+}) => {
+  await setupClerkTestingToken({ page });
+  await signInAsTestUser(page);
+  await page.goto("/projects/new");
+  const p = messages.projects;
+  const capacity = page.getByRole("textbox", { name: p.form.capacity });
+  await page.getByRole("textbox", { name: p.form.name }).fill("Bhadla");
+  await capacity.fill("fifty");
+  await page.getByRole("button", { name: p.create.submit }).click();
+  await expect(page.getByText(p.form.errors.invalid)).toBeVisible();
+  await expect(capacity).toHaveValue("fifty");
 });
 
 test("a mistyped project ID is not found", async ({ page }) => {
