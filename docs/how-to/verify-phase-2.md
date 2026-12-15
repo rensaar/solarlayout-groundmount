@@ -34,10 +34,10 @@ The staff API at `/v1/admin/tenants/{tenantId}` answers `401` too. `/v1/build-in
 
 Open <http://localhost:3000>. The top bar now has **Sign in** and **Create account**.
 
-Open <http://localhost:3000/account>. The proxy sends you to `/sign-in`, with `redirect_url` naming `/account`. The top bar holds the brand only: the page is the way in, and the form links to the other one. The form is Clerk's, styled only through Clerk's theme options:
+Open <http://localhost:3000/account>. The proxy sends you to `/sign-in`, with `redirect_url` naming `/account`. The top bar holds the brand only: the page is the way in, and the form links to the other one. The form is Clerk's, in the library's look (`clerkAppearance` from `@rensaar/ui/clerk`, ADR 035):
 
-- square corners, Barlow Condensed for the heading and the button, Barlow for the text;
-- the accent on the 1 flat primary button, inputs on the recessed surface, no shadows, no animation;
+- Inter for all text, and small rounded corners on the fields and buttons;
+- the brand blue on the 1 primary button, white fields with a thin edge, no animation between steps;
 - the heading **Sign in** and the line under it come from `web/messages/en.json`.
 
 Switch the theme in the footer: the form follows it, with no second set of styles.
