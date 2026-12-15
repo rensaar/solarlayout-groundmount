@@ -1,16 +1,12 @@
-import { AppShellBody } from "@rensaar/ui";
-import { PageHeader } from "@/components/page-header";
-import { messages } from "@/lib/messages";
+import { Page } from "@/components/page";
 import { AccountDetailsSkeleton } from "./skeleton";
+import { messages } from "@/lib/messages";
 
 // The same frame as the page, so nothing jumps when it arrives.
 export default function Loading() {
   return (
-    <>
-      <PageHeader title={messages.account.title} />
-      <AppShellBody className="grid max-w-tablet content-start gap-6">
-        <AccountDetailsSkeleton />
-      </AppShellBody>
-    </>
+    <Page title={messages.account.title}>
+      <AccountDetailsSkeleton />
+    </Page>
   );
 }

@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { AppShellBody, Button, EmptyState } from "@rensaar/ui";
-import { SearchX } from "lucide-react";
-import { PageHeader } from "@/components/page-header";
+import { Button, NoResultsArt } from "@rensaar/ui";
+import { catalogTrail } from "@/components/equipment/trail";
+import { MessagePage } from "@/components/page";
 import { messages } from "@/lib/messages";
 import { catalogRoutes, type Scope } from "@/lib/routes";
 import { kindSchema } from "@/lib/validation/equipment";
@@ -22,23 +22,20 @@ export function ItemNotFound({ scope }: { scope: Scope }) {
   const kind = parsed.success ? parsed.data : "pv-modules";
   const k = e.kinds[kind];
   return (
-    <>
-      <PageHeader title={k.one} />
-      <AppShellBody className="grid content-start gap-4">
-        <EmptyState
-          icon={SearchX}
-          title={k.notFound}
-          description={k.notFoundDetail}
-          titleLevel={2}
-          action={
-            <Button asChild>
-              <Link href={catalogRoutes[scope].list(kind)}>
-                {scope === "admin" ? messages.admin.kinds[kind].back : k.back}
-              </Link>
-            </Button>
-          }
-        />
-      </AppShellBody>
-    </>
+    <MessagePage
+      place={{ title: k.one, trail: catalogTrail(scope, kind) }}
+      code={messages.states.notFoundCode}
+      art={<NoResultsArt />}
+      title={k.notFound}
+      actions={
+        <Button asChild variant="primary">
+          <Link href={catalogRoutes[scope].list(kind)}>
+            {scope === "admin" ? messages.admin.kinds[kind].back : k.back}
+          </Link>
+        </Button>
+      }
+    >
+      {k.notFoundDetail}
+    </MessagePage>
   );
 }

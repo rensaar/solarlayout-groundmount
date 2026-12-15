@@ -1,51 +1,16 @@
 import type { Appearance } from "@clerk/ui";
+import { clerkAppearance as look } from "@rensaar/ui/clerk";
 import { messages } from "@/lib/messages";
 
 /**
- * Clerk's sign-in, sign-up and account components in the Rensaar design
- * system, through Clerk's own theming options only (ADR 027). Every value is
- * a theme variable of @rensaar/ui/theme.css, so the components follow the
- * light and dark themes without a second set. Square corners, the body and
- * heading faces, the accent for the one primary action, control edges that
- * hold 3:1, and a transparent card on a hairline, never a shadow.
+ * Clerk's sign-in, sign-up and account components in the library's look
+ * (ADR 035): nothing about Clerk is styled here. Passing the library's object
+ * as Clerk's own type makes a renamed Clerk key fail the build.
  */
 export const clerkAppearance: Appearance = {
-  // Clerk's styles sit in their own layer, under Tailwind's utilities
-  // (app/globals.css declares the order).
-  cssLayerName: "clerk",
-  // Rensaar moves little: no fades or slides. This also keeps axe from
-  // reading text halfway through a fade-in.
-  options: { animations: false },
-  variables: {
-    colorPrimary: "var(--color-accent)",
-    colorPrimaryForeground: "var(--color-bg)",
-    colorBackground: "var(--color-bg)",
-    colorForeground: "var(--color-ink)",
-    colorMutedForeground: "var(--color-muted)",
-    colorMuted: "var(--color-surface)",
-    colorInput: "var(--color-surface)",
-    colorInputForeground: "var(--color-ink)",
-    colorBorder: "var(--color-control)",
-    colorNeutral: "var(--color-ink)",
-    colorRing: "var(--color-accent)",
-    colorDanger: "var(--color-error)",
-    colorSuccess: "var(--color-success)",
-    colorWarning: "var(--color-warning)",
-    colorModalBackdrop: "var(--color-scrim)",
-    fontFamily: "var(--font-body)",
-    fontFamilyButtons: "var(--font-heading)",
-    fontFamilyMono: "var(--font-mono)",
-    fontSize: "var(--text-input-text)",
-    borderRadius: "0",
-  },
-  elements: {
-    cardBox: "shadow-none border border-divider",
-    card: "shadow-none",
-    // The primary button is the one solid object: a flat fill, no shading.
-    formButtonPrimary: "shadow-none bg-none",
-    // The footer sits on the ground behind a hairline: surface is for inputs only.
-    footer: "bg-transparent border-t border-divider",
-  },
+  ...look,
+  // No fades between Clerk's steps, so axe never reads text halfway through one.
+  options: { ...look.options, animations: false },
 };
 
 /**

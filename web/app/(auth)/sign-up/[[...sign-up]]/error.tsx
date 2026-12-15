@@ -1,4 +1,4 @@
 "use client";
 
-// The public pages' error state: the Nav and footer stay.
+// The public pages' error state: the shell stays.
 export { default } from "../../error";

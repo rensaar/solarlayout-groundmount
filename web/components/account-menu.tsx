@@ -42,20 +42,20 @@ export function AccountMenu({
       loadingLabel={n.accountLoading}
     >
       <MenuItem onSelect={() => openUserProfile()}>
-        <Icon icon={Settings} size="iconButton" />
+        <Icon icon={Settings} />
         {n.manageAccount}
       </MenuItem>
       {staff ? (
         <MenuItem asChild>
           <Link href={ADMIN_HOME}>
-            <Icon icon={ShieldCheck} size="iconButton" />
+            <Icon icon={ShieldCheck} />
             {n.adminConsole}
           </Link>
         </MenuItem>
       ) : null}
       <MenuSeparator />
       <MenuItem onSelect={() => void signOut({ redirectUrl: "/" })}>
-        <Icon icon={LogOut} size="iconButton" />
+        <Icon icon={LogOut} />
         {n.signOut}
       </MenuItem>
     </Menu>

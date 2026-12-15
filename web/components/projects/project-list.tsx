@@ -1,13 +1,12 @@
 import Link from "next/link";
 import {
   Button,
+  Card,
   EmptyState,
-  PageFirst,
-  PageNext,
-  Pagination,
   RecordLink,
   RecordList,
   RecordListItem,
+  SiteBoundaryArt,
   Table,
   TableBody,
   TableCell,
@@ -16,8 +15,8 @@ import {
   TableRow,
   TableWrap,
 } from "@rensaar/ui";
-import { FolderOpen } from "lucide-react";
 import { fill, formatDate, formatMegawatts } from "@/application/projects/view";
+import { CursorPager } from "@/components/cursor-pager";
 import type { Project, ProjectPage } from "@/domain/project";
 import { messages } from "@/lib/messages";
 
@@ -43,17 +42,31 @@ export function ProjectList({
 }) {
   if (page.items.length === 0 && !paged)
     return (
-      <EmptyState
-        icon={FolderOpen}
-        title={m.emptyTitle}
-        description={m.emptyText}
-        action={<NewProjectButton />}
-        titleLevel={2}
-      />
+      <Card>
+        <EmptyState
+          art={<SiteBoundaryArt />}
+          title={m.emptyTitle}
+          description={m.emptyText}
+          action={<NewProjectButton />}
+          titleLevel={2}
+        />
+      </Card>
     );
+  const pager =
+    paged || page.nextCursor ? (
+      <CursorPager
+        words={m}
+        first={paged ? "/projects" : undefined}
+        next={
+          page.nextCursor
+            ? { pathname: "/projects", query: { cursor: page.nextCursor } }
+            : undefined
+        }
+      />
+    ) : undefined;
   return (
     <>
-      <div className="tablet:hidden">
+      <div className="grid gap-4 tablet:hidden">
         <RecordList aria-label={m.list}>
           {page.items.map((p) => (
             <RecordListItem
@@ -63,13 +76,16 @@ export function ProjectList({
                   <Link href={`/projects/${p.id}`}>{p.name}</Link>
                 </RecordLink>
               }
-              figure={capacityOf(p)}
-              meta={fill(m.updatedOn, { date: formatDate(p.updatedAt) })}
+              meta={[
+                capacityOf(p),
+                fill(m.updatedOn, { date: formatDate(p.updatedAt) }),
+              ]}
             />
           ))}
         </RecordList>
+        {pager}
       </div>
-      <TableWrap label={m.list} className="hidden tablet:block">
+      <TableWrap label={m.list} footer={pager} className="hidden tablet:flex">
         <Table>
           <TableHead>
             <TableRow>
@@ -81,7 +97,7 @@ export function ProjectList({
           <TableBody>
             {page.items.map((p) => (
               <TableRow key={p.id}>
-                <TableCell>
+                <TableCell main>
                   <Link href={`/projects/${p.id}`}>{p.name}</Link>
                 </TableCell>
                 <TableCell numeric>{capacityOf(p)}</TableCell>
@@ -91,21 +107,6 @@ export function ProjectList({
           </TableBody>
         </Table>
       </TableWrap>
-      {paged || page.nextCursor ? (
-        <Pagination label={m.pages}>
-          <PageFirst asChild disabled={!paged} aria-label={m.firstPage}>
-            <Link href="/projects" />
-          </PageFirst>
-          <PageNext asChild disabled={!page.nextCursor} aria-label={m.nextPage}>
-            <Link
-              href={{
-                pathname: "/projects",
-                query: { cursor: page.nextCursor },
-              }}
-            />
-          </PageNext>
-        </Pagination>
-      ) : null}
     </>
   );
 }

@@ -1,14 +1,14 @@
-import { AppShellBody } from "@rensaar/ui";
-import { KindHeader } from "@/components/equipment/kind-header";
-import { ItemDetailSkeleton } from "@/components/equipment/skeletons";
+import { Skeleton } from "@rensaar/ui";
+import { KindPage } from "@/components/equipment/kind-page";
+import { catalogTrail } from "@/components/equipment/trail";
+import { LoadingRegion } from "@/components/skeletons";
 
 export default function Loading() {
   return (
-    <>
-      <KindHeader />
-      <AppShellBody className="grid max-w-tablet content-start gap-4">
-        <ItemDetailSkeleton />
-      </AppShellBody>
-    </>
+    <KindPage trail={catalogTrail("admin")}>
+      <LoadingRegion className="max-w-prose">
+        <Skeleton className="h-32" />
+      </LoadingRegion>
+    </KindPage>
   );
 }

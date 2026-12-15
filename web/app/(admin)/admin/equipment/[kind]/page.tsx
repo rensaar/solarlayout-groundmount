@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AppShellBody } from "@rensaar/ui";
-import { PageHeader } from "@/components/page-header";
 import {
   EmptyCatalog,
   ImportButton,
   ItemList,
 } from "@/components/equipment/item-list";
-import { ItemListSkeleton } from "@/components/equipment/skeletons";
+import { catalogTrail } from "@/components/equipment/trail";
+import { Page } from "@/components/page";
+import { ListSkeleton } from "@/components/skeletons";
 import type { EquipmentKind } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
 import { catalogRoutes } from "@/lib/routes";
@@ -61,42 +61,40 @@ async function Items({
   );
   const empty = page.items.length === 0 && cursor === undefined;
   return (
-    <>
-      <PageHeader title={k.title} action={empty ? undefined : importButton} />
-      <AppShellBody className="grid content-start gap-4">
-        <ItemList
-          kind={kind}
-          page={page}
-          paged={cursor !== undefined}
-          links={{
-            item: (id) => routes.item(kind, id),
-            page: (next) => ({
-              pathname: routes.list(kind),
-              query: next ? { cursor: next } : {},
-            }),
-          }}
-          empty={
-            <EmptyCatalog
-              kind={kind}
-              title={messages.admin.kinds[kind].empty}
-              description={messages.admin.kinds[kind].emptyText}
-              action={importButton}
-            />
-          }
-        />
-      </AppShellBody>
-    </>
+    <Page
+      title={k.title}
+      trail={catalogTrail("admin")}
+      actions={empty ? undefined : importButton}
+    >
+      <ItemList
+        kind={kind}
+        page={page}
+        paged={cursor !== undefined}
+        links={{
+          item: (id) => routes.item(kind, id),
+          page: (next) => ({
+            pathname: routes.list(kind),
+            query: next ? { cursor: next } : {},
+          }),
+        }}
+        empty={
+          <EmptyCatalog
+            kind={kind}
+            title={messages.admin.kinds[kind].empty}
+            description={messages.admin.kinds[kind].emptyText}
+            action={importButton}
+          />
+        }
+      />
+    </Page>
   );
 }
 
 /** The page while its items load: the same frame, so nothing jumps. */
 function Frame({ kind }: { kind: EquipmentKind }) {
   return (
-    <>
-      <PageHeader title={e.kinds[kind].title} />
-      <AppShellBody className="grid content-start gap-4">
-        <ItemListSkeleton />
-      </AppShellBody>
-    </>
+    <Page title={e.kinds[kind].title} trail={catalogTrail("admin")}>
+      <ListSkeleton />
+    </Page>
   );
 }

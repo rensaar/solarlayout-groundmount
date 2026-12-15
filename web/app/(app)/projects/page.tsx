@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AppShellBody } from "@rensaar/ui";
-import { PageHeader } from "@/components/page-header";
+import { Page } from "@/components/page";
 import {
   NewProjectButton,
   ProjectList,
 } from "@/components/projects/project-list";
-import { ProjectListSkeleton } from "@/components/projects/project-skeletons";
+import { ListSkeleton } from "@/components/skeletons";
 import { messages } from "@/lib/messages";
 import { getProjectPage } from "@/server/projects";
 
@@ -41,26 +40,17 @@ async function Projects({
   const page = await getProjectPage(after);
   const empty = page.items.length === 0 && after === undefined;
   return (
-    <>
-      <PageHeader
-        title={m.title}
-        action={empty ? undefined : <NewProjectButton />}
-      />
-      <AppShellBody className="grid content-start gap-4">
-        <ProjectList page={page} paged={after !== undefined} />
-      </AppShellBody>
-    </>
+    <Page title={m.title} actions={empty ? undefined : <NewProjectButton />}>
+      <ProjectList page={page} paged={after !== undefined} />
+    </Page>
   );
 }
 
 /** The page while its projects load: the same frame, so nothing jumps. */
 function ProjectsFrame() {
   return (
-    <>
-      <PageHeader title={m.title} />
-      <AppShellBody className="grid content-start gap-4">
-        <ProjectListSkeleton />
-      </AppShellBody>
-    </>
+    <Page title={m.title}>
+      <ListSkeleton />
+    </Page>
   );
 }

@@ -1,15 +1,15 @@
-import { AppShellBody } from "@rensaar/ui";
-import { PageHeader } from "@/components/page-header";
-import { ProjectFormSkeleton } from "@/components/projects/project-skeletons";
+import { Page } from "@/components/page";
+import { FormSkeleton } from "@/components/skeletons";
 import { messages } from "@/lib/messages";
 
+// The same frame as the page, so nothing jumps when it arrives.
 export default function Loading() {
   return (
-    <>
-      <PageHeader title={messages.projects.edit.title} />
-      <AppShellBody className="grid content-start gap-4">
-        <ProjectFormSkeleton />
-      </AppShellBody>
-    </>
+    <Page
+      title={messages.projects.edit.title}
+      trail={[{ label: messages.projects.title, href: "/projects" }]}
+    >
+      <FormSkeleton />
+    </Page>
   );
 }

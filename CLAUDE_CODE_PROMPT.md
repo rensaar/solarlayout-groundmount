@@ -49,13 +49,14 @@ choice must stay maintainable by 2 people.
    setup, theme, route files, layer rules, tests and package access.
 4. **The library** (`../rensaar-ui`): `CLAUDE.md` and
    `docs/PACKAGE-ACCESS.md`.
-5. **The Rensaar Design System.** Invoke
-   `/rensaar-design-system:rensaar-design-system`. Say which source it used
-   (live artifact or bundled copy) and its version.
+5. **The Rensaar Web Design System.** Read the pinned copy in
+   `../rensaar-ui/design/web-ds/`: the brand book (`README.md`), then the card
+   of each component you use. Say its version (`../rensaar-ui/design/web-ds.json`).
+   The `rensaar-design-system` plugin is for print and does not apply here.
 6. **Rensaar Voice.** Invoke `/rensaar-voice:rensaar-voice` and read its
    `references/voice-guide.md`. Note the path of `scripts/voice_lint.py`.
 
-If either plugin is not installed, stop and say so. Do not build from
+If the voice plugin is not installed, or the pinned copy is missing, stop and say so. Do not build from
 memory.
 
 ## 1. Non-negotiable rules

@@ -10,12 +10,14 @@ you use a Next.js API.
 
 ## Design system and voice
 
-- Before building or restyling a screen, invoke
-  `/rensaar-design-system:rensaar-design-system` and say which source it used
-  and its version. Build only from `@rensaar/ui` and the theme utilities in
-  `@rensaar/ui/theme.css`.
+- Before building or restyling a screen, read the brand book and the
+  component's card in `rensaar-ui/design/web-ds/`, the pinned copy of the
+  Rensaar Web Design System, and say its version. Build only from
+  `@rensaar/ui` and the theme utilities in `@rensaar/ui/theme.css`. The
+  `rensaar-design-system` plugin is for print: do not use it here.
 - No hex, rgb, px or arbitrary Tailwind values in square brackets, no new
-  colours, no rounded corners, no emoji. A missing component is a library finding, fixed
+  colours, no emoji. Clerk's look is the library's `clerkAppearance`: style
+  nothing of Clerk's here. A missing component is a library finding, fixed
   in `rensaar-ui`, never a lookalike here. Record it in
   [`docs/library-findings.md`](../docs/library-findings.md).
 - Write each string for the person who reads it on that screen, in that
@@ -27,8 +29,8 @@ you use a Next.js API.
   component through `lib/messages.ts`, never as a literal. Library components
   with built-in words (`ThemeSwitch`, `SkipLink`) get them from the catalog
   too.
-- Run `/rensaar-voice:check` and `/rensaar-design-system:check` before a pull
-  request.
+- Before a pull request, run `/rensaar-voice:check` and compare each changed
+  screen with the design system's cards in both themes.
 
 ## Layers
 
@@ -46,10 +48,13 @@ you use a Next.js API.
 
 - Every route gets `loading.tsx` and `error.tsx`, and `not-found.tsx` if it
   takes an ID. Request-time reads go inside `<Suspense>`.
-- Public pages sit in `app/(public)` under the top `Nav`; sign-in and
-  sign-up sit in `app/(auth)`, in the same frame with no links in the `Nav`. The signed-in app
-  and staff admin get their own route groups with the App shell. No screen
-  shows both.
+- Public pages sit in `app/(public)` under the `SiteNav`; sign-in and sign-up
+  sit in `app/(auth)`, inside the `AuthShell`. The signed-in app and staff
+  admin get their own route groups with the App shell. No screen shows 2 of
+  these frames.
+- In the App shell, the bar holds the breadcrumb and the account menu; the
+  page's title, description and actions are in the body (`Page` in
+  `components/page.tsx`).
 - 1 `h1` per page. Check 360, 768 and 1280 px in both themes: no sideways
   scroll, 44 px touch targets, a designed phone layout.
 
@@ -63,7 +68,9 @@ you use a Next.js API.
   which answers with the contracts' examples: to change the data a test
   sees, change the contract's example.
 - A test must fail for a reason a user would care about, and fail only
-  then. No tests of third-party UI (Clerk's forms), of markup a component
-  library already tests, or of a 1-line condition. A flaky test is fixed or
+  then. No tests of how third-party UI behaves (Clerk's forms), of markup a
+  component library already tests, or of a 1-line condition. 1 exception on
+  looks: `e2e/clerk-look.spec.ts` checks that the library's look reaches
+  Clerk's elements, because a renamed element loses it without an error. A flaky test is fixed or
   deleted, never retried (architecture, "Testing strategy").
 - Never weaken a check: no disabled lint rule, test or axe rule.

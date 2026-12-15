@@ -50,12 +50,14 @@ export function FileImport({
   actions,
   mode,
   onDone,
+  className,
 }: {
   kind: EquipmentKind;
   actions: FileActions;
   mode: Mode;
   /** After a revision is added; an import opens the new item instead. */
   onDone?: () => void;
+  className?: string;
 }) {
   const k = e.kinds[kind];
   const router = useRouter();
@@ -118,17 +120,19 @@ export function FileImport({
   // The reason a file failed shows once, in the alert, which is read out.
   const busy = step.state === "uploading" || step.state === "reading";
   return (
-    <div className="grid gap-4">
+    <div className={className}>
       {step.state === "failed" ? (
-        <Alert tone="error" title={u.failed} role="alert">
+        <Alert tone="danger" title={u.failed} role="alert" className="mb-4">
           {step.message}
         </Alert>
       ) : null}
       <DropZone
-        title={k.dropTitle}
         hint={fill(k.hint, { limit: formatFileSize(MAX_FILE_BYTES) })}
         accept={k.accept}
         buttonLabel={u.choose}
+        dropLabel={k.dropLabel}
+        overLabel={u.over}
+        wrongTypeLabel={k.wrongKind}
         disabled={busy}
         onFiles={(files) => {
           const file = files[0];

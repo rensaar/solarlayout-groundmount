@@ -1,14 +1,11 @@
-import { AppShellBody } from "@rensaar/ui";
-import { KindHeader } from "@/components/equipment/kind-header";
-import { ItemDetailSkeleton } from "@/components/equipment/skeletons";
+import { KindPage } from "@/components/equipment/kind-page";
+import { catalogTrail } from "@/components/equipment/trail";
+import { DetailsSkeleton } from "@/components/skeletons";
 
 export default function Loading() {
   return (
-    <>
-      <KindHeader />
-      <AppShellBody className="grid content-start gap-4">
-        <ItemDetailSkeleton />
-      </AppShellBody>
-    </>
+    <KindPage trail={catalogTrail("tenant")}>
+      <DetailsSkeleton count={8} />
+    </KindPage>
   );
 }

@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AppShellBody } from "@rensaar/ui";
-import { PageHeader } from "@/components/page-header";
+import { Page, type Crumb } from "@/components/page";
 import { ProjectForm } from "@/components/projects/project-form";
-import { ProjectFormSkeleton } from "@/components/projects/project-skeletons";
+import { FormSkeleton } from "@/components/skeletons";
 import { messages } from "@/lib/messages";
 import { getProject } from "@/server/projects";
 
 const m = messages.projects.edit;
 
 export const metadata: Metadata = { title: m.title };
+
+const trail: Crumb[] = [{ label: messages.projects.title, href: "/projects" }];
 
 const PROJECT_ID = /^prj_[0-9a-z]{26}$/;
 
@@ -19,7 +20,7 @@ export default function ProjectPage({
   params,
 }: PageProps<"/projects/[projectId]">) {
   return (
-    <Suspense fallback={<ProjectFrame title={m.title} />}>
+    <Suspense fallback={<ProjectFrame />}>
       <ProjectEditor params={params} />
     </Suspense>
   );
@@ -35,22 +36,16 @@ async function ProjectEditor({
   const project = await getProject(projectId);
   if (!project) notFound();
   return (
-    <>
-      <PageHeader title={project.name} />
-      <AppShellBody className="grid content-start gap-4">
-        <ProjectForm mode={{ kind: "edit", project }} />
-      </AppShellBody>
-    </>
+    <Page title={project.name} trail={trail}>
+      <ProjectForm mode={{ kind: "edit", project }} />
+    </Page>
   );
 }
 
-function ProjectFrame({ title }: { title: string }) {
+function ProjectFrame() {
   return (
-    <>
-      <PageHeader title={title} />
-      <AppShellBody className="grid content-start gap-4">
-        <ProjectFormSkeleton />
-      </AppShellBody>
-    </>
+    <Page title={m.title} trail={trail}>
+      <FormSkeleton />
+    </Page>
   );
 }

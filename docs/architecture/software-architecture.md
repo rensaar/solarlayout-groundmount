@@ -30,7 +30,7 @@ The goal is a platform that is hard to degrade by design: the build fails before
 4. Every decision that leads to tangled code, poor testability, poor performance or a known anti-pattern is stopped in review or by the build.
 5. Fast, lean CI.
 6. Tests that prove logic. No tests of trivial getters, labels or framework behaviour.
-7. Every product surface follows Rensaar Voice V1 and the Rensaar Design System V1, through the `rensaar-ui` library.
+7. Every product surface follows Rensaar Voice V1 and the Rensaar Web Design System, through the `rensaar-ui` library.
 
 **Working principles:**
 
@@ -269,7 +269,7 @@ Asynchronous work runs on AWS managed services behind ports, fed by the transact
 
 ## Frontend, rensaar-ui, voice and visual design
 
-The web app is Next.js in TypeScript and builds every screen from `@rensaar/ui` and `@rensaar/tokens`, published from the `rensaar-ui` repository to GitHub Packages. That library is the only route by which Rensaar Design System V1 reaches the product, so the app is compliant from day one and a major release of `rensaar-ui` restyles every Rensaar app at once.
+The web app is Next.js in TypeScript and builds every screen from `@rensaar/ui` and `@rensaar/tokens`, published from the `rensaar-ui` repository to GitHub Packages. That library is the only route by which the Rensaar Web Design System reaches the product, so the app is compliant from day one and a major release of `rensaar-ui` restyles every Rensaar app at once.
 
 ### Application structure
 
@@ -282,7 +282,8 @@ The web app is Next.js in TypeScript and builds every screen from `@rensaar/ui` 
 
 ### Visual design rules
 
-- **Only `@rensaar/ui` components and theme utilities.** Lint bans other UI kits (MUI, shadcn, Chakra and similar), hex, rgb and px values, arbitrary Tailwind values (`-[...]`), ad-hoc font families and inline style colours, as in the reference app.
+- **Only `@rensaar/ui` components and theme utilities.** Lint bans other UI kits (MUI, shadcn, Chakra and similar), hex, rgb and px values, arbitrary Tailwind values (`-[...]`), ad-hoc font families and inline style colours, through the library's own ESLint preset (ADR 035).
+- **Clerk's components** take their look from the library's `clerkAppearance`. Nothing about them is styled in the app.
 - **Icons** only through the library's Lucide wrapper.
 - **App-level composites** may combine `@rensaar/ui` components. A missing or ill-fitting component is not rebuilt as a lookalike in the app: it is recorded as a library finding and fixed in `rensaar-ui`, as the reference app's process describes.
 - **New tokens or components** start in the design system artifact, then `rensaar-ui`, never in the app.
@@ -298,8 +299,8 @@ The web app is Next.js in TypeScript and builds every screen from `@rensaar/ui` 
 
 ### Instructions for engineers and AI tools
 
-- A `CLAUDE.md` at the repository root and in the web app states: use `/rensaar-voice:rensaar-voice` for any product text and `/rensaar-design-system:rensaar-design-system` with `rensaar-ui` for any UI work; run `/rensaar-voice:check` and `/rensaar-design-system:check` before a pull request.
-- The pull request template's definition of done: voice lint at 0 errors, design system check passed, both themes checked, no new colours or tokens.
+- A `CLAUDE.md` at the repository root and in the web app states: use `/rensaar-voice:rensaar-voice` for any product text; read the Rensaar Web Design System (the copy pinned in `rensaar-ui`) for any UI work; run `/rensaar-voice:check` and compare changed screens with the design system's cards before a pull request.
+- The pull request template's definition of done: voice lint at 0 errors, screens match the design system's cards, both themes checked, no new colours or tokens.
 
 ## Security and observability baseline
 
@@ -357,7 +358,7 @@ The build, not memory or goodwill, keeps the architecture intact. Each rule belo
 | Code style and complexity                                    | ktlint and detekt as hard gates, no baseline file                                    |
 | API matches the contract                                     | OpenAPI validation, generated TypeScript client compiled in the same build           |
 | Flyway scripts immutable after merge                         | Checksum check against main                                                          |
-| Frontend uses only `@rensaar/ui` and theme utilities         | ESLint rules from the reference app                                                  |
+| Frontend uses only `@rensaar/ui` and theme utilities         | `rensaar/no-literals` from `@rensaar/eslint-config`                                  |
 | No literal product text; voice lint at 0 errors              | ESLint rule, `voice_lint.py` on catalogs                                             |
 | Dependencies and images free of critical vulnerabilities     | Dependency scanner in `make verify`; image scanner from phase 9                      |
 
@@ -415,7 +416,7 @@ The foundation is built local-first in 10 phases, each with a goal and an exit c
 | Code quality       | ktlint, detekt, Konsist, ArchUnit, Spring Modulith; ESLint (reference app rules), Prettier; `voice_lint.py`                | The guardrails in this document                                                                            |
 | Tests              | JUnit 5, Kotest assertions, Vitest, Playwright, axe                                                                        | The testing strategy in this document                                                                      |
 | Identity locally   | Separate Clerk app, development instance                                                                                   | Clerk is hosted, so local work needs internet; webhook forwarding through the Clerk CLI arrives in phase 8 |
-| AI tools           | Claude Code with `CLAUDE.md` and the Rensaar Voice and Design System skills                                                | Generated code follows the same rules as written code                                                      |
+| AI tools           | Claude Code with `CLAUDE.md`, the Rensaar Voice skill and the Web Design System                                            | Generated code follows the same rules as written code                                                      |
 
 ### Repository layout
 

@@ -1,15 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import {
-  AppShellBody,
-  DescriptionDetails,
-  DescriptionItem,
-  DescriptionList,
-  DescriptionTerm,
-  Heading,
-  Text,
-} from "@rensaar/ui";
-import { PageHeader } from "@/components/page-header";
+import { DetailsCard } from "@/components/details-card";
+import { Page } from "@/components/page";
 import { messages } from "@/lib/messages";
 import { getMe } from "@/server/tenancy";
 import { AccountDetailsSkeleton } from "./skeleton";
@@ -22,62 +14,34 @@ export const metadata: Metadata = { title: m.title };
 // time, read from GET /v1/me with their session token.
 export default function AccountPage() {
   return (
-    <>
-      <PageHeader title={m.title} />
-      <AppShellBody className="grid max-w-tablet content-start gap-6">
-        <Text tone="muted">{m.lead}</Text>
-        <Suspense fallback={<AccountDetailsSkeleton />}>
-          <AccountDetails />
-        </Suspense>
-      </AppShellBody>
-    </>
+    <Page title={m.title} description={m.lead}>
+      <Suspense fallback={<AccountDetailsSkeleton />}>
+        <AccountDetails />
+      </Suspense>
+    </Page>
   );
 }
 
 async function AccountDetails() {
   const me = await getMe();
   return (
-    <>
-      <Details
+    <div className="grid max-w-prose gap-6">
+      <DetailsCard
         title={m.you}
         rows={[
-          [m.name, me.user.name ?? m.noName],
-          [m.email, me.user.email],
-          [m.userId, <code key="id">{me.user.id}</code>],
+          { label: m.name, value: me.user.name ?? m.noName },
+          { label: m.email, value: me.user.email },
+          { label: m.userId, value: <code>{me.user.id}</code> },
         ]}
       />
-      <Details
+      <DetailsCard
         title={m.organisation}
         rows={[
-          [m.name, me.tenant.name],
-          [m.organisationId, <code key="id">{me.tenant.id}</code>],
-          [m.role, m.roles[me.role]],
+          { label: m.name, value: me.tenant.name },
+          { label: m.organisationId, value: <code>{me.tenant.id}</code> },
+          { label: m.role, value: m.roles[me.role] },
         ]}
       />
-    </>
-  );
-}
-
-function Details({
-  title,
-  rows,
-}: {
-  title: string;
-  rows: [string, React.ReactNode][];
-}) {
-  return (
-    <section aria-label={title} className="grid gap-3">
-      <Heading level={2} size={5}>
-        {title}
-      </Heading>
-      <DescriptionList>
-        {rows.map(([label, value]) => (
-          <DescriptionItem key={label}>
-            <DescriptionTerm>{label}</DescriptionTerm>
-            <DescriptionDetails>{value}</DescriptionDetails>
-          </DescriptionItem>
-        ))}
-      </DescriptionList>
-    </section>
+    </div>
   );
 }

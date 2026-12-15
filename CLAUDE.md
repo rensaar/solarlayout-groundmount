@@ -34,8 +34,9 @@ the code differs, stop and ask.
 - **Architecture:** the architecture document > `CLAUDE_CODE_PROMPT.md` > your
   own judgement. If you find a real problem in the architecture, stop and say
   so. Do not work around it.
-- **Visual design:** brand book > design system tokens > `@rensaar/ui` > this
-  repository's docs > your own judgement.
+- **Visual design:** the Rensaar Web Design System (brand book > tokens > the
+  component's card) > `@rensaar/ui` > this repository's docs > your own
+  judgement.
 - **Words:** Rensaar Voice V1.
 - A settled decision is an ADR in `docs/adr/`. Changing one takes a new ADR.
 
@@ -70,11 +71,13 @@ the code differs, stop and ask.
   emails, reports), invoke `/rensaar-voice:rensaar-voice`. Every product
   string lives in a message catalog, never inline. The voice linter must
   report 0 errors.
-- **Visual design.** Before building or restyling a screen, invoke
-  `/rensaar-design-system:rensaar-design-system` and say which source it used
-  and its version. Build only from `@rensaar/ui` and the theme utilities in
-  `@rensaar/ui/theme.css`. No hex, rgb, px or arbitrary Tailwind values
-  (`-[...]`), no new colours, no rounded corners, no emoji.
+- **Visual design.** Before building or restyling a screen, read the Rensaar
+  Web Design System: the brand book and the component's card in the pinned
+  copy, `rensaar-ui/design/web-ds/`, and say its version
+  ([ADR 035](docs/adr/035-web-design-system-and-clerk-look.md)). Build only
+  from `@rensaar/ui` and the theme utilities in `@rensaar/ui/theme.css`. No
+  hex, rgb, px or arbitrary Tailwind values (`-[...]`), no new colours, no
+  emoji. The `rensaar-design-system` plugin is for print: do not use it here.
 - **Missing component.** Do not build a lookalike here. Record a library
   finding and fix it in `rensaar-ui`, as the reference app describes.
 - **The reference app** (`rensaar-ui-ref-impl-app`) is the template for the

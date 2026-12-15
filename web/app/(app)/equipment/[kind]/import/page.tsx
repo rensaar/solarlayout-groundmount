@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { AppShellBody, Text } from "@rensaar/ui";
-import { PageHeader } from "@/components/page-header";
 import { FileImport } from "@/components/equipment/file-import";
+import { catalogTrail } from "@/components/equipment/trail";
+import { Page } from "@/components/page";
 import { messages } from "@/lib/messages";
 import { kindSchema } from "@/lib/validation/equipment";
 import { importFile, reviseItem, startUpload } from "../../actions";
@@ -23,18 +23,20 @@ export default async function ImportPage({
 }: PageProps<"/equipment/[kind]/import">) {
   const parsed = kindSchema.safeParse((await params).kind);
   if (!parsed.success) notFound();
-  const k = e.kinds[parsed.data];
+  const kind = parsed.data;
+  const k = e.kinds[kind];
   return (
-    <>
-      <PageHeader title={k.import} />
-      <AppShellBody className="grid max-w-tablet content-start gap-4">
-        <Text tone="muted">{k.emptyTenantText}</Text>
-        <FileImport
-          kind={parsed.data}
-          actions={{ startUpload, importFile, reviseItem }}
-          mode={{ kind: "import" }}
-        />
-      </AppShellBody>
-    </>
+    <Page
+      title={k.import}
+      trail={catalogTrail("tenant", kind)}
+      description={k.emptyTenantText}
+    >
+      <FileImport
+        className="max-w-prose"
+        kind={kind}
+        actions={{ startUpload, importFile, reviseItem }}
+        mode={{ kind: "import" }}
+      />
+    </Page>
   );
 }

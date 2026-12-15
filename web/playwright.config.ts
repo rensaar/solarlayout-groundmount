@@ -1,7 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 3200;
-const MOCK_API_PORT = 3299;
+// Not the reference app's 3200: a server already on the port is reused, so
+// 2 apps that share it would test each other.
+const PORT = 3210;
+const MOCK_API_PORT = 3219;
 const baseURL = `http://localhost:${String(PORT)}`;
 const apiURL = `http://localhost:${String(MOCK_API_PORT)}`;
 
