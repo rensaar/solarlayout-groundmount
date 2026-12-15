@@ -1,6 +1,7 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import { app as designTokens } from "@rensaar/eslint-config";
 
 // The reference app's layers, enforced. Dependencies point inward:
 // app and components → server → application → domain; infrastructure (here,
@@ -18,35 +19,18 @@ const layer = (files, forbidden, why) => ({
   },
 });
 
-// The design system's rule "nothing invented" (web/CLAUDE.md): colours, sizes
-// and spacing come only from the theme utilities of @rensaar/ui/theme.css.
-// These patterns find a raw value in any string or template in the code.
-const RAW_STYLE_VALUES = [
-  {
-    pattern: String.raw`#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\w-])`,
-    message:
-      "A hex colour. Use a theme colour utility from @rensaar/ui/theme.css.",
-  },
-  {
-    pattern: String.raw`\b(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch)\(`,
-    message:
-      "A colour function. Use a theme colour utility from @rensaar/ui/theme.css.",
-  },
-  {
-    pattern: String.raw`\b\d+(?:\.\d+)?px\b`,
-    message: "A size in px. Use a theme size or spacing utility.",
-  },
-  {
-    pattern: String.raw`[\w:]-\[[^\]]*\]|(?:^|\s)\[[\w-]+:[^\]]+\]`,
-    message:
-      "An arbitrary Tailwind value in square brackets. Use a theme utility.",
-  },
-];
-
-const rawStyleSelectors = RAW_STYLE_VALUES.flatMap(({ pattern, message }) => [
-  { selector: `Literal[value=/${pattern}/]`, message },
-  { selector: `TemplateElement[value.raw=/${pattern}/]`, message },
-]);
+// The design system's rule "nothing invented" (web/CLAUDE.md) is
+// rensaar/no-literals, from the library's own preset. It misses 1 colour
+// function, which is banned here until the library has it.
+// TODO(rensaar-ui#55): remove once rensaar/no-literals reports hwb().
+const HWB = String.raw`\bhwb\(`;
+const hwbSelectors = [
+  `Literal[value=/${HWB}/]`,
+  `TemplateElement[value.raw=/${HWB}/]`,
+].map((selector) => ({
+  selector,
+  message: "A colour function. Use a theme colour utility.",
+}));
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -104,9 +88,10 @@ const eslintConfig = defineConfig([
     ],
     "The UI reaches the domain through server/ (the composition root), never an adapter or use case directly.",
   ),
+  designTokens(),
   {
     files: ["**/*.{ts,tsx}"],
-    rules: { "no-restricted-syntax": ["error", ...rawStyleSelectors] },
+    rules: { "no-restricted-syntax": ["error", ...hwbSelectors] },
   },
   {
     // Every word a person reads comes from messages/en.json, so the voice
