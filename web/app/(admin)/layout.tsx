@@ -12,6 +12,7 @@ export default function AdminLayout({ children }: LayoutProps<"/">) {
       sidebar={<AdminSidebar />}
       account={<AccountControl />}
       navLabel={messages.nav.main}
+      closeLabel={messages.nav.closeMenu}
       skipLinkLabel={messages.nav.skipToContent}
     >
       {children}

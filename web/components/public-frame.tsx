@@ -1,46 +1,63 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Container, Nav, NavBrand, SkipLink, ThemeSwitch } from "@rensaar/ui";
+import { Container, SkipLink, ThemeSwitch } from "@rensaar/ui";
+import { SiteLogo, SiteNav } from "@rensaar/ui/marketing";
 import { messages } from "@/lib/messages";
 
+/** The theme switch of every page outside the signed-in app. */
+export function FooterThemeSwitch() {
+  return (
+    <ThemeSwitch
+      label={messages.theme.label}
+      labels={{
+        system: messages.theme.system,
+        light: messages.theme.light,
+        dark: messages.theme.dark,
+      }}
+    />
+  );
+}
+
 /**
- * The frame of every page outside the signed-in app: the top Nav and a
- * footer with the theme switch, never the App shell (the design system
- * keeps the 2 apart). `links` sits at the right of the Nav.
+ * The frame of the public pages: the site bar and a footer with the theme
+ * switch, never the App shell (the design system keeps the 2 apart).
  */
 export function PublicFrame({
   links,
+  action,
   children,
 }: {
-  links?: ReactNode;
+  /** The bar's link, as a SiteNavLink. */
+  links: ReactNode;
+  /** The bar's 1 button. */
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-bg text-ink">
+    <div className="flex min-h-dvh flex-col">
       <SkipLink>{messages.nav.skipToContent}</SkipLink>
-      <header>
-        <Container>
-          <Nav className="px-0">
-            <NavBrand name={messages.app.name} asChild>
-              <Link href="/" />
-            </NavBrand>
-            {links}
-          </Nav>
-        </Container>
-      </header>
-      <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
+      <SiteNav
+        variant="minimal"
+        navLabel={messages.nav.main}
+        brand={
+          <SiteLogo name={messages.app.name} asChild>
+            <Link href="/" />
+          </SiteLogo>
+        }
+        action={action}
+      >
+        {links}
+      </SiteNav>
+      <main
+        id="main"
+        tabIndex={-1}
+        className="flex flex-1 flex-col outline-none"
+      >
         {children}
       </main>
-      <footer className="border-t border-divider">
-        <Container className="flex justify-end py-6">
-          <ThemeSwitch
-            label={messages.theme.label}
-            labels={{
-              system: messages.theme.system,
-              light: messages.theme.light,
-              dark: messages.theme.dark,
-            }}
-          />
+      <footer className="border-t border-default">
+        <Container className="flex max-w-marketing justify-end py-6">
+          <FooterThemeSwitch />
         </Container>
       </footer>
     </div>

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Show } from "@clerk/nextjs";
-import { Button, NavLinks } from "@rensaar/ui";
+import { Button } from "@rensaar/ui";
+import { SiteNavLink } from "@rensaar/ui/marketing";
 import { messages } from "@/lib/messages";
 
 const m = messages.nav;
@@ -11,39 +12,38 @@ const m = messages.nav;
 const SIGN_IN = { pathname: "/sign-in" };
 const SIGN_UP = { pathname: "/sign-up" };
 
-function Links() {
+// Whether someone is signed in is request data, so both parts of the bar
+// stream in behind Suspense and the rest of the page stays prerendered.
+
+/** The site bar's link: sign in, or, once signed in, the account page. */
+export function AccountLink() {
   return (
-    <NavLinks>
+    <Suspense>
       <Show
         when="signed-in"
         fallback={
-          <>
-            <Button asChild variant="ghost">
-              <Link href={SIGN_IN}>{m.signIn}</Link>
-            </Button>
-            <Button asChild variant="primary">
-              <Link href={SIGN_UP}>{m.signUp}</Link>
-            </Button>
-          </>
+          <SiteNavLink asChild>
+            <Link href={SIGN_IN}>{m.signIn}</Link>
+          </SiteNavLink>
         }
       >
-        <Button asChild variant="primary">
+        <SiteNavLink asChild>
           <Link href="/account">{m.account}</Link>
-        </Button>
+        </SiteNavLink>
       </Show>
-    </NavLinks>
+    </Suspense>
   );
 }
 
-/**
- * The public Nav's way in: sign in or create an account, or, once signed in,
- * the account page. Whether someone is signed in is request data, so it
- * streams in behind Suspense and the rest of the page stays prerendered.
- */
-export function AccountLinks() {
+/** The site bar's button: create an account, for someone signed out. */
+export function SignUpButton() {
   return (
-    <Suspense fallback={<NavLinks />}>
-      <Links />
+    <Suspense>
+      <Show when="signed-out">
+        <Button asChild variant="primary" size="sm">
+          <Link href={SIGN_UP}>{m.signUp}</Link>
+        </Button>
+      </Show>
     </Suspense>
   );
 }

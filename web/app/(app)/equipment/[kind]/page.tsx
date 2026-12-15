@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AppShellBody, Tab, TabList, TabPanel, Tabs } from "@rensaar/ui";
-import { PageHeader } from "@/components/page-header";
+import { Tab, TabList, TabPanel, Tabs } from "@rensaar/ui";
 import {
   EmptyCatalog,
   ImportButton,
   ItemList,
 } from "@/components/equipment/item-list";
-import { ItemListSkeleton } from "@/components/equipment/skeletons";
+import { Page } from "@/components/page";
+import { ListSkeleton } from "@/components/skeletons";
 import type { Catalog, EquipmentKind } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
 import { importPath, itemPath, kindPath } from "@/lib/routes";
@@ -27,8 +27,9 @@ export async function generateMetadata({
   return { title: kind.success ? e.kinds[kind.data].title : undefined };
 }
 
-// The frame prerenders; both catalogs' first pages stream in at request time. The tab a link names opens first, at the page
-// its cursor names; the other starts at the top.
+// The frame prerenders; both catalogs' first pages stream in at
+// request time. The tab a link names opens first, at the page its cursor
+// names; the other starts at the top.
 export default async function EquipmentPage({
   params,
   searchParams,
@@ -94,42 +95,33 @@ async function Catalogs({
   const noTenantItems =
     tenant.items.length === 0 && after("tenant") === undefined;
   return (
-    <>
-      <PageHeader
-        title={k.title}
-        action={noTenantItems ? undefined : importButton}
-      />
-      <AppShellBody className="grid content-start gap-4">
-        <Tabs defaultValue={open}>
-          <TabList aria-label={e.catalogs.label}>
-            <Tab value="tenant">{e.catalogs.tenant}</Tab>
-            <Tab value="global">{e.catalogs.global}</Tab>
-          </TabList>
-          {(["tenant", "global"] as const).map((catalog) => (
-            <TabPanel key={catalog} value={catalog} className="grid gap-4 pt-4">
-              <ItemList
-                kind={kind}
-                page={pages[catalog]}
-                paged={after(catalog) !== undefined}
-                links={links(catalog)}
-                empty={empty[catalog]}
-              />
-            </TabPanel>
-          ))}
-        </Tabs>
-      </AppShellBody>
-    </>
+    <Page title={k.title} actions={noTenantItems ? undefined : importButton}>
+      <Tabs defaultValue={open}>
+        <TabList aria-label={e.catalogs.label}>
+          <Tab value="tenant">{e.catalogs.tenant}</Tab>
+          <Tab value="global">{e.catalogs.global}</Tab>
+        </TabList>
+        {(["tenant", "global"] as const).map((catalog) => (
+          <TabPanel key={catalog} value={catalog} className="pt-4">
+            <ItemList
+              kind={kind}
+              page={pages[catalog]}
+              paged={after(catalog) !== undefined}
+              links={links(catalog)}
+              empty={empty[catalog]}
+            />
+          </TabPanel>
+        ))}
+      </Tabs>
+    </Page>
   );
 }
 
 /** The page while its items load: the same frame, so nothing jumps. */
 function Frame({ kind }: { kind: EquipmentKind }) {
   return (
-    <>
-      <PageHeader title={e.kinds[kind].title} />
-      <AppShellBody className="grid content-start gap-4">
-        <ItemListSkeleton />
-      </AppShellBody>
-    </>
+    <Page title={e.kinds[kind].title}>
+      <ListSkeleton />
+    </Page>
   );
 }

@@ -1,7 +1,26 @@
-import { PublicFrame } from "@/components/public-frame";
+import Link from "next/link";
+import { AuthShell, Logo, SkipLink } from "@rensaar/ui";
+import { FooterThemeSwitch } from "@/components/public-frame";
+import { messages } from "@/lib/messages";
 
-// Sign-in and sign-up: the public frame with no links in the Nav. The page
-// is already the way in, and the form links to the other one.
+// Sign-in and sign-up, in the design system's auth shell. Clerk's form
+// brings the page's h1 and links to the other page.
 export default function AuthLayout({ children }: LayoutProps<"/">) {
-  return <PublicFrame>{children}</PublicFrame>;
+  return (
+    <>
+      <SkipLink>{messages.nav.skipToContent}</SkipLink>
+      <AuthShell
+        logo={
+          <Logo name={messages.app.name} size="lg" asChild>
+            <Link href="/" />
+          </Logo>
+        }
+        links={<FooterThemeSwitch />}
+      >
+        <div id="main" tabIndex={-1} className="outline-none">
+          {children}
+        </div>
+      </AuthShell>
+    </>
+  );
 }

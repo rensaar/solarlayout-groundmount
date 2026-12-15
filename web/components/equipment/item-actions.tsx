@@ -6,9 +6,11 @@ import {
   Button,
   Dialog,
   DialogActions,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogHeader,
   DialogTitle,
   DialogTrigger,
   Icon,
@@ -54,20 +56,20 @@ export function CopyItem({
     {},
   );
   return (
-    <form action={action} className="grid gap-2">
-      {state.message ? (
-        <Alert tone="error" role="alert">
-          {state.message}
-        </Alert>
-      ) : null}
+    <form action={action} className="grid max-w-lead gap-2">
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="source" value={source} />
       <div>
         <Button type="submit" variant="primary" disabled={pending}>
-          <Icon icon={Copy} size="button" />
+          <Icon icon={Copy} />
           {pending ? d.copying : d.copy}
         </Button>
       </div>
+      {state.message ? (
+        <Alert tone="danger" role="alert">
+          {state.message}
+        </Alert>
+      ) : null}
     </form>
   );
 }
@@ -89,19 +91,23 @@ export function ReplaceFile({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button>
-          <Icon icon={FileUp} size="button" />
+          <Icon icon={FileUp} />
           {d.replace}
         </Button>
       </DialogTrigger>
       <DialogContent>
-        <DialogTitle>{d.replaceTitle}</DialogTitle>
-        <DialogDescription>{d.replaceText}</DialogDescription>
-        <FileImport
-          kind={kind}
-          actions={actions}
-          mode={{ kind: "revise", id, version }}
-          onDone={() => setOpen(false)}
-        />
+        <DialogHeader closeLabel={messages.states.close}>
+          <DialogTitle>{d.replaceTitle}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <DialogDescription>{d.replaceText}</DialogDescription>
+          <FileImport
+            kind={kind}
+            actions={actions}
+            mode={{ kind: "revise", id, version }}
+            onDone={() => setOpen(false)}
+          />
+        </DialogBody>
         <DialogActions>
           <DialogClose asChild>
             <Button>{d.cancel}</Button>
@@ -130,22 +136,27 @@ export function ArchiveItem({
     <Dialog>
       <DialogTrigger asChild>
         <Button>
-          <Icon icon={Archive} size="button" />
+          <Icon icon={Archive} />
           {k.archive}
         </Button>
       </DialogTrigger>
-      <DialogContent>
-        <DialogTitle>{k.archiveTitle}</DialogTitle>
-        <DialogDescription>{k.archiveText}</DialogDescription>
-        <form action={action} className="grid gap-4">
-          {state.message ? (
-            <Alert tone="error" role="alert">
-              {state.message}
-            </Alert>
-          ) : null}
-          <input type="hidden" name="kind" value={kind} />
-          <input type="hidden" name="id" value={id} />
-          <input type="hidden" name="version" value={version} />
+      <DialogContent size="sm">
+        <DialogHeader dangerIcon={Archive} closeLabel={messages.states.close}>
+          <DialogTitle>{k.archiveTitle}</DialogTitle>
+        </DialogHeader>
+        {/* The form takes no box, so its body and actions stay the dialog's. */}
+        <form action={action} className="contents">
+          <DialogBody>
+            <DialogDescription>{k.archiveText}</DialogDescription>
+            {state.message ? (
+              <Alert tone="danger" role="alert">
+                {state.message}
+              </Alert>
+            ) : null}
+            <input type="hidden" name="kind" value={kind} />
+            <input type="hidden" name="id" value={id} />
+            <input type="hidden" name="version" value={version} />
+          </DialogBody>
           <DialogActions>
             <DialogClose asChild>
               <Button>{d.cancel}</Button>

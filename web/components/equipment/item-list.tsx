@@ -3,13 +3,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   Button,
+  Card,
   EmptyState,
-  PageFirst,
-  PageNext,
-  Pagination,
+  InverterArt,
   RecordLink,
   RecordList,
   RecordListItem,
+  SolarFieldArt,
   Table,
   TableBody,
   TableCell,
@@ -18,16 +18,19 @@ import {
   TableRow,
   TableWrap,
 } from "@rensaar/ui";
-import { Cpu, SolarPanel } from "lucide-react";
 import { ratingOf } from "@/application/equipment/view";
 import { formatDate } from "@/application/projects/view";
+import { CursorPager } from "@/components/cursor-pager";
 import type { EquipmentKind, ItemPage, SpecOf } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
 
 const e = messages.equipment;
 const l = e.list;
 
-export const KIND_ICONS = { "pv-modules": SolarPanel, inverters: Cpu };
+const KIND_ART = {
+  "pv-modules": <SolarFieldArt />,
+  inverters: <InverterArt />,
+};
 
 /** Where a list's links go: an item, and a page of the list by its cursor. */
 export interface ListLinks {
@@ -62,9 +65,17 @@ export function ItemList<K extends EquipmentKind>({
 }) {
   const k = e.kinds[kind];
   if (page.items.length === 0 && !paged) return empty;
+  const pager =
+    paged || page.nextCursor ? (
+      <CursorPager
+        words={l}
+        first={paged ? links.page() : undefined}
+        next={page.nextCursor ? links.page(page.nextCursor) : undefined}
+      />
+    ) : undefined;
   return (
     <>
-      <div className="tablet:hidden">
+      <div className="grid gap-4 tablet:hidden">
         <RecordList aria-label={k.title}>
           {page.items.map((item) => (
             <RecordListItem
@@ -76,13 +87,16 @@ export function ItemList<K extends EquipmentKind>({
                   </Link>
                 </RecordLink>
               }
-              figure={ratingOf(kind, item.latest.spec, e.units)}
-              meta={item.latest.spec.manufacturer}
+              meta={[
+                item.latest.spec.manufacturer,
+                ratingOf(kind, item.latest.spec, e.units),
+              ]}
             />
           ))}
         </RecordList>
+        {pager}
       </div>
-      <TableWrap label={k.title} className="hidden tablet:block">
+      <TableWrap label={k.title} footer={pager} className="hidden tablet:flex">
         <Table>
           <TableHead>
             <TableRow>
@@ -96,7 +110,7 @@ export function ItemList<K extends EquipmentKind>({
           <TableBody>
             {page.items.map((item) => (
               <TableRow key={item.id}>
-                <TableCell>
+                <TableCell main>
                   <Link href={links.item(item.id)}>
                     {item.latest.spec.model}
                   </Link>
@@ -112,16 +126,6 @@ export function ItemList<K extends EquipmentKind>({
           </TableBody>
         </Table>
       </TableWrap>
-      {paged || page.nextCursor ? (
-        <Pagination label={l.pages}>
-          <PageFirst asChild disabled={!paged} aria-label={l.firstPage}>
-            <Link href={links.page()} />
-          </PageFirst>
-          <PageNext asChild disabled={!page.nextCursor} aria-label={l.nextPage}>
-            <Link href={links.page(page.nextCursor)} />
-          </PageNext>
-        </Pagination>
-      ) : null}
     </>
   );
 }
@@ -139,28 +143,22 @@ export function EmptyCatalog({
   action?: ReactNode;
 }) {
   return (
-    <EmptyState
-      icon={KIND_ICONS[kind]}
-      title={title}
-      description={description}
-      action={action}
-      titleLevel={2}
-    />
+    <Card>
+      <EmptyState
+        art={KIND_ART[kind]}
+        title={title}
+        description={description}
+        action={action}
+        titleLevel={2}
+      />
+    </Card>
   );
 }
 
-/** Opens the import of a file; secondary where the page has its primary. */
-export function ImportButton({
-  href,
-  label,
-  primary = true,
-}: {
-  href: Route;
-  label: string;
-  primary?: boolean;
-}) {
+/** Opens the import of a file. */
+export function ImportButton({ href, label }: { href: Route; label: string }) {
   return (
-    <Button asChild variant={primary ? "primary" : "secondary"}>
+    <Button asChild variant="primary">
       <Link href={href}>{label}</Link>
     </Button>
   );

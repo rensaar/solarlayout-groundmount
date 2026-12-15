@@ -1,14 +1,8 @@
-import { Container, Heading, Text } from "@rensaar/ui";
+import { Hero } from "@rensaar/ui/marketing";
 import { messages } from "@/lib/messages";
 
-// A static page: no request-time reads, so it is prerendered whole.
+// A static page: no request-time reads, so it is prerendered whole. The
+// site bar above has its 1 action, so the hero does not repeat it.
 export default function HomePage() {
-  return (
-    <Container className="grid max-w-tablet gap-6 py-8 desktop:max-w-desktop">
-      <Heading level={1}>{messages.home.title}</Heading>
-      <Text variant="body-lg" tone="muted" className="max-w-tablet">
-        {messages.home.lead}
-      </Text>
-    </Container>
-  );
+  return <Hero title={messages.home.title} lead={messages.home.lead} />;
 }

@@ -1,20 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import Link from "next/link";
-import { AppShellBody, Button, EmptyState } from "@rensaar/ui";
-import { SearchX } from "lucide-react";
-import { PageHeader } from "@/components/page-header";
-import { ItemDetail } from "@/components/equipment/item-detail";
+import { ItemFrame, ItemView } from "@/components/equipment/item-view";
 import {
   ArchiveItem,
   CopyItem,
   ReplaceFile,
 } from "@/components/equipment/item-actions";
-import { ItemDetailSkeleton } from "@/components/equipment/skeletons";
 import type { EquipmentKind } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
-import { itemPath } from "@/lib/routes";
 import { itemIdPattern, kindSchema } from "@/lib/validation/equipment";
 import { getItem, getRevision } from "@/server/equipment";
 import {
@@ -36,7 +30,7 @@ export async function generateMetadata({
 
 const REVISION = /^[1-9][0-9]{0,8}$/;
 
-// The model is the page's h1, so the header streams in with the item.
+// The model is the page's h1, so it streams in with the item.
 export default async function ItemPage({
   params,
   searchParams,
@@ -44,7 +38,7 @@ export default async function ItemPage({
   const parsed = kindSchema.safeParse((await params).kind);
   if (!parsed.success) notFound();
   return (
-    <Suspense fallback={<Frame kind={parsed.data} />}>
+    <Suspense fallback={<ItemFrame kind={parsed.data} scope="tenant" />}>
       <Item kind={parsed.data} params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -93,46 +87,12 @@ async function Item({
       </>
     );
   return (
-    <>
-      <PageHeader title={item.latest.spec.model} />
-      <AppShellBody className="grid content-start gap-4">
-        {shown ? (
-          <ItemDetail
-            kind={kind}
-            item={item}
-            shown={shown}
-            itemHref={(id) => itemPath(kind, id)}
-            tagGlobal
-            controls={controls}
-          />
-        ) : (
-          // The item is there; the address names a revision it never had.
-          <EmptyState
-            icon={SearchX}
-            title={e.detail.revisionNotFound}
-            description={e.detail.revisionNotFoundDetail}
-            titleLevel={2}
-            action={
-              <Button asChild>
-                <Link href={itemPath(kind, item.id)}>
-                  {e.detail.showLatest}
-                </Link>
-              </Button>
-            }
-          />
-        )}
-      </AppShellBody>
-    </>
-  );
-}
-
-function Frame({ kind }: { kind: EquipmentKind }) {
-  return (
-    <>
-      <PageHeader title={e.kinds[kind].one} />
-      <AppShellBody className="grid content-start gap-4">
-        <ItemDetailSkeleton />
-      </AppShellBody>
-    </>
+    <ItemView
+      kind={kind}
+      scope="tenant"
+      item={item}
+      shown={shown}
+      controls={controls}
+    />
   );
 }

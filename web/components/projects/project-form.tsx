@@ -5,10 +5,14 @@ import { useActionState, useRef } from "react";
 import {
   Alert,
   Button,
+  Card,
+  CardBody,
+  CardFooter,
   Field,
   Input,
   NumberInput,
   Textarea,
+  parseNumber,
 } from "@rensaar/ui";
 import {
   createProject,
@@ -41,12 +45,18 @@ type Mode = { kind: "create" } | { kind: "edit"; project: Project };
 export function ProjectForm({ mode }: { mode: Mode }) {
   const editing = mode.kind === "edit" ? mode.project : undefined;
   const key = useRef<string | null>(null);
+  const figure = useRef<HTMLInputElement>(null);
   const [state, formAction, pending] = useActionState(
     async (previous: ProjectFormState, form: FormData) => {
       if (!editing) {
         key.current ??= crypto.randomUUID();
         form.set("idempotencyKey", key.current);
       }
+      // TODO(rensaar-ui#55): NumberInput sends nothing for text that is not a
+      // number, so send the text: the action then says what to enter.
+      const typed = figure.current?.value ?? "";
+      if (Number.isNaN(parseNumber(typed)))
+        form.set("contractedCapacityAc", typed);
       const next = editing
         ? await updateProject(previous, form)
         : await createProject(previous, form);
@@ -67,10 +77,10 @@ export function ProjectForm({ mode }: { mode: Mode }) {
       action={formAction}
       noValidate
       aria-label={f.label}
-      className="grid max-w-tablet gap-6"
+      className="grid max-w-prose gap-4"
     >
       {errors.form || fieldErrors > 0 ? (
-        <Alert tone="error" title={f.notSaved} role="alert">
+        <Alert tone="danger" title={f.notSaved} role="alert">
           {errors.form ??
             (fieldErrors === 1
               ? f.oneField
@@ -93,54 +103,57 @@ export function ProjectForm({ mode }: { mode: Mode }) {
         </>
       ) : null}
 
-      <div className="grid gap-4">
-        <Field label={f.name} required error={errors.name}>
-          <Input
-            name="name"
-            autoComplete="off"
-            defaultValue={value("name", editing?.name)}
-          />
-        </Field>
-        <Field
-          label={f.capacity}
-          error={errors.contractedCapacityAc}
-          help={f.capacityHelp}
-        >
-          <NumberInput
-            name="contractedCapacityAc"
-            unit={m.megawatts}
-            min={0}
-            defaultValue={capacity(
-              state.fields.contractedCapacityAc,
-              megawatts(editing?.contractedCapacityAc),
-            )}
-          />
-        </Field>
-        <Field label={f.description} error={errors.description}>
-          <Textarea
-            name="description"
-            rows={3}
-            defaultValue={value("description", editing?.description)}
-          />
-        </Field>
-        <Field label={f.notes} error={errors.notes}>
-          <Textarea
-            name="notes"
-            rows={6}
-            defaultValue={value("notes", editing?.notes)}
-          />
-        </Field>
-      </div>
-
-      {/* Phones: full-width buttons, the primary on top. */}
-      <div className="flex flex-col-reverse gap-2 tablet:flex-row *:w-full tablet:*:w-auto">
-        <Button asChild>
-          <Link href="/projects">{f.cancel}</Link>
-        </Button>
-        <Button type="submit" variant="primary" disabled={pending}>
-          {pending ? copy.submitting : copy.submit}
-        </Button>
-      </div>
+      <Card>
+        <CardBody className="grid gap-4">
+          <Field label={f.name} required error={errors.name}>
+            <Input
+              name="name"
+              autoComplete="off"
+              defaultValue={value("name", editing?.name)}
+            />
+          </Field>
+          <Field
+            label={f.capacity}
+            optional
+            error={errors.contractedCapacityAc}
+            help={f.capacityHelp}
+          >
+            <NumberInput
+              ref={figure}
+              name="contractedCapacityAc"
+              invalidMessage={f.errors.invalid}
+              unit={m.megawatts}
+              min={0}
+              defaultValue={capacity(
+                state.fields.contractedCapacityAc,
+                megawatts(editing?.contractedCapacityAc),
+              )}
+            />
+          </Field>
+          <Field label={f.description} optional error={errors.description}>
+            <Textarea
+              name="description"
+              rows={3}
+              defaultValue={value("description", editing?.description)}
+            />
+          </Field>
+          <Field label={f.notes} optional error={errors.notes}>
+            <Textarea
+              name="notes"
+              rows={6}
+              defaultValue={value("notes", editing?.notes)}
+            />
+          </Field>
+        </CardBody>
+        <CardFooter>
+          <Button asChild>
+            <Link href="/projects">{f.cancel}</Link>
+          </Button>
+          <Button type="submit" variant="primary" disabled={pending}>
+            {pending ? copy.submitting : copy.submit}
+          </Button>
+        </CardFooter>
+      </Card>
     </form>
   );
 }

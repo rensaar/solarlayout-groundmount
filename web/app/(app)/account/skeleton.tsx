@@ -1,13 +1,11 @@
-import { Skeleton } from "@rensaar/ui";
+import { DetailsSkeleton } from "@/components/skeletons";
 
-/** The outline of the account details while they load. */
+/** The outline of the account's 2 cards while they load. */
 export function AccountDetailsSkeleton() {
   return (
-    <div className="grid gap-4" aria-busy="true">
-      <Skeleton variant="text" className="w-1/3" />
-      <Skeleton variant="text" className="w-1/2" />
-      <Skeleton variant="text" className="w-1/3" />
-      <Skeleton variant="text" className="w-1/2" />
+    <div className="grid max-w-prose gap-6">
+      <DetailsSkeleton count={3} />
+      <DetailsSkeleton count={3} />
     </div>
   );
 }

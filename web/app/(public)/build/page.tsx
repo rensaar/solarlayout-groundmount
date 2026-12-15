@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
+  Card,
+  CardBody,
   Container,
   DescriptionDetails,
   DescriptionItem,
   DescriptionList,
   DescriptionTerm,
-  Heading,
+  PageHeader,
   Skeleton,
-  Text,
 } from "@rensaar/ui";
 import { messages } from "@/lib/messages";
+import { LoadingRegion } from "@/components/skeletons";
 import { getBuildInfo } from "@/server/system";
 
 const m = messages.build;
@@ -20,12 +22,15 @@ export const metadata: Metadata = { title: m.title, description: m.lead };
 // The static shell prerenders; the build details stream in at request time.
 export default function BuildPage() {
   return (
-    <Container className="grid max-w-tablet gap-6 py-8">
-      <Heading level={1}>{m.title}</Heading>
-      <Text tone="muted">{m.lead}</Text>
-      <Suspense fallback={<BuildDetailsSkeleton />}>
-        <BuildDetails />
-      </Suspense>
+    <Container className="flex max-w-prose flex-col gap-6 py-12">
+      <PageHeader title={m.title} description={m.lead} />
+      <Card>
+        <CardBody className="py-2">
+          <Suspense fallback={<BuildDetailsSkeleton />}>
+            <BuildDetails />
+          </Suspense>
+        </CardBody>
+      </Card>
     </Container>
   );
 }
@@ -52,9 +57,9 @@ async function BuildDetails() {
 
 function BuildDetailsSkeleton() {
   return (
-    <div className="grid gap-4" aria-busy="true">
+    <LoadingRegion className="grid gap-4 py-2">
       <Skeleton variant="text" className="w-1/3" />
       <Skeleton variant="text" className="w-1/2" />
-    </div>
+    </LoadingRegion>
   );
 }
