@@ -165,22 +165,22 @@ The move to detekt 2.0 clears them.
 The web stack matches the reference app (`rensaar-ui-ref-impl-app`), moved to
 newer stable releases where one exists.
 
-| Tool                                                       | Version        | Note                                                                                                                                              |
-| ---------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Next.js, `eslint-config-next`                              | 16.5.1         | As the reference app                                                                                                                              |
-| React                                                      | 19.3.1         | As the reference app                                                                                                                              |
-| `@rensaar/ui`, `@rensaar/tokens`, `@rensaar/eslint-config` | ^2.0.0         | From GitHub Packages only ([ADR 019](docs/adr/019-rensaar-ui-and-voice-enforced.md), [ADR 035](docs/adr/035-web-design-system-and-clerk-look.md)) |
-| Tailwind CSS                                               | 4.3.5          | With `@rensaar/ui/theme.css`                                                                                                                      |
-| TypeScript                                                 | 6.0.3          | 7.0.2 exists, but `typescript-eslint` (through `eslint-config-next`) supports only versions below 6.1                                             |
-| ESLint                                                     | 10.17.0        | The library's `app()` preset and the reference app's layers                                                                                       |
-| Vitest                                                     | 5.1.2          | Unit tests for view logic; an empty run passes until the first test file exists                                                                   |
-| Playwright, `@axe-core/playwright`                         | 1.66.0, 4.14.1 | Key screens at 1280 px in both themes; `@layout` tests at 360, 768 and 1280 px                                                                    |
-| Prettier                                                   | 3.10.3         | The whole repository except the backend, which ktlint formats                                                                                     |
-| husky, lint-staged                                         | 9.1.7, 17.7.0  | Git hooks, as in `rensaar-ui`                                                                                                                     |
-| lucide-react                                               | 1.91.0         | Icons, through the library's `Icon` wrapper                                                                                                       |
-| openapi-typescript, openapi-fetch                          | 7.13.0, 0.17.0 | `packages/api-client`: types generated from `contracts/`, and the typed fetch client                                                              |
-| `@redocly/cli`                                             | 2.91.0         | Lints the contracts (`recommended-strict`)                                                                                                        |
-| yaml                                                       | 2.9.1          | Reads the contracts in the end-to-end tests' mock API                                                                                             |
+| Tool                                                       | Version                | Note                                                                                                                                              |
+| ---------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js, `eslint-config-next`                              | 16.5.1                 | As the reference app                                                                                                                              |
+| React                                                      | 19.3.1                 | As the reference app                                                                                                                              |
+| `@rensaar/ui`, `@rensaar/tokens`, `@rensaar/eslint-config` | ^2.0.1, ^2.0.0, ^2.0.1 | From GitHub Packages only ([ADR 019](docs/adr/019-rensaar-ui-and-voice-enforced.md), [ADR 035](docs/adr/035-web-design-system-and-clerk-look.md)) |
+| Tailwind CSS                                               | 4.3.5                  | With `@rensaar/ui/theme.css`                                                                                                                      |
+| TypeScript                                                 | 6.0.3                  | 7.0.2 exists, but `typescript-eslint` (through `eslint-config-next`) supports only versions below 6.1                                             |
+| ESLint                                                     | 10.17.0                | The library's `app()` preset and the reference app's layers                                                                                       |
+| Vitest                                                     | 5.1.2                  | Unit tests for view logic; an empty run passes until the first test file exists                                                                   |
+| Playwright, `@axe-core/playwright`                         | 1.66.0, 4.14.1         | Key screens at 1280 px in both themes; `@layout` tests at 360, 768 and 1280 px                                                                    |
+| Prettier                                                   | 3.10.3                 | The whole repository except the backend, which ktlint formats                                                                                     |
+| husky, lint-staged                                         | 9.1.7, 17.7.0          | Git hooks, as in `rensaar-ui`                                                                                                                     |
+| lucide-react                                               | 1.91.0                 | Icons, through the library's `Icon` wrapper                                                                                                       |
+| openapi-typescript, openapi-fetch                          | 7.13.0, 0.17.0         | `packages/api-client`: types generated from `contracts/`, and the typed fetch client                                                              |
+| `@redocly/cli`                                             | 2.91.0                 | Lints the contracts (`recommended-strict`)                                                                                                        |
+| yaml                                                       | 2.9.1                  | Reads the contracts in the end-to-end tests' mock API                                                                                             |
 
 **openapi-typescript and TypeScript 6.** openapi-typescript 7.13 declares a
 peer range of TypeScript 5, so `pnpm install` reports an unmet peer. It only
