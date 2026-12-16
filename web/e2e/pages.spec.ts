@@ -194,9 +194,9 @@ test("the footer's theme switch sets the theme and keeps it", async ({
     .click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(dark).toBeChecked();
-  // The brand links home.
+  // The brand in the site bar links home.
   await expect(
-    page.getByRole("link", { name: messages.app.name }),
+    page.getByRole("banner").getByRole("link", { name: messages.app.name }),
   ).toHaveAttribute("href", "/");
   // On reload ThemeScript sets it from the head, before React runs.
   await page.goto("/", { waitUntil: "commit" });
@@ -216,6 +216,37 @@ test("the skip link passes the bar to the page", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
 });
+
+test("the site bar's way in follows sign-in", async ({ page }) => {
+  await setupClerkTestingToken({ page });
+  await page.goto("/");
+  const bar = page.getByRole("banner");
+  await expect(
+    bar.getByRole("link", { name: messages.nav.signUp }),
+  ).toBeVisible();
+  // Signed in, the dashboard is the 1 way in: no sign-in or sign-up beside it.
+  await signInAsTestUser(page);
+  await page.goto("/");
+  await expect(
+    bar.getByRole("link", { name: messages.nav.dashboard }),
+  ).toHaveAttribute("href", "/projects");
+  await expect(
+    bar.getByRole("link", { name: messages.nav.signUp }),
+  ).toHaveCount(0);
+  await expect(
+    bar.getByRole("link", { name: messages.nav.signIn }),
+  ).toHaveCount(0);
+});
+
+// The public pages share the full site bar, which folds into a menu on phones.
+for (const path of ["/", "/build"]) {
+  test(`${path} fits the width @layout`, async ({ page }) => {
+    await setupClerkTestingToken({ page });
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expectNoSidewaysScroll(page);
+  });
+}
 
 test("a signed-out visit to an app page goes to sign-in", async ({ page }) => {
   await setupClerkTestingToken({ page });

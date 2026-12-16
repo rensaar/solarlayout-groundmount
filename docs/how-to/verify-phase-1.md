@@ -81,7 +81,7 @@ make verify
 It passes, and runs every check in the order [`DEVELOPMENT.md`](../../DEVELOPMENT.md#guardrails) lists. To see 1 guardrail fail, plant a violation, run its check, then undo it:
 
 ```bash
-sed -i '' 's/<Text tone="muted">{m.lead}<\/Text>/<Text tone="muted">Literal text<\/Text>/' 'web/app/(public)/build/page.tsx'
+sed -i '' 's/<Text tone="muted">{m.lead}<\/Text>/<Text tone="muted">Literal text<\/Text>/' 'web/app/(marketing)/build/page.tsx'
 ```
 
 ```bash
@@ -91,7 +91,7 @@ pnpm --filter web lint
 ESLint reports `react/jsx-no-literals`: every word comes from the catalog.
 
 ```bash
-git checkout -- 'web/app/(public)/build/page.tsx'
+git checkout -- 'web/app/(marketing)/build/page.tsx'
 ```
 
 The other planted violations (Spring in a domain, a hex colour, a voice error, native SQL, an edited migration) and the check that caught each are in [pull request #4](https://github.com/rensaar/solarlayout-groundmount/pull/4).

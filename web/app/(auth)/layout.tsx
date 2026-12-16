@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AuthShell, Logo, SkipLink } from "@rensaar/ui";
-import { FooterThemeSwitch } from "@/components/public-frame";
+import { FooterThemeSwitch } from "@/components/footer-theme-switch";
 import { messages } from "@/lib/messages";
 
 // Sign-in and sign-up, in the design system's auth shell. Clerk's form
