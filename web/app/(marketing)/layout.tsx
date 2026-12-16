@@ -54,16 +54,16 @@ function siteBar(signedIn: boolean) {
         </Button>
       }
     >
-      <SiteNavLink href="#workflow">{m.sections.workflow}</SiteNavLink>
-      <SiteNavLink href="#pricing">{m.sections.pricing}</SiteNavLink>
+      <SiteNavLink href="/#workflow">{m.sections.workflow}</SiteNavLink>
+      <SiteNavLink href="/#pricing">{m.sections.pricing}</SiteNavLink>
     </SiteNav>
   );
 }
 
-// The landing page's frame: the full site bar and footer of the design
-// system's LandingPage card. The other public pages keep the minimal bar
-// in (public). Signed in, the way in is the dashboard alone.
-export default function LandingLayout({ children }: LayoutProps<"/">) {
+// The frame of every marketing page: the full site bar and footer of the
+// design system's LandingPage card. Public pages that are not marketing
+// keep the minimal bar in (public). Signed in, the way in is the dashboard alone.
+export default function MarketingLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="bg-default">
       <SkipLink>{messages.nav.skipToContent}</SkipLink>
@@ -78,10 +78,10 @@ export default function LandingLayout({ children }: LayoutProps<"/">) {
         legalLinks={<FooterThemeSwitch />}
       >
         <SiteFooterColumn title={m.footer.product}>
-          <SiteFooterLink href="#workflow">
+          <SiteFooterLink href="/#workflow">
             {m.sections.workflow}
           </SiteFooterLink>
-          <SiteFooterLink href="#pricing">{m.sections.pricing}</SiteFooterLink>
+          <SiteFooterLink href="/#pricing">{m.sections.pricing}</SiteFooterLink>
         </SiteFooterColumn>
         <SiteFooterColumn title={m.footer.account}>
           <ForVisitor
