@@ -113,6 +113,7 @@
       "capacityHelp": "The AC power in the grid connection agreement, in megawatts.",
       "description": "Description",
       "notes": "Notes",
+      "optional": "Optional",
       "cancel": "Cancel",
       "notSaved": "Project not saved",
       "oneField": "1 field needs a change.",
