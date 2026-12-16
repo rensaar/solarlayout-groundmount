@@ -48,12 +48,11 @@ you use a Next.js API.
 
 - Every route gets `loading.tsx` and `error.tsx`, and `not-found.tsx` if it
   takes an ID. Request-time reads go inside `<Suspense>`.
-- Marketing pages (the landing page and every page like it) sit in
-  `app/(marketing)`, under the full `SiteNav` and `SiteFooter`. While the
-  product is in development they are concept pages, and their logos,
-  figures and prices are samples. Public pages that are not marketing, such
-  as `/build`, sit in `app/(public)` under the minimal `SiteNav`. Sign-in
-  and sign-up sit in `app/(auth)`, inside the `AuthShell`. The signed-in app and staff
+- Public pages sit in `app/(marketing)`, under the full `SiteNav` and
+  `SiteFooter`: the landing page, every marketing page and `/build`. While
+  the product is in development the marketing pages are concept pages, and
+  their logos, figures and prices are samples. Sign-in and sign-up sit in
+  `app/(auth)`, inside the `AuthShell`. The signed-in app and staff
   admin get their own route groups with the App shell. No screen shows 2 of
   these frames.
 - In the App shell, the bar holds the breadcrumb and the account menu; the

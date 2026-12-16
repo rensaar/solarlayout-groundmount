@@ -8,7 +8,7 @@ import {
   SiteNav,
   SiteNavLink,
 } from "@rensaar/ui/marketing";
-import { FooterThemeSwitch } from "@/components/public-frame";
+import { FooterThemeSwitch } from "@/components/footer-theme-switch";
 import { ForVisitor } from "@/components/landing/visitor";
 import { COMPANY_LEGAL_NAME } from "@/lib/company";
 import { messages } from "@/lib/messages";
@@ -60,15 +60,14 @@ function siteBar(signedIn: boolean) {
   );
 }
 
-// The frame of every marketing page: the full site bar and footer of the
-// design system's LandingPage card. Public pages that are not marketing
-// keep the minimal bar in (public). Signed in, the way in is the dashboard alone.
+// The frame of every public page: the full site bar and footer of the
+// design system's LandingPage card. Signed in, the way in is the dashboard alone.
 export default function MarketingLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="bg-default">
+    <div className="flex min-h-dvh flex-col bg-default">
       <SkipLink>{messages.nav.skipToContent}</SkipLink>
       <ForVisitor signedIn={siteBar(true)} signedOut={siteBar(false)} />
-      <main id="main" tabIndex={-1} className="outline-hidden">
+      <main id="main" tabIndex={-1} className="flex-1 outline-hidden">
         {children}
       </main>
       <SiteFooter

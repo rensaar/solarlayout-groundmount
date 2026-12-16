@@ -238,12 +238,15 @@ test("the site bar's way in follows sign-in", async ({ page }) => {
   ).toHaveCount(0);
 });
 
-test("/ fits the width @layout", async ({ page }) => {
-  await setupClerkTestingToken({ page });
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expectNoSidewaysScroll(page);
-});
+// The public pages share the full site bar, which folds into a menu on phones.
+for (const path of ["/", "/build"]) {
+  test(`${path} fits the width @layout`, async ({ page }) => {
+    await setupClerkTestingToken({ page });
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expectNoSidewaysScroll(page);
+  });
+}
 
 test("a signed-out visit to an app page goes to sign-in", async ({ page }) => {
   await setupClerkTestingToken({ page });
