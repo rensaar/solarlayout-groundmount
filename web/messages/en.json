@@ -5,8 +5,112 @@
     "description": "Design utility-scale ground-mount solar plants, from the site boundary to an issued design revision."
   },
   "home": {
-    "title": "Ground-mount solar design",
-    "lead": "Design utility-scale solar plants, from the site boundary to an issued design revision."
+    "status": "In development",
+    "title": "Design ground-mount solar plants, from site to signed-off drawing",
+    "lead": "Bring in the site, read the terrain, weigh up your bid options and issue the design, with your team working on the same project.",
+    "note": "One account for your company. Invite your team when you are ready.",
+    "sketch": "Concept drawing: rows of PV tables inside a site boundary, around a pond, a road and a power line corridor",
+    "sections": {
+      "workflow": "Workflow",
+      "pricing": "Pricing"
+    },
+    "logos": {
+      "label": "Used by EPC and developer design teams across India",
+      "logo": "Logo {n}",
+      "logoLabel": "Logo {n} (sample)"
+    },
+    "workflow": {
+      "eyebrow": "How it works",
+      "title": "From site boundary to issued design",
+      "lead": "The site, the terrain and the equipment carry through to the design, so your team stops copying data between tools.",
+      "site": {
+        "title": "Site",
+        "text": "Drop in a KML, KMZ or DXF boundary, or draw it on the map. Mark the trees, buildings, ponds and power lines to keep clear of."
+      },
+      "terrain": {
+        "title": "Terrain",
+        "text": "See slope and aspect across the site, from your own survey or satellite elevation data, and know which one you are looking at."
+      },
+      "equipment": {
+        "title": "Equipment",
+        "text": "Load modules and inverters straight from PVsyst PAN and OND files. A design keeps the spec it was made with."
+      },
+      "preBid": {
+        "title": "Pre-bid scenarios",
+        "text": "Put fixed tilt beside trackers, or string beside central inverters, and choose the option you bid with."
+      },
+      "design": {
+        "title": "Detailed design",
+        "text": "Take the chosen layout from Rev A to Rev 0. An issued revision is locked, so the site builds what you signed off."
+      },
+      "teams": {
+        "title": "Your team, your catalog",
+        "text": "Projects and the equipment library stay with your company. Admins decide who can make changes."
+      }
+    },
+    "stats": {
+      "eyebrow": "By the numbers (sample)",
+      "title": "Built for utility scale",
+      "items": [
+        ["2.4 GWp", "designed on the platform"],
+        ["60 s", "boundary to first layout"],
+        ["4", "sites compared before a bid"],
+        ["Rev 0", "issued, then frozen"]
+      ]
+    },
+    "pricing": {
+      "eyebrow": "Pricing",
+      "title": "Pricing that grows with your team",
+      "lead": "Prices in rupees, exclusive of GST.",
+      "starter": {
+        "name": "Starter",
+        "audience": "For a single designer.",
+        "unit": "per month",
+        "features": [
+          "Projects up to 25 MWp",
+          "Site, terrain and equipment",
+          "Email support"
+        ]
+      },
+      "team": {
+        "name": "Team",
+        "audience": "For EPC design teams.",
+        "unit": "per seat a month",
+        "featured": "Most popular",
+        "features": [
+          "Unlimited capacity",
+          "Pre-bid scenarios and detailed design",
+          "Priority support"
+        ]
+      },
+      "enterprise": {
+        "name": "Enterprise",
+        "audience": "For developers with many sites.",
+        "price": "On request",
+        "action": "Contact sales",
+        "features": [
+          "SSO and audit log",
+          "Your own equipment catalog",
+          "A named engineer"
+        ]
+      }
+    },
+    "cta": {
+      "signedOut": {
+        "title": "Start your first project",
+        "text": "Set up your company account, then bring your team in when you are ready."
+      },
+      "signedIn": {
+        "title": "Welcome back",
+        "text": "Pick up your projects where you left off."
+      }
+    },
+    "footer": {
+      "description": "Design software for utility-scale solar plants.",
+      "product": "Product",
+      "account": "Account",
+      "legal": "© 2026 Rensaar Private Limited"
+    }
   },
   "states": {
     "pageNotLoaded": "Page not loaded",
@@ -45,7 +149,8 @@
     "adminConsole": "Admin console",
     "signOut": "Sign out",
     "closeMenu": "Close menu",
-    "breadcrumb": "Breadcrumb"
+    "breadcrumb": "Breadcrumb",
+    "dashboard": "Dashboard"
   },
   "build": {
     "title": "Build",
