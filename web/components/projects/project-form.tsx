@@ -108,6 +108,7 @@ export function ProjectForm({ mode }: { mode: Mode }) {
           <Field
             label={f.capacity}
             optional
+            optionalLabel={f.optional}
             error={errors.contractedCapacityAc}
             help={f.capacityHelp}
           >
@@ -122,14 +123,24 @@ export function ProjectForm({ mode }: { mode: Mode }) {
               )}
             />
           </Field>
-          <Field label={f.description} optional error={errors.description}>
+          <Field
+            label={f.description}
+            optional
+            optionalLabel={f.optional}
+            error={errors.description}
+          >
             <Textarea
               name="description"
               rows={3}
               defaultValue={value("description", editing?.description)}
             />
           </Field>
-          <Field label={f.notes} optional error={errors.notes}>
+          <Field
+            label={f.notes}
+            optional
+            optionalLabel={f.optional}
+            error={errors.notes}
+          >
             <Textarea
               name="notes"
               rows={6}

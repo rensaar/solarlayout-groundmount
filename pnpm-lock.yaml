@@ -220,11 +220,11 @@ importers:
         specifier: 1.47.5
         version: 1.47.5(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
       '@rensaar/tokens':
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^2.2.0
+        version: 2.2.0
       '@rensaar/ui':
-        specifier: ^2.0.1
-        version: 2.0.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)
+        specifier: ^2.2.0
+        version: 2.2.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)
       '@solarlayout/api-client':
         specifier: workspace:*
         version: link:../packages/api-client
@@ -257,8 +257,8 @@ importers:
         specifier: 1.66.0
         version: 1.66.0
       '@rensaar/eslint-config':
-        specifier: ^2.0.1
-        version: 2.0.1(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
+        specifier: ^2.1.0
+        version: 2.1.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
       '@tailwindcss/turbopack':
         specifier: 4.3.5
         version: 4.3.5
@@ -1640,18 +1640,18 @@ packages:
       react-redux:
         optional: true
 
-  '@rensaar/eslint-config@2.0.1':
-    resolution: {integrity: sha512-C0tKjQN4LEc9U+pQKRg8bzmbiGBn4zW8NK+sV3aU35XX99Forb8Oypp0wmfqtOZCFOwclUUlNoxsrGjvTgVf7A==, tarball: https://npm.pkg.github.com/download/@rensaar/eslint-config/2.0.1/e0af446219deb50bb3210d0cc6b7c56ff5ae3d9a}
+  '@rensaar/eslint-config@2.1.0':
+    resolution: {integrity: sha512-bXt5tM/HqaMd0zUyN7Y9chWEe+FlZm7L6lfMsjPn9nXo9vBdzzHKwRPfovIls8YXt17a86aXAPYU3gJeupJhtQ==, tarball: https://npm.pkg.github.com/download/@rensaar/eslint-config/2.1.0/287f4e12f7369fb1dfa0f28c5cbcf587a0b21549}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       eslint: ^9.0.0 || ^10.0.0
 
-  '@rensaar/tokens@2.0.0':
-    resolution: {integrity: sha512-OZCoAG+mikNw4criL2OAYUk2H4uiOs/GDeSk4Rlx+n2EIvTvVKzJhODzjyx0l/+dINBH45ayaIdJS8c79za2fg==, tarball: https://npm.pkg.github.com/download/@rensaar/tokens/2.0.0/9ad18a4ec4c01ac4b583b62df6014b8cf930636c}
+  '@rensaar/tokens@2.2.0':
+    resolution: {integrity: sha512-xfoIsCt6Q8LRVupzmRjtknWfI5pXSxpB2puTT+RjEHMHU9NprXKumQA5I3bRdLr3r/GLQd/ZlEYDXg747B+rQg==, tarball: https://npm.pkg.github.com/download/@rensaar/tokens/2.2.0/49ae0b445c1fb9ef13e4891fc2756e62d984b3d7}
     engines: {node: '>=22.12.0'}
 
-  '@rensaar/ui@2.0.1':
-    resolution: {integrity: sha512-39iQOAhawzuw/62UnG6K8Sc8ZxznaR0C33JuuPrQi00n9A5+kCTqSSJ6imlTS9VrxOrnqmgBHTZMXZVCBOJgbg==, tarball: https://npm.pkg.github.com/download/@rensaar/ui/2.0.1/47e35ac3cc6cf401bad6cf62938055b3472d1461}
+  '@rensaar/ui@2.2.0':
+    resolution: {integrity: sha512-NhLsWr1zvSf41Jnq7kdhKamvury87tBUVacLwufW3oBE4cmWYgPyyPKfFwO5GyAsHY7sYGf4qzG4MQwwd/MWbA==, tarball: https://npm.pkg.github.com/download/@rensaar/ui/2.2.0/2a567c7c78292f609962a8d416d7aa360a53543c}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       react: ^19.0.0
@@ -5348,16 +5348,16 @@ snapshots:
       react: 19.3.1
       react-redux: 9.3.1(@types/react@19.3.3)(react@19.3.1)(redux@5.0.1)
 
-  '@rensaar/eslint-config@2.0.1(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))':
+  '@rensaar/eslint-config@2.1.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))':
     dependencies:
       eslint: 10.17.0(jiti@2.7.0)(supports-color@10.2.2)
 
-  '@rensaar/tokens@2.0.0': {}
+  '@rensaar/tokens@2.2.0': {}
 
-  '@rensaar/ui@2.0.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)':
+  '@rensaar/ui@2.2.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)':
     dependencies:
       '@daypicker/react': 10.0.2(@types/react@19.3.3)(react@19.3.1)
-      '@rensaar/tokens': 2.0.0
+      '@rensaar/tokens': 2.2.0
       class-variance-authority: 0.7.1
       clsx: 2.1.1
       date-fns: 4.4.0

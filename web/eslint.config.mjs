@@ -1,7 +1,10 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
-import { app as designTokens } from "@rensaar/eslint-config";
+import {
+  app as designTokens,
+  css as designTokensInCss,
+} from "@rensaar/eslint-config";
 
 // The reference app's layers, enforced. Dependencies point inward:
 // app and components → server → application → domain; infrastructure (here,
@@ -75,8 +78,10 @@ const eslintConfig = defineConfig([
     ],
     "The UI reaches the domain through server/ (the composition root), never an adapter or use case directly.",
   ),
-  // The design system's rule "nothing invented" (web/CLAUDE.md).
+  // The design system's rule "nothing invented" (web/CLAUDE.md), in the code
+  // and in the CSS.
   designTokens(),
+  designTokensInCss(),
   {
     // Every word a person reads comes from messages/en.json, so the voice
     // linter checks it (web/CLAUDE.md). Props such as className are code.
