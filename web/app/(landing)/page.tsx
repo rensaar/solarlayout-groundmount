@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Amount, Badge, Button, Icon } from "@rensaar/ui";
+import { Amount, Button, Icon } from "@rensaar/ui";
 import {
   CtaBand,
   Feature,
@@ -59,11 +59,6 @@ export default function HomePage() {
     <>
       <Hero
         underNav
-        announcement={
-          <Badge tone="brand" pill>
-            {m.status}
-          </Badge>
-        }
         title={m.title}
         lead={m.lead}
         actions={
