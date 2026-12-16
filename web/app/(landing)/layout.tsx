@@ -10,6 +10,7 @@ import {
 } from "@rensaar/ui/marketing";
 import { FooterThemeSwitch } from "@/components/public-frame";
 import { ForVisitor } from "@/components/landing/visitor";
+import { COMPANY_LEGAL_NAME } from "@/lib/company";
 import { messages } from "@/lib/messages";
 
 const m = messages.home;
@@ -73,7 +74,7 @@ export default function LandingLayout({ children }: LayoutProps<"/">) {
       <SiteFooter
         brand={logo}
         description={m.footer.description}
-        legal={m.footer.legal}
+        legal={m.footer.legal.replace("{company}", COMPANY_LEGAL_NAME)}
         legalLinks={<FooterThemeSwitch />}
       >
         <SiteFooterColumn title={m.footer.product}>
