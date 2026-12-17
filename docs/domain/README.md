@@ -27,7 +27,7 @@ The contexts and their subdomain type come from [the architecture document](../a
 | Equipment Catalog  | `contexts/equipment-catalog` | [ADR 017](../adr/017-immutable-equipment-spec-revisions.md), [ADR 032](../adr/032-equipment-catalog-in-the-first-release.md) | Built (phase 4). Folder not written yet. |
 | Site               | none yet                     | [site/](site/README.md), from [issue 17](https://github.com/rensaar/solarlayout-groundmount/issues/17)                       | In interview. Phase 5 waits for it.      |
 | Terrain            | none yet                     | none yet                                                                                                                     | Planned (phase 6)                        |
-| Pre-bid Estimation | none yet                     | none yet                                                                                                                     | Planned (phase 7)                        |
+| Pre-bid Estimation | none yet                     | none yet                                                                                                                     | Backlog, no phase (ADR 037)              |
 | Detailed Design    | none yet                     | none yet                                                                                                                     | Planned (phase 7)                        |
 
 The platform contexts (Identity, Tenancy, Administration, Audit, Entitlements) are generic subdomains. Their decisions are in ADRs 008 to 015, 028 and 034, and they need a folder here only when their model grows beyond those ADRs.

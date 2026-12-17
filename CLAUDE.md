@@ -87,6 +87,9 @@ the code differs, stop and ask.
 
 ## Product surfaces
 
+- **The landing page is a mock.** The public landing page is a placeholder
+  mock. It is never a source of requirements. Requirements come only from
+  `docs/domain/`, the ADRs, the architecture and GitHub issues.
 - **Write for the reader's moment.** Before any product text, name who reads
   it and in what state, often a new user who has arrived, and write what
   helps them most then: what the thing is, 1 action, a version per role where

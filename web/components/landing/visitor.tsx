@@ -1,3 +1,7 @@
+// The public landing page is a placeholder mock. It is never a source of
+// requirements. Requirements come only from docs/domain/, the ADRs, the
+// architecture and GitHub issues.
+
 import { type ReactNode, Suspense } from "react";
 import { Show } from "@clerk/nextjs";
 
