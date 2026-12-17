@@ -225,27 +225,86 @@ What the answers change:
 - **Q5 and Q8:** the preview needs default setbacks, so the rules that give them belong to Site. Only overrides belong to the design.
 - 6 questions follow: O26 to O31.
 
+### Answers to O26 to O31
+
+The DDD session passed these on in writing on 17 Dec 2026, with its review of the model. Nothing here is agreed until Arun Patra has reviewed the updated model.
+
+| ID  | Date        | Answer                                                                                                                                                                                                                                                                | State   |
+| --- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Q15 | 17 Dec 2026 | O26: Arun Patra delegated the starting values of the default setbacks to the DDD session, and can edit them at build time. The values and their sources are in the table below. They ship as seed data, not constants, so the table can change without a code change. | Working |
+| Q16 | 17 Dec 2026 | O27: yes. The obstacle types are tree, building, water body, stream, canal, road, transmission line and other.                                                                                                                                                        | Working |
+| Q17 | 17 Dec 2026 | O28: yes. Show every point, line and area, with its name and folder. Image overlays, 3D models and links to other files are listed as "not shown", and links are never followed.                                                                                      | Working |
+| Q18 | 17 Dec 2026 | O29: yes. Every automatic repair is shown and the user can undo it. A gap over 100 m goes to the user.                                                                                                                                                                | Working |
+| Q19 | 17 Dec 2026 | O30: yes. The user marks each shape as plot, obstacle or left out; gives each obstacle its type, height and line voltage; and accepts or undoes repairs. No moving corners in phase 5.                                                                                | Working |
+| Q20 | 17 Dec 2026 | O31: Arun Patra checks the thin slice, on the sample files that Arun Patra supplies.                                                                                                                                                                                  | Working |
+| Q21 | 17 Dec 2026 | DXF, drawing by hand and DWG are a backlog with no phase, like pre-bid. This is ADR 038, in [pull request 23](https://github.com/rensaar/solarlayout-groundmount/pull/23).                                                                                            | Working |
+
+#### Default setbacks (Q15)
+
+The DDD session set these values. "Guideline" is the right-of-way guidelines of the Ministry of Environment and Forests (MoEF), 5 May 2014: the setback is half the right-of-way width, measured from the centreline. "Estimate" has no outside source, and is wrong if a standard, a utility or an engineer's practice gives another figure.
+
+| From                      | Default setback | Source                          |
+| ------------------------- | --------------- | ------------------------------- |
+| Transmission line, 11 kV  | 5 m             | Estimate                        |
+| Transmission line, 33 kV  | 8 m             | Estimate                        |
+| Transmission line, 66 kV  | 9 m             | Guideline                       |
+| Transmission line, 110 kV | 11 m            | Guideline                       |
+| Transmission line, 132 kV | 13.5 m          | Guideline                       |
+| Transmission line, 220 kV | 17.5 m          | Guideline                       |
+| Transmission line, 400 kV | 23 m            | Guideline                       |
+| Transmission line, 765 kV | 33.5 m          | Guideline, from a width of 67 m |
+| Plot boundary             | 5 m             | Estimate                        |
+| Road                      | 5 m             | Estimate                        |
+| Stream                    | 5 m             | Estimate                        |
+| Canal                     | 10 m            | Estimate                        |
+| Water body                | 10 m            | Estimate                        |
+| Building                  | 5 m             | Estimate                        |
+| Tree                      | 0 m             | Estimate. Shading covers it.    |
+| Other                     | 0 m             | Estimate                        |
+
+**To check:** secondary sources list widths of 7 m for 11 kV and 15 m for 33 kV in the same guideline. Half of each is 3.5 m and 7.5 m, not the estimates above. The guideline itself has not been read for this record.
+
+#### Cable-crossing defaults (Q15, for O1 only)
+
+Nothing in phase 5 uses these.
+
+| A cable crosses                   | Default                                |
+| --------------------------------- | -------------------------------------- |
+| Between plots                     | Allowed                                |
+| Transmission line                 | Allowed, underground                   |
+| Road                              | Allowed                                |
+| Stream, canal                     | Not allowed, unless the user allows it |
+| Water body, building, tree, other | Not allowed                            |
+
+### Review of the model
+
+The DDD session reviewed the model at commit 88f4dc4 on 17 Dec 2026.
+
+- **Site revision:** it becomes its own aggregate, named by the site and its number. A design refers to it from outside, so it cannot be an entity inside the site; and a site holding every revision would grow without limit.
+- **Source:** it also holds the original file, with its checksum, size and type. The architecture keeps every original.
+- **1 transaction:** confirming an import changes more than 1 aggregate. This is the only exception, and the ADR on revisions records it.
+- **Default setbacks:** Detailed Design needs them too, so where they live may move in phase 7.
+- **Importing again:** it is the only way to change a site in phase 5, so the review shows what changed against the current revision. Otherwise nobody can check A9.
+- 3 questions follow: O32 to O34.
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.
 
-| ID  | Question                                                                                                                                                                                                                                                                                                                                 | Why it matters                                                     | When                                                  |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------- |
-| O26 | What are the default setbacks: per obstacle type, per line voltage, and from a plot boundary (A6)?                                                                                                                                                                                                                                       | The buildable-area preview cannot be built without them            | Phase 5                                               |
-| O27 | What is the full list of obstacle types? The architecture names tree, building, water body, road and transmission line; Q8 adds streams.                                                                                                                                                                                                 | Each needs a default setback                                       | Phase 5                                               |
-| O28 | Which contents of a KML file must show? Suggested: points, lines and areas, with their names and folders. Image overlays, 3D models and links to other files are listed as not shown. Wrong if real site files rely on overlays.                                                                                                         | "Opens in Google Earth" is wider than site geometry                | Phase 5                                               |
-| O29 | How is an open line that is not a boundary, such as a road, kept from being closed when its ends are within 100 m? And what happens to a gap over 100 m? Suggested: every automatic repair can be undone in review, and a larger gap is an ambiguous defect.                                                                             | A road could become a plot without anyone asking for it            | Phase 5                                               |
-| O30 | What can the user do in review before drawing tools exist? Suggested: say whether a shape is a plot, an obstacle or left out; give an obstacle its type, height and line voltage; accept or undo a repair. Wrong if users expect to move corners in phase 5.                                                                             | A KML file does not say what a shape is                            | Phase 5                                               |
-| O31 | Which engineer checks the thin slice, and on which 2 or 3 sites (Q5)?                                                                                                                                                                                                                                                                    | Proof that the model is right                                      | Phase 5, before it closes                             |
-| O2  | Does contour belong to the Site context or to Terrain?                                                                                                                                                                                                                                                                                   | Who imports a survey, and the context map                          | Parked: phase 6, Terrain                              |
-| O6  | What happens when a boundary change leaves land that the contour does not cover?                                                                                                                                                                                                                                                         | Follows from Q2                                                    | Parked: phase 6, Terrain                              |
-| O1  | Requirement on the design context, for setbacks and crossings. A setback belongs to the design, and an override changes that design only. Whether a cable may cross an obstacle, and how, is decided per design. Cables may cross between plots, and 1 plant's electrical design spans plots. Site gives the defaults per obstacle type. | Site must supply each obstacle's type and, for a line, its voltage | Parked: phase 7, Detailed Design                      |
-| O3  | Is the grid substation a separate model with its own versions (A1)?                                                                                                                                                                                                                                                                      | What a design pins                                                 | Parked: no phase yet                                  |
-| O16 | What must the model not rule out for wind and BESS?                                                                                                                                                                                                                                                                                      | The platform is meant to grow into both                            | Last, as 1 check                                      |
-| O19 | Do pre-bid and detailed design stay 2 contexts (ADR 016, B15)?                                                                                                                                                                                                                                                                           | Not a Site decision                                                | Parked: pre-bid is a backlog (B16, Q14). Outside Site |
-| O20 | Is contracted capacity on the Project or the Contract (ADR 030, B3)?                                                                                                                                                                                                                                                                     | Not a Site decision                                                | Outside Site                                          |
-| O21 | Do rules run in the backend only, or also in the browser through Kotlin Multiplatform?                                                                                                                                                                                                                                                   | Not a Site decision                                                | Outside Site                                          |
-| O23 | Does Plant Sizing report a land shortfall without stopping the work (A3)?                                                                                                                                                                                                                                                                | Not a Site decision                                                | Outside Site                                          |
+| ID  | Question                                                                                                                                                                                                                                                                                                                                                                              | Why it matters                                                     | When                                                  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------- |
+| O32 | Which default setback does a line have when its voltage is not in the table, such as 100 kV or 800 kV? Suggested: the next higher voltage in the table; above 765 kV, the 765 kV value, marked for the user to check. Wrong if a lower setback is accepted practice.                                                                                                                  | The system must always have a default (Q1)                         | Phase 5                                               |
+| O33 | A road, stream or canal drawn as a line has no width. Is its setback measured from the line? Suggested: yes, and the user may give a width in review, which is added on both sides. Wrong if site files always draw them as areas.                                                                                                                                                    | 5 m from the centre of a 10 m road leaves no setback at all        | Phase 5                                               |
+| O34 | Does a plot whose boundary was corrected keep its ID? Suggested: no. Only an identical shape is unchanged, and a corrected plot shows as 1 removed and 1 added. Wrong if a design must carry its work over a corrected boundary.                                                                                                                                                      | A9 covers only what does not change                                | Phase 5                                               |
+| O2  | Does contour belong to the Site context or to Terrain?                                                                                                                                                                                                                                                                                                                                | Who imports a survey, and the context map                          | Parked: phase 6, Terrain                              |
+| O6  | What happens when a boundary change leaves land that the contour does not cover?                                                                                                                                                                                                                                                                                                      | Follows from Q2                                                    | Parked: phase 6, Terrain                              |
+| O1  | Requirement on the design context, for setbacks and crossings. A setback belongs to the design, and an override changes that design only. Whether a cable may cross an obstacle, and how, is decided per design. Cables may cross between plots, and 1 plant's electrical design spans plots. Site gives the defaults per obstacle type. The starting crossing defaults are with Q15. | Site must supply each obstacle's type and, for a line, its voltage | Parked: phase 7, Detailed Design                      |
+| O3  | Is the grid substation a separate model with its own versions (A1)?                                                                                                                                                                                                                                                                                                                   | What a design pins                                                 | Parked: no phase yet                                  |
+| O16 | What must the model not rule out for wind and BESS?                                                                                                                                                                                                                                                                                                                                   | The platform is meant to grow into both                            | Last, as 1 check                                      |
+| O19 | Do pre-bid and detailed design stay 2 contexts (ADR 016, B15)?                                                                                                                                                                                                                                                                                                                        | Not a Site decision                                                | Parked: pre-bid is a backlog (B16, Q14). Outside Site |
+| O20 | Is contracted capacity on the Project or the Contract (ADR 030, B3)?                                                                                                                                                                                                                                                                                                                  | Not a Site decision                                                | Outside Site                                          |
+| O21 | Do rules run in the backend only, or also in the browser through Kotlin Multiplatform?                                                                                                                                                                                                                                                                                                | Not a Site decision                                                | Outside Site                                          |
+| O23 | Does Plant Sizing report a land shortfall without stopping the work (A3)?                                                                                                                                                                                                                                                                                                             | Not a Site decision                                                | Outside Site                                          |
 
 ### Closed questions
 
@@ -267,6 +326,12 @@ Arun Patra owns every question here. "When" says which phase needs the answer.
 | O22 | An obstacle belongs to the site                                                                        | Q8        |
 | O24 | Right-of-way                                                                                           | Q9        |
 | O25 | Time zone                                                                                              | Q13 (A13) |
+| O26 | Default setbacks. Other voltages and drawn lines continue in O32 and O33.                              | Q15       |
+| O27 | Obstacle types                                                                                         | Q16       |
+| O28 | What a KML file shows                                                                                  | Q17       |
+| O29 | Automatic repairs and gaps                                                                             | Q18       |
+| O30 | What the user can do in review                                                                         | Q19       |
+| O31 | Who checks the thin slice                                                                              | Q20       |
 
 ## Agreed
 

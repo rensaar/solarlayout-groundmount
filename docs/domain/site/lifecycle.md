@@ -6,6 +6,8 @@ How a site import and a site move from state to state, what moves them, and what
 
 **Project and site.** A project starts with no site. The first confirmation creates the site, at revision 1. A project has 0 or 1 site for now (Q6).
 
+**Site and site revision.** A site revision has no states: it is created once and never changes. Only the site moves on, by pointing to a newer number.
+
 ## Site import
 
 Status: Proposed
@@ -14,7 +16,7 @@ Status: Proposed
 stateDiagram-v2
   direction LR
   [*] --> Draft : import a file
-  Draft --> Draft : resolve a shape
+  Draft --> Draft : mark a shape, resolve a defect, undo a repair
   Draft --> Confirmed : confirm
   Draft --> Discarded : discard
   Confirmed --> [*]
@@ -24,11 +26,11 @@ stateDiagram-v2
   end note
 ```
 
-| State     | What is allowed                   | What is refused                                                                                                  |
-| --------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Draft     | Resolve a shape, confirm, discard | Confirm, while a defect is open, with no plot, or when the site has a newer revision than the draft started from |
-| Confirmed | Read                              | Any change. It is the record of where the revision came from.                                                    |
-| Discarded | Read                              | Any change                                                                                                       |
+| State     | What is allowed                                                 | What is refused                                                                                                                                                                  |
+| --------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Draft     | Mark a shape, resolve a defect, undo a repair, confirm, discard | Confirm, while a defect is open in a used shape, a shape is not marked, an obstacle lacks a fact, there is no plot, or the site has a newer revision than the draft started from |
+| Confirmed | Read                                                            | Any change. It is the record of where the revision came from.                                                                                                                    |
+| Discarded | Read                                                            | Any change                                                                                                                                                                       |
 
 A file that cannot be read, or that holds no usable shape, is rejected when it arrives and makes no draft (Q10).
 
@@ -54,5 +56,5 @@ stateDiagram-v2
 | Active                    | Confirm a draft into a new revision, read each revision | A change to an existing revision |
 | Archived (not in phase 5) | Read each revision                                      | A new revision                   |
 
-- A change to an existing site also goes through a draft (A8). In phase 5 that means importing a file again, because drawing comes later (Q10).
+- A change to an existing site also goes through a draft (A8). In phase 5 that means importing a file again, because drawing comes later (Q10). The review then shows what changed against the current revision.
 - A site is archived only with its project, and its revisions are kept (A12).

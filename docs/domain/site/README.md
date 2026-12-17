@@ -22,7 +22,9 @@ Site records the land available to a project: its plots and the obstacles on the
 
 ## Decisions
 
-No ADR is written yet. 3 are expected: versioning and pinning, the site's identity relative to its project, and how geometry and areas are stored.
+No Site ADR is written yet. 3 are expected, from 039, once the model is agreed: revisions and pinning, with the 1 exception to 1 aggregate per transaction; the site's identity relative to its project; and how geometry and areas are stored.
+
+ADR 037 (Detailed Design first) and ADR 038 (KML and KMZ first) are in [pull request 23](https://github.com/rensaar/solarlayout-groundmount/pull/23).
 
 ## Relationships
 
