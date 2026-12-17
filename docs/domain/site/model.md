@@ -1,6 +1,6 @@
 # Site: model
 
-The Site aggregate, what it holds and the rules it keeps. The words come from [glossary.md](glossary.md); the reasons come from [interview.md](interview.md). This is a first draft, and the answers to batch 2 complete it for phase 5.
+The aggregates of the Site context, what they hold and the rules they keep. The words come from [glossary.md](glossary.md); the reasons come from [interview.md](interview.md). It covers what phase 5 needs.
 
 ## Site
 
@@ -13,12 +13,16 @@ classDiagram
     class Site {
       <<aggregate root>>
       SiteId id
-      version
+      revise(plots, obstacles, source)
+    }
+    class SiteRevision {
+      <<entity>>
+      number
       centroid
+      time zone
       derived area in m²
       derived perimeter in m
       derived plot count
-      revise()
     }
     class Plot {
       <<entity>>
@@ -38,42 +42,52 @@ classDiagram
       kind
       line voltage in V [0..1]
     }
-  }
-  namespace DesignContext {
-    class Design {
-      <<external>>
-      DesignId id
+    class Source {
+      <<value object>>
+      file name
+      upload date
+      uploaded by
+      coordinate system
+      accuracy [0..1]
+      survey date [0..1]
     }
   }
-  Site "1" *-- "0..*" Plot : contains
-  Site "1" *-- "0..*" Obstacle : contains
+  namespace ProjectContext {
+    class Project {
+      <<external>>
+      ProjectId id
+    }
+  }
+  Site ..> Project : by id
+  Site "1" *-- "1..*" SiteRevision : has
+  SiteRevision "1" *-- "1..*" Plot : contains
+  SiteRevision "1" *-- "0..*" Obstacle : contains
+  SiteRevision --> "1" Source : came from
   Obstacle --> "1" ObstacleType : is of
-  Design ..> Site : pins version
 ```
 
-| Rule (invariant)                                                                                              | Comes from                                                    |
-| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| A change to a site makes a new version of the same site.                                                      | Domain expert (B4)                                            |
-| A plot is 1 closed boundary.                                                                                  | Domain expert (B6)                                            |
-| A site holds only valid, closed plots.                                                                        | Domain expert (B12)                                           |
-| Plots may be disjoint and far apart.                                                                          | Domain expert (B6)                                            |
-| An obstacle's height is 0 for a surface, and above 0 for something that casts a shadow.                       | Domain expert (B7)                                            |
-| An obstacle has exactly 1 type.                                                                               | Proposed, from "some obstacle types have specific rules" (Q1) |
-| A transmission line has a voltage.                                                                            | Proposed, from B7 and Q1                                      |
-| An obstacle belongs to the site, not to a plot, because 1 transmission line or canal can cross several plots. | Proposed (O22)                                                |
-| The centroid of the site drives pitch and tilt.                                                               | Domain expert (B14)                                           |
-| A site holds no setback.                                                                                      | Domain expert (Q1b)                                           |
+| Rule (invariant)                                                                                              | Comes from                   |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| A site belongs to 1 project, and has its own ID.                                                              | Domain expert (Q6)           |
+| A project has at most 1 site. This is 1 rule, checked when a site is added, and it can be relaxed later.      | Domain expert (Q6)           |
+| A change to plots or obstacles makes the next site revision. An existing revision never changes.              | Domain expert (B4, Q13)      |
+| A site revision has at least 1 plot.                                                                          | Domain expert (Q7)           |
+| A plot is 1 closed, valid boundary. Plots may be disjoint and far apart.                                      | Domain expert (B6, B12)      |
+| An obstacle belongs to the site, not to a plot, because 1 transmission line or canal can cross several plots. | Domain expert (Q8)           |
+| An obstacle has exactly 1 type. A transmission line has a voltage.                                            | Domain expert (Q8)           |
+| An obstacle's height is 0 for a surface, and above 0 for something that casts a shadow.                       | Domain expert (B7)           |
+| A plot or an obstacle that does not change keeps its ID in the next revision.                                 | Domain expert (Q13, A9)      |
+| Positions are in WGS 84. Area and perimeter are measured on the ground.                                       | Domain expert (Q11)          |
+| The centroid drives pitch and tilt, and gives the time zone.                                                  | Domain expert (B14, Q13)     |
+| No rule depends on the source. It is information only.                                                        | Domain expert (Q7)           |
+| A site holds no setback, no crossing rule and no choice of plots.                                             | Domain expert (Q1b, Q8, B11) |
 
-- **Identity:** `SiteId` (`site_`), from the architecture. How a site relates to its project is open (O4), and so is whether plots and obstacles keep their IDs from 1 version to the next (O7).
-- **Consistency boundary:** a site with its plots and obstacles. Contour is outside it (Q2). The grid substation is assumed to be outside it (A1, O3).
-- **References:** whether a site holds its `ProjectId` is open (O4).
-- **Events:** none yet. What makes a new version is open (O5).
-- **Multiplicity:** the diagram allows a site with no plot until O8 is answered.
-- **What a design takes:** Site supplies the plots and the obstacles. Buildable area is worked out per design, because the setbacks belong to the design (A2, Q1b).
-- **DesignContext in the diagram:** the context to be named (O14). No such context exists yet, and this model does not define one.
-- **Derived values:** area, perimeter and plot count come from the plots (B14). Whether they are stored is open (O11).
-- **Not drawn:** the rules an obstacle carries, such as whether cables may cross (B7, B8, O9), and the source and accuracy of the land data (O12).
-- **Not ruled out:** pre-bid work is deprioritized, not dropped (B16). It needs the area of each plot and the centroid, and both are in the model.
+- **Identity:** `SiteId` (`site_`). A revision is named by its site and its number, as an equipment spec revision is (ADR 017).
+- **Consistency boundary:** a site with its revisions. Contour is outside it (Q2).
+- **At most 1 site per project:** the rule spans sites, so no single site can check it. It sits in 1 domain policy, used when a site is added.
+- **References:** the project, by ID.
+- **Events:** none is proposed. No other context listens to Site in phase 5.
+- **Concurrency:** the version behind the API's ETag (ADR 031) is not the revision number, and is not part of this model.
 
 ## Site import
 
@@ -81,46 +95,107 @@ Status: Proposed
 
 ```mermaid
 classDiagram
-  direction LR
+  direction TB
   namespace SiteContext {
     class SiteImport {
       <<aggregate root>>
       SiteImportId id
-      draft plots
-      draft obstacles
-      site version it started from [0..1]
-      correct()
+      revision it started from [0..1]
+      resolve(shape, choice)
       confirm()
       discard()
     }
+    class DraftShape {
+      <<entity>>
+      shape as uploaded
+      shape as repaired [0..1]
+      use: plot, obstacle or left out
+    }
+    class Defect {
+      <<value object>>
+      kind
+      repaired or open
+    }
     class Source {
       <<value object>>
-      file or drawing
-      file name
-      upload date
-      uploaded by
     }
     class Site {
       <<aggregate root>>
       SiteId id
-      version
     }
   }
-  SiteImport --> "1" Source : comes from
-  SiteImport ..> Site : by id
+  namespace ProjectContext {
+    class Project {
+      <<external>>
+      ProjectId id
+    }
+  }
+  SiteImport ..> Project : by id
+  SiteImport ..> Site : by id, once it exists
+  SiteImport "1" *-- "1..*" DraftShape : holds
+  DraftShape --> "0..*" Defect : has
+  SiteImport --> "1" Source : came from
 ```
 
-| Rule (invariant)                                                                          | Comes from                          |
-| ----------------------------------------------------------------------------------------- | ----------------------------------- |
-| An import is a draft until the user confirms it. Nothing in a draft is part of the site.  | Architecture, "Core domain model"   |
-| A draft with an open boundary or another defect cannot be confirmed.                      | Proposed, from B12                  |
-| Confirming a draft makes 1 site version.                                                  | Proposed (A8)                       |
-| A draft that started from an older site version than the current one cannot be confirmed. | Proposed, on the pattern of ADR 031 |
+| Rule (invariant)                                                                           | Comes from                          |
+| ------------------------------------------------------------------------------------------ | ----------------------------------- |
+| An import is a draft until the user confirms it. Nothing in a draft is part of the site.   | Architecture, "Core domain model"   |
+| The user sees each shape as it was uploaded, with its defects marked.                      | Domain expert (Q10)                 |
+| A gap of up to 100 m in a boundary is closed automatically, and the repair is shown.       | Domain expert (Q10)                 |
+| An ambiguous defect stays open until the user resolves it.                                 | Domain expert (Q10)                 |
+| A file that cannot be read, or that holds no usable shape, is rejected and makes no draft. | Domain expert (Q10)                 |
+| A draft cannot be confirmed while a defect is open, or with no plot.                       | Proposed, from B12 and Q7           |
+| Confirming a draft makes 1 site revision, however many shapes it changes.                  | Domain expert (Q13, A8)             |
+| A draft that started from an older revision than the current one cannot be confirmed.      | Proposed, on the pattern of ADR 031 |
 
 - **Identity:** `SiteImportId` (`simp_`), from the architecture.
-- **Consistency boundary:** 1 import with its draft shapes, apart from the site, so that a long review does not hold the site.
-- **States:** in [lifecycle.md](lifecycle.md).
-- **Open:** which defects are repaired, asked about or rejected (O10), and what the source must record (O12).
+- **Consistency boundary:** 1 import with its draft shapes. Confirming changes the import and the site in 1 transaction. This is a deliberate exception to 1 aggregate per transaction: the user waits for the result, and both belong to this context.
+- **Method of sourcing:** KML and KMZ in phase 5. DXF, drawing by hand and DWG come later and end in the same draft, so Site does not change.
+- **Open:** what the user can do in review (O30), and how a road is kept from being closed into a plot (O29).
+
+## Default setbacks and the buildable-area preview
+
+Status: Proposed
+
+```mermaid
+classDiagram
+  direction LR
+  namespace SiteContext {
+    class SetbackRules {
+      <<domain policy>>
+      defaultFor(obstacle type) distance
+      defaultForPlotBoundary() distance
+    }
+    class SiteRevision {
+      <<entity>>
+      number
+    }
+    class ObstacleType {
+      <<value object>>
+      kind
+      line voltage in V [0..1]
+    }
+    class BuildableAreaPreview {
+      <<read model>>
+      area in m²
+      shapes
+    }
+  }
+  SetbackRules ..> ObstacleType : reads
+  BuildableAreaPreview ..> SiteRevision : of 1 revision
+  BuildableAreaPreview ..> SetbackRules : applies the defaults
+```
+
+| Rule (invariant)                                                                                                  | Comes from                            |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| The system always has a default setback. It depends on the obstacle's type, and for a line on its voltage.        | Domain expert (Q1)                    |
+| A line's right-of-way is its default setback, not a strip stored on the site.                                     | Domain expert (Q9)                    |
+| The preview uses default setbacks only. It is not stored, and it is not a design.                                 | Domain expert (Q5)                    |
+| The preview is the land inside the plots, less the setback from each boundary and each obstacle with its setback. | Proposed. The boundary setback is A6. |
+
+The distances are not known yet (O26), nor is the full list of obstacle types (O27).
+
+Site also gives a default per obstacle type for whether a cable may cross (Q8). Nothing in phase 5 uses it, so it is not drawn. It is recorded in O1 and is added when Detailed Design needs it.
 
 ## What a design pins
 
@@ -136,10 +211,9 @@ classDiagram
     }
   }
   namespace SiteContext {
-    class Site {
-      <<aggregate root>>
-      SiteId id
-      version
+    class SiteRevision {
+      <<entity>>
+      number
     }
   }
   namespace OwnerOpen_O2 {
@@ -149,16 +223,17 @@ classDiagram
       version
     }
   }
-  Design ..> Site : pins version
+  Design ..> SiteRevision : pins version
   Design ..> Contour : pins version
-  Contour ..> Site : by id
 ```
 
-| Rule (invariant)                                                        | Comes from                                     |
-| ----------------------------------------------------------------------- | ---------------------------------------------- |
-| A new contour survey does not make a new site version.                  | Domain expert (Q2)                             |
-| A design keeps its site version until the user moves it to a newer one. | Domain expert (B5)                             |
-| A design also keeps the contour version it used.                        | Proposed (A1)                                  |
-| Contour belongs to 1 site.                                              | Proposed, from "associated with the site" (B9) |
+| Rule (invariant)                                                         | Comes from         |
+| ------------------------------------------------------------------------ | ------------------ |
+| A design keeps its site revision until the user moves it to a newer one. | Domain expert (B5) |
+| A new contour survey does not make a new site revision.                  | Domain expert (Q2) |
+| A design also keeps the contour version it used.                         | Proposed (A1)      |
 
-`OwnerOpen_O2` is not a context: it marks that the owner of Contour, Site or Terrain, is open (O2). `DesignContext` stands for the context that will own designs (context to be named, O14). A setback is not in this model: it is a requirement on the context that owns designs (O1).
+- **What a design takes:** 1 pinned site revision, with its plots and its obstacles with their type, height and line voltage. Setbacks, crossings, plot choice and the final buildable area are decided in the design (O1).
+- **DesignContext:** Detailed Design, the first design consumer (Q3), modelled in phase 7. This model does not define it.
+- **`OwnerOpen_O2` is not a context.** It marks that the owner of Contour, Site or Terrain, is open (O2).
+- **Not ruled out:** pre-bid work is a backlog, not dropped (B16, Q14). It needs the area of each plot and the centroid, and both are in the model.

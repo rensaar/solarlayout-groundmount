@@ -1,14 +1,14 @@
 # Site
 
 - **State:** In interview
-- **Subdomain:** Supporting (proposed, B1), because the design contexts, such as Array Layout and Plant Sizing, are where the product wins. Site must be correct for them, and need not be rich.
+- **Subdomain:** Supporting (proposed, B1), because the design work is where the product wins. Site must be correct for it, and need not be rich.
 - **Domain expert:** Arun Patra
 - **Issue:** [Issue 17](https://github.com/rensaar/solarlayout-groundmount/issues/17)
 - **Code:** none yet. Phase 5 waits for this model.
 
 ## Summary
 
-Site records the land available to a project: its plots and the obstacles on them. Land files are cleaned before they enter, so a site holds only valid, closed plots. A change makes a new version of the site, and a design keeps the version it was calculated with. Site does not hold setbacks or the choice of plots to build on; those belong to a design.
+Site records the land available to a project: its plots and the obstacles on them. A land file becomes a draft that the user reviews and confirms, so a site holds only valid, closed plots. Each confirmed change makes the next site revision, and a design pins 1 revision. Site gives default setbacks and a preview of the buildable area; overrides, crossings and the choice of plots belong to a design. Phase 5 imports KML and KMZ.
 
 ## Files
 
@@ -16,9 +16,9 @@ Site records the land available to a project: its plots and the obstacles on the
 | ---------------------------- | ----------------------------------------------------------------------------- |
 | [interview.md](interview.md) | What the domain expert said: statements, assumptions, answers, open questions |
 | [glossary.md](glossary.md)   | The ubiquitous language                                                       |
-| [model.md](model.md)         | The Site aggregate and its invariants                                         |
+| [model.md](model.md)         | The site, the site import, default setbacks, and what a design pins           |
 | [lifecycle.md](lifecycle.md) | How a site import and a site change state                                     |
-| `sequences.md`               | Not written yet. Follows the answers on import (O10, O11).                    |
+| [sequences.md](sequences.md) | Importing a KMZ, and importing again while a design uses the site             |
 
 ## Decisions
 
@@ -28,11 +28,11 @@ No ADR is written yet. 3 are expected: versioning and pinning, the site's identi
 
 The shared [context map](../context-map.md) changes when these are agreed.
 
-| Context                       | Relationship                                                        | Source                          |
-| ----------------------------- | ------------------------------------------------------------------- | ------------------------------- |
-| Project                       | 1 site per project, by ID                                           | Architecture. Questioned by O4. |
-| The context that owns designs | Pins a site version                                                 | B5. Which context it is: O14.   |
-| Terrain                       | Depends on Site, per the architecture. Whether it owns contour: O2. | Architecture, Q2                |
+| Context         | Relationship                                                        | Source           |
+| --------------- | ------------------------------------------------------------------- | ---------------- |
+| Project         | A site holds its project's ID. A project has 0 or 1 site.           | Q6               |
+| Detailed Design | Pins a site revision, from phase 7. The first design consumer.      | B5, Q3           |
+| Terrain         | Depends on Site, per the architecture. Whether it owns contour: O2. | Architecture, Q2 |
 
 ## Open questions
 

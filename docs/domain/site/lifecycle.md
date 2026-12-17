@@ -1,8 +1,10 @@
 # Site: lifecycle
 
-How a site import and a site move from state to state, what moves them, and what is allowed in each state. This is a first draft for batch 2 to test.
+How a site import and a site move from state to state, what moves them, and what is allowed in each state.
 
-**Draft and version.** A draft is not a version. The draft lives in a site import; the site itself never holds one. Only a confirmed draft makes a site version, so a design can pin only confirmed land. The architecture sets the first part, with `SiteImport` as its own aggregate; the rest is Proposed.
+**Draft and revision.** A draft is not a revision. The draft lives in a site import; the site itself never holds one. Only a confirmed draft makes a site revision, so a design can pin only confirmed land.
+
+**Project and site.** A project starts with no site. The first confirmation creates the site, at revision 1. A project has 0 or 1 site for now (Q6).
 
 ## Site import
 
@@ -11,24 +13,24 @@ Status: Proposed
 ```mermaid
 stateDiagram-v2
   direction LR
-  [*] --> Draft : import a file or draw
-  Draft --> Draft : correct
+  [*] --> Draft : import a file
+  Draft --> Draft : resolve a shape
   Draft --> Confirmed : confirm
   Draft --> Discarded : discard
   Confirmed --> [*]
   Discarded --> [*]
   note right of Confirmed
-    Makes 1 site version.
+    Makes 1 site revision.
   end note
 ```
 
-| State     | What is allowed                   | What is refused                                                              |
-| --------- | --------------------------------- | ---------------------------------------------------------------------------- |
-| Draft     | Correct a shape, confirm, discard | Confirm, while a shape has a defect or the site has moved to a newer version |
-| Confirmed | Read                              | Any change. It is the record of where the version came from.                 |
-| Discarded | Read                              | Any change                                                                   |
+| State     | What is allowed                   | What is refused                                                                                                  |
+| --------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Draft     | Resolve a shape, confirm, discard | Confirm, while a defect is open, with no plot, or when the site has a newer revision than the draft started from |
+| Confirmed | Read                              | Any change. It is the record of where the revision came from.                                                    |
+| Discarded | Read                              | Any change                                                                                                       |
 
-A file that cannot be read, or that holds no usable shape, is refused when it arrives and makes no draft. Which defects cause that is open (O10).
+A file that cannot be read, or that holds no usable shape, is rejected when it arrives and makes no draft (Q10).
 
 ## Site
 
@@ -37,23 +39,20 @@ Status: Proposed
 ```mermaid
 stateDiagram-v2
   direction LR
-  [*] --> Active : confirm the first draft, version 1
-  Active --> Active : confirm a later draft, next version
+  [*] --> Active : confirm the first draft, revision 1
+  Active --> Active : confirm a later draft, next revision
   Active --> Archived : archive with its project
   Archived --> [*]
   note right of Archived
-    Read only. Its versions stay readable
-    for the designs that pin them.
+    Not in phase 5. Its revisions
+    stay readable where pinned.
   end note
 ```
 
-| State    | What is allowed                                       | What is refused                 |
-| -------- | ----------------------------------------------------- | ------------------------------- |
-| Active   | Confirm a draft into a new version, read each version | A change to an existing version |
-| Archived | Read each version                                     | A new version                   |
+| State                     | What is allowed                                         | What is refused                  |
+| ------------------------- | ------------------------------------------------------- | -------------------------------- |
+| Active                    | Confirm a draft into a new revision, read each revision | A change to an existing revision |
+| Archived (not in phase 5) | Read each revision                                      | A new revision                   |
 
-## Points to test in batch 2
-
-- A site does not exist before its first draft is confirmed. A project can therefore have no site yet, where the architecture says exactly 1 (O4).
-- A change to an existing site, such as moving 1 corner on the map, also goes through a draft (A8).
-- Archiving follows the project (A12). Whether an archived site can be restored is not asked yet (O18).
+- A change to an existing site also goes through a draft (A8). In phase 5 that means importing a file again, because drawing comes later (Q10).
+- A site is archived only with its project, and its revisions are kept (A12).
