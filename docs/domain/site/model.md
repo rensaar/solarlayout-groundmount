@@ -4,7 +4,7 @@ The aggregates of the Site context, what they hold and the rules they keep. The 
 
 ## Site
 
-Status: Proposed
+Status: Agreed, 17 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram
@@ -119,7 +119,7 @@ classDiagram
 
 ## Site import
 
-Status: Proposed
+Status: Agreed, 17 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram
