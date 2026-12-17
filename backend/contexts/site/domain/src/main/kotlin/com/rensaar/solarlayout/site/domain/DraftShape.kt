@@ -1,0 +1,192 @@
+package com.rensaar.solarlayout.site.domain
+
+import com.rensaar.solarlayout.sharedkernel.Length
+import com.rensaar.solarlayout.sharedkernel.ViolationCode
+import com.rensaar.solarlayout.sharedkernel.Violations
+import com.rensaar.solarlayout.sharedkernel.Voltage
+
+/** What the user marks a draft shape as. One that is not marked is left out too. */
+enum class Use { PLOT, OBSTACLE, LEFT_OUT }
+
+/** How sure it is that a draft shape is the same land as a plot or an obstacle of the current revision. */
+enum class MatchState {
+    /** Its corners are in the same places, so it matched by itself. */
+    IDENTICAL,
+
+    /** The system proposes it, and the user must answer. */
+    PROPOSED,
+
+    /** The user confirmed it. */
+    CONFIRMED,
+}
+
+/** The plot or obstacle that a draft shape replaces. */
+data class Match(
+    val id: LandId,
+    val state: MatchState,
+)
+
+/** The facts of an obstacle as the user gives them. Each may still be missing in a draft. */
+data class ObstacleDescription(
+    val kind: ObstacleKind? = null,
+    val lineVoltage: Voltage? = null,
+    val lineCurrent: LineCurrent? = null,
+    val height: Length? = null,
+    val width: Length? = null,
+) {
+    internal fun check(violations: Violations) {
+        if (lineVoltage != null && lineVoltage.volts <= 0) violations.add("lineVoltage", ViolationCode.NOT_POSITIVE)
+        if (height != null && height.metres < 0) violations.add("height", ViolationCode.INVALID)
+        if (width != null && width.metres <= 0) violations.add("width", ViolationCode.NOT_POSITIVE)
+    }
+}
+
+/** 1 point, line or area in a draft, as uploaded and as repaired, with what the user said about it. */
+data class DraftShape(
+    /** Its place in the file's order, from 1. A joined plot comes after the file's shapes. */
+    val place: Int,
+    val name: String?,
+    /** The folders it lies in, from the outermost. */
+    val folder: List<String>,
+    val uploaded: Shape,
+    /** The area as the file states it. It is shown, and never used. */
+    val areaInFile: String? = null,
+    /** The places of the points that a joined plot was made from. */
+    val joinedFrom: List<Int> = emptyList(),
+    val repaired: AreaShape? = null,
+    val defects: List<Defect> = emptyList(),
+    val use: Use? = null,
+    val type: ObstacleType? = null,
+    val height: Length? = null,
+    val width: Length? = null,
+    val match: Match? = null,
+) {
+    val shape: Shape get() = repaired ?: uploaded
+    val hasOpenDefect get() = defects.any { it.state == DefectState.OPEN }
+
+    /** The shape as an area: a line is the boundary it draws. Null for a point. */
+    internal val drawnArea: AreaShape?
+        get() =
+            when (uploaded) {
+                is AreaShape -> uploaded
+                is LineShape -> AreaShape(uploaded.positions)
+                is PointShape -> null
+            }
+
+    /** The area this shape stands for, when it can be a plot as it is: closed, and without an open defect. */
+    internal val plotShape: AreaShape? get() = (repaired ?: drawnArea)?.takeUnless { hasOpenDefect }
+
+    /** The parts to choose from when the boundary crosses itself, largest first. */
+    val parts: List<AreaShape>
+        get() = if (stateOf(DefectKind.SELF_CROSSING) == null) emptyList() else check(gapClosed = true)?.parts.orEmpty()
+
+    /** The area that the product measures, for a shape drawn or marked as an area. */
+    val measuredArea: Area?
+        get() {
+            val area = plotShape.takeIf { uploaded is AreaShape || use == Use.PLOT } ?: return null
+            return Area(LocalPlane.centredOn(listOf(area)).polygonOf(area).area)
+        }
+
+    /** Whether it may be marked as [use]. A point is no boundary, and joining points makes plots only. */
+    fun canBe(use: Use) =
+        when (use) {
+            Use.PLOT -> uploaded !is PointShape
+            Use.OBSTACLE -> joinedFrom.isEmpty()
+            Use.LEFT_OUT -> true
+        }
+
+    /**
+     * The shape marked as [use]. A line is checked as a boundary when it
+     * becomes a plot, and otherwise stays as uploaded.
+     */
+    internal fun markedAs(use: Use): DraftShape {
+        val marked = copy(use = use)
+        return when {
+            uploaded !is LineShape || use == this.use -> marked
+            use == Use.PLOT -> marked.checked(check())
+            else -> marked.copy(repaired = null, defects = emptyList())
+        }
+    }
+
+    /** The shape with what [check] found. */
+    internal fun checked(check: BoundaryCheck?) =
+        if (check ==
+            null
+        ) {
+            this
+        } else {
+            copy(repaired = check.repaired, defects = check.defects)
+        }
+
+    /** Checks the boundary that the shape draws; null for a point. */
+    internal fun check(
+        gapClosed: Boolean? = null,
+        loopsKept: Boolean = false,
+    ) = drawnArea?.let { BoundaryCheck(it, gapClosed, loopsKept) }
+
+    internal fun resolved(resolution: Resolution): DraftShape =
+        when (resolution) {
+            Resolution.CloseWithStraightLine -> {
+                refuseUnless(stateOf(DefectKind.GAP) == DefectState.OPEN, Refusal.NO_SUCH_DEFECT)
+                checked(check(gapClosed = true))
+            }
+
+            is Resolution.KeepPart -> {
+                refuseUnless(stateOf(DefectKind.SELF_CROSSING) == DefectState.OPEN, Refusal.NO_SUCH_DEFECT)
+                val part = parts.getOrNull(resolution.index) ?: throw ChangeRefused(Refusal.NO_SUCH_DEFECT)
+                val crossing = defects.first { it.kind == DefectKind.SELF_CROSSING }
+                copy(repaired = part, defects = defects - crossing + crossing.copy(state = DefectState.RESOLVED))
+            }
+        }
+
+    /** The shape before [kind] was repaired or resolved, with that defect open. */
+    internal fun undone(kind: DefectKind): DraftShape {
+        refuseUnless(stateOf(kind).let { it != null && it != DefectState.OPEN }, Refusal.NO_SUCH_DEFECT)
+        return when (kind) {
+            DefectKind.GAP -> {
+                checked(check(gapClosed = false))
+            }
+
+            else -> {
+                checked(
+                    check(
+                        gapClosed = true.takeIf { stateOf(DefectKind.GAP) == DefectState.RESOLVED },
+                        loopsKept = true,
+                    ),
+                )
+            }
+        }
+    }
+
+    private fun stateOf(kind: DefectKind) = defects.firstOrNull { it.kind == kind }?.state
+
+    val isUsed get() = use == Use.PLOT || use == Use.OBSTACLE
+
+    /** The shape with a name: its own, or the first default name that is not [taken]. */
+    internal fun named(
+        names: DefaultNames,
+        taken: Set<String>,
+    ): DraftShape {
+        if (name != null || use == null || use == Use.LEFT_OUT) return this
+        return copy(name = generateSequence(1) { it + 1 }.map { names.nameOf(use, it) }.first { it !in taken })
+    }
+
+    internal fun described(
+        name: String,
+        obstacle: ObstacleDescription?,
+    ): DraftShape {
+        refuseUnless(obstacle == null || use == Use.OBSTACLE, Refusal.NOT_AN_OBSTACLE)
+        val violations = Violations()
+        val named = copy(name = violations.requiredText("name", name, NAME_MAX))
+        obstacle?.check(violations)
+        violations.throwIfAny()
+        if (obstacle == null) return named
+        val type = obstacle.kind?.let { ObstacleType.of(it, obstacle.lineVoltage, obstacle.lineCurrent) }
+        val hasWidth = type?.kind?.drawnAsCentreline == true && uploaded is LineShape
+        return named.copy(type = type, height = obstacle.height, width = obstacle.width.takeIf { hasWidth })
+    }
+
+    companion object {
+        const val NAME_MAX = 120
+    }
+}

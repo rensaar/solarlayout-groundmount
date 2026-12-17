@@ -1,0 +1,87 @@
+package com.rensaar.solarlayout.site.domain
+
+import com.rensaar.solarlayout.sharedkernel.Length
+import org.locationtech.jts.geom.Geometry
+import org.locationtech.jts.geom.Polygon
+import org.locationtech.jts.operation.buffer.BufferOp
+import org.locationtech.jts.operation.buffer.BufferParameters
+import org.locationtech.jts.operation.overlayng.OverlayNG
+import org.locationtech.jts.operation.overlayng.OverlayNGRobust
+
+/** The plots of a site taken together, measured on 1 plane centred on them (ADR 041). */
+internal class Land(
+    plots: List<AreaShape>,
+) {
+    /** The centre of the land, with land that plots share counted once. */
+    val centroid: Position
+    val plane: LocalPlane
+    private val plots: List<Polygon>
+    private val together: Geometry
+
+    init {
+        require(plots.isNotEmpty()) { "A site has at least 1 plot" }
+        val rough = LocalPlane.centredOn(plots)
+        centroid = rough.positionOf(union(plots.map(rough::polygonOf)).centroid.coordinate)
+        plane = LocalPlane(centroid)
+        this.plots = plots.map(plane::polygonOf)
+        together = union(this.plots)
+    }
+
+    /** The land inside the plots, without holes. Land that plots share counts once. */
+    val area get() = Area(together.area)
+
+    /** The length of the outer edge. */
+    val perimeter get() = Length(polygonsIn(joined).sumOf { it.exteriorRing.length })
+
+    /** The land at least [distance] inside the outer edge and the holes. It is never land between plots. */
+    fun insideSetback(distance: Length): Geometry =
+        OverlayNGRobust.overlay(joined.grown(-distance.metres), together, OverlayNG.INTERSECTION)
+
+    /**
+     * The plots with the gaps of up to 1 m between them filled: its outline
+     * is the outer edge. Widening and narrowing again fills them, and also
+     * narrow slots inside 1 plot, which are then cut out again.
+     */
+    private val joined: Geometry by lazy {
+        val filled = union(listOf(together.grown(JOIN / 2, MITRED).grown(-JOIN / 2, MITRED), together))
+        val slots =
+            polygonsIn(
+                filled.without(together),
+            ).filterNot(::isBetweenPlots)
+        filled.without(union(slots))
+    }
+
+    private fun isBetweenPlots(gap: Polygon) = plots.count { it.isWithinDistance(gap, TOUCH) } > 1
+
+    private companion object {
+        /** Plots up to this far apart count as joined, in metres. */
+        const val JOIN = 1.0
+
+        /** Edges this close touch, in metres: far above rounding, far below the land data. */
+        const val TOUCH = 0.001
+
+        /** Corners stay sharp, so that widening and narrowing again gives the same outline. */
+        val MITRED =
+            BufferParameters(
+                BufferParameters.DEFAULT_QUADRANT_SEGMENTS,
+                BufferParameters.CAP_FLAT,
+                BufferParameters.JOIN_MITRE,
+                BufferParameters.DEFAULT_MITRE_LIMIT,
+            )
+    }
+}
+
+internal fun union(polygons: Collection<Geometry>): Geometry = OverlayNGRobust.union(polygons, LocalPlane.GEOMETRY)
+
+/** What is left of this shape outside [other]. */
+internal fun Geometry.without(other: Geometry): Geometry = OverlayNGRobust.overlay(this, other, OverlayNG.DIFFERENCE)
+
+/** Round corners, drawn finely enough to be within 2 mm of a true arc at 5 m. */
+private val ROUND = BufferParameters(ARC_SEGMENTS)
+private const val ARC_SEGMENTS = 32
+
+/** This shape widened by [metres] on each side, or narrowed when negative. */
+internal fun Geometry.grown(
+    metres: Double,
+    corners: BufferParameters = ROUND,
+): Geometry = BufferOp.bufferOp(this, metres, corners)

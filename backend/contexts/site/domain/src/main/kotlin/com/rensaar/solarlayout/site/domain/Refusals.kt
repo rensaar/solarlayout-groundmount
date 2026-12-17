@@ -1,0 +1,59 @@
+package com.rensaar.solarlayout.site.domain
+
+/** Why a draft cannot be confirmed yet, with the [place] of the shape it is about, if it is about 1. */
+data class Problem(
+    val kind: ProblemKind,
+    val place: Int? = null,
+)
+
+enum class ProblemKind { OPEN_DEFECT, NO_TYPE, NO_HEIGHT, UNANSWERED_MATCH, NO_PLOT, OUT_OF_DATE }
+
+/** A draft that is not ready, with each [problems] at once. */
+class ConfirmationRefused(
+    val problems: List<Problem>,
+) : RuntimeException("The draft is not ready: ${problems.joinToString { "${it.kind} ${it.place ?: ""}".trim() }}")
+
+/** A change that a draft shape does not allow. */
+class ChangeRefused(
+    val reason: Refusal,
+) : RuntimeException("Refused: $reason")
+
+enum class Refusal {
+    /** The draft started from the current revision, so its shapes are fixed. */
+    SHAPES_ARE_FIXED,
+
+    /** A plot needs at least 3 points in different places. */
+    TOO_FEW_POINTS,
+
+    /** A point cannot be a plot, and a joined plot cannot be an obstacle. */
+    CANNOT_BE_THAT,
+
+    /** Only an obstacle has a type, a height and a width. */
+    NOT_AN_OBSTACLE,
+
+    /** The defect is not there, or is not in a state that this change is for. */
+    NO_SUCH_DEFECT,
+
+    /** The shape has no proposed match, or the current revision has no such plot or obstacle. */
+    NO_SUCH_MATCH,
+}
+
+/** A confirmed or discarded import does not change. */
+class ImportClosed(
+    id: SiteImportId,
+) : RuntimeException("Confirmed or discarded: $id")
+
+/** A draft has no shape at [place]. */
+class UnknownShape(
+    val place: Int,
+) : RuntimeException("No shape at $place")
+
+/** A file without a point, a line or an area makes no draft. */
+class NoUsableShape : RuntimeException("The file holds no point, line or area")
+
+internal fun refuseUnless(
+    allowed: Boolean,
+    reason: Refusal,
+) {
+    if (!allowed) throw ChangeRefused(reason)
+}

@@ -1,0 +1,332 @@
+package com.rensaar.solarlayout.site.domain
+
+import com.rensaar.solarlayout.sharedkernel.IdGenerator
+import com.rensaar.solarlayout.sharedkernel.TenantId
+import com.rensaar.solarlayout.sharedkernel.UserId
+import java.time.Instant
+
+/** The states of a site import (lifecycle.md). Only a draft can change. */
+enum class ImportState { DRAFT, CONFIRMED, DISCARDED }
+
+/** The kinds of content in a file that are listed and never shown. A link is never followed. */
+enum class NotShownKind { IMAGE_OVERLAY, MODEL, LINK }
+
+/** 1 thing in a file that is not shown. */
+data class NotShown(
+    val kind: NotShownKind,
+    val name: String?,
+)
+
+/** 1 point, line or area as a file holds it. */
+data class UploadedShape(
+    val name: String?,
+    val folder: List<String>,
+    val shape: Shape,
+    val areaInFile: String? = null,
+)
+
+/** What was read from a file. */
+data class UploadedLand(
+    val shapes: List<UploadedShape>,
+    val notShown: List<NotShown>,
+    val source: Source,
+)
+
+/** Gives a name to a plot or an obstacle without 1, such as "Plot 1". The words come from the message catalog. */
+fun interface DefaultNames {
+    fun nameOf(
+        use: Use,
+        number: Int,
+    ): String
+}
+
+/** A confirmed import, and the land it gives to the site. */
+data class ConfirmedImport(
+    val import: SiteImport,
+    val land: ConfirmedLand,
+)
+
+/**
+ * A change to a site being prepared, from a file or from the current
+ * revision. It holds the draft that the user reviews.
+ */
+data class SiteImport(
+    val id: SiteImportId,
+    val tenantId: TenantId,
+    val projectId: ProjectId,
+    val siteId: SiteId?,
+    /** The revision that was current when the draft started, absent when the project had no site. */
+    val startedFrom: Int?,
+    val shapes: List<DraftShape>,
+    val notShown: List<NotShown>,
+    val source: Source,
+    val state: ImportState,
+    val version: Long,
+    val createdAt: Instant,
+    val updatedAt: Instant,
+) {
+    /** The file's shapes that a confirmation leaves out. A point that a used plot was joined from is not left out. */
+    val leftOut: List<DraftShape>
+        get() {
+            val joined = shapes.filter { it.isUsed }.flatMap { it.joinedFrom }.toSet()
+            return shapes.filter { !it.isUsed && it.joinedFrom.isEmpty() && it.place !in joined }
+        }
+
+    /**
+     * Marks each selected shape as [use]. Shapes that cannot be it, such as
+     * points for a plot, are passed over, unless no other shape is selected.
+     */
+    fun mark(
+        selection: Selection,
+        use: Use,
+        names: DefaultNames,
+        at: Instant,
+    ): SiteImport =
+        changeShapes(at) {
+            val (marked, passedOver) = selected(selection).partition { it.canBe(use) }
+            refuseUnless(marked.isNotEmpty() || passedOver.isEmpty(), Refusal.CANNOT_BE_THAT)
+            val taken = takenNames().toMutableSet()
+            shapes.with(
+                marked.map { shape ->
+                    shape.markedAs(use).named(names, taken).also { taken += it.name.orEmpty() }
+                },
+            )
+        }
+
+    /** Changes a shape's [name] and, for an obstacle, its facts. A fact that its type does not have is cleared. */
+    fun describe(
+        place: Int,
+        name: String,
+        obstacle: ObstacleDescription?,
+        at: Instant,
+    ): SiteImport = change(at) { shapes.with(shapeAt(place).described(name, obstacle)) }
+
+    /** Joins the selected points, in the file's order, into 1 plot. Its last point is joined to its first. */
+    fun joinPoints(
+        points: Selection,
+        names: DefaultNames,
+        current: SiteRevision?,
+        at: Instant,
+    ): SiteImport =
+        changeShapes(at) {
+            val joined = join(selected(points)) ?: throw ChangeRefused(Refusal.TOO_FEW_POINTS)
+            (shapes + joined.markedAs(Use.PLOT)).matched(current, joined.place).let { matched ->
+                matched.with(matched.last().named(names, takenNames()))
+            }
+        }
+
+    fun resolve(
+        place: Int,
+        resolution: Resolution,
+        current: SiteRevision?,
+        at: Instant,
+    ): SiteImport = changeShapes(at) { shapes.with(shapeAt(place).resolved(resolution)).matched(current, place) }
+
+    /** Undoes a repair, or what the user resolved. The defect is open again. */
+    fun undoRepair(
+        place: Int,
+        defect: DefectKind,
+        current: SiteRevision?,
+        at: Instant,
+    ): SiteImport = changeShapes(at) { shapes.with(shapeAt(place).undone(defect)).matched(current, place) }
+
+    /**
+     * The user says that the shape at [place] is this plot or obstacle of the
+     * [current] revision. Another shape that was matched with it no longer is.
+     */
+    fun confirmMatch(
+        place: Int,
+        id: LandId,
+        current: SiteRevision,
+        at: Instant,
+    ): SiteImport =
+        changeShapes(at) {
+            refuseUnless(current.number == startedFrom && id in current.landIds, Refusal.NO_SUCH_MATCH)
+            val shape = shapeAt(place)
+            refuseUnless(shape.canBe(id.use), Refusal.CANNOT_BE_THAT)
+            shapes.releasing(id).with(shape.matchedAs(Match(id, MatchState.CONFIRMED), current))
+        }
+
+    /** The user says that the shape at [place] is not what it was matched with, but a new plot or obstacle. */
+    fun markAsNew(
+        place: Int,
+        names: DefaultNames,
+        at: Instant,
+    ): SiteImport =
+        changeShapes(at) {
+            val shape = shapeAt(place)
+            val match = shape.match ?: throw ChangeRefused(Refusal.NO_SUCH_MATCH)
+            shapes.with(shape.markedAs(match.id.use).copy(match = null).named(names, takenNames()))
+        }
+
+    /**
+     * What confirming would do to each plot and obstacle. A proposed match
+     * counts as a correction until it is answered.
+     */
+    fun changesAgainst(current: SiteRevision): List<Change> {
+        val matching = Matching(current)
+        val byMatch = shapes.filter { it.landId != null || it.awaitsAnswer }.associateBy { it.match?.id }
+        val known =
+            current.landIds.map { id ->
+                val shape = byMatch[id]
+                val isSame = shape != null && shape.hasFactsOf(id, current) && matching.isIdentical(id, shape)
+                val kind =
+                    when {
+                        shape == null -> ChangeKind.REMOVED
+                        isSame -> ChangeKind.UNCHANGED
+                        else -> ChangeKind.CORRECTED
+                    }
+                Change(kind, id.use, shape?.name ?: current.nameOf(id), id, shape?.place)
+            }
+        val added = shapes.filter { it.isUsed && it.landId == null && !it.awaitsAnswer }
+        return known + added.map { Change(ChangeKind.ADDED, checkNotNull(it.use), it.name, place = it.place) }
+    }
+
+    /**
+     * The import confirmed, with the land it gives to the site. Fails with
+     * every reason at once when the draft is not ready, or when the site's
+     * [currentRevision] is not the one it started from.
+     */
+    fun confirm(
+        currentRevision: Int?,
+        at: Instant,
+    ): ConfirmedImport {
+        val confirmed = change(at) { shapes }.copy(state = ImportState.CONFIRMED)
+        val problems = shapes.flatMap { it.problems() }.toMutableList()
+        if (shapes.none { it.use == Use.PLOT }) problems += Problem(ProblemKind.NO_PLOT)
+        if (startedFrom != currentRevision) problems += Problem(ProblemKind.OUT_OF_DATE)
+        if (problems.isNotEmpty()) throw ConfirmationRefused(problems)
+        val land = ConfirmedLand(shapes.mapNotNull { it.toPlot() }, shapes.mapNotNull { it.toObstacle() }, source)
+        return ConfirmedImport(confirmed, land)
+    }
+
+    fun discard(at: Instant): SiteImport = change(at) { shapes }.copy(state = ImportState.DISCARDED)
+}
+
+/** The import with other shapes. Fails unless it is still a draft. */
+private fun SiteImport.change(
+    at: Instant,
+    shapes: () -> List<DraftShape>,
+): SiteImport {
+    if (state != ImportState.DRAFT) throw ImportClosed(id)
+    return copy(shapes = shapes(), updatedAt = at)
+}
+
+/** As [change], for what may not change in a draft that started from the current revision. */
+private fun SiteImport.changeShapes(
+    at: Instant,
+    shapes: () -> List<DraftShape>,
+): SiteImport =
+    change(at) {
+        refuseUnless(source.editedFrom == null, Refusal.SHAPES_ARE_FIXED)
+        shapes()
+    }
+
+private fun SiteImport.takenNames() = shapes.mapNotNull { it.name }.toSet()
+
+private fun SiteImport.shapeAt(place: Int) = shapes.firstOrNull { it.place == place } ?: throw UnknownShape(place)
+
+private fun SiteImport.selected(selection: Selection): List<DraftShape> {
+    if (selection is Selection.Places) selection.places.forEach(::shapeAt)
+    return shapes.filter(selection::selects)
+}
+
+private fun SiteImport.join(selected: List<DraftShape>) = joinedPlot(selected, shapes.size + 1)
+
+/** The shapes with the 1 at [place] matched again, because its boundary changed. */
+private fun List<DraftShape>.matched(
+    current: SiteRevision?,
+    place: Int,
+) = if (current == null) this else Matching(current).rematch(this, place)
+
+/** 1 plot from the points among [selected], in the file's order; null when they are fewer than 3 places. */
+private fun joinedPlot(
+    selected: List<DraftShape>,
+    place: Int,
+): DraftShape? {
+    val points = selected.filter { it.uploaded is PointShape }
+    val corners = points.flatMap { it.uploaded.positions }
+    if (corners.toSet().size < TRIANGLE) return null
+    val plot =
+        DraftShape(place, null, emptyList(), AreaShape(corners + corners.first()), joinedFrom = points.map { it.place })
+    return plot.checked(plot.check())
+}
+
+private const val TRIANGLE = 3
+
+/** Starts drafts. */
+class NewImports(
+    private val ids: IdGenerator,
+    private val names: DefaultNames,
+) {
+    /**
+     * A draft of what was read from a file. Areas are checked at once. A file
+     * with only points also gets 1 plot joined from them. Shapes are matched
+     * with the [current] revision, if the project has a site.
+     */
+    fun fromFile(
+        tenantId: TenantId,
+        projectId: ProjectId,
+        uploaded: UploadedLand,
+        current: SiteRevision?,
+        at: Instant,
+    ): SiteImport {
+        if (uploaded.shapes.isEmpty()) throw NoUsableShape()
+        val shapes =
+            uploaded.shapes.mapIndexed { i, read ->
+                val shape = DraftShape(i + 1, nameOf(read), read.folder, read.shape, read.areaInFile)
+                if (read.shape is AreaShape) shape.checked(shape.check()) else shape
+            }
+        val joined = if (shapes.all { it.uploaded is PointShape }) joinedPlot(shapes, shapes.size + 1) else null
+        val draft = (shapes + listOfNotNull(joined)).let { if (current == null) it else Matching(current).match(it) }
+        return emptyDraft(tenantId, projectId, current, uploaded.source, at)
+            .copy(shapes = draft, notShown = uploaded.notShown)
+    }
+
+    private fun nameOf(read: UploadedShape) =
+        read.name
+            ?.trim()
+            ?.take(DraftShape.NAME_MAX)
+            ?.ifEmpty { null }
+
+    /**
+     * A draft without a file. Each shape is already what it is in the
+     * [current] revision, so that only names and facts are left to change.
+     */
+    fun fromCurrentRevision(
+        tenantId: TenantId,
+        projectId: ProjectId,
+        current: SiteRevision,
+        by: UserId,
+        at: Instant,
+    ): SiteImport {
+        val shapes =
+            current.landIds.mapIndexed { i, id ->
+                DraftShape(i + 1, current.nameOf(id), emptyList(), current.shapeOf(id))
+                    .matchedAs(Match(id, MatchState.IDENTICAL), current)
+            }
+        val source = Source(at, by, editedFrom = current.number)
+        return emptyDraft(tenantId, projectId, current, source, at).copy(shapes = shapes)
+    }
+
+    private fun emptyDraft(
+        tenantId: TenantId,
+        projectId: ProjectId,
+        current: SiteRevision?,
+        source: Source,
+        at: Instant,
+    ) = SiteImport(
+        id = SiteImportId.next(ids),
+        tenantId = tenantId,
+        projectId = projectId,
+        siteId = current?.siteId,
+        startedFrom = current?.number,
+        shapes = emptyList(),
+        notShown = emptyList(),
+        source = source,
+        state = ImportState.DRAFT,
+        version = 0,
+        createdAt = at,
+        updatedAt = at,
+    )
+}
