@@ -279,6 +279,25 @@ components:
           description: The unit, always m.
           enum:
             - m
+    Area:
+      type: object
+      description: A horizontal area, in square metres (SI).
+      additionalProperties: false
+      required:
+        - value
+        - unit
+      properties:
+        value:
+          type: number
+          format: double
+          description: The value in square metres.
+          examples:
+            - 46100
+        unit:
+          type: string
+          description: The unit, always m2.
+          enum:
+            - m2
     Mass:
       type: object
       description: A mass, in kilograms (SI).
