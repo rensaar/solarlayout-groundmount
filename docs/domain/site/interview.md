@@ -403,6 +403,8 @@ What the answers change:
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | A23 | The width of a road, stream or canal drawn as a line can be changed in the same way. It is a fact that the user gave, not a shape (Q23, Q36). | A changed width must come with a new file. |
 
+The DDD session accepted A23 on 17 Dec 2026, in its final check of the model at commit b5a72eb, and approved that commit.
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.
