@@ -15,7 +15,7 @@ Status: Proposed
 ```mermaid
 stateDiagram-v2
   direction LR
-  [*] --> Draft : import a file
+  [*] --> Draft : import a file, or edit the current revision
   Draft --> Draft : mark shapes, join points, resolve a defect, undo a repair, answer a match
   Draft --> Confirmed : confirm
   Draft --> Discarded : discard
@@ -33,6 +33,8 @@ stateDiagram-v2
 | Discarded | Read                                                                                                 | Any change                                                                                                                                                                                         |
 
 A file that cannot be read, or that holds no usable shape, is rejected when it arrives and makes no draft (Q10). A file with survey points only does make a draft (Q29).
+
+A draft from the current revision allows less: change a name or an obstacle's facts, confirm, or discard. Its shapes cannot change (Q36).
 
 Shapes that are not marked do not stop the confirmation. They are left out, and the user sees how many before confirming (Q26).
 
@@ -58,5 +60,5 @@ stateDiagram-v2
 | Active                    | Confirm a draft into a new revision, read each revision | A change to an existing revision |
 | Archived (not in phase 5) | Read each revision                                      | A new revision                   |
 
-- A change to an existing site also goes through a draft (A8). In phase 5 that means importing a file again, because drawing comes later (Q10). The review then shows what changed against the current revision, and the user confirms which plots are corrections of existing ones (Q24).
+- A change to an existing site also goes through a draft (A8). In phase 5 there are 2 ways. Importing a file again can change the shapes: the review shows what changed against the current revision, and the user confirms which plots are corrections of existing ones (Q24). Editing the current revision without a file changes names and obstacle facts only (Q36).
 - A site is archived only with its project, and its revisions are kept (A12).

@@ -12,13 +12,13 @@ Site records the land available to a project: its plots and the obstacles on the
 
 ## Files
 
-| File                         | Holds                                                                         |
-| ---------------------------- | ----------------------------------------------------------------------------- |
-| [interview.md](interview.md) | What the domain expert said: statements, assumptions, answers, open questions |
-| [glossary.md](glossary.md)   | The ubiquitous language                                                       |
-| [model.md](model.md)         | The site, the site import, default setbacks, and what a design pins           |
-| [lifecycle.md](lifecycle.md) | How a site import and a site change state                                     |
-| [sequences.md](sequences.md) | Importing a KMZ, and importing again while a design uses the site             |
+| File                         | Holds                                                                                                |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [interview.md](interview.md) | What the domain expert said: statements, assumptions, answers, open questions                        |
+| [glossary.md](glossary.md)   | The ubiquitous language                                                                              |
+| [model.md](model.md)         | The site, the site import, default setbacks, and what a design pins                                  |
+| [lifecycle.md](lifecycle.md) | How a site import and a site change state                                                            |
+| [sequences.md](sequences.md) | Importing a KMZ, importing again while a design uses the site, and changing a voltage without a file |
 
 ## Decisions
 

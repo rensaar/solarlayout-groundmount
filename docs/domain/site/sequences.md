@@ -135,3 +135,46 @@ sequenceDiagram
 | 20      | A revision never changes, and the design keeps the one it pins.                                           | B4, B5, Q25         |
 
 Detailed Design arrives in phase 7. Until then nothing pins a revision, and this flow shows what Site must already guarantee.
+
+## Change a voltage without a file
+
+Status: Proposed
+
+- **Trigger:** the utility confirms the voltage of a line that was "not known". The same flow changes a name, a type or a height.
+- **Outcome:** the site has a new revision with the same shapes and IDs.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Engineer
+  participant UC as Use case
+  participant Imp as SiteImport
+  participant Site as Site
+  participant Rev as SiteRevision
+  Engineer->>UC: edit the site
+  UC->>Rev: read the current revision, N
+  Rev-->>UC: its plots and obstacles
+  UC->>Imp: start a draft from revision N, without a file
+  Imp-->>Engineer: the draft, with lines to check flagged
+  Engineer->>UC: give the line its voltage
+  UC->>Imp: describe(shape, name and facts)
+  Imp-->>Engineer: the updated draft
+  Engineer->>UC: confirm the draft
+  UC->>Imp: confirm()
+  alt the site has moved past revision N
+    UC-->>Engineer: refused, start again
+  else still at revision N
+    UC->>Site: revise(plots, obstacles, source)
+    Site->>Rev: create the next revision, edited from revision N
+    Rev-->>UC: the next revision
+    UC-->>Engineer: the site, with the line no longer flagged
+  end
+```
+
+| Step | Rule checked                                         | Comes from          |
+| ---- | ---------------------------------------------------- | ------------------- |
+| 4    | Each shape keeps its marks, its facts and its ID.    | Q36, Q24            |
+| 5    | A line whose voltage is not known is flagged.        | Q35                 |
+| 7    | Only names and obstacle facts change, never a shape. | Q36                 |
+| 11   | A draft from an older revision cannot be confirmed.  | DDD review, ADR 031 |
+| 13   | The source records "edited from revision N".         | Q36                 |
