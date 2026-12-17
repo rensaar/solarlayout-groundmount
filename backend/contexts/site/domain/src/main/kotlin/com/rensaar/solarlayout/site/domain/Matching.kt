@@ -3,6 +3,7 @@ package com.rensaar.solarlayout.site.domain
 import org.locationtech.jts.algorithm.distance.DiscreteHausdorffDistance
 import org.locationtech.jts.geom.Coordinate
 import org.locationtech.jts.geom.Envelope
+import org.locationtech.jts.geom.Geometry
 import org.locationtech.jts.geom.Polygon
 import org.locationtech.jts.index.strtree.STRtree
 
@@ -42,6 +43,24 @@ internal class Matching(
             Correction.NAME.takeIf { draft.name != current.nameOf(id) },
             Correction.FACTS.takeIf { id is ObstacleId && draft.facts != current.obstacle(id).facts },
         )
+
+    /**
+     * For each plot, the places of the [loose] areas that cover land which
+     * its [corrected] shape no longer does.
+     */
+    fun pieces(
+        corrected: Map<PlotId, DraftShape>,
+        loose: List<DraftShape>,
+    ): Map<PlotId, List<Int>> {
+        val candidates = Candidates(loose.map(::Candidate).filter { it.isOnPlane })
+        return corrected.mapValues { (id, shape) ->
+            val kept = Candidate(shape).polygon ?: return@mapValues emptyList()
+            val lost = landWithout(plane.polygonOf(current.plot(id).shape), kept)
+            candidates.near(id, 0.0).filter { it.covers(lost) }.map { it.place }
+        }
+    }
+
+    private fun Candidate.covers(land: Geometry) = polygon?.let { sharedLand(land, it) } != null
 
     private fun assign(
         shapes: List<DraftShape>,

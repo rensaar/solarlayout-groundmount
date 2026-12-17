@@ -17,6 +17,7 @@ import com.rensaar.solarlayout.site.domain.MatchState.IDENTICAL
 import com.rensaar.solarlayout.site.domain.MatchState.PROPOSED
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
@@ -154,6 +155,27 @@ class ImportAgainTest {
     }
 
     @Test
+    fun `a split plot names its pieces that are not marked, until the user marks them`() {
+        val current = revision(field)
+        val plot = current.plots.single()
+        val (small, large, pond) = listOf(rectangle(0, 0, 100, 40), rectangle(0, 40, 100, 60), rectangle(9, 50, 9, 9))
+
+        val draft = draft(small, large, pond, rectangle(300, 0, 50, 50), current = current)
+
+        draft.splitPlots(current) shouldContainExactly listOf(SplitPlot(plot.id, plot.name, listOf(1)))
+        draft
+            .confirmMatch(1, plot.id, current)
+            .splitPlots(current)
+            .single()
+            .unmarked shouldContain 2
+        draft.mark(1, Mark.PLOT).splitPlots(current).shouldBeEmpty()
+        draft.mark(1, Mark.LEFT_OUT).splitPlots(current).shouldBeEmpty()
+        // Nothing is split when the whole plot is left out, or stays the same: the list of changes says so.
+        draft.mark(2, Mark.LEFT_OUT).splitPlots(current).shouldBeEmpty()
+        draft(field, pond, current = current).splitPlots(current).shouldBeEmpty()
+    }
+
+    @Test
     fun `on a merge the plot with the larger part keeps its ID and the other is removed`() {
         val current = revision(rectangle(0, 0, 100, 40), rectangle(0, 40, 100, 60))
         val (small, large) = current.plots
@@ -166,10 +188,13 @@ class ImportAgainTest {
     }
 
     @Test
-    fun `land that only touches a removed plot is not proposed as it`() {
+    fun `land that touches a plot, or shares up to 1 m² with it, is not proposed as it`() {
         val current = revision(field)
 
         draft(rectangle(100, 0, 100, 100), current = current)[1].match.shouldBeNull()
+        // 5 mm over 100 m is 0.5 m², an error of drawing. 5 cm is 5 m².
+        draft(rectangle(99.995, 0, 100, 100), current = current)[1].match.shouldBeNull()
+        draft(rectangle(99.95, 0, 100, 100), current = current)[1].match?.state shouldBe PROPOSED
     }
 
     @Test

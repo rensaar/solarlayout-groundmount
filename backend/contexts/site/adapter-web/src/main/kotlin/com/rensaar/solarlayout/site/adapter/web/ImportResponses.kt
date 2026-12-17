@@ -74,6 +74,7 @@ internal fun ImportReview.toResponse() =
         defects = import.shapeDefects(),
         notShown = import.notShown.map { ApiNotShown(ApiNotShownKind.valueOf(it.kind.name), it.name) },
         overlaps = overlaps.map { ApiOverlap(it.places.toList(), it.area.toDefectArea()) },
+        splitPlots = splitPlots.map { it.toResponse() },
         linesToCheck = linesToCheck.sorted(),
         version = import.version,
         createdAt = import.createdAt.utc(),

@@ -185,6 +185,20 @@ class SiteControllersTest {
     }
 
     @Test
+    fun `a split plot names its piece that is not marked, until the user marks it`() {
+        val plot = confirmedPlot()
+        val import = start(SPLIT_SQUARE)
+
+        read("/v1/site-imports/$import").andExpect {
+            jsonPath("$.splitPlots[0].id") { value(plot) }
+            jsonPath("$.splitPlots[0].unmarked") { value(contains(2)) }
+        }
+        review(import, 0, "mark", """{"selection": {"places": [2]}, "mark": "plot"}""").andExpect {
+            jsonPath("$.splitPlots.length()") { value(0) }
+        }
+    }
+
+    @Test
     fun `a match that is refused makes the shape new, and only a match of the revision is accepted`() {
         confirmedPlot()
         val import = start(CORRECTED_SQUARE)
@@ -516,6 +530,9 @@ class SiteControllersTest {
     private companion object {
         const val SQUARE = "area a 75,25 75.01,25 75.01,25.01 75,25.01 75,25"
         const val CORRECTED_SQUARE = "area a 75,25 75.01,25 75.01,25.009 75,25.009 75,25"
+        const val SPLIT_SQUARE =
+            "area w 75,25 75.006,25 75.006,25.01 75,25.01 75,25\n" +
+                "area e 75.006,25 75.01,25 75.01,25.01 75.006,25.01 75.006,25"
         const val EDIT = """{"fromCurrentRevision": true}"""
         const val OPEN_SQUARE = "area o 75,25 75.01,25 75.01,25.01 75,25.01"
         const val BOW_TIE = "area b 75,25 75.01,25.01 75.01,25 75,25.01 75,25"

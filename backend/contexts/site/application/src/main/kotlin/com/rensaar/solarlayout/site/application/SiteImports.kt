@@ -21,19 +21,23 @@ import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.Source
+import com.rensaar.solarlayout.site.domain.SplitPlot
 import com.rensaar.solarlayout.site.domain.UploadedLand
 import com.rensaar.solarlayout.site.domain.flaggedLines
 import com.rensaar.solarlayout.site.domain.overlaps
+import com.rensaar.solarlayout.site.domain.splitPlots
 import java.time.LocalDate
 
 /**
  * A site import with what the review shows beside it: plots that share land,
- * the lines to check, by place, and what it [changes]. The changes are null
- * for a project that had no site, as there is nothing to compare with.
+ * plots that it splits, the lines to check, by place, and what it [changes].
+ * The changes are null for a project that had no site, as there is nothing to
+ * compare with.
  */
 data class ImportReview(
     val import: SiteImport,
     val overlaps: List<Overlap>,
+    val splitPlots: List<SplitPlot>,
     val linesToCheck: Set<Int>,
     val changes: List<Change>?,
 )
@@ -45,6 +49,7 @@ internal fun SiteStores.review(
 ) = ImportReview(
     import = import,
     overlaps = import.overlaps(),
+    splitPlots = startedFrom?.let(import::splitPlots).orEmpty(),
     linesToCheck = import.flaggedLines(setbackRules()).map { it.place }.toSet(),
     changes = startedFrom?.let(import::changesAgainst),
 )

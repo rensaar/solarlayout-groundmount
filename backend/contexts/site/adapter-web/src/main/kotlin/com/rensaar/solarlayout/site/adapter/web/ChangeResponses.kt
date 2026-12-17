@@ -5,10 +5,12 @@ import com.rensaar.solarlayout.site.adapter.web.api.SiteChange
 import com.rensaar.solarlayout.site.domain.Change
 import com.rensaar.solarlayout.site.domain.ChangeKind
 import com.rensaar.solarlayout.site.domain.Match
+import com.rensaar.solarlayout.site.domain.SplitPlot
 import com.rensaar.solarlayout.site.adapter.web.api.ChangeKind as ApiChangeKind
 import com.rensaar.solarlayout.site.adapter.web.api.Correction as ApiCorrection
 import com.rensaar.solarlayout.site.adapter.web.api.Match as ApiMatch
 import com.rensaar.solarlayout.site.adapter.web.api.MatchState as ApiMatchState
+import com.rensaar.solarlayout.site.adapter.web.api.SplitPlot as ApiSplitPlot
 
 // The contract's shapes of what an import changes against the revision it
 // started from (contracts/site.yaml).
@@ -24,6 +26,8 @@ internal fun List<Change>.counts(): ChangeCounts {
         unchanged = byKind[ChangeKind.UNCHANGED] ?: 0,
     )
 }
+
+internal fun SplitPlot.toResponse() = ApiSplitPlot(id.toString(), name, unmarked)
 
 internal fun Change.toResponse() =
     SiteChange(

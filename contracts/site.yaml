@@ -186,6 +186,7 @@ paths:
                       unit: m2
                 notShown: []
                 overlaps: []
+                splitPlots: []
                 linesToCheck: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
@@ -264,6 +265,7 @@ paths:
                       unit: m2
                 notShown: []
                 overlaps: []
+                splitPlots: []
                 linesToCheck: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
@@ -500,6 +502,7 @@ paths:
                       unit: m2
                 notShown: []
                 overlaps: []
+                splitPlots: []
                 linesToCheck: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
@@ -598,6 +601,7 @@ paths:
                       unit: m2
                 notShown: []
                 overlaps: []
+                splitPlots: []
                 linesToCheck: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
@@ -703,6 +707,7 @@ paths:
                       unit: m2
                 notShown: []
                 overlaps: []
+                splitPlots: []
                 linesToCheck: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
@@ -808,6 +813,7 @@ paths:
                       unit: m2
                 notShown: []
                 overlaps: []
+                splitPlots: []
                 linesToCheck: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
@@ -913,6 +919,7 @@ paths:
                       unit: m2
                 notShown: []
                 overlaps: []
+                splitPlots: []
                 linesToCheck: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
@@ -1010,6 +1017,7 @@ paths:
                       unit: m2
                 notShown: []
                 overlaps: []
+                splitPlots: []
                 linesToCheck: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
@@ -1124,6 +1132,7 @@ paths:
                       unit: m2
                 notShown: []
                 overlaps: []
+                splitPlots: []
                 linesToCheck: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
@@ -1289,6 +1298,7 @@ paths:
                       unit: m2
                 notShown: []
                 overlaps: []
+                splitPlots: []
                 linesToCheck: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
@@ -2167,6 +2177,29 @@ components:
         name:
           type: string
           description: Its name in the file.
+    SplitPlot:
+      type: object
+      description: >-
+        A plot of the current revision that the new file splits, with the pieces that are not marked.
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - unmarked
+      properties:
+        id:
+          $ref: "#/components/schemas/PlotId"
+        name:
+          type: string
+          description: The plot's name in the current revision.
+        unmarked:
+          type: array
+          description: The places, in the file's order, of the pieces that are not marked.
+          minItems: 1
+          items:
+            type: integer
+            format: int32
+            minimum: 1
     Overlap:
       type: object
       description: >-
@@ -2202,6 +2235,7 @@ components:
         - defects
         - notShown
         - overlaps
+        - splitPlots
         - linesToCheck
         - version
         - createdAt
@@ -2244,6 +2278,11 @@ components:
           description: Marked plots that share land.
           items:
             $ref: "#/components/schemas/Overlap"
+        splitPlots:
+          type: array
+          description: Plots that the new file draws as 2 or more areas, with the pieces that are not marked. Those pieces are left out, and their land is lost, unless the user marks them. It does not stop a confirmation.
+          items:
+            $ref: "#/components/schemas/SplitPlot"
         linesToCheck:
           type: array
           description: The places of the transmission lines whose voltage is not known, or is above the highest in the default setbacks.
