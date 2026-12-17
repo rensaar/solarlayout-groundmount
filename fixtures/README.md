@@ -101,9 +101,12 @@ efficiency curves are given at 3 input voltages.
 
 ## Gaps
 
-- **No KML, DXF or DEM samples yet.** Site import needs plain KML and DXF
-  files, and Terrain needs a survey DEM. They are needed before phases 5
-  and 6.
+- **No DEM or DXF samples yet.** Terrain needs a survey DEM before phase 6.
+  DXF import is in the backlog, with no phase.
+- **KML variations without a real sample.** Open boundaries, obstacles drawn as
+  lines, and items that are not shown have synthetic files only. A
+  self-crossing loop over 1 m², points for several plots, and a plot that is
+  split or merged on importing again have no file yet.
 - **1 central inverter.** No manufacturer publishes OND files above 500 kW
   AC. The corpus has 1, supplied on request.
 - **No tier-1 or Indian modules.** Their PAN files come from manufacturers on
@@ -133,3 +136,39 @@ SHA-256.
 | `public/ond/Solis_Solis-255K-EHV-5G-PLUS-V1.OND`          | Display unit W; PVsyst still stores kW                |
 | `public/ond/SMA_Sunny-Tripower-60-10-APP02.OND`           | Windows-1252 text                                     |
 | `public/ond/Sungrow_SG3300UD-20_20230419_V1.OND`          | Central inverter: 3,300 kW, 3 MPPTs, 5 inputs         |
+
+On 17 Dec 2026 the product owner supplied 14 KML and KMZ files and marked them
+safe to commit. `public/expected.json` holds the number of points, lines,
+areas and holes in each file, and its SHA-256. 3 of them, `Kanotiya.kmz`,
+`Karni-Nagar.kmz` and `Thoombali.kmz`, are also in `fixtures/private/kmz/`. The
+rest of that corpus stays confidential. What the files mean for the Site model
+is in the [Site interview](../docs/domain/site/interview.md#input-3-14-sample-files-17-dec-2026).
+
+| File                              | Variation it covers                                                       |
+| --------------------------------- | ------------------------------------------------------------------------- |
+| `public/kml/Balaton.kmz`          | 1 plot, 2 ponds inside it and a transmission line                         |
+| `public/kml/Bellary.kmz`          | CAD export: 2 plots and a substation area among 755 shapes                |
+| `public/kml/Bijabagri.kml`        | Survey points only, no line or area                                       |
+| `public/kml/Budharmora.kmz`       | 8 survey parcels that share edges, with small overlaps and gaps           |
+| `public/kml/Egypt.kmz`            | 1 plot with a pond, an obstruction and a transmission line; outside India |
+| `public/kml/Kanotiya.kmz`         | 1 boundary of 4,482 ha, with extra data fields                            |
+| `public/kml/Karni-Nagar.kmz`      | 1 boundary of 7,426 ha with 2,873 points, the most in this set            |
+| `public/kml/KORETI.kml`           | No KML namespace; 1 item holds 7 boundaries, outside any area element     |
+| `public/kml/Kudlugi.kmz`          | 6 plots apart from each other, with the area in each name                 |
+| `public/kml/Lakhusar_cleaned.kmz` | 2 boundaries with many repeated points; made from `lakhusar_input.kmz`    |
+| `public/kml/lakhusar_input.kmz`   | CAD export: 15,672 shapes, no clear plot                                  |
+| `public/kml/Salgar.kmz`           | Land records: 4,184 shapes, areas with holes, XML that is not well formed |
+| `public/kml/Solapur.kmz`          | 6 plots, 17 ponds, 2 lines; 2 areas cross themselves                      |
+| `public/kml/Thoombali.kmz`        | 1 boundary of 4,418 ha, with extra data fields                            |
+
+4 more files are synthetic, because no real sample covers these variations.
+Their names start with `synthetic-`, and the text inside each file says that it
+is not a real site. `public/expected.json` also holds the size of each gap and
+the number of items that are not shown.
+
+| File                                     | Variation it covers                                                  |
+| ---------------------------------------- | -------------------------------------------------------------------- |
+| `public/kml/synthetic-drawn-lines.kml`   | 1 plot, with a road, a stream and a canal drawn as lines             |
+| `public/kml/synthetic-not-shown.kmz`     | 1 plot, with an image overlay, a 3D model and a link to another file |
+| `public/kml/synthetic-open-boundary.kml` | 2 open boundaries, with gaps of 40 m and 150 m                       |
+| `public/kml/synthetic-walked-points.kml` | 12 corner points of 1 plot, in walking order                         |

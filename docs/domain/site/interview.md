@@ -1,0 +1,471 @@
+# Site: domain interview record
+
+This file records what the domain expert, Arun Patra, has said about Site, for [issue 17](https://github.com/rensaar/solarlayout-groundmount/issues/17). It holds answers, not conclusions: the model is in [model.md](model.md), and decisions go in ADRs.
+
+**The model is agreed.** Arun Patra agreed it on 17 Dec 2026 ([Agreed](#agreed)). The statements below keep the state they had when they were recorded. Arun Patra also said that the inputs are not fixed and that not everything is known at the start, so a later statement can still change the model. Each statement has 1 of 3 states:
+
+- **Working:** the current best understanding from the domain expert. It can change.
+- **Assumption:** suggested by Claude, not stated by the domain expert. It names what would prove it wrong.
+- **Agreed:** accepted by the domain expert after discussion, with the date.
+
+IDs are never reused: B for statements from an input, A for assumptions, Q for answers, O for open questions. Another context cites them with a prefix, such as "Site A1".
+
+The statements in input 1 are all working.
+
+## Input 1: the context map board, 17 Dec 2026
+
+Source: the whiteboard [PV plant design, DDD context map](https://claude.ai/artifact/PLd32Lq7svhxMWyyqq9npm). Arun Patra confirmed on 17 Dec 2026 that all of it came from them. The board labels its Project, Contract and Site part "draft model, to validate".
+
+| ID  | Statement                                                                                                                                                                          |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | Site is a supporting context. The core contexts are Plant Sizing, Array Layout, Shading Analysis, DC Electrical, AC/MV Collection, Cable Routing, Loss Chain, Design Validation.   |
+| B2  | A Project is a named container. It holds the Site and the Contract, carries no capacity, and owns many Designs (Pre-Bid or Detail) that users compare side by side.                |
+| B3  | The Contract holds the type, the tender and the contracted capacity.                                                                                                               |
+| B4  | Site is a versioned aggregate. A change makes a new version of the same site.                                                                                                      |
+| B5  | A design keeps the site version it was calculated on until the user moves it to a newer one.                                                                                       |
+| B6  | A Plot is an entity: 1 closed boundary with its own area and perimeter. Plots may be disjoint and far apart.                                                                       |
+| B7  | An Obstacle is an entity of any shape. Height 0 means surface; above 0 it casts a shadow. It carries rules, such as whether cables may cross and a setback by line voltage.        |
+| B8  | Obstacle rules are value objects attached to the obstacle, so a new kind of rule does not change Obstacle.                                                                         |
+| B9  | Contour is its own model, associated with the site.                                                                                                                                |
+| B10 | The grid substation is its own model with a location. It drives the placement of the MCR.                                                                                          |
+| B11 | Choosing the plots to build on belongs to the Plant of a design, not to the Site. 1 site can serve several designs.                                                                |
+| B12 | Land files arrive with open boundaries, pins only, stacked lines, ribbon shapes and annotation mixed in. The import repairs, asks or rejects. Site holds only valid, closed plots. |
+| B13 | Land and terrain arrive as KMZ, KML, DWG, DXF and DEM.                                                                                                                             |
+| B14 | The site centroid drives pitch and tilt. Area, perimeter and plot count are derived once.                                                                                          |
+| B15 | Pre-Bid and Detail Design use 1 model at 2 levels of detail. Pre-Bid takes land as input, and approximate is acceptable.                                                           |
+
+## Input 2: business decision, 17 Dec 2026
+
+Source: Arun Patra, passed on in writing by the DDD session on 17 Dec 2026. The wording is the DDD session's.
+
+| ID  | Statement                                                    | State   |
+| --- | ------------------------------------------------------------ | ------- |
+| B16 | Pre-bid estimation use cases are deprioritized, not dropped. | Working |
+
+What B16 changes:
+
+- O19, whether pre-bid and detailed design stay 2 contexts, is parked.
+- Pre-bid Estimation is no longer a candidate for the first consumer of Site (O14).
+- Issue 17 suggests a thin slice that ends in a rough pre-bid result. That slice no longer fits. Q5 gives another one.
+- The model must still not rule out pre-bid work.
+
+## Input 3: 14 sample files, 17 Dec 2026
+
+Source: 14 land files that Arun Patra supplied on 17 Dec 2026 and marked safe to commit. They are in [`fixtures/public/kml/`](../../../fixtures/README.md#files-marked-safe-to-commit). The statements are what Claude measured in the files, not what the domain expert said. What each one means for the model is a question, not a conclusion.
+
+| ID  | What the files show                                                                                                                                                                                                                                                                                                         |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B17 | **Thousands of shapes.** 3 files are exports from CAD or land records. `lakhusar_input.kmz` holds 15,672 points, lines and areas, `Salgar.kmz` 4,184 and `Bellary.kmz` 755. Most are hatching, parcel edges and text. In `Bellary.kmz` and `Salgar.kmz`, 2 areas are the likely plots.                                      |
+| B18 | **Points only.** `Bijabagri.kml` holds 112 survey points and no line or area. 49 of them, `bw` to `bw49`, run in order around a boundary of 2.6 ha, with no step above 26 m.                                                                                                                                                |
+| B19 | **Plots that share edges.** `Budharmora.kmz` holds 8 survey parcels side by side, 24.4 ha together. Neighbours overlap by up to 220 m², or leave a gap of up to 0.4 m. A setback of 5 m around each parcel leaves 21.5 ha. Around the outer edge only, it leaves 23.2 ha.                                                   |
+| B20 | **Areas with a hole.** 19 parcels in `Salgar.kmz` have 1 hole each.                                                                                                                                                                                                                                                         |
+| B21 | **Boundaries that cross themselves.** In `Solapur.kmz`, the plot `P3_A` (38.0 ha) crosses itself in a loop of 0.29 m². 1 pond does the same, with a loop of 0.05 m².                                                                                                                                                        |
+| B22 | **Names.** Files name their plots, such as `P1 (11.4 acres)` or the survey number `31/2`. A name can repeat: `Solapur.kmz` has 13 areas called `pond`. In `KORETI.kml`, 1 item called `0` holds 7 separate boundaries.                                                                                                      |
+| B23 | **Transmission lines without a voltage.** 3 files draw 4 lines, named `TL` or `TL(Transmission Line)`. None gives the voltage.                                                                                                                                                                                              |
+| B24 | **Obstacles partly outside the plots.** The 2 lines in `Solapur.kmz` are 8.3 km long, and 2.7 km of that is inside a plot. 4 of its 17 ponds reach past a plot's edge.                                                                                                                                                      |
+| B25 | **A substation area.** `Bellary.kmz` has an area of 37.6 ha called `Bellary PS`, outside both plots. It is neither a plot nor an obstacle, and looks like the grid substation (O3).                                                                                                                                         |
+| B26 | **Stated areas that differ.** In 3 files, the area written in the file is 17% to 21% below the area of the boundary drawn.                                                                                                                                                                                                  |
+| B27 | **Files that break the KML rules.** `Salgar.kmz` is not well-formed XML, because 1 prefix is not declared. `KORETI.kml` has no KML namespace, and holds its boundaries outside an area element.                                                                                                                             |
+| B28 | **Size.** `Salgar.kmz` is 0.4 MB, and 6.1 MB when unpacked. 1 boundary has 2,873 corners.                                                                                                                                                                                                                                   |
+| B29 | **Points that are not corners.** In `Bijabagri.kml`, 63 of the 112 points record other things: ground levels, a gate, a borewell room and 25 points along a track (`rasta`). All 112 points joined in file order give a shape that crosses itself. The 49 `bw` points joined in file order give a valid boundary of 2.6 ha. |
+
+**What the files do not show.** No file has an open boundary, an image overlay, a 3D model or a link to another file. None draws a road, stream or canal as a line or an area. So the 100 m rule (Q18), the "not shown" list (Q17) and the width of a drawn line (Q23) need test files made for the purpose. 4 synthetic files cover them, next to the samples.
+
+Questions O35 to O44 follow from these statements and from the answers to O32 to O34.
+
+## Where the input differs from the repository
+
+Recorded for a decision, not resolved here.
+
+| Topic                | Board                                                              | Repository                                                                       |
+| -------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| Contracted capacity  | On the Contract                                                    | On the Project (ADR 030, already built)                                          |
+| Pre-bid and detailed | 1 model at 2 levels of detail                                      | 2 separate contexts (ADR 016)                                                    |
+| Rules in the browser | Domain shared through Kotlin Multiplatform                         | Business rules in the backend only                                               |
+| Elevation            | Contour, a model associated with the site                          | Terrain, its own context                                                         |
+| Words                | Plot, obstacle                                                     | Parcel, obstruction                                                              |
+| Import formats       | Also DWG                                                           | KML, KMZ, DXF                                                                    |
+| Transmission line    | The setback by line voltage, which now belongs to the design (Q1b) | A right-of-way buffer held on the obstruction                                    |
+| Draft                | Not mentioned                                                      | `SiteImport` (`simp_`): a draft that the user reviews and confirms into the Site |
+| Time zone            | Not mentioned                                                      | A site carries its time zone                                                     |
+
+## Not covered by the board
+
+- Whether 1 project always has exactly 1 site.
+- Source, accuracy and survey date of the land data.
+- Coordinate system of the source, precision, and where areas are measured.
+- Wind and BESS.
+- Who sees the location of a confidential site.
+- The thin slice, and who validates the model.
+
+The board also says 2 things about contour and the grid substation: the context map lists them inside the versioned Site, and the detail shows them as separate models. Batch 1 asks which is right.
+
+## Batch 1: what belongs to a Site
+
+Suggested answers, 17 Dec 2026. All are assumptions until the domain expert accepts them.
+
+| ID  | Assumption                                                                                                                                                                                                                               | What would prove it wrong                                                                      |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| A1  | Contour and grid substation sit beside the Site, each with its own versions. A Site version covers plots and obstacles only. A design records which version of each it used.                                                             | Contour and boundary always arrive together, from 1 survey, and are never replaced separately. |
+| A2  | An obstacle holds facts, such as its type, shape, height and line voltage. The setback distance is chosen in the design, with a minimum where a regulation sets one. Buildable area is therefore worked out per design. This changes B7. | Setbacks are the same for every design on a site, and nobody varies them.                      |
+| A3  | Plant Sizing compares the capacity with the land as a check. A shortfall is reported and does not stop the work.                                                                                                                         | Engineers stop, or change the land, before they size a plant that does not fit.                |
+| A4  | A Site has its own identity and does not depend on a project for it. The first release still allows 1 site per project, as a rule that can be relaxed.                                                                                   | The same land is never used twice, and candidate sites are never compared.                     |
+
+### Answers
+
+| ID  | Date        | Answer from the domain expert                                                                                                                                                                                                                            | State   |
+| --- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Q1  | 17 Dec 2026 | 2 engineers do not design on the same land. A setback is variable and the user can choose it, but the system always has defaults. Some obstacle types, such as transmission lines, have specific rules. Users usually override setbacks as they see fit. | Working |
+| Q1b | 17 Dec 2026 | Asked whether a setback belongs to the design, as drawn, or to the site: "Yes, the design".                                                                                                                                                              | Agreed  |
+| Q2  | 17 Dec 2026 | Asked whether a new contour survey alone makes a new site version: "No, keep separate".                                                                                                                                                                  | Working |
+
+What Q1 and Q1b change:
+
+- A2 is confirmed, except for its minimum, which is withdrawn because users override as they see fit. The part of B7 that puts a setback on the obstacle is replaced.
+- A setback is not part of Site. It is recorded as a requirement on the context that will own designs (O1).
+- 3 assumptions follow. They concern that context, not Site:
+
+| ID  | Assumption                                                                                     | What would prove it wrong                                   |
+| --- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| A5  | An override below a rule's distance is allowed and shown as a warning.                         | Some distances must block the design.                       |
+| A6  | The setback from a plot boundary works the same way as the setback from an obstacle.           | The boundary setback is fixed, or is set once for the site. |
+| A7  | A design keeps the distance it used, so a later change to the default rules does not alter it. | Existing designs must follow a changed rule at once.        |
+
+What Q2 changes:
+
+- The contour half of A1 is confirmed: contour has its own versions, as B9 says. The board's context map, which lists contour inside the versioned Site, is replaced on this point.
+- Still an assumption in A1: a design records the contour version it used, as it does the site version (B5).
+- The grid substation half of A1 is not answered (O3).
+- A3 is about Plant Sizing, not Site. It moves to the questions outside Site (O23).
+- 2 questions follow: which context owns contour (O2), and what happens when a boundary change leaves land that the contour does not cover (O6).
+
+### The diagram discussed for Q1
+
+This is the record of the discussion, not the Site model. Q1b agrees 2 points: a setback belongs to the design, and an override changes that design only. The inside of Design is for its own context to model (O1). The Site model is in [model.md](model.md).
+
+Status: Proposed (record of the Q1 discussion)
+
+```mermaid
+classDiagram
+  direction TB
+  namespace SiteContext {
+    class Site {
+      <<aggregate root>>
+      SiteId id
+      version
+    }
+    class Obstacle {
+      <<entity>>
+      ObstacleId id
+      ObstacleType type
+      shape
+      height
+    }
+    class ObstacleType {
+      <<value object>>
+      kind
+      lineVoltage [0..1]
+    }
+  }
+  namespace DesignContext {
+    class Design {
+      <<aggregate root>>
+      DesignId id
+      pinned site version
+      overrideSetback(obstacle, distance)
+      restoreDefault(obstacle)
+    }
+    class Setback {
+      <<value object>>
+      ObstacleId obstacle
+      distance in m
+      source: default or user
+    }
+    class SetbackRules {
+      <<domain policy>>
+      defaultFor(type) distance
+    }
+  }
+  Site "1" *-- "0..*" Obstacle : contains
+  Obstacle --> "1" ObstacleType : is of
+  Design "1" *-- "1 per obstacle" Setback : applies
+  Design ..> Site : uses 1 version
+  Design ..> SetbackRules : asks for defaults
+  SetbackRules ..> ObstacleType : reads
+```
+
+| Rule                                                                                    | Comes from                                      |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| A setback belongs to the design, and an override changes that design only.              | Domain expert (Q1b)                             |
+| The system always has a default setback.                                                | Domain expert (Q1)                              |
+| The default depends on the obstacle's type, and for a transmission line on its voltage. | Domain expert (Q1, B7)                          |
+| The user can override a setback as they see fit.                                        | Domain expert (Q1)                              |
+| Every obstacle in a design has exactly 1 setback.                                       | Proposed, from "the system always has defaults" |
+| The design keeps the distance it used.                                                  | Proposed (A7)                                   |
+| An override below the rule's distance is allowed, with a warning.                       | Proposed (A5)                                   |
+
+## Batch 2: what phase 5 needs
+
+The questions are sorted around the first build slice, phase 5 "Site and site import", as the DDD session proposed on 17 Dec 2026. The answers follow the defaults.
+
+The defaults below are suggested as a list to accept together. All are assumptions until the domain expert accepts them.
+
+| ID  | Assumption                                                                                                                       | What would prove it wrong                                                      |
+| --- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| A8  | A change to plots or obstacles makes a new site version (O5). 1 confirmed draft makes 1 version, however many shapes it changes. | Users need a version per edit, or want to change a site without a new version. |
+| A9  | A plot or obstacle that does not change keeps its ID in the next version (O7).                                                   | Nothing in a design refers to a plot or an obstacle.                           |
+| A10 | A site version keeps the source file's name, its upload date and who uploaded it. Accuracy and survey date are optional (O12).   | A design must not start without a stated accuracy.                             |
+| A11 | Everyone who may view a tenant's projects may see the site's location. The map provider receives tile requests only (O15).       | Some sites must be hidden from colleagues, or from the map provider.           |
+| A12 | A site is archived with its project, and its versions are kept (O18).                                                            | Land data must be deleted at the end of a bid.                                 |
+| A13 | A site's time zone is worked out from its centroid (O25).                                                                        | Users must choose it, or 1 site crosses 2 time zones.                          |
+
+### Answers to batch 2
+
+Arun Patra answered on 17 Dec 2026, in discussion with the DDD session, which passed the answers on in writing. Text in quotation marks is Arun Patra's own; the rest is the DDD session's record. Nothing here is agreed until Arun Patra has reviewed the updated model.
+
+| ID  | Date        | Answer from the domain expert                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | State   |
+| --- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Q3  | 17 Dec 2026 | O14, first design consumer: "Design is the parent. Layout is one thing that happens in it and is typically one of the work products of the design, like SLD, BOM etc. Layout is what finally gets built; the user works at many levels like blocks, inverters, strings, tables, modules. Layout is complex and needs manual user interaction. No such thing as auto layout generation in Detail Design." Option (a): Detailed Design is the first design consumer.                                                                                                                                                                                                                                                                                      | Working |
+| Q4  | 17 Dec 2026 | Layout: its requirements are discussed when the design contexts are modelled (phase 7). They do not block Site.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Working |
+| Q5  | 17 Dec 2026 | O17, thin slice: yes. Import a KMZ, review and confirm, then show the site on a map with plot areas, the obstacle list, and a buildable-area preview with default setbacks. The preview is a read model in Site: not stored, not a design. An engineer checks it on 2 or 3 real sites.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Working |
+| Q6  | 17 Dec 2026 | O4: "A project starts at 0 sites. The user then adds 1 site. Without this 1 site, later work cannot start, like detail design. In a future release, multiple sites must be supported. We should not boil the ocean now, but it shouldn't be excessively onerous or very expensive to support multiple sites for a project later."                                                                                                                                                                                                                                                                                                                                                                                                                       | Working |
+| Q7  | 17 Dec 2026 | O8: "At least 1 plot per site revision. The same applies to the future capability where the user draws the site and its plots by hand and gives lat/long, and to DXF, where they give the location. The Site, Plot and other domain models should not be bound to the method that sourced the site; informational notes or labels about the source are fine."                                                                                                                                                                                                                                                                                                                                                                                           | Working |
+| Q8  | 17 Dec 2026 | O9 and O22: Site records each obstacle's type, shape, height and, for a line, its voltage. An obstacle belongs to the site, not to a plot. Whether a cable may cross an obstacle is decided per design, like setbacks; Site gives only a default per obstacle type. How a cable crosses (Hume pipe, trench) is decided in the design. "2 plots, separated by a 10 m road. An MV cable from a power block (ICR) in boundary A must be able to go to boundary B, where the MCR is." So cables may cross between plots, and 1 plant's electrical design spans plots. Streams: "crossable using Hume pipes if the user so desires, completely user dependent."                                                                                              | Working |
+| Q9  | 17 Dec 2026 | O24: yes. Right-of-way is the default setback for a line, by voltage, and a design may override it. It is not a strip stored on the site.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Working |
+| Q10 | 17 Dec 2026 | O10: phase 5 takes KML and KMZ only. DXF (with a location the user gives), drawing by hand, and DWG come in later phases, all producing the same Site model. Gaps up to 100 m are closed automatically and shown to the user. Ambiguous defects go to the user in review. Only an unreadable file, or one with no usable shape, is rejected. "Users should be shown what they uploaded. If the KML/KMZ opens in Google Earth, it should open in our product too. Then the user can see what we are talking about. Gradually, our UI capabilities can grow to give them tools to edit, mend and select." So review starts with the raw file on the map, with the defects highlighted on top. Arun Patra will supply 3 to 5 sample files, safe to commit. | Working |
+| Q11 | 17 Dec 2026 | O11: yes. Store WGS 84, keep the source coordinate system as a record, and measure area and perimeter on the ground.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Working |
+| Q12 | 17 Dec 2026 | O13: yes. Plot, obstacle, contour. The pinned state is a "site revision".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Working |
+| Q13 | 17 Dec 2026 | Defaults A8 to A13: all approved as written. A12 means no archiving in phase 5.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Working |
+| Q14 | 17 Dec 2026 | Pre-bid: a backlog with no phase. Phase 7 is Detailed Design only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Working |
+
+What the answers change:
+
+- **Q6:** A4 is confirmed. A site has its own ID and holds the `ProjectId`. "At most 1 site per project" is 1 rule, checked when a site is added, so relaxing it changes neither Site nor a pinned revision. The architecture's "exactly 1 site" is replaced by 0 or 1.
+- **Q7:** a site revision holds at least 1 plot. A site's source is information only: no rule depends on it.
+- **Q8:** the crossing rule in B7, and B8, are replaced. An obstacle carries no rules. Crossing joins setbacks in O1.
+- **Q9:** the architecture's right-of-way buffer on the obstruction is replaced by a default setback.
+- **Q10:** DXF and drawing on the map leave phase 5 ([ADR 038](../../adr/038-site-import-takes-kml-and-kmz-first.md)).
+- **Q12:** "site version" in earlier statements means "site revision". The word avoids a clash with the version behind an API's ETag (ADR 031).
+- **Q5 and Q8:** the preview needs default setbacks, so the rules that give them belong to Site. Only overrides belong to the design.
+- 6 questions follow: O26 to O31.
+
+### Answers to O26 to O31
+
+The DDD session passed these on in writing on 17 Dec 2026, with its review of the model. Nothing here is agreed until Arun Patra has reviewed the updated model.
+
+| ID  | Date        | Answer                                                                                                                                                                                                                                                                | State   |
+| --- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Q15 | 17 Dec 2026 | O26: Arun Patra delegated the starting values of the default setbacks to the DDD session, and can edit them at build time. The values and their sources are in the table below. They ship as seed data, not constants, so the table can change without a code change. | Working |
+| Q16 | 17 Dec 2026 | O27: yes. The obstacle types are tree, building, water body, stream, canal, road, transmission line and other.                                                                                                                                                        | Working |
+| Q17 | 17 Dec 2026 | O28: yes. Show every point, line and area, with its name and folder. Image overlays, 3D models and links to other files are listed as "not shown", and links are never followed.                                                                                      | Working |
+| Q18 | 17 Dec 2026 | O29: yes. Every automatic repair is shown and the user can undo it. A gap over 100 m goes to the user.                                                                                                                                                                | Working |
+| Q19 | 17 Dec 2026 | O30: yes. The user marks each shape as plot, obstacle or left out; gives each obstacle its type, height and line voltage; and accepts or undoes repairs. No moving corners in phase 5.                                                                                | Working |
+| Q20 | 17 Dec 2026 | O31: Arun Patra checks the thin slice, on the sample files that Arun Patra supplies.                                                                                                                                                                                  | Working |
+| Q21 | 17 Dec 2026 | DXF, drawing by hand and DWG are a backlog with no phase, like pre-bid. This is [ADR 038](../../adr/038-site-import-takes-kml-and-kmz-first.md).                                                                                                                      | Working |
+
+#### Default setbacks (Q15, Q22)
+
+The DDD session set these values. "Guideline" is the right-of-way guidelines of the Ministry of Environment and Forests (MoEF), 5 May 2014, which the DDD session read in the copy on the Central Electricity Authority's site. The setback is half the right-of-way width, measured from the centreline. "Estimate" has no outside source, and is wrong if a standard, a utility or an engineer's practice gives another figure.
+
+| From                          | Default setback | Source                          |
+| ----------------------------- | --------------- | ------------------------------- |
+| Transmission line, 11 kV      | 3.5 m           | Guideline, from a width of 7 m  |
+| Transmission line, 33 kV      | 7.5 m           | Guideline, from a width of 15 m |
+| Transmission line, 66 kV      | 9 m             | Guideline                       |
+| Transmission line, 110 kV     | 11 m            | Guideline                       |
+| Transmission line, 132 kV     | 13.5 m          | Guideline                       |
+| Transmission line, 220 kV     | 17.5 m          | Guideline                       |
+| Transmission line, 400 kV     | 23 m            | Guideline                       |
+| Transmission line, 765 kV     | 33.5 m          | Guideline, from a width of 67 m |
+| Transmission line, 1,200 kV   | 44.5 m          | Guideline, from a width of 89 m |
+| Transmission line, ±500 kV DC | 26 m            | Guideline, from a width of 52 m |
+| Transmission line, ±800 kV DC | 34.5 m          | Guideline, from a width of 69 m |
+| Plot boundary                 | 5 m             | Estimate                        |
+| Road                          | 5 m             | Estimate                        |
+| Stream                        | 5 m             | Estimate                        |
+| Canal                         | 10 m            | Estimate                        |
+| Water body                    | 10 m            | Estimate                        |
+| Building                      | 5 m             | Estimate                        |
+| Tree                          | 0 m             | Estimate. Shading covers it.    |
+| Other                         | 0 m             | Estimate                        |
+
+#### Cable-crossing defaults (Q15, for O1 only)
+
+Nothing in phase 5 uses these.
+
+| A cable crosses                   | Default                                |
+| --------------------------------- | -------------------------------------- |
+| Between plots                     | Allowed                                |
+| Transmission line                 | Allowed, underground                   |
+| Road                              | Allowed                                |
+| Stream, canal                     | Not allowed, unless the user allows it |
+| Water body, building, tree, other | Not allowed                            |
+
+### Review of the model
+
+The DDD session reviewed the model at commit 88f4dc4 on 17 Dec 2026.
+
+- **Site revision:** it becomes its own aggregate, named by the site and its number. A design refers to it from outside, so it cannot be an entity inside the site; and a site holding every revision would grow without limit.
+- **Source:** it also holds the original file, with its checksum, size and type. The architecture keeps every original.
+- **1 transaction:** confirming an import changes more than 1 aggregate. This is the only exception, and the ADR on revisions records it.
+- **Default setbacks:** Detailed Design needs them too, so where they live may move in phase 7.
+- **Importing again:** it is the only way to change a site in phase 5, so the review shows what changed against the current revision. Otherwise nobody can check A9.
+- 3 questions follow: O32 to O34.
+
+### Answers to O32 to O34
+
+The DDD session passed these on in writing on 17 Dec 2026, with its final review of the model at commit 7cf3257. Text in quotation marks is Arun Patra's own; the rest is the DDD session's record. Nothing here is agreed until Arun Patra has reviewed the updated model.
+
+| ID  | Date        | Answer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | State   |
+| --- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| Q22 | 17 Dec 2026 | O32: yes. A voltage that is not in the table takes the setback of the next higher voltage in the table. The DDD session also replaced the 11 kV and 33 kV estimates with the guideline's figures, and added ±500 kV DC, ±800 kV DC and 1,200 kV from the same table. "Above the highest" no longer arises below 1,200 kV.                                                                                                                                                                                                                                                                                                            | Working |
+| Q23 | 17 Dec 2026 | O33: yes. For a road, stream or canal drawn as a line, the setback is measured from the line. In review the user may give the feature's width, which is added on both sides.                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Working |
+| Q24 | 17 Dec 2026 | O34, after discussion: "Will it be detrimental if their plot vanishes and becomes blank and the entire design becomes invalid? User may have done design work and may have spent hours." A plot's ID means the piece of land, not its exact shape. A corrected plot keeps its ID, and its shape is what changes between revisions. On importing again, the system proposes matches by overlap. The user confirms "Plot 2, corrected" or marks a plot as new. Unchanged plots match automatically. Plots are not versioned separately: site revisions already version everything. Phase 5 has stable IDs and matching in review only. | Working |
+| Q25 | 17 Dec 2026 | A requirement on Detailed Design (O1). Moving a design to a newer site revision is always the user's choice. It comes with an impact report: per plot, the area gained or lost, and the design elements that now fall outside the boundary or clash with an obstacle. Those elements are flagged, never deleted or moved automatically. The user fixes them by hand. A design on an older revision is never affected by a new revision.                                                                                                                                                                                              | Working |
+
+What the answers change:
+
+- **Q22:** the default setbacks table above. DC and AC lines of a similar voltage have different widths, so a voltage alone does not find the row (O43).
+- **Q24:** it replaces the answer suggested in O34, and widens A9. An ID is kept for an identical shape, or for a match that the user confirms. The DDD session proposes the same rule for obstacles.
+- **Q25:** it adds to O1. Site's part is a plot ID that means the same land in each revision, so that 2 revisions can be compared plot by plot.
+
+Assumptions that follow:
+
+| ID  | Assumption                                                                                                                                | What would prove it wrong                                                  |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| A14 | The drawn line is the middle of the road, stream or canal. So a width of 10 m adds 5 m on each side, before the setback (Q23).            | Files draw 1 edge of the feature, or the full width is meant on each side. |
+| A15 | An obstacle may lie partly or wholly outside the plots. It is kept as drawn, and its setback still applies where it reaches a plot (B24). | Engineers want it cut at the plot's edge, or left out.                     |
+| A16 | An area written in a file is not used. The product measures each boundary itself (B26).                                                   | The stated area is the contracted one, and must be compared.               |
+
+### Second review of the model, and answers to O35 to O44
+
+The DDD session checked the model at commit d727022 and approved it with changes, and passed on Arun Patra's answers in writing, both on 17 Dec 2026. The wording is the DDD session's. Nothing here is agreed until Arun Patra has reviewed the updated model.
+
+| ID  | Date        | Answer                                                                                                                                                                                                                                                                                                                                                                                                                                                    | State   |
+| --- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Q26 | 17 Dec 2026 | O35: yes. An unmarked shape is left out. The user marks shapes one at a time, by folder, or by selecting an area on the map. Confirming shows how many shapes are left out. An unmarked shape no longer stops the confirmation.                                                                                                                                                                                                                           | Working |
+| Q27 | 17 Dec 2026 | O36: yes. Plots that touch, or lie within 1 m of each other, have no boundary setback between them, only around the outer edge.                                                                                                                                                                                                                                                                                                                           | Working |
+| Q28 | 17 Dec 2026 | O37: yes. Overlapping plots are allowed and shown in review. The site's area counts shared land once.                                                                                                                                                                                                                                                                                                                                                     | Working |
+| Q29 | 17 Dec 2026 | O38: no to the suggestion. Joining points is needed in phase 5. Survey points are joined in the order they appear in the file, because a walking survey records them in order. The result is shown as a draft plot with a warning, and the user accepts it or leaves the points out. If a file holds points for several plots, the user selects which points form each plot. This refines Q10: a points-only file is no longer refused, it makes a draft. | Working |
+| Q30 | 17 Dec 2026 | O39: yes. A plot may have holes. A hole is not part of the plot's area, and the boundary setback applies along its edge.                                                                                                                                                                                                                                                                                                                                  | Working |
+| Q31 | 17 Dec 2026 | O40: yes. An ID goes to at most 1 plot. On a split or merge, the piece with the largest overlap is proposed to keep the ID, and the user can change it. The other piece is new.                                                                                                                                                                                                                                                                           | Working |
+| Q32 | 17 Dec 2026 | O41: yes. Plots and obstacles have a name, taken from the file and editable by the user. Names need not be unique.                                                                                                                                                                                                                                                                                                                                        | Working |
+| Q33 | 17 Dec 2026 | O42: yes. A self-crossing loop up to 1 m² is removed automatically, shown, and can be undone. For a larger loop, the user chooses which part to keep.                                                                                                                                                                                                                                                                                                     | Working |
+| Q34 | 17 Dec 2026 | O43: yes. A line is AC unless the user says it is DC. "Next higher voltage" looks only at lines of the same kind.                                                                                                                                                                                                                                                                                                                                         | Working |
+| Q35 | 17 Dec 2026 | O44: the suggestion is not taken. Voltage may be "not known". The line then takes the largest AC setback in the table (1,200 kV, 44.5 m) and is flagged for the user to check. The reason: engineers often start before the utility confirms a voltage.                                                                                                                                                                                                   | Working |
+
+What the DDD session's review settles:
+
+- **Obstacles keep their ID** by the same rule as plots.
+- **A14, A15 and A16** are accepted. For A16, the review shows the area written in the file next to the measured area, so that a large difference is noticed. It is information only, and is never used.
+- **Rules that were Proposed** and are now confirmed: 1 shape per ID, a matched obstacle keeps its facts, no confirmation from an older revision, and the preview formula, with Q27 added.
+- **1 transaction for 3 aggregates** on confirmation is the only exception, to be recorded in ADR 039.
+- **`Bellary PS`** (B25) is left out in phase 5 and noted under O3.
+
+What the answers change:
+
+- **Q26** replaces the part of Q19 that has the user mark each shape.
+- **Q29** replaces the part of Q10 that rejects a file with points only.
+- **Q35** changes Q8 and Q19: a transmission line always has a voltage or "not known".
+- **Q29 and B29:** in the only sample with points only, the points must be selected, although it holds 1 plot. A18 covers this.
+- **Q32 and Q35** let a user change a name, or learn a voltage later. Phase 5 changes a site only by importing a file again (O45).
+
+Assumptions that follow:
+
+| ID  | Assumption                                                                                                                                                                                                                                                                                                                                                                              | What would prove it wrong                                                         |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| A17 | A usable shape is any point, line or area that has a position. A file with at least 1 opens as a draft. It cannot be confirmed until it has a plot (Q10, Q29).                                                                                                                                                                                                                          | A file with only a few points must be refused when it arrives.                    |
+| A18 | All points are joined automatically only when a file has no line and no area. In any file, the user can select points and join them, and points that are not selected are left out. Points can also be selected by the start of their name, such as `bw`. The last point is joined to the first at any distance, so the 100 m rule does not apply. Joining makes plots only (Q29, B29). | Points must also make obstacles, or a long closing edge must be refused.          |
+| A19 | A plot's perimeter is the length of its outer boundary. The site's perimeter is the length of the outer edge of its plots together, without shared edges. Holes are not counted in either (Q27, Q28, Q30).                                                                                                                                                                              | Engineers use the perimeter to measure a fence, and fence the holes or each plot. |
+| A20 | A plot or an obstacle without a name in the file gets 1, such as "Plot 1". A matched plot or obstacle keeps the name it has in the current revision (Q32).                                                                                                                                                                                                                              | The name in the newest file must win.                                             |
+| A21 | A line or a point has no area to overlap. It is proposed as the nearest obstacle of the same type within 10 m, and the user confirms the match (Q31).                                                                                                                                                                                                                                   | Corrected lines often move further than 10 m.                                     |
+| A22 | A line starts as "not known" until the user gives a voltage. A voltage above the highest of its kind in the table, such as a DC line above ±800 kV, also takes 44.5 m and is flagged (Q34, Q35).                                                                                                                                                                                        | The user must choose "not known" on purpose, or such a line needs its own figure. |
+
+### Third review of the model, and the answer to O45
+
+The DDD session approved the model at commit dd54740 and passed on Arun Patra's answers in writing, both on 17 Dec 2026. The wording is the DDD session's. Nothing here is agreed until Arun Patra has reviewed the updated model.
+
+| ID  | Date        | Answer                                                                                                                                                                                                                                                                                                                                                                  | State   |
+| --- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Q36 | 17 Dec 2026 | O45: yes. The user can start a draft from the current revision without a file, and change names and obstacle facts (type, height, voltage, AC or DC), but no shapes. Confirming makes the next revision. In `SiteImport`, "comes from a file" becomes "a file, or the current revision". The source then records "edited from revision N" for a revision made this way. | Working |
+| Q37 | 17 Dec 2026 | A19, confirmed: a perimeter follows the outer boundary. The site's perimeter leaves out shared edges. Holes are not counted.                                                                                                                                                                                                                                            | Working |
+
+The DDD session also accepted A17, A18, and A20 to A22. It confirmed that a proposed match must be answered before confirming.
+
+What the answers change:
+
+- **Q36:** importing a file again is no longer the only way to change a site in phase 5. It stays the only way to change a shape, or to add or remove a plot or an obstacle.
+- **Q37:** A19 is no longer an assumption.
+
+1 assumption follows:
+
+| ID  | Assumption                                                                                                                                    | What would prove it wrong                  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| A23 | The width of a road, stream or canal drawn as a line can be changed in the same way. It is a fact that the user gave, not a shape (Q23, Q36). | A changed width must come with a new file. |
+
+The DDD session accepted A23 on 17 Dec 2026, in its final check of the model at commit b5a72eb, and approved that commit.
+
+## Open questions
+
+Arun Patra owns every question here. "When" says which phase needs the answer.
+
+| ID  | Question                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Why it matters                                                                | When                                                  |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------- |
+| O2  | Does contour belong to the Site context or to Terrain?                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Who imports a survey, and the context map                                     | Parked: phase 6, Terrain                              |
+| O6  | What happens when a boundary change leaves land that the contour does not cover?                                                                                                                                                                                                                                                                                                                                                                                                                                        | Follows from Q2                                                               | Parked: phase 6, Terrain                              |
+| O1  | Requirement on the design context, for setbacks and crossings. A setback belongs to the design, and an override changes that design only. Whether a cable may cross an obstacle, and how, is decided per design. Cables may cross between plots, and 1 plant's electrical design spans plots. Site gives the defaults per obstacle type. The starting crossing defaults are with Q15. Moving a design to a newer site revision is the user's choice, with an impact report that flags and never deletes or moves (Q25). | Site must supply each obstacle's type and, for a line, its voltage            | Parked: phase 7, Detailed Design                      |
+| O3  | Is the grid substation a separate model with its own versions (A1)? `Bellary.kmz` draws a substation area of 37.6 ha (B25), which phase 5 leaves out.                                                                                                                                                                                                                                                                                                                                                                   | What a design pins                                                            | Parked: no phase yet                                  |
+| O16 | What must the model not rule out for wind and BESS?                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | The platform is meant to grow into both                                       | Last, as 1 check                                      |
+| O19 | Do pre-bid and detailed design stay 2 contexts (ADR 016, B15)?                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Not a Site decision                                                           | Parked: pre-bid is a backlog (B16, Q14). Outside Site |
+| O20 | Is contracted capacity on the Project or the Contract (ADR 030, B3)?                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Not a Site decision                                                           | Outside Site                                          |
+| O21 | Do rules run in the backend only, or also in the browser through Kotlin Multiplatform?                                                                                                                                                                                                                                                                                                                                                                                                                                  | Not a Site decision                                                           | Outside Site                                          |
+| O23 | Does Plant Sizing report a land shortfall without stopping the work (A3)?                                                                                                                                                                                                                                                                                                                                                                                                                                               | Not a Site decision                                                           | Outside Site                                          |
+| O46 | For Equipment Catalog: its revisions are entities inside `EquipmentItem`. A design will pin 1, so does a revision become its own aggregate, as it did in Site?                                                                                                                                                                                                                                                                                                                                                          | Not a Site decision. Recorded here until Equipment Catalog has its own folder | Outside Site. Phase 7                                 |
+
+### Closed questions
+
+| ID  | Question                                                                                               | Closed by |
+| --- | ------------------------------------------------------------------------------------------------------ | --------- |
+| O4  | The site's identity and sites per project                                                              | Q6        |
+| O5  | What makes a new site revision                                                                         | Q13 (A8)  |
+| O7  | Whether plots and obstacles keep their identity                                                        | Q13 (A9)  |
+| O8  | Whether a site can have no plot. The plant boundary and the table area belong to the design (B11, Q3). | Q7        |
+| O9  | Which obstacle facts belong to Site                                                                    | Q8        |
+| O10 | Formats and defects. Details continue in O28 to O30.                                                   | Q10       |
+| O11 | Coordinates and measurement                                                                            | Q11       |
+| O12 | Source, accuracy and survey date                                                                       | Q13 (A10) |
+| O13 | Plot, obstacle, contour, site revision                                                                 | Q12       |
+| O14 | First design consumer                                                                                  | Q3        |
+| O15 | Who sees the location                                                                                  | Q13 (A11) |
+| O17 | Thin slice. Who checks it continues in O31.                                                            | Q5        |
+| O18 | Archiving with the project                                                                             | Q13 (A12) |
+| O22 | An obstacle belongs to the site                                                                        | Q8        |
+| O24 | Right-of-way                                                                                           | Q9        |
+| O25 | Time zone                                                                                              | Q13 (A13) |
+| O26 | Default setbacks. Other voltages and drawn lines continue in O32 and O33.                              | Q15       |
+| O27 | Obstacle types                                                                                         | Q16       |
+| O28 | What a KML file shows                                                                                  | Q17       |
+| O29 | Automatic repairs and gaps                                                                             | Q18       |
+| O30 | What the user can do in review                                                                         | Q19       |
+| O31 | Who checks the thin slice                                                                              | Q20       |
+| O32 | A voltage that is not in the table. AC and DC continue in O43.                                         | Q22       |
+| O33 | A road, stream or canal drawn as a line                                                                | Q23       |
+| O34 | Whether a corrected plot keeps its ID. Splits and merges continue in O40.                              | Q24       |
+| O35 | Marking a file with thousands of shapes                                                                | Q26       |
+| O36 | The setback along an edge that 2 plots share                                                           | Q27       |
+| O37 | Plots that overlap                                                                                     | Q28       |
+| O38 | A file with survey points only                                                                         | Q29       |
+| O39 | A plot with a hole                                                                                     | Q30       |
+| O40 | IDs when plots split or merge                                                                          | Q31       |
+| O41 | Names of plots and obstacles. Changing 1 later continues in O45.                                       | Q32       |
+| O42 | A boundary that crosses itself                                                                         | Q33       |
+| O43 | AC or DC                                                                                               | Q34       |
+| O44 | A voltage that is not known. Giving it later continues in O45.                                         | Q35       |
+| O45 | Changing a name or an obstacle's facts after the site is confirmed                                     | Q36       |
+
+## Agreed
+
+| Date        | What was agreed                                                                                                                                                                                                                                                      | By         |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| 17 Dec 2026 | Q1b: a setback belongs to the design, not to the site, and an override changes that design only. [Pull request 22](https://github.com/rensaar/solarlayout-groundmount/pull/22).                                                                                      | Arun Patra |
+| 17 Dec 2026 | The Site model at commit 4ab9653, all of it: "I agree the model, all of it." It covers the 9 diagrams in model.md, lifecycle.md and sequences.md, with their rules, and the glossary. [Pull request 22](https://github.com/rensaar/solarlayout-groundmount/pull/22). | Arun Patra |

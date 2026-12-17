@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Synthetic: open boundaries</name>
+    <description>Synthetic test file, not a real site. Each plot is a line whose ends do not meet: 1 gap of 40 m and 1 of 150 m.</description>
+    <Placemark>
+      <name>Plot with a gap of 40 m</name>
+      <LineString><coordinates>75.00000000,25.00083314,0 75.00000000,25.00318122,0 75.00396404,25.00318117,0 75.00396395,25.00047184,0 75.00000000,25.00047190,0</coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>Plot with a gap of 150 m</name>
+      <LineString><coordinates>75.00594600,25.00182644,0 75.00594606,25.00318111,0 75.00991010,25.00318089,0 75.00990989,25.00047157,0 75.00594593,25.00047178,0</coordinates></LineString>
+    </Placemark>
+  </Document>
+</kml>
