@@ -4,7 +4,7 @@ The aggregates of the Site context, what they hold and the rules they keep. The 
 
 ## Site
 
-Status: Agreed, 17 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -80,33 +80,33 @@ classDiagram
   Obstacle --> "1" ObstacleType : is of
 ```
 
-| Rule (invariant)                                                                                                                           | Comes from                     |
-| ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| A site belongs to 1 project, and has its own ID.                                                                                           | Domain expert (Q6)             |
-| A project has at most 1 site. This is 1 rule, checked when a site is added, and it can be relaxed later.                                   | Domain expert (Q6)             |
-| A site starts at revision 1, and its next revision is its current number plus 1.                                                           | DDD review; domain expert (B4) |
-| A change to plots or obstacles makes the next site revision. A site revision never changes.                                                | Domain expert (B4, Q13)        |
-| A site revision has at least 1 plot.                                                                                                       | Domain expert (Q7)             |
-| A plot is 1 closed, valid outer boundary, and may have holes. A hole is not part of its area. Plots may be disjoint and far apart.         | Domain expert (B6, B12, Q30)   |
-| Plots may overlap. The site's area counts shared land once, so it can be less than the sum of its plots.                                   | Domain expert (Q28)            |
-| A perimeter follows the outer boundary: of 1 plot, or of all plots together without shared edges. Holes are not counted.                   | Domain expert (Q37)            |
-| Plots and obstacles have a name, taken from the file, which the user may change. Names need not be unique.                                 | Domain expert (Q32)            |
-| An obstacle belongs to the site, not to a plot, because 1 transmission line or canal can cross several plots.                              | Domain expert (Q8)             |
-| An obstacle has exactly 1 type: tree, building, water body, stream, canal, road, transmission line or other.                               | Domain expert (Q8, Q16)        |
-| A transmission line has a voltage, or its voltage is "not known". No other type has either.                                                | Domain expert (Q8, Q35)        |
-| An obstacle's height is 0 for a surface, and above 0 for something that casts a shadow.                                                    | Domain expert (B7)             |
-| A transmission line is AC unless the user says it is DC.                                                                                   | Domain expert (Q34)            |
-| Only a road, stream or canal drawn as a line may have a width. The user gives it, and it is optional.                                      | Domain expert (Q23)            |
-| A `PlotId` means a piece of land, not its exact shape. A corrected plot keeps its ID when its shape or its name changes between revisions. | Domain expert (Q24)            |
-| Plots are not versioned separately. The site revision versions everything.                                                                 | Domain expert (Q24)            |
-| A plot keeps its ID in the next revision when its shape is identical, or when the user confirmed the match.                                | Domain expert (Q24, A9)        |
-| An obstacle keeps its ID by the same rule.                                                                                                 | DDD review (Q24)               |
-| Positions are in WGS 84. Area and perimeter are measured on the ground.                                                                    | Domain expert (Q11)            |
-| The centroid drives pitch and tilt, and gives the time zone.                                                                               | Domain expert (B14, Q13)       |
-| No rule depends on the source. It is information only.                                                                                     | Domain expert (Q7)             |
-| A revision made without a file has the source "edited from revision N".                                                                    | Domain expert (Q36)            |
-| An imported file is kept as it was uploaded.                                                                                               | Architecture, "Files"          |
-| A site holds no setback, no crossing rule and no choice of plots.                                                                          | Domain expert (Q1b, Q8, B11)   |
+| Rule (invariant)                                                                                                                                                                              | Comes from                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| A site belongs to 1 project, and has its own ID.                                                                                                                                              | Domain expert (Q6)             |
+| A project has at most 1 site. This is 1 rule, checked when a site is added, and it can be relaxed later.                                                                                      | Domain expert (Q6)             |
+| A site starts at revision 1, and its next revision is its current number plus 1.                                                                                                              | DDD review; domain expert (B4) |
+| A change to plots or obstacles makes the next site revision. A site revision never changes.                                                                                                   | Domain expert (B4, Q13)        |
+| A site revision has at least 1 plot.                                                                                                                                                          | Domain expert (Q7)             |
+| A plot is 1 closed, valid outer boundary, and may have holes. A hole is not part of its area. Plots may be disjoint and far apart.                                                            | Domain expert (B6, B12, Q30)   |
+| Plots may overlap. The site's area counts shared land once, so it can be less than the sum of its plots.                                                                                      | Domain expert (Q28)            |
+| A plot's perimeter follows its outer boundary. The site's perimeter follows the outer edge: plots that touch, overlap or lie within 1 m of each other count as joined. Holes are not counted. | Domain expert (Q37, Q43)       |
+| Plots and obstacles have a name, taken from the file, which the user may change. Names need not be unique.                                                                                    | Domain expert (Q32)            |
+| An obstacle belongs to the site, not to a plot, because 1 transmission line or canal can cross several plots.                                                                                 | Domain expert (Q8)             |
+| An obstacle has exactly 1 type: tree, building, water body, stream, canal, road, transmission line or other.                                                                                  | Domain expert (Q8, Q16)        |
+| A transmission line has a voltage, or its voltage is "not known". No other type has either.                                                                                                   | Domain expert (Q8, Q35)        |
+| An obstacle's height is 0 for a surface, and above 0 for something that casts a shadow.                                                                                                       | Domain expert (B7)             |
+| A transmission line is AC unless the user says it is DC.                                                                                                                                      | Domain expert (Q34)            |
+| Only a road, stream or canal drawn as a line may have a width. The user gives it, and it is optional.                                                                                         | Domain expert (Q23)            |
+| A `PlotId` means a piece of land, not its exact shape. A corrected plot keeps its ID when its shape or its name changes between revisions.                                                    | Domain expert (Q24)            |
+| Plots are not versioned separately. The site revision versions everything.                                                                                                                    | Domain expert (Q24)            |
+| A plot keeps its ID in the next revision when its shape is identical, or when the user confirmed the match.                                                                                   | Domain expert (Q24, A9)        |
+| An obstacle keeps its ID by the same rule.                                                                                                                                                    | DDD review (Q24)               |
+| Positions are in WGS 84. Area and perimeter are measured on the ground.                                                                                                                       | Domain expert (Q11)            |
+| The centroid drives pitch and tilt, and gives the time zone.                                                                                                                                  | Domain expert (B14, Q13)       |
+| No rule depends on the source. It is information only. Accuracy and survey date are optional, and are given when an import starts from a file.                                                | Domain expert (Q7, Q42)        |
+| A revision made without a file has the source "edited from revision N".                                                                                                                       | Domain expert (Q36)            |
+| An imported file is kept as it was uploaded.                                                                                                                                                  | Architecture, "Files"          |
+| A site holds no setback, no crossing rule and no choice of plots.                                                                                                                             | Domain expert (Q1b, Q8, B11)   |
 
 - **Identity:** `SiteId` (`site_`). A site revision is named by its `SiteId` and its number, so it has no ID of its own.
 - **Consistency boundary:** 2 small aggregates. Site decides which number comes next. A site revision holds the land, and is loaded without the others. Contour is outside both (Q2).
@@ -118,7 +118,7 @@ classDiagram
 
 ## Site import
 
-Status: Agreed, 17 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -135,13 +135,15 @@ classDiagram
       describe(shape, name and facts)
       joinPoints(points)
       resolve(shape, choice)
-      confirmMatch(shape)
+      undoRepair(shape)
+      confirmMatch(shape, plot or obstacle)
       markAsNew(shape)
       confirm()
       discard()
     }
     class DraftShape {
       <<entity>>
+      place in the file's order
       name
       folder in the file
       area written in the file [0..1]
@@ -159,7 +161,7 @@ classDiagram
     class Defect {
       <<value object>>
       kind: gap, self-crossing or other
-      repaired or open
+      open, repaired or resolved
     }
     class ObstacleType {
       <<value object>>
@@ -196,13 +198,19 @@ classDiagram
 | The width of an obstacle drawn as a line can be changed there too.                                                                                                                                                    | DDD review (A23)                                             |
 | The user sees every point, line and area as it was uploaded, with its name and folder, and with its defects marked.                                                                                                   | Domain expert (Q10, Q17)                                     |
 | Image overlays, 3D models and links to other files are listed as not shown. A link is never followed.                                                                                                                 | Domain expert (Q17)                                          |
-| A gap of up to 100 m in a boundary is closed automatically. Each automatic repair is shown, and the user can undo it.                                                                                                 | Domain expert (Q10, Q18)                                     |
-| A loop of up to 1 m², where a boundary crosses itself, is removed in the same way: automatically, shown, and with an undo. For a larger loop, the user chooses which part to keep.                                    | Domain expert (Q33)                                          |
-| A gap over 100 m, or an ambiguous defect, stays open until the user resolves it.                                                                                                                                      | Domain expert (Q10, Q18)                                     |
+| A line is checked for a gap only when the user marks it as a plot. A gap of up to 100 m is then closed automatically. An obstacle drawn as a line stays as uploaded.                                                  | Domain expert (Q10, Q18, Q40)                                |
+| An area whose boundary is not closed in the file is checked for the gap when the draft starts.                                                                                                                        | Assumption (A25)                                             |
+| Each automatic repair is shown, and the user can undo it.                                                                                                                                                             | Domain expert (Q10, Q18)                                     |
+| A loop of up to 1 m², where a boundary crosses itself, is removed automatically. For an area, this happens when the draft starts. A boundary that was closed is checked after that.                                   | Domain expert (Q33, Q40)                                     |
+| For a larger loop, the user chooses which part to keep.                                                                                                                                                               | Domain expert (Q33)                                          |
+| After undoing the removal of a small loop, the user chooses which part to keep too.                                                                                                                                   | Assumption (A24)                                             |
+| A gap over 100 m, or a gap whose repair was undone, stays open until the user closes it with a straight line or leaves the shape out.                                                                                 | Domain expert (Q10, Q18, Q41)                                |
+| A shape with any other defect, such as fewer than 3 different corners, can only be left out.                                                                                                                          | Domain expert (Q41)                                          |
 | When a file has only points, they are joined in file order into 1 draft plot with a warning. The user accepts it or leaves the points out.                                                                            | Domain expert (Q29)                                          |
 | The user can select which points form each plot. They are joined in file order too.                                                                                                                                   | Domain expert (Q29); for any file, DDD review (A18)          |
 | A joined plot is checked for defects like any other shape. Its last point is joined to its first at any distance.                                                                                                     | DDD review (A18)                                             |
 | The user marks shapes as plot, obstacle or left out: one at a time, by folder, or by selecting an area on the map.                                                                                                    | Domain expert (Q19, Q26)                                     |
+| A map area takes the shapes wholly inside it, and a folder takes the folders inside it. Points are passed over when marking as a plot.                                                                                | Assumption (A27)                                             |
 | A shape that is not marked is left out. Confirming shows how many shapes are left out.                                                                                                                                | Domain expert (Q26)                                          |
 | The user gives an obstacle its type, its height and, for a transmission line, its voltage or "not known". A line starts as "not known" and AC.                                                                        | Domain expert (Q19, Q34, Q35); the start is DDD review (A22) |
 | Plots that overlap are shown in review, and do not stop the confirmation.                                                                                                                                             | Domain expert (Q28)                                          |
@@ -212,12 +220,15 @@ classDiagram
 | A file that cannot be read, or that holds no usable shape, is rejected and makes no draft. Any point, line or area is usable.                                                                                         | Domain expert (Q10, Q29); "usable" is DDD review (A17)       |
 | A draft cannot be confirmed while a defect is open in a shape that is used, while an obstacle has no type or height, while a proposed match has no answer, or with no plot.                                           | DDD review, from B12, Q7, Q19, Q24 and Q26                   |
 | When the project has a site, the review shows which plots and obstacles are added, removed, corrected or unchanged against the current revision.                                                                      | DDD review; domain expert (Q24)                              |
-| A shape identical to one in the current revision matches it automatically.                                                                                                                                            | Domain expert (Q24)                                          |
+| A changed name or fact also counts as corrected.                                                                                                                                                                      | Assumption (A26)                                             |
+| A shape identical to one in the current revision matches it automatically. It starts marked as what it is there, with its name and facts.                                                                             | Domain expert (Q24, Q38)                                     |
 | For a plot in the current revision without an identical shape, the shape with the largest overlap is proposed as that plot, corrected. The user confirms it, chooses another shape, marks it as new or leaves it out. | Domain expert (Q24, Q31)                                     |
 | When a plot splits, the other pieces are new. When plots merge, the ID that is not kept is shown as removed.                                                                                                          | Domain expert (Q31)                                          |
-| An obstacle drawn as a line or a point is proposed by its type and distance, because it has no area to overlap.                                                                                                       | DDD review (A21)                                             |
+| An obstacle drawn as a line is proposed as the nearest line, and 1 drawn as a point as the nearest point, within 10 m. Between 2 lines, the largest distance counts. The type comes from the obstacle.                | Domain expert (Q39)                                          |
+| An obstacle drawn as an area is proposed by largest overlap, like a plot.                                                                                                                                             | Domain expert (Q39)                                          |
+| A plot may be drawn as a line in the new file. Plots are matched before obstacles drawn as areas.                                                                                                                     | Assumption (A28)                                             |
 | A plot or an obstacle is matched by at most 1 shape, so no ID is used twice in a revision.                                                                                                                            | Domain expert (Q31)                                          |
-| A matched obstacle starts with the type, height, width and voltage it has in the current revision.                                                                                                                    | DDD review                                                   |
+| When the user confirms a match, the shape is marked as what it is in the current revision. An obstacle takes the type, height, width and voltage it has there.                                                        | Domain expert (Q38); DDD review                              |
 | A matched plot or obstacle also keeps its name.                                                                                                                                                                       | DDD review (A20)                                             |
 | Confirming a draft makes 1 site revision, however many shapes it changes.                                                                                                                                             | Domain expert (Q13, A8)                                      |
 | A draft that started from an older revision than the current one cannot be confirmed.                                                                                                                                 | DDD review, on the pattern of ADR 031                        |

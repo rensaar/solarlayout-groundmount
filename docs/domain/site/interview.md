@@ -405,6 +405,36 @@ What the answers change:
 
 The DDD session accepted A23 on 17 Dec 2026, in its final check of the model at commit b5a72eb, and approved that commit.
 
+### Answers before phase 5, to O47 to O52
+
+Checking the phase 5 issue against the sample files raised 6 questions that the agreed model left open. The DDD session passed on Arun Patra's answers in writing on 17 Dec 2026, in [issue 28](https://github.com/rensaar/solarlayout-groundmount/issues/28), where they are called N1 to N6. The wording is the DDD session's.
+
+| ID  | Date        | Answer                                                                                                                                                                                                                                                                                  | State   |
+| --- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Q38 | 17 Dec 2026 | O47 (N1): on importing again, an identical shape starts marked as what it is in the current revision, with its name and facts. A confirmed match does the same.                                                                                                                         | Working |
+| Q39 | 17 Dec 2026 | O48 (N2): a corrected obstacle is matched like with like: a line with lines and a point with points, within 10 m, measuring the largest distance between 2 lines. The type comes from the matched obstacle. An obstacle drawn as an area is matched by largest overlap, like a plot.    | Working |
+| Q40 | 17 Dec 2026 | O49 (N3): a line is checked for a gap, and closed, only when the user marks it as a plot. An obstacle drawn as a line stays as uploaded. Only gaps move: a loop of up to 1 m² in any area is still removed when the draft starts. A boundary that was closed is then checked for loops. | Working |
+| Q41 | 17 Dec 2026 | O50 (N4): for a gap over 100 m, or a repair the user has undone, the user closes it with a straight line or leaves the shape out. For any other defect, such as fewer than 3 different corners, the user leaves the shape out.                                                          | Working |
+| Q42 | 17 Dec 2026 | O51 (N5): accuracy and survey date are 2 optional fields when starting an import from a file.                                                                                                                                                                                           | Working |
+| Q43 | 17 Dec 2026 | O52 (N6): the site's perimeter follows the outer edge, as the setback does: plots within 1 m of each other count as joined.                                                                                                                                                             | Working |
+
+What the answers change:
+
+- **Q38** completes Q24 and Q26. Without it, an unchanged plot that nobody marked again would be left out.
+- **Q39** replaces "the nearest obstacle of the same type" in A21. A shape fresh from a file has no type yet.
+- **Q40** moves 1 step in the first sequence. In `lakhusar_input.kmz`, 7,267 of 14,064 lines have ends within 100 m of each other, and most are not boundaries. In `Solapur.kmz`, 1 of the 2 small loops is in a pond, so loops cannot wait for "mark as plot".
+- **Q43** completes Q37. In `Budharmora.kmz`, the perimeter is 2,491 m with the gaps joined, and 3,050 m without.
+
+Assumptions that follow. Building the rules needed them, and nobody has stated them:
+
+| ID  | Assumption                                                                                                                                                                                                                  | What would prove it wrong                                                  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| A24 | When the user undoes the removal of a small loop, the user then chooses which part to keep, as for a larger loop. A straight line closes a gap, not a loop (Q33, Q41).                                                      | The user expects to keep the loop in the plot.                             |
+| A25 | An area whose boundary is not closed in the file is checked for the gap when the draft starts, because the file already says it is an area. No sample file has one (Q40).                                                   | Such an area must wait until the user marks it.                            |
+| A26 | The review shows a plot or an obstacle as corrected when its shape, its name or its facts changed, and as unchanged only when all are the same (Q24, Q36).                                                                  | Engineers want a changed name or voltage shown apart from a changed shape. |
+| A27 | Selecting a map area takes the shapes that lie wholly inside it. Selecting a folder takes the folders inside it too. Points are passed over when the selection is marked as a plot (Q26).                                   | Engineers expect a shape that only touches the map area to be taken.       |
+| A28 | A plot can be drawn as a line in the corrected file. The line is compared as if it were closed, when its gap is up to 100 m. Plots are matched before obstacles drawn as areas, and each shape is proposed once (Q24, Q39). | Corrected files never draw a plot as a line.                               |
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.
@@ -462,6 +492,12 @@ Arun Patra owns every question here. "When" says which phase needs the answer.
 | O43 | AC or DC                                                                                               | Q34       |
 | O44 | A voltage that is not known. Giving it later continues in O45.                                         | Q35       |
 | O45 | Changing a name or an obstacle's facts after the site is confirmed                                     | Q36       |
+| O47 | What an identical shape starts as, on importing again                                                  | Q38       |
+| O48 | How a corrected obstacle is matched, when a shape from a file has no type                              | Q39       |
+| O49 | When a line is checked for a gap                                                                       | Q40       |
+| O50 | What the user can do with an open defect                                                               | Q41       |
+| O51 | When accuracy and survey date are given                                                                | Q42       |
+| O52 | The site's perimeter, when plots lie within 1 m                                                        | Q43       |
 
 ## Agreed
 

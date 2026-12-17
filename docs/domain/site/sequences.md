@@ -4,7 +4,7 @@ The key flows of Site: who asks for what, which aggregate decides, and what othe
 
 ## Import a KMZ and create the site
 
-Status: Agreed, 17 Dec 2026, Arun Patra
+Status: Proposed
 
 - **Trigger:** an engineer uploads a KML or KMZ file to a project that has no site.
 - **Outcome:** the project has a site at revision 1, or the engineer knows why the file was not accepted.
@@ -32,7 +32,7 @@ sequenceDiagram
   else at least 1 usable shape
     File-->>UC: the shapes as uploaded, and what is not shown
     UC->>Imp: start a draft from the shapes
-    Imp->>Imp: close gaps up to 100 m, remove loops up to 1 m², mark the other defects
+    Imp->>Imp: in areas, remove loops up to 1 m² and mark the other defects
     opt only points
       Imp->>Imp: join them in file order into 1 draft plot
     end
@@ -43,7 +43,10 @@ sequenceDiagram
       Engineer->>Web: mark shapes, select points to join, resolve a defect or undo a repair
       Web->>UC: mark, joinPoints or resolve
       UC->>Imp: mark, joinPoints or resolve
-      Imp-->>Engineer: the updated draft
+      opt a line is marked as a plot
+        Imp->>Imp: close a gap up to 100 m, then check the boundary for loops
+      end
+      Imp-->>Engineer: the updated draft, with repairs and open defects
     end
     Web-->>Engineer: how many shapes are left out
     Engineer->>Web: confirm
@@ -68,16 +71,17 @@ sequenceDiagram
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
 | 3    | The project belongs to the engineer's tenant.                                                                                               | Root rule, tenant isolation |
 | 6    | Only an unreadable file, or one with no usable shape, is rejected.                                                                          | Q10                         |
-| 11   | Gaps up to 100 m are closed and loops up to 1 m² are removed automatically. The rest is left to the user.                                   | Q10, Q18, Q33               |
+| 11   | In areas, loops up to 1 m² are removed automatically. The rest is left to the user.                                                         | Q33, Q40                    |
 | 12   | Points are joined in file order. The draft plot has a warning, and the engineer accepts it, selects other points or leaves them out.        | Q29, A18                    |
 | 15   | The engineer sees what was uploaded, and each repair, before anything is confirmed.                                                         | Q10, Q17, Q18               |
-| 20   | A shape that is not marked is left out, and the engineer sees how many there are.                                                           | Q26                         |
-| 23   | Each obstacle has its type and height, no used shape has an open defect, and there is at least 1 plot. A line's voltage may be "not known". | B12, Q7, Q19, Q35           |
-| 26   | At most 1 site per project.                                                                                                                 | Q6                          |
+| 19   | A line is checked for a gap only when it is marked as a plot. A gap up to 100 m is closed, and the closed boundary is checked for loops.    | Q18, Q40                    |
+| 21   | A shape that is not marked is left out, and the engineer sees how many there are.                                                           | Q26                         |
+| 24   | Each obstacle has its type and height, no used shape has an open defect, and there is at least 1 plot. A line's voltage may be "not known". | B12, Q7, Q19, Q35           |
+| 27   | At most 1 site per project.                                                                                                                 | Q6                          |
 
 ## Import again while a design uses the site
 
-Status: Agreed, 17 Dec 2026, Arun Patra
+Status: Proposed
 
 - **Trigger:** an engineer uploads a corrected file for a project that has a site.
 - **Outcome:** the site has a new revision, in which a corrected plot keeps its ID. A design that pins the earlier revision does not change.
@@ -96,7 +100,7 @@ sequenceDiagram
   UC->>Rev: read revision 1
   Rev-->>UC: its plots and obstacles
   UC->>Imp: start a draft from revision 1
-  Imp->>Imp: match identical shapes, propose the largest overlap for each other plot
+  Imp->>Imp: match and mark identical shapes, propose 1 shape for each other plot and obstacle
   Imp-->>Engineer: what is added, removed, corrected and unchanged
   loop until each proposed match has an answer
     alt the same land, corrected
@@ -123,16 +127,16 @@ sequenceDiagram
   Note over Des: moves only when the user asks
 ```
 
-| Step    | Rule checked                                                                                              | Comes from          |
-| ------- | --------------------------------------------------------------------------------------------------------- | ------------------- |
-| 5       | An identical shape matches automatically. An overlap is only proposed, and an ID goes to at most 1 shape. | Q24, Q31            |
-| 6       | The engineer sees what changed against the current revision.                                              | DDD review, Q24     |
-| 7 to 10 | The engineer decides whether a shape is the same land or a new plot.                                      | Q24, Q31            |
-| 11      | No plot disappears without the engineer seeing it.                                                        | DDD review, Q26     |
-| 14      | A draft from an older revision cannot be confirmed.                                                       | DDD review, ADR 031 |
-| 15      | The next revision is the current number plus 1.                                                           | DDD review, B4      |
-| 16      | A plot or an obstacle keeps its ID when it is identical or its match is confirmed.                        | Q24, DDD review     |
-| 20      | A revision never changes, and the design keeps the one it pins.                                           | B4, B5, Q25         |
+| Step    | Rule checked                                                                                                                                              | Comes from          |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| 5       | An identical shape matches automatically, and starts marked with its name and facts. Any other match is only proposed, and an ID goes to at most 1 shape. | Q24, Q31, Q38, Q39  |
+| 6       | The engineer sees what changed against the current revision.                                                                                              | DDD review, Q24     |
+| 7 to 10 | The engineer decides whether a shape is the same land or a new plot. A confirmed shape is marked, with its name and facts.                                | Q24, Q31, Q38       |
+| 11      | No plot disappears without the engineer seeing it.                                                                                                        | DDD review, Q26     |
+| 14      | A draft from an older revision cannot be confirmed.                                                                                                       | DDD review, ADR 031 |
+| 15      | The next revision is the current number plus 1.                                                                                                           | DDD review, B4      |
+| 16      | A plot or an obstacle keeps its ID when it is identical or its match is confirmed.                                                                        | Q24, DDD review     |
+| 20      | A revision never changes, and the design keeps the one it pins.                                                                                           | B4, B5, Q25         |
 
 Detailed Design arrives in phase 7. Until then nothing pins a revision, and this flow shows what Site must already guarantee.
 
