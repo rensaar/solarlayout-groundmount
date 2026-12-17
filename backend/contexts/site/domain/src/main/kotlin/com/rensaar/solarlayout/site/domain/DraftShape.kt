@@ -78,6 +78,9 @@ data class DraftShape(
 
     /** The parts to choose from when the boundary crosses itself, largest first. */
     val parts: List<AreaShape>
+        get() = checkedParts.map { it.area }
+
+    private val checkedParts: List<BoundaryCheck.Part>
         get() = if (stateOf(DefectKind.SELF_CROSSING) == null) emptyList() else check(gapClosed = true)?.parts.orEmpty()
 
     /** The area that the product measures, for a shape drawn or marked as an area. */
@@ -109,14 +112,10 @@ data class DraftShape(
     }
 
     /** The shape with what [check] found. */
-    internal fun checked(check: BoundaryCheck?) =
-        if (check ==
-            null
-        ) {
-            this
-        } else {
-            copy(repaired = check.repaired, defects = check.defects)
-        }
+    internal fun checked(check: BoundaryCheck?): DraftShape {
+        if (check == null) return this
+        return copy(repaired = check.repaired, defects = check.defects)
+    }
 
     /** Checks the boundary that the shape draws; null for a point. */
     internal fun check(
@@ -133,9 +132,10 @@ data class DraftShape(
 
             is Resolution.KeepPart -> {
                 refuseUnless(stateOf(DefectKind.SELF_CROSSING) == DefectState.OPEN, Refusal.NO_SUCH_DEFECT)
-                val part = parts.getOrNull(resolution.index) ?: throw ChangeRefused(Refusal.NO_SUCH_DEFECT)
+                val part = checkedParts.getOrNull(resolution.index) ?: throw ChangeRefused(Refusal.NO_SUCH_DEFECT)
                 val crossing = defects.first { it.kind == DefectKind.SELF_CROSSING }
-                copy(repaired = part, defects = defects - crossing + crossing.copy(state = DefectState.RESOLVED))
+                val resolved = defects - crossing + crossing.copy(state = DefectState.RESOLVED)
+                copy(repaired = part.area, defects = resolved + listOfNotNull(part.defect))
             }
         }
 
@@ -147,16 +147,19 @@ data class DraftShape(
                 checked(check(gapClosed = false))
             }
 
+            // Nothing else can be done with it, so it shows as it was uploaded.
+            DefectKind.CROSSING_HOLE -> {
+                copy(repaired = null, defects = defects.map { it.openIf(it.kind == kind) })
+            }
+
             else -> {
-                checked(
-                    check(
-                        gapClosed = true.takeIf { stateOf(DefectKind.GAP) == DefectState.RESOLVED },
-                        loopsKept = true,
-                    ),
-                )
+                val closedByUser = stateOf(DefectKind.GAP) == DefectState.RESOLVED
+                checked(check(gapClosed = true.takeIf { closedByUser }, loopsKept = true))
             }
         }
     }
+
+    private fun Defect.openIf(undone: Boolean) = if (undone) copy(state = DefectState.OPEN) else this
 
     private fun stateOf(kind: DefectKind) = defects.firstOrNull { it.kind == kind }?.state
 

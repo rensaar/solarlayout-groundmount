@@ -6,9 +6,10 @@ import org.locationtech.jts.geom.Coordinate
 /**
  * Checks an [uploaded] area, or a line that the user marked as a plot, and
  * repairs what may be repaired without asking. It first closes the boundary,
- * then looks for loops. [gapClosed] is true when the user closed the gap with
- * a straight line, and false when the user undid the repair. [loopsKept] is
- * true when the user undid the removal of small loops.
+ * then looks for loops, and then for holes that cross the outer edge.
+ * [gapClosed] is true when the user closed the gap with a straight line, and
+ * false when the user undid the repair. [loopsKept] is true when the user
+ * undid the removal of small loops.
  */
 internal class BoundaryCheck(
     private val uploaded: AreaShape,
@@ -24,8 +25,8 @@ internal class BoundaryCheck(
     /** The area as far as it is repaired; null when nothing was repaired. */
     val repaired: AreaShape?
 
-    /** The parts to choose from when the boundary crosses itself, largest first, each with the holes inside it. */
-    val parts: List<AreaShape> by lazy { partsOf(closed()) }
+    /** The parts to choose from when the boundary crosses itself, largest first, each with its own holes. */
+    val parts: List<Part> by lazy { partsOf(closed()) }
 
     init {
         val gap = gap()
@@ -41,9 +42,9 @@ internal class BoundaryCheck(
             }
 
             else -> {
-                val (loops, withoutLoops) = checkLoops(closed())
-                defects = listOfNotNull(gap, loops)
-                repaired = withoutLoops ?: closed().takeIf { gap != null }
+                val (found, area) = checkClosed(closed())
+                defects = listOfNotNull(gap) + found
+                repaired = area ?: closed().takeIf { gap != null }
             }
         }
     }
@@ -65,19 +66,50 @@ internal class BoundaryCheck(
     private fun closed(boundary: List<Position>) =
         if (boundary.first() == boundary.last()) boundary else boundary + boundary.first()
 
-    /** The defect of a boundary that crosses itself, and the area without its loops when they may be removed. */
-    private fun checkLoops(area: AreaShape): Pair<Defect?, AreaShape?> {
-        if (plane.polygonOf(area).isValid) return null to null
+    /** A part of an area, with the [defect] of its holes: they were cut, or cannot be. */
+    class Part(
+        val area: AreaShape,
+        val defect: Defect?,
+    )
+
+    /** The defects of a closed area, and the area without them when they may be repaired. */
+    private fun checkClosed(area: AreaShape): Pair<List<Defect>, AreaShape?> {
+        if (plane.polygonOf(area).isValid) return emptyList<Defect>() to null
+        val isLooped = area.boundaries.any { !plane.polygonOf(AreaShape(it)).isValid }
         val rings = area.boundaries.map { CrossedRing(it.map(plane::pointOf)) }
         val loop = Area(rings.maxOf { it.largestLoop })
         val without = withoutLoops(rings)
-        // A large loop in a hole leaves no part to choose, and neither do holes that cross.
-        val loopsInHoles = rings.drop(1).any { it.largestLoop > LARGEST_LOOP }
         return when {
-            without == null || loopsInHoles -> OTHER to null
-            loopsKept || loop.squareMetres > LARGEST_LOOP -> crossing(DefectState.OPEN, loop) to null
-            plane.polygonOf(without).isValid -> crossing(DefectState.REPAIRED, loop) to without
-            else -> OTHER to null
+            // A large loop in a hole leaves no part to choose.
+            without == null || rings.drop(1).any { it.largestLoop > LARGEST_LOOP } -> {
+                listOf(OTHER) to null
+            }
+
+            isLooped && (loopsKept || loop.squareMetres > LARGEST_LOOP) -> {
+                listOf(crossing(DefectState.OPEN, loop)) to null
+            }
+
+            else -> {
+                val cut = withHolesCut(without)
+                val loops = crossing(DefectState.REPAIRED, loop).takeIf { isLooped }
+                if (cut.defect == OTHER) listOf(OTHER) to null else listOfNotNull(loops, cut.defect) to cut.area
+            }
+        }
+    }
+
+    /** [area] with the holes that cross its outer edge cut there. Its boundaries have no loops. */
+    private fun withHolesCut(area: AreaShape): Part {
+        if (plane.polygonOf(area).isValid) return Part(area, null)
+        val (inside, across) = area.holes.partition { plane.polygonOf(AreaShape(area.outer, listOf(it))).isValid }
+        val holes = CrossingHoles(plane.polygonOf(AreaShape(area.outer)), across.map { plane.polygonOf(AreaShape(it)) })
+        val cut =
+            holes.land
+                ?.let { AreaShape(asUploaded(it.exteriorRing.coordinates.asList()), inside) }
+                ?.takeIf { plane.polygonOf(it).isValid }
+        return if (cut == null) {
+            Part(area, OTHER)
+        } else {
+            Part(cut, Defect(DefectKind.CROSSING_HOLE, DefectState.REPAIRED, outside = holes.outside))
         }
     }
 
@@ -92,11 +124,15 @@ internal class BoundaryCheck(
         return if (largest.size == rings.size) AreaShape(largest.first(), largest.drop(1)) else null
     }
 
-    private fun partsOf(area: AreaShape): List<AreaShape> =
-        CrossedRing(area.outer.map(plane::pointOf)).parts.map { part ->
+    private fun partsOf(area: AreaShape): List<Part> {
+        val holes = area.holes.mapNotNull { withoutLoops(listOf(CrossedRing(it.map(plane::pointOf)))) }
+        return CrossedRing(area.outer.map(plane::pointOf)).parts.map { part ->
             val outer = AreaShape(asUploaded(part))
-            AreaShape(outer.outer, area.holes.filter { plane.polygonOf(outer).covers(plane.ringOf(it)) })
+            val land = plane.polygonOf(outer)
+            val own = holes.filter { plane.polygonOf(it).let { hole -> land.intersects(hole) && !land.touches(hole) } }
+            withHolesCut(AreaShape(outer.outer, own.map { it.outer }))
         }
+    }
 
     /** Positions of [corners]. A corner that the file drew keeps its exact position. */
     private fun asUploaded(corners: List<Coordinate>): List<Position> =

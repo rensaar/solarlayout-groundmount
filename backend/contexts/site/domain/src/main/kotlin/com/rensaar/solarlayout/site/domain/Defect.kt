@@ -10,6 +10,9 @@ enum class DefectKind {
     /** A boundary crosses itself, which leaves a loop. */
     SELF_CROSSING,
 
+    /** A hole crosses the outer edge. It is cut there; when the user undoes that, the shape can only be left out. */
+    CROSSING_HOLE,
+
     /** Anything else, such as fewer than 3 different corners. The shape can only be left out. */
     OTHER,
 }
@@ -26,12 +29,17 @@ enum class DefectState {
     RESOLVED,
 }
 
-/** Something wrong with a shape as uploaded: a gap of this [gap], or a crossing whose largest loop has this [loop]. */
+/**
+ * Something wrong with a shape as uploaded: a gap of this [gap], a crossing
+ * whose largest loop has this [loop], or holes that lie [outside] the outer
+ * edge with this much of their area.
+ */
 data class Defect(
     val kind: DefectKind,
     val state: DefectState,
     val gap: Length? = null,
     val loop: Area? = null,
+    val outside: Area? = null,
 )
 
 /** How the user resolves an open defect. Leaving the shape out is the other way: [SiteImport.mark]. */

@@ -271,18 +271,12 @@ class ImportAgainTest {
         for (file in listOf("Solapur.kmz", "Budharmora.kmz", "KORETI.kml", "Salgar.kmz")) {
             val shapes = SampleFiles.areas(file).toTypedArray()
             val everything = Selection.Places(shapes.indices.map { it + 1 }.toSet())
-            val marked = draft(*shapes).mark(everything, Use.PLOT, names, now)
-            val unusable =
-                marked.shapes
-                    .filter { it.hasOpenDefect }
-                    .map { it.place }
-                    .toSet()
-            val land = marked.mark(Selection.Places(unusable), Use.LEFT_OUT, names, now).confirm(null, now).land
+            val land = draft(*shapes).mark(everything, Use.PLOT, names, now).confirm(null, now).land
             val current = Drawn.newSite(land).revision
 
             val again = draft(*shapes, current = current)
 
-            again.leftOut.map { it.place }.toSet() shouldBe unusable
+            again.leftOut.shouldBeEmpty()
             again.changesAgainst(current).map { it.kind }.toSet() shouldContainExactly setOf(UNCHANGED)
         }
     }

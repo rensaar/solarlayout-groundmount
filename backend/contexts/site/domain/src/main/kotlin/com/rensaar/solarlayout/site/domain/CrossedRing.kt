@@ -94,9 +94,9 @@ internal class CrossedRing(
 
         fun areaOf(ring: List<Coordinate>) = RingArea.ofRing(ring.toTypedArray())
 
-        /** The corners without one that repeats the corner before it, and without the closing corner. */
+        /** The corners without one that the next corner repeats, and without the closing corner. */
         fun withoutRepeats(corners: List<Coordinate>) =
-            corners.filterIndexed { i, corner -> !corner.equals2D(corners[(i + corners.size - 1) % corners.size]) }
+            corners.filterIndexed { i, corner -> !corner.equals2D(corners[(i + 1) % corners.size]) }
 
         fun extentOf(side: LineSegment) = Envelope(side.p0, side.p1)
     }
