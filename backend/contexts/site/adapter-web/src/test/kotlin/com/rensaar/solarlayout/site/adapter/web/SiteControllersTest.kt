@@ -1,0 +1,441 @@
+package com.rensaar.solarlayout.site.adapter.web
+
+import com.jayway.jsonpath.JsonPath
+import com.rensaar.solarlayout.application.Actor
+import com.rensaar.solarlayout.application.fakes.FakePorts
+import com.rensaar.solarlayout.application.fakes.FakeStorage
+import com.rensaar.solarlayout.application.fakes.actor
+import com.rensaar.solarlayout.application.fakes.ids
+import com.rensaar.solarlayout.application.fakes.tickingClock
+import com.rensaar.solarlayout.sharedkernel.Permission
+import com.rensaar.solarlayout.site.application.FakeLandFileReader
+import com.rensaar.solarlayout.site.application.FakeSiteImports
+import com.rensaar.solarlayout.site.application.FakeSites
+import com.rensaar.solarlayout.site.application.LandFiles
+import com.rensaar.solarlayout.site.application.MAX_LAND_FILE_BYTES
+import com.rensaar.solarlayout.site.application.SiteRules
+import com.rensaar.solarlayout.site.application.SiteStores
+import com.rensaar.solarlayout.site.application.SiteUseCases
+import com.rensaar.solarlayout.site.application.StartLandFileUpload
+import com.rensaar.solarlayout.site.application.fakeSetbacks
+import com.rensaar.solarlayout.site.domain.DefaultNames
+import com.rensaar.solarlayout.site.domain.ProjectId
+import com.rensaar.solarlayout.site.domain.Use
+import com.rensaar.solarlayout.testing.ApiContract
+import com.rensaar.solarlayout.web.ApiJson
+import com.rensaar.solarlayout.web.CurrentActor
+import com.rensaar.solarlayout.web.GenericProblems
+import com.rensaar.solarlayout.web.InputProblemsAdvice
+import com.rensaar.solarlayout.web.ProblemDetailsAdvice
+import com.rensaar.solarlayout.web.ProblemFactory
+import io.kotest.matchers.shouldBe
+import org.hamcrest.Matchers.contains
+import org.hamcrest.Matchers.startsWith
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Import
+import org.springframework.http.MediaType
+import org.springframework.test.web.servlet.MockHttpServletRequestDsl
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.request.RequestPostProcessor
+import java.time.ZoneId
+
+/**
+ * The site endpoints with the real use cases over in-memory sites and
+ * storage: each exchange matches the contract, and each failure becomes its
+ * problem.
+ */
+@WebMvcTest(
+    LandUploadsController::class,
+    SiteImportsController::class,
+    SiteReviewController::class,
+    SitesController::class,
+)
+@Import(
+    SiteProblemsAdvice::class,
+    SiteProblems::class,
+    CatalogNames::class,
+    ProblemDetailsAdvice::class,
+    InputProblemsAdvice::class,
+    ProblemFactory::class,
+    GenericProblems::class,
+    ApiJson::class,
+)
+class SiteControllersTest {
+    @Autowired private lateinit var mvc: MockMvc
+
+    @Autowired private lateinit var imports: FakeSiteImports
+
+    @Autowired private lateinit var sites: FakeSites
+
+    @Autowired private lateinit var storage: FakeStorage
+
+    private val contract = ApiContract("site")
+
+    // The fakes stand in for Hibernate's tenant filter: each test sees its member's tenant.
+    @BeforeEach
+    fun forgetSites() {
+        imports.rows.clear()
+        sites.rows.clear()
+        sites.revisions.clear()
+        imports.tenant = member.tenantId
+        sites.tenant = member.tenantId
+    }
+
+    @Test
+    fun `an uploaded file becomes a draft with its address, ETag, counts and source`() {
+        val key = upload("$SQUARE\n$LINE\npoint p 75,25")
+        val body =
+            """{"key": "$key", "fileName": "land.kml", "surveyDate": "2026-11-30",
+                "accuracy": {"value": 0.5, "unit": "m"}}"""
+
+        mvc.post("/v1/projects/$project/site-imports") { json(body) }.andExpect {
+            status { isCreated() }
+            match(contract.matches())
+            header { string("ETag", "\"0\"") }
+            header { string("Location", startsWith("/v1/site-imports/simp_")) }
+            jsonPath("$.shapes.points") { value(1) }
+            jsonPath("$.shapes.lines") { value(1) }
+            jsonPath("$.shapes.areas") { value(1) }
+            jsonPath("$.marked.leftOut") { value(3) }
+            jsonPath("$.source.accuracy.value") { value(0.5) }
+            jsonPath("$.source.file.type") { value("kml") }
+            jsonPath("$.source.file.key") { doesNotExist() }
+        }
+    }
+
+    @Test
+    fun `a review ends in a site, whose revision gives its land`() {
+        val import = start("$SQUARE\n$LINE")
+        review(import, 0, "mark", """{"selection": {"places": [1]}, "use": "plot"}""")
+        review(import, 1, "mark", """{"selection": {"nameStart": "l"}, "use": "obstacle"}""").andExpect {
+            header { string("ETag", "\"2\"") }
+            jsonPath("$.marked.plots") { value(1) }
+        }
+        val facts = """{"name": "Line", "obstacle": {"kind": "transmission-line",
+            "height": {"value": 30.0, "unit": "m"}}}"""
+        review(import, 2, "shapes/2/describe", facts).andExpect { jsonPath("$.linesToCheck") { value(contains(2)) } }
+
+        val site = body(review(import, 3, "confirm").andExpect { header { string("ETag", "\"0\"") } })
+
+        val id = JsonPath.read<String>(site, "$.id")
+        read("/v1/projects/$project/site").andExpect {
+            header { string("ETag", "\"0\"") }
+            jsonPath("$.currentRevision.number") { value(1) }
+            jsonPath("$.currentRevision.timeZone") { value("Asia/Kolkata") }
+        }
+        read("/v1/sites/$id/revisions/1").andExpect {
+            jsonPath("$.plots[0].geometry.type") { value("Polygon") }
+            jsonPath("$.plots[0].geometry.coordinates[0].length()") { value(5) }
+            jsonPath("$.obstacles[0].kind") { value("transmission-line") }
+            jsonPath("$.obstacles[0].lineVoltage") { doesNotExist() }
+            jsonPath("$.obstacles[0].voltageToCheck") { value(true) }
+            jsonPath("$.obstacles[0].geometry.type") { value("LineString") }
+        }
+        read("/v1/sites/$id/revisions").andExpect { jsonPath("$.items[*].number") { value(contains(1)) } }
+        read("/v1/sites/$id/revisions/1/original-file").andExpect { jsonPath("$.fileName") { value("land.kml") } }
+        read("/v1/projects/$project/site-imports").andExpect {
+            jsonPath("$.items[0].state") { value("confirmed") }
+        }
+    }
+
+    @Test
+    fun `the map shows an open boundary as a line, and the parts of 1 that crosses itself`() {
+        val import = start("$OPEN_SQUARE\n$BOW_TIE")
+
+        read("/v1/site-imports/$import/map").andExpect {
+            header { string("Content-Type", startsWith("application/geo+json")) }
+            jsonPath("$.features[0].geometry.type") { value("LineString") }
+            jsonPath("$.features[0].properties.defects[0].kind") { value("gap") }
+            jsonPath("$.features[1].id") { value(2) }
+            jsonPath("$.features[1].properties.parts.length()") { value(2) }
+            jsonPath("$.features[1].properties.parts[0].type") { value("Polygon") }
+        }
+    }
+
+    @Test
+    fun `an open defect is resolved, and the repair undone`() {
+        val import = start("$OPEN_SQUARE\n$BOW_TIE")
+
+        review(import, 0, "shapes/1/resolve", """{"closeWithStraightLine": true}""").andExpect {
+            jsonPath("$.defects[?(@.place == 1)].state") { value(contains("resolved")) }
+        }
+        review(import, 1, "shapes/2/resolve", """{"keepPart": 0}""").andExpect {
+            jsonPath("$.defects[?(@.place == 2)].state") { value(contains("resolved")) }
+        }
+        review(import, 2, "shapes/1/undo-repair", """{"defect": "gap"}""").andExpect {
+            jsonPath("$.defects[?(@.place == 1)].state") { value(contains("open")) }
+        }
+    }
+
+    @Test
+    fun `points become a plot with a default name`() {
+        val import = start("$LINE\npoint p1 75,25\npoint p2 75.01,25\npoint p3 75.01,25.01")
+
+        review(import, 0, "join-points", """{"selection": {"nameStart": "p"}}""").andExpect {
+            jsonPath("$.shapes.joinedPlots") { value(1) }
+            jsonPath("$.shapes.areas") { value(0) }
+        }
+        read("/v1/site-imports/$import/shapes").andExpect {
+            jsonPath("$.items[4].name") { value(names.nameOf(Use.PLOT, 1)) }
+            jsonPath("$.items[4].joinedFrom") { value(contains(2, 3, 4)) }
+        }
+    }
+
+    @Test
+    fun `shapes page in the file's order, and imports newest first`() {
+        val first = start("$SQUARE\n$LINE\npoint p 75,25")
+        val second = start(SQUARE)
+
+        val shapes = body(read("/v1/site-imports/$first/shapes?limit=2"))
+        val rest = body(read(JsonPath.read(shapes, "$.next")))
+        val newest = body(read("/v1/projects/$project/site-imports?limit=1"))
+        val older = body(read(JsonPath.read(newest, "$.next")))
+
+        JsonPath.read<List<Int>>(shapes, "$.items[*].place") shouldBe listOf(1, 2)
+        JsonPath.read<List<Int>>(rest, "$.items[*].place") shouldBe listOf(3)
+        JsonPath.read<List<String>>(newest, "$.items[*].id") shouldBe listOf(second)
+        JsonPath.read<List<String>>(older, "$.items[*].id") shouldBe listOf(first)
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "mark | {\"selection\": {\"places\": [3]}, \"use\": \"plot\"} | 422 | cannot-be-that",
+        "join-points | {\"selection\": {\"places\": [3]}} | 422 | too-few-points",
+        "shapes/1/resolve | {\"closeWithStraightLine\": true} | 422 | no-such-defect",
+        "shapes/1/describe | {\"name\": \"A\", \"obstacle\": {\"kind\": \"tree\"}} | 422 | not-an-obstacle",
+        "shapes/9/describe | {\"name\": \"A\"} | 404 | not-found",
+        delimiter = '|',
+    )
+    fun `a change that the draft does not allow is a problem`(
+        change: String,
+        body: String,
+        status: Int,
+        code: String,
+    ) {
+        val import = start("$SQUARE\n$LINE\npoint p 75,25")
+
+        mvc.post("/v1/site-imports/$import/$change") { change(body, 0) }.andExpect {
+            status { isEqualTo(status) }
+            match(contract.matches())
+            jsonPath("$.type") { value("urn:solarlayout:problem:$code") }
+        }
+    }
+
+    @Test
+    fun `a confirmation that is not ready gives every reason, and a closed draft takes no change`() {
+        val import = start("$OPEN_SQUARE\n$LINE")
+        review(import, 0, "mark", """{"selection": {"places": [1]}, "use": "plot"}""")
+        review(import, 1, "mark", """{"selection": {"places": [2]}, "use": "obstacle"}""")
+
+        mvc.post("/v1/site-imports/$import/confirm") { change(null, 2) }.andExpect {
+            status { isConflict() }
+            match(contract.matches())
+            jsonPath("$.type") { value("urn:solarlayout:problem:site-import-not-ready") }
+            jsonPath("$.problems[*].kind") { value(contains("open-defect", "no-type", "no-height")) }
+            jsonPath("$.problems[*].place") { value(contains(1, 2, 2)) }
+        }
+        review(import, 2, "discard").andExpect { jsonPath("$.state") { value("discarded") } }
+        mvc.post("/v1/site-imports/$import/discard") { change(null, 3) }.andExpect {
+            status { isConflict() }
+            match(contract.matches())
+            jsonPath("$.type") { value("urn:solarlayout:problem:site-import-closed") }
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "nonsense, land-file-unreadable",
+        "'', land-file-no-shape",
+    )
+    fun `a file that gives no draft is 422 with its problem`(
+        text: String,
+        code: String,
+    ) {
+        val key = upload(text)
+
+        mvc.post("/v1/projects/$project/site-imports") { json(startBody(key)) }.andExpect {
+            status { isUnprocessableContent() }
+            match(contract.matches())
+            jsonPath("$.type") { value("urn:solarlayout:problem:$code") }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            """{}""",
+            """{"places": [1], "nameStart": "a"}""",
+            """{"places": [9]}""",
+            """{"mapArea": {"west": 75, "south": 26, "east": 76, "north": 25}}""",
+        ],
+    )
+    fun `a selection is exactly 1 that can be found, or 422 on its field`(selection: String) {
+        val import = start(SQUARE)
+
+        mvc
+            .post("/v1/site-imports/$import/mark") { change("""{"selection": $selection, "use": "plot"}""", 0) }
+            .andExpect {
+                status { isUnprocessableContent() }
+                match(contract.responseMatches())
+                jsonPath("$.errors[0].field") { value(startsWith("selection")) }
+            }
+    }
+
+    @Test
+    fun `a resolution is exactly 1, and a cursor is 1 that the list gave`() {
+        val import = start(OPEN_SQUARE)
+
+        mvc
+            .post("/v1/site-imports/$import/shapes/1/resolve") {
+                change("""{"closeWithStraightLine": true, "keepPart": 0}""", 0)
+            }.andExpect {
+                status { isUnprocessableContent() }
+                match(contract.responseMatches())
+            }
+        mvc
+            .get("/v1/site-imports/$import/shapes?cursor=AZr0AAAAcACAAAAAAAAAAA") { with(signedIn(reader)) }
+            .andExpect {
+                status { isUnprocessableContent() }
+                match(contract.matches())
+                jsonPath("$.errors[0].field") { value("cursor") }
+            }
+    }
+
+    @Test
+    fun `an upload over 25 MB is 422 on its size, with the limit in bytes`() {
+        val body = """{"fileName": "land.kml", "sizeBytes": ${MAX_LAND_FILE_BYTES + 1}}"""
+
+        mvc.post("/v1/sites/uploads") { json(body) }.andExpect {
+            status { isUnprocessableContent() }
+            match(contract.matches())
+            jsonPath("$.errors[0].field") { value("sizeBytes") }
+            jsonPath("$.errors[0].limit") { value(MAX_LAND_FILE_BYTES) }
+        }
+    }
+
+    @Test
+    fun `a reader cannot change a draft, and an old version is refused`() {
+        val import = start(SQUARE)
+
+        mvc
+            .post("/v1/site-imports/$import/discard") {
+                with(signedIn(reader))
+                header("If-Match", "\"0\"")
+            }.andExpect {
+                status { isForbidden() }
+                match(contract.matches())
+            }
+        mvc.post("/v1/site-imports/$import/discard") { change(null, 7) }.andExpect {
+            status { isPreconditionFailed() }
+            match(contract.matches())
+        }
+    }
+
+    /** Starts an upload and PUTs [text] to storage, as the browser does; returns its key. */
+    private fun upload(text: String): String {
+        val target =
+            mvc
+                .post("/v1/sites/uploads") { json("""{"fileName": "land.kml", "sizeBytes": ${text.length + 1}}""") }
+                .andExpect {
+                    status { isCreated() }
+                    match(contract.matches())
+                }
+        return JsonPath.read<String>(body(target), "$.key").also { storage.put(it, text.encodeToByteArray()) }
+    }
+
+    private fun startBody(key: String) = """{"key": "$key", "fileName": "land.kml"}"""
+
+    private fun start(text: String): String {
+        val started = mvc.post("/v1/projects/$project/site-imports") { json(startBody(upload(text))) }
+        return JsonPath.read(body(started.andExpect { status { isCreated() } }), "$.id")
+    }
+
+    private fun review(
+        import: String,
+        version: Long,
+        change: String,
+        body: String? = null,
+    ) = mvc.post("/v1/site-imports/$import/$change") { change(body, version) }.andExpect {
+        status { isOk() }
+        match(contract.matches())
+    }
+
+    private fun read(path: String) =
+        mvc.get(path) { with(signedIn(reader)) }.andExpect {
+            status { isOk() }
+            match(contract.matches())
+        }
+
+    private fun MockHttpServletRequestDsl.change(
+        body: String?,
+        version: Long,
+    ) {
+        if (body == null) with(signedIn(member)) else json(body)
+        header("If-Match", "\"$version\"")
+    }
+
+    private fun MockHttpServletRequestDsl.json(body: String) {
+        with(signedIn(member))
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    private fun body(result: ResultActionsDsl): String = result.andReturn().response.contentAsString
+
+    private fun signedIn(actor: Actor) =
+        RequestPostProcessor { it.also { request -> CurrentActor.bind(request, actor) } }
+
+    private companion object {
+        const val SQUARE = "area a 75,25 75.01,25 75.01,25.01 75,25.01 75,25"
+        const val OPEN_SQUARE = "area o 75,25 75.01,25 75.01,25.01 75,25.01"
+        const val BOW_TIE = "area b 75,25 75.01,25.01 75.01,25 75,25.01 75,25"
+        const val LINE = "line l 75,25.005 75.01,25.005"
+
+        val project = ProjectId.next(ids)
+        val member = actor(permissions = setOf(Permission.SITE_READ, Permission.SITE_MANAGE))
+        val reader = actor(permissions = setOf(Permission.SITE_READ), tenantId = member.tenantId)
+        val names: DefaultNames = CatalogNames()
+    }
+
+    @SpringBootApplication
+    class TestApplication {
+        private val ports = FakePorts(tickingClock()).common
+
+        @Bean
+        fun imports() = FakeSiteImports()
+
+        @Bean
+        fun sites() = FakeSites()
+
+        @Bean
+        fun storage() = FakeStorage()
+
+        @Bean
+        fun startLandFileUpload(storage: FakeStorage) = StartLandFileUpload(storage, ports)
+
+        @Bean
+        fun siteUseCases(
+            imports: FakeSiteImports,
+            sites: FakeSites,
+            storage: FakeStorage,
+            names: DefaultNames,
+        ) = SiteUseCases(
+            SiteStores(imports, sites, sites, fakeSetbacks),
+            LandFiles(storage, FakeLandFileReader()),
+            { _, id -> id == project },
+            SiteRules(names) { ZoneId.of("Asia/Kolkata") },
+            ports,
+        )
+    }
+}

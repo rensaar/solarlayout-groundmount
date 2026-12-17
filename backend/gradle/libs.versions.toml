@@ -24,6 +24,8 @@ aws-sdk = "2.60.4"
 # projection, in tests.
 jts = "1.20.0"
 proj4j = "1.5.0"
+# Time zones by place. It keeps about 220 MB in memory once it is used.
+timeshape = "2026f.30"
 # The local S3 service, in compose.yaml and the storage adapter test (ADR 033).
 seaweedfs = "4.57"
 
@@ -58,6 +60,7 @@ spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-bo
 spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
 testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
 postgresql = { module = "org.postgresql:postgresql" }
+hibernate-spatial = { module = "org.hibernate.orm:hibernate-spatial" }
 kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect" }
 
 # Tests, in every module.
@@ -86,4 +89,5 @@ aws-s3 = { module = "software.amazon.awssdk:s3" }
 
 # Geometry (ADR 041).
 jts-core = { module = "org.locationtech.jts:jts-core", version.ref = "jts" }
+timeshape = { module = "net.iakovlev:timeshape", version.ref = "timeshape" }
 proj4j = { module = "org.locationtech.proj4j:proj4j", version.ref = "proj4j" }

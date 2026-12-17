@@ -16,6 +16,12 @@ interface ObjectStorage {
         sizeBytes: Long,
     ): PresignedUpload
 
+    /** A URL that downloads the file at [key] under the name [fileName], for a limited time. */
+    fun presignDownload(
+        key: StorageKey,
+        fileName: String,
+    ): PresignedDownload
+
     /** The bytes at [key], or null when nothing is there. */
     fun read(key: StorageKey): ByteArray?
 }
@@ -28,6 +34,13 @@ data class PresignedUpload(
     val key: StorageKey,
     val url: URI,
     val headers: Map<String, String>,
+    val expiresAt: Instant,
+)
+
+/** A download the client makes itself: a GET of [url], before [expiresAt]. */
+data class PresignedDownload(
+    val url: URI,
+    val fileName: String,
     val expiresAt: Instant,
 )
 

@@ -51,6 +51,8 @@ dependencies {
     implementation(project(":site-application"))
     runtimeOnly(project(":site-adapter-web"))
     runtimeOnly(project(":site-adapter-persistence"))
+    runtimeOnly(project(":site-adapter-kml"))
+    runtimeOnly(project(":site-adapter-timezone"))
     runtimeOnly(project(":identity-access-adapter-web"))
     runtimeOnly(project(":identity-access-adapter-clerk"))
     runtimeOnly(project(":audit-adapter-persistence"))
@@ -103,6 +105,9 @@ springBoot {
 }
 
 tasks.withType<Test>().configureEach {
+    // The whole application, with the time zone boundaries (220 MB) and every
+    // test's context in 1 process: more than Gradle's default of 512 MB.
+    maxHeapSize = "1g"
     systemProperty("project.version", project.version.toString())
     systemProperty("git.commit", gitCommit.get())
     // The equipment test uploads recorded PVsyst files to a SeaweedFS container.

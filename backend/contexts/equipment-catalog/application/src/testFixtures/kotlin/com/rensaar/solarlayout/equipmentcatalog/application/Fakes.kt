@@ -1,11 +1,8 @@
 package com.rensaar.solarlayout.equipmentcatalog.application
 
-import com.rensaar.solarlayout.application.ObjectStorage
 import com.rensaar.solarlayout.application.Page
 import com.rensaar.solarlayout.application.PageRequest
-import com.rensaar.solarlayout.application.PresignedUpload
 import com.rensaar.solarlayout.application.StaleVersion
-import com.rensaar.solarlayout.application.StorageKey
 import com.rensaar.solarlayout.equipmentcatalog.domain.EquipmentItem
 import com.rensaar.solarlayout.equipmentcatalog.domain.InverterId
 import com.rensaar.solarlayout.equipmentcatalog.domain.InverterSpec
@@ -17,32 +14,6 @@ import com.rensaar.solarlayout.equipmentcatalog.domain.pvModuleSpec
 import com.rensaar.solarlayout.sharedkernel.TenantId
 import com.rensaar.solarlayout.sharedkernel.TypedId
 import com.rensaar.solarlayout.sharedkernel.UserId
-import java.net.URI
-import java.time.Instant
-
-/** Storage in memory: an upload is a PUT the test makes with [put]. */
-class FakeStorage : ObjectStorage {
-    val objects = mutableMapOf<String, ByteArray>()
-
-    fun put(
-        key: String,
-        bytes: ByteArray,
-    ) {
-        objects[key] = bytes
-    }
-
-    override fun presignUpload(
-        key: StorageKey,
-        sizeBytes: Long,
-    ) = PresignedUpload(
-        key,
-        URI.create("http://storage.test/${key.value}"),
-        emptyMap(),
-        Instant.parse("2026-12-14T09:45:00Z"),
-    )
-
-    override fun read(key: StorageKey): ByteArray? = objects[key.value]
-}
 
 /**
  * Reads a file's text as its spec: "pv-module <model>" or "inverter".

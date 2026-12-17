@@ -5,6 +5,7 @@ import com.rensaar.solarlayout.application.NotFound
 import com.rensaar.solarlayout.application.PageRequest
 import com.rensaar.solarlayout.application.StaleVersion
 import com.rensaar.solarlayout.application.fakes.FakePorts
+import com.rensaar.solarlayout.application.fakes.FakeStorage
 import com.rensaar.solarlayout.application.fakes.actor
 import com.rensaar.solarlayout.application.fakes.tickingClock
 import com.rensaar.solarlayout.equipmentcatalog.domain.ItemArchived

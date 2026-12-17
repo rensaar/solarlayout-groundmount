@@ -161,7 +161,8 @@ class SiteImportTest {
 
         shouldThrow<InvalidInput> { marked.describe(1, "Road", wrong, now) }
             .violations
-            .map { it.field } shouldContainExactlyInAnyOrder listOf("height", "width", "lineVoltage")
+            .map { it.field } shouldContainExactlyInAnyOrder
+            listOf("obstacle.height", "obstacle.width", "obstacle.lineVoltage")
     }
 
     @Test

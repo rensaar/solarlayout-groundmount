@@ -1,0 +1,89 @@
+package com.rensaar.solarlayout.site.adapter.web
+
+import com.rensaar.solarlayout.application.PresignedDownload
+import com.rensaar.solarlayout.application.PresignedUpload
+import com.rensaar.solarlayout.site.adapter.web.api.Download
+import com.rensaar.solarlayout.site.adapter.web.api.ObstacleHeight
+import com.rensaar.solarlayout.site.adapter.web.api.ObstacleWidth
+import com.rensaar.solarlayout.site.adapter.web.api.PlotArea
+import com.rensaar.solarlayout.site.adapter.web.api.PlotPerimeter
+import com.rensaar.solarlayout.site.adapter.web.api.SiteRevisionSummaryArea
+import com.rensaar.solarlayout.site.adapter.web.api.SiteRevisionSummaryPerimeter
+import com.rensaar.solarlayout.site.adapter.web.api.Upload
+import com.rensaar.solarlayout.site.application.GetSiteRevision
+import com.rensaar.solarlayout.site.application.SiteOverview
+import com.rensaar.solarlayout.site.application.SiteRevisionSummary
+import com.rensaar.solarlayout.site.domain.Obstacle
+import com.rensaar.solarlayout.site.domain.Plot
+import com.rensaar.solarlayout.site.adapter.web.api.LineCurrent as ApiLineCurrent
+import com.rensaar.solarlayout.site.adapter.web.api.Obstacle as ApiObstacle
+import com.rensaar.solarlayout.site.adapter.web.api.Plot as ApiPlot
+import com.rensaar.solarlayout.site.adapter.web.api.Site as ApiSite
+import com.rensaar.solarlayout.site.adapter.web.api.SiteRevision as ApiSiteRevision
+import com.rensaar.solarlayout.site.adapter.web.api.SiteRevisionSummary as ApiSiteRevisionSummary
+
+// The contract's shapes of a site and its revisions, and of the links to
+// storage (contracts/site.yaml).
+
+internal fun PresignedUpload.toResponse() = Upload(key.value, url, headers, expiresAt.utc())
+
+internal fun PresignedDownload.toResponse() = Download(url, fileName, expiresAt.utc())
+
+internal fun SiteOverview.toResponse() =
+    ApiSite(
+        id = site.id.toString(),
+        projectId = site.projectId.toString(),
+        currentRevision = current.toResponse(),
+        version = site.version,
+        createdAt = site.createdAt.utc(),
+        updatedAt = site.updatedAt.utc(),
+    )
+
+internal fun SiteRevisionSummary.toResponse() =
+    ApiSiteRevisionSummary(
+        number = number,
+        createdAt = createdAt.utc(),
+        area = SiteRevisionSummaryArea(area.squareMetres, SiteRevisionSummaryArea.Unit.M2),
+        perimeter = SiteRevisionSummaryPerimeter(perimeter.metres, SiteRevisionSummaryPerimeter.Unit.M),
+        centroid = centroid.toGeometry(),
+        timeZone = timeZone.id,
+        source = source.toResponse(),
+    )
+
+internal fun GetSiteRevision.Result.toResponse(): ApiSiteRevision {
+    val summary = SiteRevisionSummary.of(revision).toResponse()
+    return ApiSiteRevision(
+        siteId = revision.siteId.toString(),
+        number = summary.number,
+        createdAt = summary.createdAt,
+        area = summary.area,
+        perimeter = summary.perimeter,
+        centroid = summary.centroid,
+        timeZone = summary.timeZone,
+        source = summary.source,
+        plots = revision.plots.map { it.toResponse() },
+        obstacles = revision.obstacles.map { it.toResponse(it.id in linesToCheck) },
+    )
+}
+
+private fun Plot.toResponse() =
+    ApiPlot(
+        id = id.toString(),
+        name = name,
+        area = PlotArea(area.squareMetres, PlotArea.Unit.M2),
+        perimeter = PlotPerimeter(perimeter.metres, PlotPerimeter.Unit.M),
+        geometry = shape.toGeometry(),
+    )
+
+private fun Obstacle.toResponse(voltageToCheck: Boolean) =
+    ApiObstacle(
+        id = id.toString(),
+        name = name,
+        kind = facts.type.kind(),
+        height = ObstacleHeight(facts.height.metres, ObstacleHeight.Unit.M),
+        voltageToCheck = voltageToCheck,
+        geometry = shape.toGeometry(),
+        lineVoltage = facts.type.lineVoltage?.toResponse(),
+        lineCurrent = facts.type.lineCurrent?.let { ApiLineCurrent.valueOf(it.name) },
+        width = facts.width?.let { ObstacleWidth(it.metres, ObstacleWidth.Unit.M) },
+    )

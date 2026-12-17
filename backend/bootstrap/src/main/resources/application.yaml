@@ -12,6 +12,13 @@ spring:
     # Flyway owns the schema; Hibernate only checks that it matches (ADR 005).
     hibernate:
       ddl-auto: validate
+    properties:
+      # Rows go to Postgres in batches: 1 land file can hold thousands of shapes.
+      hibernate:
+        jdbc:
+          batch_size: 100
+        order_inserts: true
+        order_updates: true
     open-in-view: false
   flyway:
     locations: classpath:db/migration
@@ -45,6 +52,10 @@ solarlayout:
 
 server:
   port: ${BACKEND_PORT:8080}
+  # A draft's map can be several MB. Responses with an ETag are not compressed.
+  compression:
+    enabled: true
+    mime-types: application/json,application/geo+json,application/problem+json
   error:
     # Error bodies come from ProblemErrorController, never from exception text.
     include-message: never

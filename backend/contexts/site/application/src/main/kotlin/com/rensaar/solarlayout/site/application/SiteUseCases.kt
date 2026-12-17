@@ -1,0 +1,53 @@
+package com.rensaar.solarlayout.site.application
+
+import com.rensaar.solarlayout.application.CommonPorts
+import com.rensaar.solarlayout.site.domain.DefaultNames
+import com.rensaar.solarlayout.site.domain.SetbackRules
+import com.rensaar.solarlayout.site.domain.TimeZones
+
+/** Where the site context keeps what it knows. */
+class SiteStores(
+    val imports: SiteImportRepository,
+    val sites: SiteRepository,
+    val revisions: SiteRevisionRepository,
+    private val setbacks: DefaultSetbacks,
+) {
+    /** The default setbacks as rules. Call it inside a transaction. */
+    fun setbackRules() = SetbackRules(setbacks.all())
+}
+
+/** What the domain asks the outside world: the words for a default name, and the time zone of a place. */
+class SiteRules(
+    val names: DefaultNames,
+    val timeZones: TimeZones,
+)
+
+/** The use cases on a project's site and its imports, which their endpoints share. */
+class SiteUseCases(
+    stores: SiteStores,
+    files: LandFiles,
+    projects: Projects,
+    rules: SiteRules,
+    ports: CommonPorts,
+) {
+    private val drafts = Drafts(stores, rules.names, ports)
+
+    val startImport = StartImportFromFile(stores, files, projects, rules, ports)
+    val listImports = ListSiteImports(stores, projects, ports)
+    val getImport = GetSiteImport(stores, ports)
+    val listShapes = ListDraftShapes(stores, ports)
+    val getMap = GetDraftMap(stores, ports)
+
+    val mark = MarkShapes(drafts)
+    val joinPoints = JoinPoints(drafts)
+    val resolve = ResolveDefect(drafts)
+    val undoRepair = UndoRepair(drafts)
+    val describe = DescribeShape(drafts)
+    val discard = DiscardSiteImport(drafts)
+    val confirm = ConfirmSiteImport(stores, rules, ports)
+
+    val getSite = GetProjectSite(stores, ports)
+    val listRevisions = ListSiteRevisions(stores, ports)
+    val getRevision = GetSiteRevision(stores, ports)
+    val getOriginalFile = GetOriginalFile(stores, files, ports)
+}

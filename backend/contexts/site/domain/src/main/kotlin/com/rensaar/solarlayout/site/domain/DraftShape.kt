@@ -35,9 +35,13 @@ data class ObstacleDescription(
     val width: Length? = null,
 ) {
     internal fun check(violations: Violations) {
-        if (lineVoltage != null && lineVoltage.volts <= 0) violations.add("lineVoltage", ViolationCode.NOT_POSITIVE)
-        if (height != null && height.metres < 0) violations.add("height", ViolationCode.INVALID)
-        if (width != null && width.metres <= 0) violations.add("width", ViolationCode.NOT_POSITIVE)
+        if (lineVoltage != null &&
+            lineVoltage.volts <= 0
+        ) {
+            violations.add("obstacle.lineVoltage", ViolationCode.NOT_POSITIVE)
+        }
+        if (height != null && height.metres < 0) violations.add("obstacle.height", ViolationCode.INVALID)
+        if (width != null && width.metres <= 0) violations.add("obstacle.width", ViolationCode.NOT_POSITIVE)
     }
 }
 

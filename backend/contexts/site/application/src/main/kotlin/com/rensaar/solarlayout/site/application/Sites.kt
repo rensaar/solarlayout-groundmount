@@ -1,0 +1,171 @@
+package com.rensaar.solarlayout.site.application
+
+import com.rensaar.solarlayout.application.Access
+import com.rensaar.solarlayout.application.Actor
+import com.rensaar.solarlayout.application.CommonPorts
+import com.rensaar.solarlayout.application.DuplicateKey
+import com.rensaar.solarlayout.application.NotFound
+import com.rensaar.solarlayout.application.Page
+import com.rensaar.solarlayout.application.PresignedDownload
+import com.rensaar.solarlayout.application.UseCase
+import com.rensaar.solarlayout.sharedkernel.Permission
+import com.rensaar.solarlayout.site.domain.NewSites
+import com.rensaar.solarlayout.site.domain.ObstacleId
+import com.rensaar.solarlayout.site.domain.ProjectHasSite
+import com.rensaar.solarlayout.site.domain.ProjectId
+import com.rensaar.solarlayout.site.domain.Site
+import com.rensaar.solarlayout.site.domain.SiteId
+import com.rensaar.solarlayout.site.domain.SiteRevision
+
+/** A site, with its current revision in short. */
+data class SiteOverview(
+    val site: Site,
+    val current: SiteRevisionSummary,
+)
+
+/**
+ * Confirms a draft: it makes the project's site at revision 1, or the site's
+ * next revision. The import, the site and its revision change together or not
+ * at all (ADR 039).
+ */
+class ConfirmSiteImport(
+    private val stores: SiteStores,
+    private val rules: SiteRules,
+    private val ports: CommonPorts,
+) : UseCase<DraftRef, SiteOverview>(Access.Requires(Permission.SITE_MANAGE)) {
+    override fun execute(
+        actor: Actor,
+        command: DraftRef,
+    ): SiteOverview {
+        var project: ProjectId? = null
+        return try {
+            ports.transactions.write { confirm(actor, command) { project = it } }
+        } catch (e: DuplicateKey) {
+            // Another confirmation added the project's site first.
+            throw project?.let(::ProjectHasSite)?.initCause(e) ?: e
+        }
+    }
+
+    private fun confirm(
+        actor: Actor,
+        ref: DraftRef,
+        addingSiteTo: (ProjectId) -> Unit,
+    ): SiteOverview {
+        val now = ports.clock.now()
+        val draft = stores.imports.at(ref)
+        val site = stores.sites.ofProject(draft.projectId)
+        val (confirmed, land) = draft.confirm(site?.currentRevision, now)
+        val stored = stores.imports.replace(confirmed, actor.userId)
+        val overview =
+            if (site == null) {
+                addingSiteTo(draft.projectId)
+                val newSites = NewSites(ports.ids, rules.timeZones)
+                val added = newSites.add(actor.tenantId, draft.projectId, existing = null, land, now)
+                stores.sites.add(added, actor.userId)
+                SiteOverview(added.site, SiteRevisionSummary.of(added.revision))
+            } else {
+                val revised = site.revise(land, ports.ids, rules.timeZones, now)
+                SiteOverview(stores.sites.revise(revised, actor.userId), SiteRevisionSummary.of(revised.revision))
+            }
+        val details = mapOf("siteId" to "${overview.site.id}", "revision" to "${overview.current.number}")
+        ports.events.record(importEvent("confirmed", actor, stored, details))
+        return overview
+    }
+}
+
+/** A project's site. A project without 1 is not found. */
+class GetProjectSite(
+    private val stores: SiteStores,
+    private val ports: CommonPorts,
+) : UseCase<ProjectId, SiteOverview>(Access.Requires(Permission.SITE_READ)) {
+    override fun execute(
+        actor: Actor,
+        command: ProjectId,
+    ): SiteOverview =
+        ports.transactions.read {
+            val site = stores.sites.ofProject(command) ?: throw NotFound("site of project $command")
+            SiteOverview(site, checkNotNull(stores.revisions.summary(site.id, site.currentRevision)))
+        }
+}
+
+/** 1 page of a site's revisions, newest first. */
+class ListSiteRevisions(
+    private val stores: SiteStores,
+    private val ports: CommonPorts,
+) : UseCase<ListSiteRevisions.Query, Page<SiteRevisionSummary>>(Access.Requires(Permission.SITE_READ)) {
+    /** The page after revision [after], or the newest. */
+    data class Query(
+        val siteId: SiteId,
+        val after: Int?,
+        val limit: Int,
+    )
+
+    override fun execute(
+        actor: Actor,
+        command: Query,
+    ): Page<SiteRevisionSummary> =
+        ports.transactions.read {
+            stores.sites.find(command.siteId) ?: throw NotFound("site ${command.siteId}")
+            stores.revisions.page(command.siteId, command.after, command.limit)
+        }
+}
+
+/** 1 revision with its land. */
+class GetSiteRevision(
+    private val stores: SiteStores,
+    private val ports: CommonPorts,
+) : UseCase<GetSiteRevision.Query, GetSiteRevision.Result>(Access.Requires(Permission.SITE_READ)) {
+    data class Query(
+        val siteId: SiteId,
+        val number: Int,
+    )
+
+    /** The revision, and the lines whose voltage to check. */
+    data class Result(
+        val revision: SiteRevision,
+        val linesToCheck: Set<ObstacleId>,
+    )
+
+    override fun execute(
+        actor: Actor,
+        command: Query,
+    ): Result =
+        ports.transactions.read {
+            val revision = stores.revisions.find(command.siteId, command.number) ?: throw notFound(command)
+            val rules = stores.setbackRules()
+            Result(
+                revision,
+                revision.obstacles
+                    .filter { rules.isFlagged(it.facts.type) }
+                    .map { it.id }
+                    .toSet(),
+            )
+        }
+
+    private fun notFound(query: Query) = NotFound("revision ${query.number} of site ${query.siteId}")
+}
+
+/** A download of the file that a revision came from, as it was uploaded. */
+class GetOriginalFile(
+    private val stores: SiteStores,
+    private val files: LandFiles,
+    private val ports: CommonPorts,
+) : UseCase<GetOriginalFile.Query, PresignedDownload>(Access.Requires(Permission.SITE_READ)) {
+    data class Query(
+        val siteId: SiteId,
+        val number: Int,
+    )
+
+    override fun execute(
+        actor: Actor,
+        command: Query,
+    ): PresignedDownload {
+        val (key, name) =
+            ports.transactions.read {
+                stores.revisions.summary(command.siteId, command.number)?.source?.file?.let { file ->
+                    stores.imports.originalFile(file.checksum)?.to(file.name)
+                }
+            } ?: throw NotFound("original file of revision ${command.number} of site ${command.siteId}")
+        return files.download(key, name)
+    }
+}

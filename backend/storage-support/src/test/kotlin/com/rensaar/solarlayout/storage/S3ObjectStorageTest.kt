@@ -69,6 +69,22 @@ class S3ObjectStorageTest {
         storage.read(StorageKey("tenants/ten_b/equipment/3/module.PAN")) shouldBe null
     }
 
+    @Test
+    fun `a download URL gives the file back byte for byte, under the name it was uploaded with`() {
+        val key = StorageKey("tenants/ten_a/sites/4/land.kmz")
+        put(storage.presignUpload(key, file.size.toLong()), file)
+
+        val download = storage.presignDownload(key, "जमीन \"A\".kmz")
+        val request = HttpRequest.newBuilder(download.url).build()
+        val response = http.send(request, HttpResponse.BodyHandlers.ofByteArray())
+
+        response.statusCode() shouldBe OK
+        response.body().toList() shouldBe file.toList()
+        val disposition = response.headers().firstValue("content-disposition").orElseThrow()
+        disposition shouldBe "attachment; filename*=UTF-8''%E0%A4%9C%E0%A4%AE%E0%A5%80%E0%A4%A8%20%22A%22.kmz"
+        Duration.between(Instant.now(), download.expiresAt).toMinutes() shouldBeLessThanOrEqual 15
+    }
+
     private fun put(
         upload: PresignedUpload,
         body: ByteArray,

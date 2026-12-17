@@ -15,6 +15,13 @@ data class DefaultSetback(
     val lineCurrent: LineCurrent? = null,
 )
 
+/** The obstacles in the draft that the [rules] flag, for the user to check the voltage of. */
+fun SiteImport.flaggedLines(rules: SetbackRules): List<DraftShape> = shapes.flaggedLines(rules)
+
+/** The obstacles among these shapes that the [rules] flag. */
+fun List<DraftShape>.flaggedLines(rules: SetbackRules): List<DraftShape> =
+    filter { it.use == Use.OBSTACLE && it.type?.let(rules::isFlagged) == true }
+
 /** The setbacks that apply until a design overrides them, looked up in the [defaults] that the system holds. */
 class SetbackRules(
     defaults: List<DefaultSetback>,
