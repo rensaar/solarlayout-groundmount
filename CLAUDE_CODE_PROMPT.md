@@ -261,7 +261,9 @@ alone, and the change passes `make verify` first time.
 
 Follow the architecture document's phase table: Equipment Catalog, Site
 and site import, Terrain and async jobs, Detailed Design, platform
-completion, then CI, infrastructure and deployment. Each
+completion, then CI, infrastructure and deployment. Site import takes KML
+and KMZ. Pre-bid Estimation, and site import from DXF, drawing by hand and
+DWG, are in the backlog with no phase (ADRs 037 and 038). Each
 new context starts from `make new-context`. Plan each phase as section 2
 describes before you build it.
 
