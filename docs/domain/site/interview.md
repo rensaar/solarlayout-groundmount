@@ -194,6 +194,6 @@ Arun Patra owns every question here. The batch says when the interview asks it. 
 
 ## Agreed
 
-| Date        | What was agreed                                                                                                                | By         |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| 17 Dec 2026 | Q1b: a setback belongs to the design, not to the site, and an override changes that design only. Pull request: not opened yet. | Arun Patra |
+| Date        | What was agreed                                                                                                                                                                 | By         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| 17 Dec 2026 | Q1b: a setback belongs to the design, not to the site, and an override changes that design only. [Pull request 22](https://github.com/rensaar/solarlayout-groundmount/pull/22). | Arun Patra |
