@@ -241,5 +241,161 @@
       "source": "supplied on request",
       "sha256": "6a1daa37a9b471704cb04ba875b23127c1440e9464d649a187c5294523d9846c"
     }
+  ],
+  "kml": [
+    {
+      "file": "Balaton.kmz",
+      "variation": "1 plot, 2 ponds inside it and a transmission line",
+      "placemarks": 4,
+      "points": 0,
+      "lines": 1,
+      "areas": 3,
+      "holes": 0,
+      "source": "Supplied by Arun Patra, 17 Dec 2026",
+      "sha256": "50c9eab4c9df30c77f1c25717fa3af82edd438208c257e867b40695ffdec2de6"
+    },
+    {
+      "file": "Bellary.kmz",
+      "variation": "CAD export: 2 plots and a substation area among 755 shapes",
+      "placemarks": 449,
+      "points": 208,
+      "lines": 544,
+      "areas": 3,
+      "holes": 0,
+      "source": "Supplied by Arun Patra, 17 Dec 2026",
+      "sha256": "cd4337dd39db289c0b72a06925da552d7921f93c642cb14400190c9079a15661"
+    },
+    {
+      "file": "Bijabagri.kml",
+      "variation": "Survey points only, no line or area",
+      "placemarks": 112,
+      "points": 112,
+      "lines": 0,
+      "areas": 0,
+      "holes": 0,
+      "source": "Supplied by Arun Patra, 17 Dec 2026",
+      "sha256": "03a2a4437e74f3e72d28656d5a568225ced508833ad60897a95d6c419770c643"
+    },
+    {
+      "file": "Budharmora.kmz",
+      "variation": "8 survey parcels that share edges, with small overlaps and gaps",
+      "placemarks": 16,
+      "points": 8,
+      "lines": 0,
+      "areas": 8,
+      "holes": 0,
+      "source": "Supplied by Arun Patra, 17 Dec 2026",
+      "sha256": "cb19918eea619b7f59c29de04293042d53ef7fafaaca688dc1e98a55b6b22e93"
+    },
+    {
+      "file": "Egypt.kmz",
+      "variation": "1 plot with a pond, an obstruction and a transmission line; outside India",
+      "placemarks": 4,
+      "points": 0,
+      "lines": 1,
+      "areas": 3,
+      "holes": 0,
+      "source": "Supplied by Arun Patra, 17 Dec 2026",
+      "sha256": "c258cb45643d4e2e6686e56371947b1eb00952e0f4d8fb5a86d46b5a51805b57"
+    },
+    {
+      "file": "Kanotiya.kmz",
+      "variation": "1 boundary of 4,482 ha, with extra data fields",
+      "placemarks": 2,
+      "points": 1,
+      "lines": 0,
+      "areas": 1,
+      "holes": 0,
+      "source": "Supplied by Arun Patra, 17 Dec 2026",
+      "sha256": "859c384d0cd7632bbd869f565b51380013d937759171b257faacd94e482f8064"
+    },
+    {
+      "file": "Karni-Nagar.kmz",
+      "variation": "1 boundary of 7,426 ha with 2,873 points, the most in this set",
+      "placemarks": 2,
+      "points": 1,
+      "lines": 0,
+      "areas": 1,
+      "holes": 0,
+      "source": "Supplied by Arun Patra, 17 Dec 2026",
+      "sha256": "e277087ecab901def389c74071cbdc91e3cb8a74d3b07ee5546ff92302d00000"
+    },
+    {
+      "file": "KORETI.kml",
+      "variation": "No KML namespace; 1 item holds 7 boundaries, outside any area element",
+      "placemarks": 1,
+      "points": 0,
+      "lines": 0,
+      "areas": 7,
+      "holes": 0,
+      "source": "Supplied by Arun Patra, 17 Dec 2026",
+      "sha256": "9762ee30be0de0a477e654f86210930d9e8505c1bd7b2bec1476ad6e94127810"
+    },
+    {
+      "file": "Kudlugi.kmz",
+      "variation": "6 plots apart from each other, with the area in each name",
+      "placemarks": 6,
+      "points": 0,
+      "lines": 0,
+      "areas": 6,
+      "holes": 0,
+      "source": "Supplied by Arun Patra, 17 Dec 2026",
+      "sha256": "d03c273ab38e6ffdebfbc27df14d6c1d92ba471333ed1a933ff208e520300baf"
+    },
+    {
+      "file": "Lakhusar_cleaned.kmz",
+      "variation": "2 boundaries with many repeated points; made from lakhusar_input.kmz",
+      "placemarks": 2,
+      "points": 0,
+      "lines": 0,
+      "areas": 2,
+      "holes": 0,
+      "source": "Supplied by Arun Patra, 17 Dec 2026",
+      "sha256": "a0fd8c87e7b9ef4cfc993d8412199a2b64efd0f7dfde336c2b562b6ec5362774"
+    },
+    {
+      "file": "lakhusar_input.kmz",
+      "variation": "CAD export: 15,672 shapes, no clear plot",
+      "placemarks": 2817,
+      "points": 866,
+      "lines": 14064,
+      "areas": 742,
+      "holes": 0,
+      "source": "Supplied by Arun Patra, 17 Dec 2026",
+      "sha256": "bb8ecf08ba7b498d50d7e4e5f05f5a8323901d12e410f6cc9b60359415137ef5"
+    },
+    {
+      "file": "Salgar.kmz",
+      "variation": "Land records: 4,184 shapes, areas with holes, XML that is not well formed",
+      "placemarks": 4183,
+      "points": 2045,
+      "lines": 0,
+      "areas": 2139,
+      "holes": 19,
+      "source": "Supplied by Arun Patra, 17 Dec 2026",
+      "sha256": "c688e260882814b4276799e0fe65c56bb436bd9322a50ffd0d2bb99d54188f05"
+    },
+    {
+      "file": "Solapur.kmz",
+      "variation": "6 plots, 17 ponds, 2 lines; 2 areas cross themselves",
+      "placemarks": 25,
+      "points": 0,
+      "lines": 2,
+      "areas": 23,
+      "holes": 0,
+      "source": "Supplied by Arun Patra, 17 Dec 2026",
+      "sha256": "cdb4e914b58c958fcb17c03aaa2cbbd846e65775f94446ff7093d2733ba3f006"
+    },
+    {
+      "file": "Thoombali.kmz",
+      "variation": "1 boundary of 4,418 ha, with extra data fields",
+      "placemarks": 2,
+      "points": 1,
+      "lines": 0,
+      "areas": 1,
+      "holes": 0,
+      "source": "Supplied by Arun Patra, 17 Dec 2026",
+      "sha256": "34f0879752000af181c2b504deadaebdc41066ad2a42d6dfb4bec15b41063a96"
+    }
   ]
 }
