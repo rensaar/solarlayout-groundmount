@@ -193,9 +193,7 @@ data class SiteImport(
         at: Instant,
     ): ConfirmedImport {
         val confirmed = change(at) { shapes }.copy(state = ImportState.CONFIRMED)
-        val problems = shapes.flatMap { it.problems() }.toMutableList()
-        if (shapes.none { it.mark == Mark.PLOT }) problems += Problem(ProblemKind.NO_PLOT)
-        if (startedFrom != currentRevision) problems += Problem(ProblemKind.OUT_OF_DATE)
+        val problems = blockers(currentRevision)
         if (problems.isNotEmpty()) throw ConfirmationRefused(problems)
         val land = ConfirmedLand(shapes.mapNotNull { it.toPlot() }, shapes.mapNotNull { it.toObstacle() }, source)
         return ConfirmedImport(confirmed, land)

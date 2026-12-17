@@ -76,6 +76,7 @@ internal fun ImportReview.toResponse() =
         overlaps = overlaps.map { ApiOverlap(it.places.toList(), it.area.toDefectArea()) },
         splitPlots = splitPlots.map { it.toResponse() },
         linesToCheck = linesToCheck.sorted(),
+        readiness = readiness.toResponse(),
         version = import.version,
         createdAt = import.createdAt.utc(),
         updatedAt = import.updatedAt.utc(),

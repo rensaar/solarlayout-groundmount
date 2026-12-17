@@ -139,6 +139,7 @@ classDiagram
       undoRepair(shape, defect)
       confirmMatch(shape, plot or obstacle)
       markAsNew(shape)
+      readiness()
       confirm()
       discard()
     }
@@ -163,6 +164,11 @@ classDiagram
       <<value object>>
       kind: gap, self-crossing, crossing hole or other
       open, repaired or resolved
+    }
+    class Readiness {
+      <<value object>>
+      blockers: kind and shape
+      notices: kind and shape
     }
     class ObstacleType {
       <<value object>>
@@ -189,6 +195,7 @@ classDiagram
   DraftShape --> "0..1" Match : is the same land as
   DraftShape --> "0..1" ObstacleType : is of, when an obstacle
   SiteImport --> "1" Source : came from
+  SiteImport ..> Readiness : works out
 ```
 
 | Rule (invariant)                                                                                                                                                                                                      | Comes from                                                   |
@@ -225,6 +232,10 @@ classDiagram
 | Corners do not move in phase 5.                                                                                                                                                                                       | Domain expert (Q19)                                          |
 | A file that cannot be read, or that holds no usable shape, is rejected and makes no draft. Any point, line or area is usable.                                                                                         | Domain expert (Q10, Q29); "usable" is DDD review (A17)       |
 | A draft cannot be confirmed while a defect is open in a shape that is used, while an obstacle has no type or height, while a proposed match has no answer, or with no plot.                                           | DDD review, from B12, Q7, Q19, Q24 and Q26                   |
+| The import states its readiness: the blockers that stop the confirmation and the notices that do not. The domain works it out again after every change, and confirming refuses with the same blockers.                | Domain expert (Q46)                                          |
+| The notices are: shapes not marked, which are left out; the unmarked pieces of a split plot; lines to check; and joined plots not accepted.                                                                           | Domain expert (Q46, Q48)                                     |
+| A joined plot that is not accepted does not stop the confirmation. It is left out like any unmarked shape, and shown as a notice.                                                                                     | Domain expert (Q47)                                          |
+| A draft from an older revision is a blocker too.                                                                                                                                                                      | DDD review (A36)                                             |
 | When the project has a site, the review shows which plots and obstacles are added, removed, corrected or unchanged against the current revision.                                                                      | DDD review; domain expert (Q24)                              |
 | A changed name or fact also counts as corrected.                                                                                                                                                                      | Assumption (A26)                                             |
 | A shape identical to one in the current revision matches it automatically. It starts marked as what it is there, with its name and facts.                                                                             | Domain expert (Q24, Q38)                                     |

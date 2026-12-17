@@ -1,6 +1,5 @@
 package com.rensaar.solarlayout.site.adapter.web
 
-import com.rensaar.solarlayout.site.adapter.web.api.ReadinessProblem
 import com.rensaar.solarlayout.site.application.UnreadableLandFile
 import com.rensaar.solarlayout.site.domain.ChangeRefused
 import com.rensaar.solarlayout.site.domain.ConfirmationRefused
@@ -22,7 +21,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.ServletWebRequest
 import org.springframework.web.context.request.WebRequest
-import com.rensaar.solarlayout.site.adapter.web.api.ProblemKind as ApiProblemKind
 
 /**
  * The site's own problems, ahead of the generic ones. A draft in the wrong
@@ -74,7 +72,7 @@ class SiteProblemsAdvice(
         ex: ConfirmationRefused,
         request: WebRequest,
     ): ResponseEntity<ProblemDetail> {
-        val reasons = ex.problems.map { ReadinessProblem(ApiProblemKind.valueOf(it.kind.name), it.place) }
+        val reasons = ex.problems.toResponse()
         val response = respond("site-import-not-ready", HttpStatus.CONFLICT, request)
         response.body?.setProperty("problems", reasons)
         return response

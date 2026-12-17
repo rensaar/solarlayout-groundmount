@@ -163,6 +163,8 @@ class ImportAgainTest {
         val draft = draft(small, large, pond, rectangle(300, 0, 50, 50), current = current)
 
         draft.splitPlots(current) shouldContainExactly listOf(SplitPlot(plot.id, plot.name, listOf(1)))
+        draft.readiness(current.number, current, SetbackRules(Setbacks.table)).notices shouldContain
+            Notice(NoticeKind.SPLIT_PLOT, 1)
         draft
             .confirmMatch(1, plot.id, current)
             .splitPlots(current)

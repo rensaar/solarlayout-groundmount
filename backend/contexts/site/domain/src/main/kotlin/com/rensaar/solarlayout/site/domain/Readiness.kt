@@ -1,0 +1,73 @@
+package com.rensaar.solarlayout.site.domain
+
+/**
+ * Whether a draft can be confirmed: the [blockers] that stop it, and the
+ * [notices] that the user should know of, which never stop it. It can be
+ * confirmed when it has no blocker.
+ */
+data class Readiness(
+    val blockers: List<Problem>,
+    val notices: List<Notice>,
+) {
+    /**
+     * The places of the shapes that have the [blocker] and the [notice], or
+     * either one when the other is null. No shape has no plot or is out of date.
+     */
+    fun shapesWith(
+        blocker: ProblemKind?,
+        notice: NoticeKind?,
+    ): Set<Int> {
+        val blocked = blocker?.let { kind -> blockers.filter { it.kind == kind }.mapNotNull { it.place }.toSet() }
+        val noticed = notice?.let { kind -> notices.filter { it.kind == kind }.map { it.place }.toSet() }
+        return listOfNotNull(blocked, noticed).reduceOrNull(Set<Int>::intersect).orEmpty()
+    }
+}
+
+/** 1 thing about the shape at [place] that the user should know before confirming. */
+data class Notice(
+    val kind: NoticeKind,
+    val place: Int,
+)
+
+enum class NoticeKind {
+    /** A shape that nobody has marked, which is left out. */
+    UNMARKED,
+
+    /** An unmarked piece of a plot that the new file splits. */
+    SPLIT_PLOT,
+
+    /** A transmission line whose voltage is not known, or is above the highest in the default setbacks. */
+    LINE_TO_CHECK,
+
+    /** A plot joined from points that the user has not accepted, which is left out. */
+    JOINED_PLOT,
+}
+
+/**
+ * The draft's readiness, when the site's current revision is
+ * [currentRevision] and the draft [startedFrom] that revision, or from none.
+ */
+fun SiteImport.readiness(
+    currentRevision: Int?,
+    startedFrom: SiteRevision?,
+    rules: SetbackRules,
+): Readiness {
+    val notices =
+        leftOut.filter { it.mark == null }.map { Notice(NoticeKind.UNMARKED, it.place) } +
+            startedFrom?.let(::splitPlots).orEmpty().flatMap { split ->
+                split.unmarked.map { Notice(NoticeKind.SPLIT_PLOT, it) }
+            } +
+            flaggedLines(rules).map { Notice(NoticeKind.LINE_TO_CHECK, it.place) } +
+            shapes
+                .filter { it.joinedFrom.isNotEmpty() && it.mark == null }
+                .map { Notice(NoticeKind.JOINED_PLOT, it.place) }
+    return Readiness(blockers(currentRevision), notices)
+}
+
+/** Every reason that stops the confirmation, when the site's current revision is [currentRevision]. */
+internal fun SiteImport.blockers(currentRevision: Int?): List<Problem> {
+    val problems = shapes.flatMap { it.problems() }.toMutableList()
+    if (shapes.none { it.mark == Mark.PLOT }) problems += Problem(ProblemKind.NO_PLOT)
+    if (startedFrom != currentRevision) problems += Problem(ProblemKind.OUT_OF_DATE)
+    return problems
+}
