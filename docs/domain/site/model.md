@@ -73,6 +73,7 @@ classDiagram
 - **DesignContext in the diagram:** the context to be named (O14). No such context exists yet, and this model does not define one.
 - **Derived values:** area, perimeter and plot count come from the plots (B14). Whether they are stored is open (O11).
 - **Not drawn:** the rules an obstacle carries, such as whether cables may cross (B7, B8, O9), and the source and accuracy of the land data (O12).
+- **Not ruled out:** pre-bid work is deprioritized, not dropped (B16). It needs the area of each plot and the centroid, and both are in the model.
 
 ## Site import
 
