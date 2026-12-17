@@ -17,8 +17,8 @@ Site records the land available to a project: its plots and the obstacles on the
 | [interview.md](interview.md) | What the domain expert said: statements, assumptions, answers, open questions |
 | [glossary.md](glossary.md)   | The ubiquitous language                                                       |
 | [model.md](model.md)         | The Site aggregate and its invariants                                         |
-| `lifecycle.md`               | Not written yet. Follows batch 2, on versions.                                |
-| `sequences.md`               | Not written yet. Follows batch 5, on import.                                  |
+| [lifecycle.md](lifecycle.md) | How a site import and a site change state                                     |
+| `sequences.md`               | Not written yet. Follows the answers on import (O10, O11).                    |
 
 ## Decisions
 
@@ -36,4 +36,4 @@ The shared [context map](../context-map.md) changes when these are agreed.
 
 ## Open questions
 
-They are in [interview.md](interview.md#open-questions), each with its owner and the batch that asks it.
+They are in [interview.md](interview.md#open-questions), with their owner and when each is needed.

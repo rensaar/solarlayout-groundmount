@@ -1,6 +1,6 @@
 # Site: model
 
-The Site aggregate, what it holds and the rules it keeps. The words come from [glossary.md](glossary.md); the reasons come from [interview.md](interview.md). This is a first draft from batch 1, and batches 2 to 5 complete it.
+The Site aggregate, what it holds and the rules it keeps. The words come from [glossary.md](glossary.md); the reasons come from [interview.md](interview.md). This is a first draft, and the answers to batch 2 complete it for phase 5.
 
 ## Site
 
@@ -73,6 +73,53 @@ classDiagram
 - **DesignContext in the diagram:** the context to be named (O14). No such context exists yet, and this model does not define one.
 - **Derived values:** area, perimeter and plot count come from the plots (B14). Whether they are stored is open (O11).
 - **Not drawn:** the rules an obstacle carries, such as whether cables may cross (B7, B8, O9), and the source and accuracy of the land data (O12).
+
+## Site import
+
+Status: Proposed
+
+```mermaid
+classDiagram
+  direction LR
+  namespace SiteContext {
+    class SiteImport {
+      <<aggregate root>>
+      SiteImportId id
+      draft plots
+      draft obstacles
+      site version it started from [0..1]
+      correct()
+      confirm()
+      discard()
+    }
+    class Source {
+      <<value object>>
+      file or drawing
+      file name
+      upload date
+      uploaded by
+    }
+    class Site {
+      <<aggregate root>>
+      SiteId id
+      version
+    }
+  }
+  SiteImport --> "1" Source : comes from
+  SiteImport ..> Site : by id
+```
+
+| Rule (invariant)                                                                          | Comes from                          |
+| ----------------------------------------------------------------------------------------- | ----------------------------------- |
+| An import is a draft until the user confirms it. Nothing in a draft is part of the site.  | Architecture, "Core domain model"   |
+| A draft with an open boundary or another defect cannot be confirmed.                      | Proposed, from B12                  |
+| Confirming a draft makes 1 site version.                                                  | Proposed (A8)                       |
+| A draft that started from an older site version than the current one cannot be confirmed. | Proposed, on the pattern of ADR 031 |
+
+- **Identity:** `SiteImportId` (`simp_`), from the architecture.
+- **Consistency boundary:** 1 import with its draft shapes, apart from the site, so that a long review does not hold the site.
+- **States:** in [lifecycle.md](lifecycle.md).
+- **Open:** which defects are repaired, asked about or rejected (O10), and what the source must record (O12).
 
 ## What a design pins
 
