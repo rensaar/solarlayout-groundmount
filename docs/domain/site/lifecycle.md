@@ -16,7 +16,7 @@ Status: Proposed
 stateDiagram-v2
   direction LR
   [*] --> Draft : import a file
-  Draft --> Draft : mark a shape, resolve a defect, undo a repair, answer a match
+  Draft --> Draft : mark shapes, join points, resolve a defect, undo a repair, answer a match
   Draft --> Confirmed : confirm
   Draft --> Discarded : discard
   Confirmed --> [*]
@@ -26,13 +26,15 @@ stateDiagram-v2
   end note
 ```
 
-| State     | What is allowed                                                                                           | What is refused                                                                                                                                                                                                  |
-| --------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Draft     | Mark a shape, resolve a defect, undo a repair, confirm a match or mark the shape as new, confirm, discard | Confirm, while a defect is open in a used shape, a shape is not marked, an obstacle lacks a fact, a proposed match has no answer, there is no plot, or the site has a newer revision than the draft started from |
-| Confirmed | Read                                                                                                      | Any change. It is the record of where the revision came from.                                                                                                                                                    |
-| Discarded | Read                                                                                                      | Any change                                                                                                                                                                                                       |
+| State     | What is allowed                                                                                      | What is refused                                                                                                                                                                                    |
+| --------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Draft     | Mark shapes, join points, resolve a defect, undo a repair, answer a proposed match, confirm, discard | Confirm, while a defect is open in a used shape, an obstacle has no type or height, a proposed match has no answer, there is no plot, or the site has a newer revision than the draft started from |
+| Confirmed | Read                                                                                                 | Any change. It is the record of where the revision came from.                                                                                                                                      |
+| Discarded | Read                                                                                                 | Any change                                                                                                                                                                                         |
 
-A file that cannot be read, or that holds no usable shape, is rejected when it arrives and makes no draft (Q10).
+A file that cannot be read, or that holds no usable shape, is rejected when it arrives and makes no draft (Q10). A file with survey points only does make a draft (Q29).
+
+Shapes that are not marked do not stop the confirmation. They are left out, and the user sees how many before confirming (Q26).
 
 ## Site
 

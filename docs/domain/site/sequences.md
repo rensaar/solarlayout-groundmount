@@ -32,16 +32,20 @@ sequenceDiagram
   else at least 1 usable shape
     File-->>UC: the shapes as uploaded, and what is not shown
     UC->>Imp: start a draft from the shapes
-    Imp->>Imp: close gaps up to 100 m, mark the other defects
+    Imp->>Imp: close gaps up to 100 m, remove loops up to 1 m², mark the other defects
+    opt only points
+      Imp->>Imp: join them in file order into 1 draft plot
+    end
     Imp-->>UC: draft with repairs and open defects
     UC-->>Web: draft
     Web-->>Engineer: the raw file on the map, defects on top
-    loop until each shape is marked and no defect is open
-      Engineer->>Web: mark a shape, resolve a defect or undo a repair
-      Web->>UC: resolve(shape, choice)
-      UC->>Imp: resolve(shape, choice)
+    loop until the engineer is ready
+      Engineer->>Web: mark shapes, select points to join, resolve a defect or undo a repair
+      Web->>UC: mark, joinPoints or resolve
+      UC->>Imp: mark, joinPoints or resolve
       Imp-->>Engineer: the updated draft
     end
+    Web-->>Engineer: how many shapes are left out
     Engineer->>Web: confirm
     Web->>UC: confirm the draft
     UC->>Imp: confirm()
@@ -60,14 +64,16 @@ sequenceDiagram
   end
 ```
 
-| Step | Rule checked                                                                                                       | Comes from                  |
-| ---- | ------------------------------------------------------------------------------------------------------------------ | --------------------------- |
-| 3    | The project belongs to the engineer's tenant.                                                                      | Root rule, tenant isolation |
-| 6    | Only an unreadable file, or one with no usable shape, is rejected.                                                 | Q10                         |
-| 11   | Gaps up to 100 m are closed automatically. Larger gaps and ambiguous defects are left to the user.                 | Q10, Q18                    |
-| 14   | The engineer sees what was uploaded, and each repair, before anything is confirmed.                                | Q10, Q17, Q18               |
-| 21   | Each shape is marked, each obstacle has its facts, no used shape has an open defect, and there is at least 1 plot. | B12, Q7, Q19                |
-| 24   | At most 1 site per project.                                                                                        | Q6                          |
+| Step | Rule checked                                                                                                                                | Comes from                  |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| 3    | The project belongs to the engineer's tenant.                                                                                               | Root rule, tenant isolation |
+| 6    | Only an unreadable file, or one with no usable shape, is rejected.                                                                          | Q10                         |
+| 11   | Gaps up to 100 m are closed and loops up to 1 m² are removed automatically. The rest is left to the user.                                   | Q10, Q18, Q33               |
+| 12   | Points are joined in file order. The draft plot has a warning, and the engineer accepts it, selects other points or leaves them out.        | Q29, A18                    |
+| 15   | The engineer sees what was uploaded, and each repair, before anything is confirmed.                                                         | Q10, Q17, Q18               |
+| 20   | A shape that is not marked is left out, and the engineer sees how many there are.                                                           | Q26                         |
+| 23   | Each obstacle has its type and height, no used shape has an open defect, and there is at least 1 plot. A line's voltage may be "not known". | B12, Q7, Q19, Q35           |
+| 26   | At most 1 site per project.                                                                                                                 | Q6                          |
 
 ## Import again while a design uses the site
 
@@ -90,7 +96,7 @@ sequenceDiagram
   UC->>Rev: read revision 1
   Rev-->>UC: its plots and obstacles
   UC->>Imp: start a draft from revision 1
-  Imp->>Imp: match identical shapes, propose matches by overlap
+  Imp->>Imp: match identical shapes, propose the largest overlap for each other plot
   Imp-->>Engineer: what is added, removed, corrected and unchanged
   loop until each proposed match has an answer
     alt the same land, corrected
@@ -101,6 +107,7 @@ sequenceDiagram
       UC->>Imp: markAsNew(shape)
     end
   end
+  Imp-->>Engineer: how many shapes are left out, and which plots are removed
   Engineer->>UC: confirm the draft
   UC->>Imp: confirm()
   alt the site has moved past revision 1
@@ -116,14 +123,15 @@ sequenceDiagram
   Note over Des: moves only when the user asks
 ```
 
-| Step    | Rule checked                                                                                                   | Comes from        |
-| ------- | -------------------------------------------------------------------------------------------------------------- | ----------------- |
-| 5       | An identical shape matches automatically. An overlap is only proposed.                                         | Q24               |
-| 6       | The engineer sees what changed against the current revision.                                                   | DDD review, Q24   |
-| 7 to 10 | The engineer decides whether a shape is the same land or a new plot.                                           | Q24               |
-| 13      | A draft from an older revision cannot be confirmed.                                                            | Proposed, ADR 031 |
-| 14      | The next revision is the current number plus 1.                                                                | DDD review, B4    |
-| 15      | A plot keeps its ID when it is identical or its match is confirmed. Obstacles follow the same rule (proposed). | Q24               |
-| 19      | A revision never changes, and the design keeps the one it pins.                                                | B4, B5, Q25       |
+| Step    | Rule checked                                                                                              | Comes from          |
+| ------- | --------------------------------------------------------------------------------------------------------- | ------------------- |
+| 5       | An identical shape matches automatically. An overlap is only proposed, and an ID goes to at most 1 shape. | Q24, Q31            |
+| 6       | The engineer sees what changed against the current revision.                                              | DDD review, Q24     |
+| 7 to 10 | The engineer decides whether a shape is the same land or a new plot.                                      | Q24, Q31            |
+| 11      | No plot disappears without the engineer seeing it.                                                        | DDD review, Q26     |
+| 14      | A draft from an older revision cannot be confirmed.                                                       | DDD review, ADR 031 |
+| 15      | The next revision is the current number plus 1.                                                           | DDD review, B4      |
+| 16      | A plot or an obstacle keeps its ID when it is identical or its match is confirmed.                        | Q24, DDD review     |
+| 20      | A revision never changes, and the design keeps the one it pins.                                           | B4, B5, Q25         |
 
 Detailed Design arrives in phase 7. Until then nothing pins a revision, and this flow shows what Site must already guarantee.

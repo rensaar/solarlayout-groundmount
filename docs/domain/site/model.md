@@ -28,13 +28,16 @@ classDiagram
     class Plot {
       <<entity>>
       PlotId id
-      closed boundary
+      name
+      outer boundary
+      holes [0..*]
       derived area in m²
       derived perimeter in m
     }
     class Obstacle {
       <<entity>>
       ObstacleId id
+      name
       shape
       height in m
       width in m [0..1]
@@ -42,7 +45,7 @@ classDiagram
     class ObstacleType {
       <<value object>>
       kind
-      line voltage in V [0..1]
+      line voltage: in V, or not known [0..1]
       line current: AC or DC [0..1]
     }
     class Source {
@@ -76,36 +79,39 @@ classDiagram
   Obstacle --> "1" ObstacleType : is of
 ```
 
-| Rule (invariant)                                                                                                                    | Comes from                                          |
-| ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| A site belongs to 1 project, and has its own ID.                                                                                    | Domain expert (Q6)                                  |
-| A project has at most 1 site. This is 1 rule, checked when a site is added, and it can be relaxed later.                            | Domain expert (Q6)                                  |
-| A site starts at revision 1, and its next revision is its current number plus 1.                                                    | DDD review; domain expert (B4)                      |
-| A change to plots or obstacles makes the next site revision. A site revision never changes.                                         | Domain expert (B4, Q13)                             |
-| A site revision has at least 1 plot.                                                                                                | Domain expert (Q7)                                  |
-| A plot is 1 closed, valid boundary. Plots may be disjoint and far apart.                                                            | Domain expert (B6, B12)                             |
-| An obstacle belongs to the site, not to a plot, because 1 transmission line or canal can cross several plots.                       | Domain expert (Q8)                                  |
-| An obstacle has exactly 1 type: tree, building, water body, stream, canal, road, transmission line or other.                        | Domain expert (Q8, Q16)                             |
-| A transmission line has a voltage. No other type has one.                                                                           | Domain expert (Q8)                                  |
-| An obstacle's height is 0 for a surface, and above 0 for something that casts a shadow.                                             | Domain expert (B7)                                  |
-| A transmission line is AC or DC.                                                                                                    | Proposed (O43), because the default setbacks differ |
-| Only a road, stream or canal drawn as a line may have a width. The user gives it, and it is optional.                               | Domain expert (Q23)                                 |
-| A `PlotId` means a piece of land, not its exact shape. A corrected plot keeps its ID, and only its shape changes between revisions. | Domain expert (Q24)                                 |
-| Plots are not versioned separately. The site revision versions everything.                                                          | Domain expert (Q24)                                 |
-| A plot keeps its ID in the next revision when its shape is identical, or when the user confirmed the match.                         | Domain expert (Q24, A9)                             |
-| An obstacle keeps its ID by the same rule.                                                                                          | Proposed (Q24)                                      |
-| Positions are in WGS 84. Area and perimeter are measured on the ground.                                                             | Domain expert (Q11)                                 |
-| The centroid drives pitch and tilt, and gives the time zone.                                                                        | Domain expert (B14, Q13)                            |
-| No rule depends on the source. It is information only.                                                                              | Domain expert (Q7)                                  |
-| An imported file is kept as it was uploaded.                                                                                        | Architecture, "Files"                               |
-| A site holds no setback, no crossing rule and no choice of plots.                                                                   | Domain expert (Q1b, Q8, B11)                        |
+| Rule (invariant)                                                                                                                           | Comes from                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| A site belongs to 1 project, and has its own ID.                                                                                           | Domain expert (Q6)             |
+| A project has at most 1 site. This is 1 rule, checked when a site is added, and it can be relaxed later.                                   | Domain expert (Q6)             |
+| A site starts at revision 1, and its next revision is its current number plus 1.                                                           | DDD review; domain expert (B4) |
+| A change to plots or obstacles makes the next site revision. A site revision never changes.                                                | Domain expert (B4, Q13)        |
+| A site revision has at least 1 plot.                                                                                                       | Domain expert (Q7)             |
+| A plot is 1 closed, valid outer boundary, and may have holes. A hole is not part of its area. Plots may be disjoint and far apart.         | Domain expert (B6, B12, Q30)   |
+| Plots may overlap. The site's area counts shared land once, so it can be less than the sum of its plots.                                   | Domain expert (Q28)            |
+| A perimeter is measured along the outer boundary: of 1 plot, or of all plots together without shared edges.                                | Assumption (A19)               |
+| Plots and obstacles have a name, taken from the file, which the user may change. Names need not be unique.                                 | Domain expert (Q32)            |
+| An obstacle belongs to the site, not to a plot, because 1 transmission line or canal can cross several plots.                              | Domain expert (Q8)             |
+| An obstacle has exactly 1 type: tree, building, water body, stream, canal, road, transmission line or other.                               | Domain expert (Q8, Q16)        |
+| A transmission line has a voltage, or its voltage is "not known". No other type has either.                                                | Domain expert (Q8, Q35)        |
+| An obstacle's height is 0 for a surface, and above 0 for something that casts a shadow.                                                    | Domain expert (B7)             |
+| A transmission line is AC unless the user says it is DC.                                                                                   | Domain expert (Q34)            |
+| Only a road, stream or canal drawn as a line may have a width. The user gives it, and it is optional.                                      | Domain expert (Q23)            |
+| A `PlotId` means a piece of land, not its exact shape. A corrected plot keeps its ID when its shape or its name changes between revisions. | Domain expert (Q24)            |
+| Plots are not versioned separately. The site revision versions everything.                                                                 | Domain expert (Q24)            |
+| A plot keeps its ID in the next revision when its shape is identical, or when the user confirmed the match.                                | Domain expert (Q24, A9)        |
+| An obstacle keeps its ID by the same rule.                                                                                                 | DDD review (Q24)               |
+| Positions are in WGS 84. Area and perimeter are measured on the ground.                                                                    | Domain expert (Q11)            |
+| The centroid drives pitch and tilt, and gives the time zone.                                                                               | Domain expert (B14, Q13)       |
+| No rule depends on the source. It is information only.                                                                                     | Domain expert (Q7)             |
+| An imported file is kept as it was uploaded.                                                                                               | Architecture, "Files"          |
+| A site holds no setback, no crossing rule and no choice of plots.                                                                          | Domain expert (Q1b, Q8, B11)   |
 
 - **Identity:** `SiteId` (`site_`). A site revision is named by its `SiteId` and its number, so it has no ID of its own.
 - **Consistency boundary:** 2 small aggregates. Site decides which number comes next. A site revision holds the land, and is loaded without the others. Contour is outside both (Q2).
 - **At most 1 site per project:** the rule spans sites, so no single site can check it. It sits in 1 domain policy, used when a site is added, with a guard in the database against 2 confirmations at the same moment.
 - **Original file:** optional in the model, because drawing by hand has none. Each import in phase 5 has one.
 - **References:** the project, by ID.
-- **Open, from the sample files:** the setback along an edge that 2 plots share (O36), plots that overlap (O37), a plot with a hole (O39), and the names of plots and obstacles (O41).
+- **Open:** how a user changes a name, or gives a voltage that was not known, once the site is confirmed (O45).
 - **Events:** none is proposed. No other context listens to Site in phase 5.
 - **Concurrency:** the version behind the API's ETag (ADR 031) is not the revision number, and is not part of this model.
 
@@ -123,6 +129,9 @@ classDiagram
       revision it started from [0..1]
       contents not shown
       changesAgainst(revision)
+      mark(shapes, use)
+      describe(shape, name and facts)
+      joinPoints(points)
       resolve(shape, choice)
       confirmMatch(shape)
       markAsNew(shape)
@@ -131,10 +140,12 @@ classDiagram
     }
     class DraftShape {
       <<entity>>
-      name and folder in the file
+      name
+      folder in the file
+      area written in the file [0..1]
       shape as uploaded
       shape as repaired [0..1]
-      use: plot, obstacle or left out
+      use: plot, obstacle or left out [0..1]
       height in m [0..1]
       width in m [0..1]
     }
@@ -145,7 +156,7 @@ classDiagram
     }
     class Defect {
       <<value object>>
-      kind
+      kind: gap, self-crossing or other
       repaired or open
     }
     class ObstacleType {
@@ -168,37 +179,50 @@ classDiagram
   SiteImport ..> Project : by id
   SiteImport ..> Site : by id, once it exists
   SiteImport "1" *-- "1..*" DraftShape : holds
+  DraftShape --> "0..*" DraftShape : joined from points
   DraftShape --> "0..*" Defect : has
   DraftShape --> "0..1" Match : is the same land as
   DraftShape --> "0..1" ObstacleType : is of, when an obstacle
   SiteImport --> "1" Source : came from
 ```
 
-| Rule (invariant)                                                                                                                                                                                | Comes from                                           |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| An import is a draft until the user confirms it. Nothing in a draft is part of the site.                                                                                                        | Architecture, "Core domain model"                    |
-| The user sees every point, line and area as it was uploaded, with its name and folder, and with its defects marked.                                                                             | Domain expert (Q10, Q17)                             |
-| Image overlays, 3D models and links to other files are listed as not shown. A link is never followed.                                                                                           | Domain expert (Q17)                                  |
-| A gap of up to 100 m in a boundary is closed automatically. Each automatic repair is shown, and the user can undo it.                                                                           | Domain expert (Q10, Q18)                             |
-| A gap over 100 m, or an ambiguous defect, stays open until the user resolves it.                                                                                                                | Domain expert (Q10, Q18)                             |
-| The user marks each shape as plot, obstacle or left out, and gives an obstacle its type, its height and, for a transmission line, its voltage.                                                  | Domain expert (Q19)                                  |
-| The user may give a width to a road, stream or canal drawn as a line.                                                                                                                           | Domain expert (Q23)                                  |
-| Corners do not move in phase 5.                                                                                                                                                                 | Domain expert (Q19)                                  |
-| A file that cannot be read, or that holds no usable shape, is rejected and makes no draft.                                                                                                      | Domain expert (Q10)                                  |
-| A draft cannot be confirmed while a defect is open in a shape that is used, while a shape is not marked, while an obstacle lacks a fact, while a proposed match has no answer, or with no plot. | Proposed, from B12, Q7, Q19 and Q24                  |
-| When the project has a site, the review shows which plots and obstacles are added, removed, corrected or unchanged against the current revision.                                                | DDD review; domain expert (Q24)                      |
-| A shape identical to one in the current revision matches it automatically.                                                                                                                      | Domain expert (Q24)                                  |
-| A shape that overlaps a plot in the current revision is proposed as that plot, corrected. The user confirms the match, or marks the shape as new.                                               | Domain expert (Q24)                                  |
-| A plot or an obstacle is matched by at most 1 shape, so no ID is used twice in a revision.                                                                                                      | Proposed (O40)                                       |
-| A matched obstacle starts with the type, height, width and voltage it has in the current revision.                                                                                              | Proposed, so that the user does not enter them again |
-| Confirming a draft makes 1 site revision, however many shapes it changes.                                                                                                                       | Domain expert (Q13, A8)                              |
-| A draft that started from an older revision than the current one cannot be confirmed.                                                                                                           | Proposed, on the pattern of ADR 031                  |
+| Rule (invariant)                                                                                                                                                                                                      | Comes from                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| An import is a draft until the user confirms it. Nothing in a draft is part of the site.                                                                                                                              | Architecture, "Core domain model"               |
+| The user sees every point, line and area as it was uploaded, with its name and folder, and with its defects marked.                                                                                                   | Domain expert (Q10, Q17)                        |
+| Image overlays, 3D models and links to other files are listed as not shown. A link is never followed.                                                                                                                 | Domain expert (Q17)                             |
+| A gap of up to 100 m in a boundary is closed automatically. Each automatic repair is shown, and the user can undo it.                                                                                                 | Domain expert (Q10, Q18)                        |
+| A loop of up to 1 m², where a boundary crosses itself, is removed in the same way: automatically, shown, and with an undo. For a larger loop, the user chooses which part to keep.                                    | Domain expert (Q33)                             |
+| A gap over 100 m, or an ambiguous defect, stays open until the user resolves it.                                                                                                                                      | Domain expert (Q10, Q18)                        |
+| When a file has only points, they are joined in file order into 1 draft plot with a warning. The user accepts it or leaves the points out.                                                                            | Domain expert (Q29)                             |
+| The user can select which points form each plot. They are joined in file order too.                                                                                                                                   | Domain expert (Q29); for any file, A18          |
+| A joined plot is checked for defects like any other shape. Its last point is joined to its first at any distance.                                                                                                     | Assumption (A18)                                |
+| The user marks shapes as plot, obstacle or left out: one at a time, by folder, or by selecting an area on the map.                                                                                                    | Domain expert (Q19, Q26)                        |
+| A shape that is not marked is left out. Confirming shows how many shapes are left out.                                                                                                                                | Domain expert (Q26)                             |
+| The user gives an obstacle its type, its height and, for a transmission line, its voltage or "not known". A line starts as "not known" and AC.                                                                        | Domain expert (Q19, Q34, Q35); the start is A22 |
+| Plots that overlap are shown in review, and do not stop the confirmation.                                                                                                                                             | Domain expert (Q28)                             |
+| When the file states an area for a shape, the review shows it next to the measured area. It is information only.                                                                                                      | DDD review (A16)                                |
+| The user may give a width to a road, stream or canal drawn as a line.                                                                                                                                                 | Domain expert (Q23)                             |
+| Corners do not move in phase 5.                                                                                                                                                                                       | Domain expert (Q19)                             |
+| A file that cannot be read, or that holds no usable shape, is rejected and makes no draft. Any point, line or area is usable.                                                                                         | Domain expert (Q10, Q29); "usable" is A17       |
+| A draft cannot be confirmed while a defect is open in a shape that is used, while an obstacle has no type or height, while a proposed match has no answer, or with no plot.                                           | DDD review, from B12, Q7, Q19, Q24 and Q26      |
+| When the project has a site, the review shows which plots and obstacles are added, removed, corrected or unchanged against the current revision.                                                                      | DDD review; domain expert (Q24)                 |
+| A shape identical to one in the current revision matches it automatically.                                                                                                                                            | Domain expert (Q24)                             |
+| For a plot in the current revision without an identical shape, the shape with the largest overlap is proposed as that plot, corrected. The user confirms it, chooses another shape, marks it as new or leaves it out. | Domain expert (Q24, Q31)                        |
+| When a plot splits, the other pieces are new. When plots merge, the ID that is not kept is shown as removed.                                                                                                          | Domain expert (Q31)                             |
+| An obstacle drawn as a line or a point is proposed by its type and distance, because it has no area to overlap.                                                                                                       | Assumption (A21)                                |
+| A plot or an obstacle is matched by at most 1 shape, so no ID is used twice in a revision.                                                                                                                            | Domain expert (Q31)                             |
+| A matched obstacle starts with the type, height, width and voltage it has in the current revision.                                                                                                                    | DDD review                                      |
+| A matched plot or obstacle also keeps its name.                                                                                                                                                                       | Assumption (A20)                                |
+| Confirming a draft makes 1 site revision, however many shapes it changes.                                                                                                                                             | Domain expert (Q13, A8)                         |
+| A draft that started from an older revision than the current one cannot be confirmed.                                                                                                                                 | DDD review, on the pattern of ADR 031           |
 
 - **Identity:** `SiteImportId` (`simp_`), from the architecture.
 - **Consistency boundary:** 1 import with its draft shapes. Confirming changes the import, the site and its new revision in 1 transaction. This is the only exception to 1 aggregate per transaction: the user waits for the result, and all 3 belong to this context.
 - **Method of sourcing:** KML and KMZ in phase 5. DXF, drawing by hand and DWG are in the backlog (Q21, [ADR 038](../../adr/038-site-import-takes-kml-and-kmz-first.md)) and end in the same draft, so Site does not change.
 - **Matching:** the import proposes and the user decides. Site receives the confirmed plots and obstacles with their IDs, and gives a new ID to each one without a match.
-- **Open, from the sample files:** marking thousands of shapes (O35), a file with points only (O38), splits and merges (O40), a boundary that crosses itself (O42), and a voltage that the user does not know (O44).
+- **A plot that nobody marked:** on importing again, its proposed match still needs an answer, so a plot cannot disappear only because its shape was left unmarked.
+- **Draft plot from points:** the points stay in the draft as uploaded, and the joined shape refers to them. If the user never accepts it, it is left out like any unmarked shape.
 
 ## Default setbacks and the buildable-area preview
 
@@ -227,7 +251,7 @@ classDiagram
     class ObstacleType {
       <<value object>>
       kind
-      line voltage in V [0..1]
+      line voltage: in V, or not known [0..1]
       line current: AC or DC [0..1]
     }
     class BuildableAreaPreview {
@@ -242,21 +266,25 @@ classDiagram
   BuildableAreaPreview ..> SetbackRules : applies the defaults
 ```
 
-| Rule (invariant)                                                                                                                                   | Comes from                                    |
-| -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| The system always has a default setback. It depends on the obstacle's type, and for a line on its voltage.                                         | Domain expert (Q1)                            |
-| A line's default setback comes from its right-of-way: half the width, measured from the centreline. It is not a strip stored on the site.          | Domain expert (Q9, Q15)                       |
-| A voltage that is not in the table takes the setback of the next higher voltage in the table.                                                      | Domain expert (Q22)                           |
-| That next higher voltage is of the same kind, AC or DC.                                                                                            | Proposed (O43)                                |
-| For a road, stream or canal drawn as a line, the setback is measured from the line. A width that the user gives is added first, half on each side. | Domain expert (Q23); half is A14              |
-| The default distances are seed data, not constants.                                                                                                | Domain expert (Q15)                           |
-| The preview uses default setbacks only. It is not stored, and it is not a design.                                                                  | Domain expert (Q5)                            |
-| The preview is the land inside the plots, less the setback from each boundary and each obstacle with its setback.                                  | Proposed. The boundary setback is A6 and Q15. |
+| Rule (invariant)                                                                                                                                                                     | Comes from                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| The system always has a default setback. It depends on the obstacle's type, and for a line on its voltage.                                                                           | Domain expert (Q1)                        |
+| A line's default setback comes from its right-of-way: half the width, measured from the centreline. It is not a strip stored on the site.                                            | Domain expert (Q9, Q15)                   |
+| A voltage that is not in the table takes the setback of the next higher voltage in the table.                                                                                        | Domain expert (Q22)                       |
+| That next higher voltage is of the same kind, AC or DC.                                                                                                                              | Domain expert (Q34)                       |
+| A line whose voltage is not known takes the largest AC setback in the table, and is flagged for the user to check.                                                                   | Domain expert (Q35)                       |
+| So does a line above the highest voltage of its kind.                                                                                                                                | Assumption (A22)                          |
+| The boundary setback applies along the outer edge of the plots and along the edge of each hole. It does not apply between plots that touch, overlap or lie within 1 m of each other. | Domain expert (Q27, Q30)                  |
+| For a road, stream or canal drawn as a line, the setback is measured from the line. A width that the user gives is added first, half on each side.                                   | Domain expert (Q23); half is A14          |
+| The default distances are seed data, not constants.                                                                                                                                  | Domain expert (Q15)                       |
+| The preview uses default setbacks only. It is not stored, and it is not a design.                                                                                                    | Domain expert (Q5)                        |
+| The preview is the land inside the plots, with shared land counted once, less the boundary setback, and less each obstacle with its setback.                                         | DDD review; domain expert (Q27, Q28, Q30) |
 
 - **The distances** are in [interview.md](interview.md#default-setbacks-q15-q22), with their sources.
 - **Where they live:** Detailed Design needs these defaults too, so they may move in phase 7.
 - **Changed defaults:** the preview is not stored, so it follows the table as soon as the table changes.
-- **Open:** whether the boundary setback applies along an edge that 2 plots share (O36).
+- **Between plots within 1 m:** the gap itself belongs to no plot, so it is not part of the preview.
+- **Flagged lines:** the flag follows from the voltage and the table, so it is not stored. It shows in the review, in the obstacle list and with the preview.
 
 Site also gives a default per obstacle type for whether a cable may cross (Q8, Q15). Nothing in phase 5 uses it, so it is not drawn. It is recorded with O1 and is added when Detailed Design needs it.
 
