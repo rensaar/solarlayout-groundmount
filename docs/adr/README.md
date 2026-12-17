@@ -40,3 +40,5 @@ An architecture decision record (ADR) states 1 settled decision: its context, th
 | 034 | [Admin and member are the only tenant roles](034-admin-and-member-roles-only.md)                                                          | Accepted |
 | 035 | [The Rensaar Web Design System is the visual authority, and Clerk's look comes from the library](035-web-design-system-and-clerk-look.md) | Accepted |
 | 036 | [Domain models as Mermaid in Markdown, under docs/domain, agreed before code](036-domain-models-as-mermaid-in-markdown.md)                | Accepted |
+| 037 | [Detailed Design before Pre-bid Estimation](037-detailed-design-before-pre-bid-estimation.md)                                             | Accepted |
+| 038 | [Site import takes KML and KMZ first](038-site-import-takes-kml-and-kmz-first.md)                                                         | Accepted |
