@@ -119,7 +119,7 @@ classDiagram
 
 ## Site import
 
-Status: Agreed, 17 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -132,7 +132,7 @@ classDiagram
       revision it started from [0..1]
       contents not shown
       changesAgainst(revision)
-      mark(shapes, use)
+      mark(shapes, mark)
       describe(shape, name and facts)
       joinPoints(points)
       resolve(shape, choice)
@@ -150,7 +150,7 @@ classDiagram
       area written in the file [0..1]
       shape as uploaded
       shape as repaired [0..1]
-      use: plot, obstacle or left out [0..1]
+      mark: plot, obstacle or left out [0..1]
       height in m [0..1]
       width in m [0..1]
     }
@@ -199,6 +199,7 @@ classDiagram
 | The width of an obstacle drawn as a line can be changed there too.                                                                                                                                                    | DDD review (A23)                                             |
 | The user sees every point, line and area as it was uploaded, with its name and folder, and with its defects marked.                                                                                                   | Domain expert (Q10, Q17)                                     |
 | Image overlays, 3D models and links to other files are listed as not shown. A link is never followed.                                                                                                                 | Domain expert (Q17)                                          |
+| A recorded GPS track is listed as not shown too.                                                                                                                                                                      | DDD review (O53)                                             |
 | A line is checked for a gap only when the user marks it as a plot. A gap of up to 100 m is then closed automatically. An obstacle drawn as a line stays as uploaded.                                                  | Domain expert (Q10, Q18, Q40)                                |
 | An area whose boundary is not closed in the file is checked for the gap when the draft starts.                                                                                                                        | Assumption (A25)                                             |
 | Each automatic repair is shown, and the user can undo it.                                                                                                                                                             | Domain expert (Q10, Q18)                                     |
@@ -206,7 +207,7 @@ classDiagram
 | For a larger loop, the user chooses which part to keep.                                                                                                                                                               | Domain expert (Q33)                                          |
 | After undoing the removal of a small loop, the user chooses which part to keep too.                                                                                                                                   | Assumption (A24)                                             |
 | A hole that crosses its plot's outer edge is cut at the edge automatically. After an undo, the shape can only be left out.                                                                                            | Domain expert (Q44)                                          |
-| The cut is made when the draft starts, in any area. If it leaves more than 1 part of over 1 m², or none, the shape can only be left out.                                                                              | Assumption (A32)                                             |
+| The cut is made when the draft starts, in any area. If it leaves more than 1 part of over 1 m², or none, the shape can only be left out.                                                                              | Domain expert (Q45)                                          |
 | The user can also undo a defect that the user resolved. It is then open again.                                                                                                                                        | Assumption (A29)                                             |
 | A gap over 100 m, or a gap whose repair was undone, stays open until the user closes it with a straight line or leaves the shape out.                                                                                 | Domain expert (Q10, Q18, Q41)                                |
 | A shape with any other defect, such as fewer than 3 different corners, can only be left out.                                                                                                                          | Domain expert (Q41)                                          |
