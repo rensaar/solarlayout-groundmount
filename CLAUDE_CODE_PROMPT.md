@@ -19,9 +19,9 @@
 You are building the foundation of the **SolarLayout ground-mount
 platform**: a B2B, multi-tenant product for utility-scale solar design. The
 foundation is identity, tenancy, staff administration and a first slice of
-the core domain (Project, Site, Terrain, Equipment Catalog, Pre-bid
-Estimation, Detailed Design), plus the codebase, standards and processes
-that every later domain will follow.
+the core domain (Project, Site, Terrain, Equipment Catalog, Detailed
+Design), plus the codebase, standards and processes that every later domain
+will follow.
 
 **The mission in 1 sentence:** build this foundation at high speed,
 without any proof-of-concept code, and establish the standards, codebase
@@ -260,8 +260,8 @@ alone, and the change passes `make verify` first time.
 ### Phases 4 to 9
 
 Follow the architecture document's phase table: Equipment Catalog, Site
-and site import, Terrain and async jobs, Pre-bid Estimation and Detailed
-Design, platform completion, then CI, infrastructure and deployment. Each
+and site import, Terrain and async jobs, Detailed Design, platform
+completion, then CI, infrastructure and deployment. Each
 new context starts from `make new-context`. Plan each phase as section 2
 describes before you build it.
 
