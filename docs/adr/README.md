@@ -42,3 +42,6 @@ An architecture decision record (ADR) states 1 settled decision: its context, th
 | 036 | [Domain models as Mermaid in Markdown, under docs/domain, agreed before code](036-domain-models-as-mermaid-in-markdown.md)                | Accepted |
 | 037 | [Detailed Design before Pre-bid Estimation](037-detailed-design-before-pre-bid-estimation.md)                                             | Accepted |
 | 038 | [Site import takes KML and KMZ first](038-site-import-takes-kml-and-kmz-first.md)                                                         | Accepted |
+| 039 | [Immutable site revisions, pinned by designs, with stable plot and obstacle IDs](039-immutable-site-revisions-pinned-by-designs.md)       | Accepted |
+| 040 | [A site has its own identity, and a project has at most 1 site](040-site-has-its-own-identity.md)                                         | Accepted |
+| 041 | [Site geometry in WGS 84, measured on a plane centred on the site](041-site-geometry-in-wgs84-measured-on-a-local-plane.md)               | Accepted |

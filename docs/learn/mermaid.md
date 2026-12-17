@@ -193,7 +193,7 @@ flowchart LR
   subgraph platform["Platform"]
     ten["Tenancy"]
   end
-  design -- "pins version" --> site
+  design -- "pins revision" --> site
   product -- "conformist" --> platform
 ```
 

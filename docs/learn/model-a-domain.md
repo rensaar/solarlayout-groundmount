@@ -177,20 +177,21 @@ Lower case, with spaces. Each maps to a place in the code, as [Hexagonal archite
 
 ### Relationships
 
-| Arrow                    | Means in a domain model                                                             | Use for                                       |
-| ------------------------ | ----------------------------------------------------------------------------------- | --------------------------------------------- |
-| `A "1" *-- "0..*" B`     | Composition: B is part of A, lives and dies with it, and changes in A's transaction | An entity or value object inside an aggregate |
-| `A --> "1" B`            | Association: A holds a B                                                            | A value object held by an entity              |
-| `A ..> B : by id`        | Dependency: A knows B only by its ID                                                | Another aggregate, in this context or another |
-| `A ..> B : pins version` | A holds the ID of 1 fixed version of B                                              | A design that pins a site or a spec revision  |
-| `A ..> E : publishes`    | A emits the event E                                                                 | Domain events                                 |
-| `A <\|-- B`              | B is a kind of A                                                                    | Rarely; prefer a value object for a kind      |
+| Arrow                     | Means in a domain model                                                             | Use for                                               |
+| ------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `A "1" *-- "0..*" B`      | Composition: B is part of A, lives and dies with it, and changes in A's transaction | An entity or value object inside an aggregate         |
+| `A --> "1" B`             | Association: A holds a B                                                            | A value object held by an entity                      |
+| `A ..> B : by id`         | Dependency: A knows B only by its ID                                                | Another aggregate, in this context or another         |
+| `A ..> B : pins version`  | A holds the ID of 1 fixed version of B                                              | A design that pins a contour version                  |
+| `A ..> B : pins revision` | The same, where the domain expert calls it a revision                               | A design that pins a site revision or a spec revision |
+| `A ..> E : publishes`     | A emits the event E                                                                 | Domain events                                         |
+| `A <\|-- B`               | B is a kind of A                                                                    | Rarely; prefer a value object for a kind              |
 
 Composition (`*--`) never crosses an aggregate's boundary, and never crosses a context. Every relationship has a label and, where it matters, a multiplicity.
 
 ### Across contexts
 
-Put another context's aggregate in its own `namespace`, with the `<<external>>` stereotype and only its ID (and its version, when pinned). Join it with `..>` labelled `by id` or `pins version`.
+Put another context's aggregate in its own `namespace`, with the `<<external>>` stereotype and only its ID (and its version, when pinned). Join it with `..>` labelled `by id`, `pins version` or `pins revision`.
 
 ### Naming
 
