@@ -175,7 +175,7 @@ classDiagram
 
 - **Identity:** `SiteImportId` (`simp_`), from the architecture.
 - **Consistency boundary:** 1 import with its draft shapes. Confirming changes the import, the site and its new revision in 1 transaction. This is the only exception to 1 aggregate per transaction: the user waits for the result, and all 3 belong to this context.
-- **Method of sourcing:** KML and KMZ in phase 5. DXF, drawing by hand and DWG are in the backlog (Q21) and end in the same draft, so Site does not change.
+- **Method of sourcing:** KML and KMZ in phase 5. DXF, drawing by hand and DWG are in the backlog (Q21, [ADR 038](../../adr/038-site-import-takes-kml-and-kmz-first.md)) and end in the same draft, so Site does not change.
 - **Open:** which shape counts as unchanged (O34).
 
 ## Default setbacks and the buildable-area preview
@@ -272,4 +272,4 @@ classDiagram
 - **What a design takes:** 1 pinned site revision, held as its `SiteId` and number, with its plots and its obstacles with their type, height and line voltage. Setbacks, crossings, plot choice and the final buildable area are decided in the design (O1).
 - **DesignContext:** Detailed Design, the first design consumer (Q3), modelled in phase 7. This model does not define it.
 - **`OwnerOpen_O2` is not a context.** It marks that the owner of Contour, Site or Terrain, is open (O2).
-- **Not ruled out:** pre-bid work is a backlog, not dropped (B16, Q14). It needs the area of each plot and the centroid, and both are in the model.
+- **Not ruled out:** pre-bid work is a backlog, not dropped (B16, Q14, [ADR 037](../../adr/037-detailed-design-before-pre-bid-estimation.md)). It needs the area of each plot and the centroid, and both are in the model.

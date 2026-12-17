@@ -24,7 +24,7 @@ Site records the land available to a project: its plots and the obstacles on the
 
 No Site ADR is written yet. 3 are expected, from 039, once the model is agreed: revisions and pinning, with the 1 exception to 1 aggregate per transaction; the site's identity relative to its project; and how geometry and areas are stored.
 
-ADR 037 (Detailed Design first) and ADR 038 (KML and KMZ first) are in [pull request 23](https://github.com/rensaar/solarlayout-groundmount/pull/23).
+2 plan decisions came out of this interview: [ADR 037](../../adr/037-detailed-design-before-pre-bid-estimation.md), Detailed Design before Pre-bid Estimation, and [ADR 038](../../adr/038-site-import-takes-kml-and-kmz-first.md), KML and KMZ first.
 
 ## Relationships
 

@@ -220,7 +220,7 @@ What the answers change:
 - **Q7:** a site revision holds at least 1 plot. A site's source is information only: no rule depends on it.
 - **Q8:** the crossing rule in B7, and B8, are replaced. An obstacle carries no rules. Crossing joins setbacks in O1.
 - **Q9:** the architecture's right-of-way buffer on the obstruction is replaced by a default setback.
-- **Q10:** DXF and drawing on the map leave phase 5, where the architecture's phase table lists them.
+- **Q10:** DXF and drawing on the map leave phase 5 ([ADR 038](../../adr/038-site-import-takes-kml-and-kmz-first.md)).
 - **Q12:** "site version" in earlier statements means "site revision". The word avoids a clash with the version behind an API's ETag (ADR 031).
 - **Q5 and Q8:** the preview needs default setbacks, so the rules that give them belong to Site. Only overrides belong to the design.
 - 6 questions follow: O26 to O31.
@@ -237,7 +237,7 @@ The DDD session passed these on in writing on 17 Dec 2026, with its review of th
 | Q18 | 17 Dec 2026 | O29: yes. Every automatic repair is shown and the user can undo it. A gap over 100 m goes to the user.                                                                                                                                                                | Working |
 | Q19 | 17 Dec 2026 | O30: yes. The user marks each shape as plot, obstacle or left out; gives each obstacle its type, height and line voltage; and accepts or undoes repairs. No moving corners in phase 5.                                                                                | Working |
 | Q20 | 17 Dec 2026 | O31: Arun Patra checks the thin slice, on the sample files that Arun Patra supplies.                                                                                                                                                                                  | Working |
-| Q21 | 17 Dec 2026 | DXF, drawing by hand and DWG are a backlog with no phase, like pre-bid. This is ADR 038, in [pull request 23](https://github.com/rensaar/solarlayout-groundmount/pull/23).                                                                                            | Working |
+| Q21 | 17 Dec 2026 | DXF, drawing by hand and DWG are a backlog with no phase, like pre-bid. This is [ADR 038](../../adr/038-site-import-takes-kml-and-kmz-first.md).                                                                                                                      | Working |
 
 #### Default setbacks (Q15)
 
