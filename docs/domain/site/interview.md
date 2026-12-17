@@ -498,6 +498,8 @@ On 18 Dec 2026 the repository session compared the UI library's site pages (`@re
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | A36 | A draft from an older revision than the current one is a blocker too, so that readiness names every reason a confirmation would refuse (rule from the DDD review, on the pattern of ADR 031). | Arun Patra wants it shown another way, such as only when confirming. |
 
+In its [review of pull request 34](https://github.com/rensaar/solarlayout-groundmount/pull/34#issuecomment-7824768940), the DDD session read "kind, count and shapes" in Q46 as 1 item for each kind with its count. The shapes behind a kind come from the list of shapes and the map, filtered by that kind, because a file can hold over 15,000 shapes that are not marked. A36 and 2 notices on 1 shape were agreed.
+
 The DDD session also suggested that the contract give "other" defects a reason, such as fewer than 3 different corners, or a hole that divides the plot (A32), so that the design system can say why. It is open as O54.
 
 ## Open questions

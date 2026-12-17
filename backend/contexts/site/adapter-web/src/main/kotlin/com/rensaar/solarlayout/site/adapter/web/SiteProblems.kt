@@ -72,7 +72,7 @@ class SiteProblemsAdvice(
         ex: ConfirmationRefused,
         request: WebRequest,
     ): ResponseEntity<ProblemDetail> {
-        val reasons = ex.problems.map { it.toResponse() }
+        val reasons = ex.problems.toResponse()
         val response = respond("site-import-not-ready", HttpStatus.CONFLICT, request)
         response.body?.setProperty("problems", reasons)
         return response

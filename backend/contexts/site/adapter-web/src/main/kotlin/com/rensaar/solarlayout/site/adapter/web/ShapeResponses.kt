@@ -64,7 +64,9 @@ private fun DraftShape.kind() =
         is AreaShape -> ShapeKind.AREA
     }
 
-internal fun SiteImport.toMap() = DraftMap(DraftMap.Type.FEATURE_COLLECTION, version, shapes.map { it.toFeature() })
+/** The [shapes] of the import, as GeoJSON, with the import's version. */
+internal fun SiteImport.toMap(shapes: List<DraftShape>) =
+    DraftMap(DraftMap.Type.FEATURE_COLLECTION, version, shapes.map { it.toFeature() })
 
 private fun DraftShape.toFeature() =
     DraftFeature(

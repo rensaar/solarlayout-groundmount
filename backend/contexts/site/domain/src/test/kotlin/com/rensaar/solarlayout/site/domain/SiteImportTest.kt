@@ -199,6 +199,24 @@ class SiteImportTest {
     }
 
     @Test
+    fun `the shapes behind a blocker or a notice are the shapes it is about, and both together narrow them`() {
+        val draft =
+            draft(field, road, road, point(5, 5))
+                .mark(1, Mark.PLOT)
+                .mark(Selection.Places(2, 3), Mark.OBSTACLE, names, now)
+        val drawn =
+            draft
+                .describe(2, "Road", ObstacleDescription(ObstacleKind.ROAD), now)
+                .readiness(null, null, rules)
+
+        drawn.shapesWith(ProblemKind.NO_HEIGHT, null) shouldContainExactly setOf(2, 3)
+        drawn.shapesWith(ProblemKind.NO_TYPE, null) shouldContainExactly setOf(3)
+        drawn.shapesWith(null, NoticeKind.UNMARKED) shouldContainExactly setOf(4)
+        drawn.shapesWith(ProblemKind.NO_HEIGHT, NoticeKind.UNMARKED).shouldBeEmpty()
+        drawn.shapesWith(ProblemKind.NO_PLOT, null).shouldBeEmpty()
+    }
+
+    @Test
     fun `shapes not marked, a joined plot not accepted and lines to check are notices, and stop nothing`() {
         val corners = listOf(point(0, 0), point(300, 0), point(300, 300), point(0, 300))
         val points = draft(*corners.toTypedArray())

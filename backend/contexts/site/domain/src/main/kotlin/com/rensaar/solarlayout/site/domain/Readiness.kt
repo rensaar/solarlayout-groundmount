@@ -8,7 +8,20 @@ package com.rensaar.solarlayout.site.domain
 data class Readiness(
     val blockers: List<Problem>,
     val notices: List<Notice>,
-)
+) {
+    /**
+     * The places of the shapes that have the [blocker] and the [notice], or
+     * either one when the other is null. No shape has no plot or is out of date.
+     */
+    fun shapesWith(
+        blocker: ProblemKind?,
+        notice: NoticeKind?,
+    ): Set<Int> {
+        val blocked = blocker?.let { kind -> blockers.filter { it.kind == kind }.mapNotNull { it.place }.toSet() }
+        val noticed = notice?.let { kind -> notices.filter { it.kind == kind }.map { it.place }.toSet() }
+        return listOfNotNull(blocked, noticed).reduceOrNull(Set<Int>::intersect).orEmpty()
+    }
+}
 
 /** 1 thing about the shape at [place] that the user should know before confirming. */
 data class Notice(

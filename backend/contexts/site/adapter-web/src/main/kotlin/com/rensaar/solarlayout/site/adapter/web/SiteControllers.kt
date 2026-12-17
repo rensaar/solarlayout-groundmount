@@ -15,6 +15,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.StartSiteImport
 import com.rensaar.solarlayout.site.adapter.web.api.Upload
 import com.rensaar.solarlayout.site.adapter.web.api.UploadRequest
 import com.rensaar.solarlayout.site.application.GetBuildableAreaPreview
+import com.rensaar.solarlayout.site.application.GetDraftMap
 import com.rensaar.solarlayout.site.application.GetOriginalFile
 import com.rensaar.solarlayout.site.application.GetSiteRevision
 import com.rensaar.solarlayout.site.application.ImportReview
@@ -37,6 +38,8 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.util.UriComponentsBuilder
 import java.net.URI
+import com.rensaar.solarlayout.site.adapter.web.api.NoticeKind as ApiNoticeKind
+import com.rensaar.solarlayout.site.adapter.web.api.ProblemKind as ApiProblemKind
 import com.rensaar.solarlayout.site.adapter.web.api.Site as ApiSite
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImport as ApiSiteImport
 import com.rensaar.solarlayout.site.adapter.web.api.SiteRevision as ApiSiteRevision
@@ -99,14 +102,18 @@ class SiteImportsController(
 
     override fun listDraftShapes(
         importId: String,
+        blocker: ApiProblemKind?,
+        notice: ApiNoticeKind?,
         cursor: String?,
         limit: Int,
     ): ResponseEntity<DraftShapePage> {
-        val query = ListDraftShapes.Query(SiteImportId.parse(importId), cursor?.let(::numberIn), limit)
+        val filter = filterOf(blocker, notice)
+        val query = ListDraftShapes.Query(SiteImportId.parse(importId), cursor?.let(::numberIn), limit, filter)
         val (page, linesToCheck) = site.listShapes(CurrentActor.get(), query)
         val next =
             page.items.lastOrNull()?.takeIf { page.hasMore }?.let {
-                nextPage(SiteImportsApi.PATH_LIST_DRAFT_SHAPES, importId, cursorOf(it.place), limit)
+                val more = mapOf("blocker" to blocker?.value, "notice" to notice?.value)
+                nextPage(SiteImportsApi.PATH_LIST_DRAFT_SHAPES, importId, cursorOf(it.place), limit, more)
             }
         return ResponseEntity.ok(DraftShapePage(page.items.map { it.toResponse(it.place in linesToCheck) }, next))
     }
@@ -129,11 +136,15 @@ class SiteImportsController(
         )
     }
 
-    override fun getDraftMap(importId: String): ResponseEntity<DraftMap> =
-        ResponseEntity
-            .ok()
-            .contentType(GEO_JSON)
-            .body(site.getMap(CurrentActor.get(), SiteImportId.parse(importId)).toMap())
+    override fun getDraftMap(
+        importId: String,
+        blocker: ApiProblemKind?,
+        notice: ApiNoticeKind?,
+    ): ResponseEntity<DraftMap> {
+        val query = GetDraftMap.Query(SiteImportId.parse(importId), filterOf(blocker, notice))
+        val (import, shapes) = site.getMap(CurrentActor.get(), query)
+        return ResponseEntity.ok().contentType(GEO_JSON).body(import.toMap(shapes))
+    }
 
     private companion object {
         val GEO_JSON = MediaType("application", "geo+json")
@@ -203,9 +214,11 @@ private fun nextPage(
     id: String,
     cursor: String,
     limit: Int,
+    filters: Map<String, String?> = emptyMap(),
 ) = UriComponentsBuilder
     .fromPath(path)
     .queryParam("limit", limit)
     .queryParam("cursor", cursor)
+    .apply { filters.forEach { (name, value) -> if (value != null) queryParam(name, value) } }
     .buildAndExpand(id)
     .toUriString()

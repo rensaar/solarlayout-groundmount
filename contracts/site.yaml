@@ -192,9 +192,7 @@ paths:
                   blockers: []
                   notices:
                     - kind: unmarked
-                      place: 24
-                    - kind: unmarked
-                      place: 25
+                      count: 19
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -304,8 +302,20 @@ paths:
         - site-imports
       summary: List an import's shapes
       description: >-
-        The shapes in the file's order, 1 page at a time, for a table. They come without their positions; the map has those. Needs site:read.
+        The shapes in the file's order, 1 page at a time, for a table. They come without their positions; the map has those. A blocker or a notice from the import's readiness limits them to the shapes it is about. Needs site:read.
       parameters:
+        - name: blocker
+          in: query
+          required: false
+          description: Only the shapes with this reason that stops the confirmation. For no-plot and out-of-date, no shape has it.
+          schema:
+            $ref: "#/components/schemas/ProblemKind"
+        - name: notice
+          in: query
+          required: false
+          description: Only the shapes with this notice. With blocker too, only the shapes with both.
+          schema:
+            $ref: "#/components/schemas/NoticeKind"
         - $ref: "./shared.yaml#/components/parameters/Cursor"
         - $ref: "./shared.yaml#/components/parameters/Limit"
       responses:
@@ -358,7 +368,20 @@ paths:
         - site-imports
       summary: Get an import's map
       description: >-
-        Every shape of the import in 1 read, as GeoJSON in WGS 84, for a map. The geometry is the shape as uploaded; a repair and the parts to choose from are beside it. Sent compressed to a client that accepts gzip. Needs site:read.
+        Every shape of the import in 1 read, as GeoJSON in WGS 84, for a map. The geometry is the shape as uploaded; a repair and the parts to choose from are beside it. A blocker or a notice from the import's readiness limits it to the shapes it is about. Sent compressed to a client that accepts gzip. Needs site:read.
+      parameters:
+        - name: blocker
+          in: query
+          required: false
+          description: Only the shapes with this reason that stops the confirmation. For no-plot and out-of-date, no shape has it.
+          schema:
+            $ref: "#/components/schemas/ProblemKind"
+        - name: notice
+          in: query
+          required: false
+          description: Only the shapes with this notice. With blocker too, only the shapes with both.
+          schema:
+            $ref: "#/components/schemas/NoticeKind"
       responses:
         "200":
           description: The shapes as a GeoJSON feature collection.
@@ -1257,7 +1280,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
           description: >-
-            The draft is not ready (site-import-not-ready, with each reason in problems), the import is confirmed or discarded (site-import-closed), or the project got a site at the same moment (project-has-site).
+            The draft is not ready (site-import-not-ready, with each kind of reason and its count in problems), the import is confirmed or discarded (site-import-closed), or the project got a site at the same moment (project-has-site).
           content:
             application/problem+json:
               schema:
@@ -2956,21 +2979,21 @@ components:
         - unanswered-match
         - no-plot
         - out-of-date
-    ReadinessProblem:
+    Blocker:
       type: object
       description: >-
-        1 reason why a draft cannot be confirmed yet.
+        1 kind of reason that stops the confirmation, with how many shapes have it. For no-plot and out-of-date, the count is 1. The shapes list and the map take the kind as a filter, to show those shapes.
       additionalProperties: false
       required:
         - kind
+        - count
       properties:
         kind:
           $ref: "#/components/schemas/ProblemKind"
-        place:
+        count:
           type: integer
           format: int32
           minimum: 1
-          description: The place of the shape it is about, if it is about 1.
     NoticeKind:
       type: string
       description: >-
@@ -2984,22 +3007,21 @@ components:
         - split-plot
         - line-to-check
         - joined-plot
-    ReadinessNotice:
+    Notice:
       type: object
       description: >-
-        1 thing about 1 shape that the user should know before confirming.
+        1 kind of thing that the user should know before confirming, with how many shapes it is about. The shapes list and the map take the kind as a filter, to show those shapes.
       additionalProperties: false
       required:
         - kind
-        - place
+        - count
       properties:
         kind:
           $ref: "#/components/schemas/NoticeKind"
-        place:
+        count:
           type: integer
           format: int32
           minimum: 1
-          description: The place of the shape it is about.
     Readiness:
       type: object
       description: >-
@@ -3011,14 +3033,14 @@ components:
       properties:
         blockers:
           type: array
-          description: Every reason that stops the confirmation, 1 for each shape it is about.
+          description: Each kind of reason that stops the confirmation, with its count.
           items:
-            $ref: "#/components/schemas/ReadinessProblem"
+            $ref: "#/components/schemas/Blocker"
         notices:
           type: array
-          description: What the user should know before confirming, 1 for each shape it is about, in the file's order within each kind.
+          description: Each kind of thing that the user should know before confirming, with its count.
           items:
-            $ref: "#/components/schemas/ReadinessNotice"
+            $ref: "#/components/schemas/Notice"
     LandFileProblem:
       type: object
       description: >-
@@ -3111,7 +3133,7 @@ components:
           description: The path of the request that failed.
         problems:
           type: array
-          description: For site-import-not-ready, every reason.
+          description: For site-import-not-ready, each kind of reason with its count, as the import's readiness gives them.
           minItems: 1
           items:
-            $ref: "#/components/schemas/ReadinessProblem"
+            $ref: "#/components/schemas/Blocker"

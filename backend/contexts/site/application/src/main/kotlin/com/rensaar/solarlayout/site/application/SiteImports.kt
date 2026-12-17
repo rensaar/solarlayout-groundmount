@@ -15,7 +15,9 @@ import com.rensaar.solarlayout.sharedkernel.Violations
 import com.rensaar.solarlayout.site.domain.Change
 import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.NewImports
+import com.rensaar.solarlayout.site.domain.NoticeKind
 import com.rensaar.solarlayout.site.domain.Overlap
+import com.rensaar.solarlayout.site.domain.ProblemKind
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.Readiness
 import com.rensaar.solarlayout.site.domain.SiteImport
@@ -56,8 +58,28 @@ internal fun SiteStores.review(
     splitPlots = startedFrom?.let(import::splitPlots).orEmpty(),
     linesToCheck = import.flaggedLines(setbackRules()).map { it.place }.toSet(),
     changes = startedFrom?.let(import::changesAgainst),
-    readiness = import.readiness(sites.ofProject(import.projectId)?.currentRevision, startedFrom, setbackRules()),
+    readiness = readinessOf(import, startedFrom),
 )
+
+/** The [import]'s readiness, against the site's current revision and the revision it [startedFrom]. */
+internal fun SiteStores.readinessOf(
+    import: SiteImport,
+    startedFrom: SiteRevision? = startOf(import),
+) = import.readiness(sites.ofProject(import.projectId)?.currentRevision, startedFrom, setbackRules())
+
+/** Which shapes to show: those with the [blocker] and the [notice] of the import's readiness, or every shape. */
+data class ShapeFilter(
+    val blocker: ProblemKind? = null,
+    val notice: NoticeKind? = null,
+) {
+    internal val isNone get() = blocker == null && notice == null
+}
+
+/** The places of the [import]'s shapes that pass the [filter]; null when it lets every shape pass. */
+internal fun SiteStores.placesPassing(
+    import: SiteImport,
+    filter: ShapeFilter,
+): Set<Int>? = if (filter.isNone) null else readinessOf(import).shapesWith(filter.blocker, filter.notice)
 
 /** Starts a draft from an uploaded land file, for a project with or without a site. */
 class StartImportFromFile(
@@ -186,6 +208,7 @@ class ListDraftShapes(
         val importId: SiteImportId,
         val after: Int?,
         val limit: Int,
+        val filter: ShapeFilter = ShapeFilter(),
     )
 
     data class Result(
@@ -198,8 +221,7 @@ class ListDraftShapes(
         command: Query,
     ): Result =
         ports.transactions.read {
-            stores.imports.overview(command.importId) ?: throw NotFound("site import ${command.importId}")
-            val page = stores.imports.shapes(command.importId, command.after, command.limit)
+            val page = if (command.filter.isNone) unfiltered(command) else filtered(command)
             Result(
                 page,
                 page.items
@@ -208,6 +230,19 @@ class ListDraftShapes(
                     .toSet(),
             )
         }
+
+    private fun unfiltered(query: Query): Page<DraftShape> {
+        stores.imports.overview(query.importId) ?: throw NotFound("site import ${query.importId}")
+        return stores.imports.shapes(query.importId, query.after, query.limit)
+    }
+
+    /** Reads the whole import, as its readiness needs every shape. */
+    private fun filtered(query: Query): Page<DraftShape> {
+        val import = stores.imports.find(query.importId) ?: throw NotFound("site import ${query.importId}")
+        val places = checkNotNull(stores.placesPassing(import, query.filter))
+        val after = query.after ?: 0
+        return Page.of(import.shapes.filter { it.place > after && it.place in places }, query.limit)
+    }
 }
 
 /**
@@ -242,9 +277,25 @@ class ListSiteChanges(
 class GetDraftMap(
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : UseCase<SiteImportId, SiteImport>(Access.Requires(Permission.SITE_READ)) {
+) : UseCase<GetDraftMap.Query, GetDraftMap.Result>(Access.Requires(Permission.SITE_READ)) {
+    data class Query(
+        val importId: SiteImportId,
+        val filter: ShapeFilter = ShapeFilter(),
+    )
+
+    /** The [import], with the [shapes] to show. */
+    data class Result(
+        val import: SiteImport,
+        val shapes: List<DraftShape>,
+    )
+
     override fun execute(
         actor: Actor,
-        command: SiteImportId,
-    ): SiteImport = ports.transactions.read { stores.imports.find(command) } ?: throw NotFound("site import $command")
+        command: Query,
+    ): Result =
+        ports.transactions.read {
+            val import = stores.imports.find(command.importId) ?: throw NotFound("site import ${command.importId}")
+            val places = stores.placesPassing(import, command.filter)
+            Result(import, if (places == null) import.shapes else import.shapes.filter { it.place in places })
+        }
 }
