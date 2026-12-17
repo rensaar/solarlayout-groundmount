@@ -188,6 +188,13 @@ paths:
                 overlaps: []
                 splitPlots: []
                 linesToCheck: []
+                readiness:
+                  blockers: []
+                  notices:
+                    - kind: unmarked
+                      place: 24
+                    - kind: unmarked
+                      place: 25
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -267,6 +274,9 @@ paths:
                 overlaps: []
                 splitPlots: []
                 linesToCheck: []
+                readiness:
+                  blockers: []
+                  notices: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -504,6 +514,9 @@ paths:
                 overlaps: []
                 splitPlots: []
                 linesToCheck: []
+                readiness:
+                  blockers: []
+                  notices: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -603,6 +616,9 @@ paths:
                 overlaps: []
                 splitPlots: []
                 linesToCheck: []
+                readiness:
+                  blockers: []
+                  notices: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -709,6 +725,9 @@ paths:
                 overlaps: []
                 splitPlots: []
                 linesToCheck: []
+                readiness:
+                  blockers: []
+                  notices: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -815,6 +834,9 @@ paths:
                 overlaps: []
                 splitPlots: []
                 linesToCheck: []
+                readiness:
+                  blockers: []
+                  notices: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -921,6 +943,9 @@ paths:
                 overlaps: []
                 splitPlots: []
                 linesToCheck: []
+                readiness:
+                  blockers: []
+                  notices: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -1019,6 +1044,9 @@ paths:
                 overlaps: []
                 splitPlots: []
                 linesToCheck: []
+                readiness:
+                  blockers: []
+                  notices: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -1134,6 +1162,9 @@ paths:
                 overlaps: []
                 splitPlots: []
                 linesToCheck: []
+                readiness:
+                  blockers: []
+                  notices: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -1300,6 +1331,9 @@ paths:
                 overlaps: []
                 splitPlots: []
                 linesToCheck: []
+                readiness:
+                  blockers: []
+                  notices: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -2237,6 +2271,7 @@ components:
         - overlaps
         - splitPlots
         - linesToCheck
+        - readiness
         - version
         - createdAt
         - updatedAt
@@ -2290,6 +2325,8 @@ components:
             type: integer
             format: int32
             minimum: 1
+        readiness:
+          $ref: "#/components/schemas/Readiness"
         version:
           type: integer
           format: int64
@@ -2934,6 +2971,54 @@ components:
           format: int32
           minimum: 1
           description: The place of the shape it is about, if it is about 1.
+    NoticeKind:
+      type: string
+      description: >-
+        What the user should know before confirming. A notice never stops the confirmation.
+        unmarked: a shape that nobody has marked, which is left out.
+        split-plot: an unmarked piece of a plot that the new file splits; its land is lost unless the user marks it.
+        line-to-check: a transmission line whose voltage is not known, or is above the highest in the default setbacks.
+        joined-plot: a plot joined from points that the user has not accepted, which is left out.
+      enum:
+        - unmarked
+        - split-plot
+        - line-to-check
+        - joined-plot
+    ReadinessNotice:
+      type: object
+      description: >-
+        1 thing about 1 shape that the user should know before confirming.
+      additionalProperties: false
+      required:
+        - kind
+        - place
+      properties:
+        kind:
+          $ref: "#/components/schemas/NoticeKind"
+        place:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The place of the shape it is about.
+    Readiness:
+      type: object
+      description: >-
+        Whether the draft can be confirmed, worked out again after every change. It can be confirmed when it has no blocker. Confirming refuses with the same blockers, as site-import-not-ready.
+      additionalProperties: false
+      required:
+        - blockers
+        - notices
+      properties:
+        blockers:
+          type: array
+          description: Every reason that stops the confirmation, 1 for each shape it is about.
+          items:
+            $ref: "#/components/schemas/ReadinessProblem"
+        notices:
+          type: array
+          description: What the user should know before confirming, 1 for each shape it is about, in the file's order within each kind.
+          items:
+            $ref: "#/components/schemas/ReadinessNotice"
     LandFileProblem:
       type: object
       description: >-

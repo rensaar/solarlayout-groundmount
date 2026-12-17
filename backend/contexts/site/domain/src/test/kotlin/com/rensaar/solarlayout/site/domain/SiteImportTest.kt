@@ -11,6 +11,7 @@ import com.rensaar.solarlayout.site.domain.Drawn.point
 import com.rensaar.solarlayout.site.domain.Drawn.rectangle
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Test
 class SiteImportTest {
     private val field = rectangle(0, 0, 100, 100)
     private val road = line(50 to -50, 50 to 150)
+    private val rules = SetbackRules(Setbacks.table)
 
     private fun SiteImport.marked(
         selection: Selection,
@@ -185,6 +187,39 @@ class SiteImportTest {
             )
         problemsOf(draft.mark(1, Mark.LEFT_OUT).mark(2, Mark.LEFT_OUT)) shouldContainExactly
             listOf(Problem(ProblemKind.NO_PLOT))
+    }
+
+    @Test
+    fun `readiness names the blockers that a confirmation refuses with, before anyone confirms`() {
+        val open = line(0 to 0, 200 to 0, 200 to 200, 0 to 200, 0 to 150)
+        val draft = draft(open, road).mark(1, Mark.PLOT).mark(2, Mark.OBSTACLE)
+
+        draft.readiness(null, null, rules).blockers shouldContainExactlyInAnyOrder problemsOf(draft)
+        draft.readiness(1, null, rules).blockers shouldContain Problem(ProblemKind.OUT_OF_DATE)
+    }
+
+    @Test
+    fun `shapes not marked, a joined plot not accepted and lines to check are notices, and stop nothing`() {
+        val corners = listOf(point(0, 0), point(300, 0), point(300, 300), point(0, 300))
+        val points = draft(*corners.toTypedArray())
+        val joined = points.readiness(null, null, rules)
+
+        joined.blockers shouldContainExactly listOf(Problem(ProblemKind.NO_PLOT))
+        joined.notices shouldContainExactly
+            (1..4).map { Notice(NoticeKind.UNMARKED, it) } + Notice(NoticeKind.JOINED_PLOT, 5)
+
+        val power = line(0 to 50, 10 to 50)
+        val draft =
+            draft(field, road, power)
+                .mark(1, Mark.PLOT)
+                .mark(3, Mark.OBSTACLE)
+                .describe(3, "Line", ObstacleDescription(ObstacleKind.TRANSMISSION_LINE, height = Length(30.0)), now)
+        val ready = draft.readiness(null, null, rules)
+
+        ready.blockers.shouldBeEmpty()
+        ready.notices shouldContainExactly
+            listOf(Notice(NoticeKind.UNMARKED, 2), Notice(NoticeKind.LINE_TO_CHECK, 3))
+        draft.confirm(null, now).land.obstacles shouldHaveSize 1
     }
 
     @Test

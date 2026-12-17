@@ -356,10 +356,13 @@ class SiteControllersTest {
     }
 
     @Test
-    fun `a confirmation that is not ready gives every reason, and a closed draft takes no change`() {
+    fun `the summary names the blockers that a confirmation refuses with, and a closed draft takes no change`() {
         val import = start("$OPEN_SQUARE\n$LINE")
         review(import, 0, "mark", """{"selection": {"places": [1]}, "mark": "plot"}""")
-        review(import, 1, "mark", """{"selection": {"places": [2]}, "mark": "obstacle"}""")
+        review(import, 1, "mark", """{"selection": {"places": [2]}, "mark": "obstacle"}""").andExpect {
+            jsonPath("$.readiness.blockers[*].kind") { value(contains("open-defect", "no-type", "no-height")) }
+            jsonPath("$.readiness.blockers[*].place") { value(contains(1, 2, 2)) }
+        }
 
         mvc.post("/v1/site-imports/$import/confirm") { change(null, 2) }.andExpect {
             status { isConflict() }

@@ -17,6 +17,7 @@ import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.NewImports
 import com.rensaar.solarlayout.site.domain.Overlap
 import com.rensaar.solarlayout.site.domain.ProjectId
+import com.rensaar.solarlayout.site.domain.Readiness
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteRevision
@@ -25,12 +26,14 @@ import com.rensaar.solarlayout.site.domain.SplitPlot
 import com.rensaar.solarlayout.site.domain.UploadedLand
 import com.rensaar.solarlayout.site.domain.flaggedLines
 import com.rensaar.solarlayout.site.domain.overlaps
+import com.rensaar.solarlayout.site.domain.readiness
 import com.rensaar.solarlayout.site.domain.splitPlots
 import java.time.LocalDate
 
 /**
  * A site import with what the review shows beside it: plots that share land,
- * plots that it splits, the lines to check, by place, and what it [changes].
+ * plots that it splits, the lines to check, by place, what it [changes], and
+ * its [readiness].
  * The changes are null for a project that had no site, as there is nothing to
  * compare with.
  */
@@ -40,6 +43,7 @@ data class ImportReview(
     val splitPlots: List<SplitPlot>,
     val linesToCheck: Set<Int>,
     val changes: List<Change>?,
+    val readiness: Readiness,
 )
 
 /** The [import] with what its review shows, against the revision it [startedFrom]. */
@@ -52,6 +56,7 @@ internal fun SiteStores.review(
     splitPlots = startedFrom?.let(import::splitPlots).orEmpty(),
     linesToCheck = import.flaggedLines(setbackRules()).map { it.place }.toSet(),
     changes = startedFrom?.let(import::changesAgainst),
+    readiness = import.readiness(sites.ofProject(import.projectId)?.currentRevision, startedFrom, setbackRules()),
 )
 
 /** Starts a draft from an uploaded land file, for a project with or without a site. */
