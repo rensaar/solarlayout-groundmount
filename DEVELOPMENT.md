@@ -221,6 +221,10 @@ listed too. Do not install the Red Hat or Oracle Java extensions or the older
    Select TypeScript Version" and pick "Use Workspace Version", so the editor
    checks with the same TypeScript as `pnpm typecheck`.
 
+The Markdown preview shows the Mermaid diagrams in `docs/domain/` with no
+extension from VS Code 1.121. An editor built on an older VS Code needs
+`bierner.markdown-mermaid`.
+
 Kotlin files are not formatted on save: ktlint formats them in the
 pre-commit hook, and the language server's formatter can disagree with it.
 
@@ -250,6 +254,8 @@ skipped (`CLAUDE.md`, "Never weaken a check").
 | `tools/voice-lint/`    | The pinned copy of the voice linter ([ADR 024](docs/adr/024-vendored-voice-linter.md))                                                                                                                                                  |
 | `docs/architecture/`   | The architecture document                                                                                                                                                                                                               |
 | `docs/adr/`            | 1 file per settled decision                                                                                                                                                                                                             |
+| `docs/domain/`         | 1 folder per bounded context: its glossary, model, lifecycle and flows in Mermaid; the shared context map and glossary ([README](docs/domain/README.md), [ADR 036](docs/adr/036-domain-models-as-mermaid-in-markdown.md))               |
+| `docs/learn/`          | Guides to DDD, hexagonal architecture and Mermaid ([README](docs/learn/README.md))                                                                                                                                                      |
 | `fixtures/`            | Sample files for the parsers. [fixtures/README.md](fixtures/README.md)                                                                                                                                                                  |
 
 `docs/how-to/` holds a walkthrough per phase, `verify-phase-<n>.md`: what the phase built and how to see each part running. Each phase adds its own. It also holds the guides for everyday changes, each built on the project context:
@@ -260,6 +266,7 @@ skipped (`CLAUDE.md`, "Never weaken a check").
 | [Add an endpoint](docs/how-to/add-an-endpoint.md) | A new endpoint, or a new field on a resource, from contract to screen |
 | [Add a migration](docs/how-to/add-a-migration.md) | A schema change                                                       |
 | [Add a string](docs/how-to/add-a-string.md)       | Any word a person or an API client reads                              |
+| [Model a domain](docs/how-to/model-a-domain.md)   | A context's domain model, from issue to agreed model, before its code |
 
 ### Backend convention plugins
 

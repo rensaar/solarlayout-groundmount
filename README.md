@@ -10,6 +10,8 @@ with PostGIS, with Clerk for sign-in.
 | [Architecture](docs/architecture/software-architecture.md)                           | The design, the bounded contexts and the build sequence             |
 | [`DEVELOPMENT.md`](DEVELOPMENT.md)                                                   | Machine set-up, every `make` target, versions, troubleshooting      |
 | [How-tos](docs/how-to/)                                                              | Each phase running on your machine, and guides for everyday changes |
+| [Domain models](docs/domain/README.md)                                               | Each bounded context's language, model and rules                    |
+| [Learn](docs/learn/README.md)                                                        | DDD, hexagonal architecture and Mermaid, for newcomers              |
 | [ADRs](docs/adr/README.md)                                                           | The settled decisions                                               |
 | [root](CLAUDE.md), [backend](backend/CLAUDE.md) and [web](web/CLAUDE.md) `CLAUDE.md` | The standing rules, for people and for Claude Code                  |
 
@@ -64,6 +66,6 @@ sets each one up.
 | ------------------------------------------ | ---------------------------------------------------------------- |
 | `backend/`                                 | Gradle build: convention plugins and the Spring Boot application |
 | `web/`                                     | Next.js app on `@rensaar/ui`                                     |
-| `docs/`                                    | Architecture and ADRs                                            |
+| `docs/`                                    | Architecture, ADRs, domain models, how-tos and guides            |
 | `fixtures/`                                | Sample files for the parsers ([README](fixtures/README.md))      |
 | `Makefile`, `compose.yaml`, `package.json` | Entry points, local database, pnpm workspace                     |

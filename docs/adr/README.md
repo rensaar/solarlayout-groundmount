@@ -39,3 +39,4 @@ An architecture decision record (ADR) states 1 settled decision: its context, th
 | 033 | [Local object storage: SeaweedFS and the AWS SDK, with uploads through presigned URLs](033-local-object-storage.md)                       | Accepted |
 | 034 | [Admin and member are the only tenant roles](034-admin-and-member-roles-only.md)                                                          | Accepted |
 | 035 | [The Rensaar Web Design System is the visual authority, and Clerk's look comes from the library](035-web-design-system-and-clerk-look.md) | Accepted |
+| 036 | [Domain models as Mermaid in Markdown, under docs/domain, agreed before code](036-domain-models-as-mermaid-in-markdown.md)                | Accepted |

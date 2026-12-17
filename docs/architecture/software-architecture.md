@@ -72,31 +72,7 @@ The web app never calls Clerk's Backend API or the database; partners and script
 
 The first release has 6 core contexts and 5 platform contexts. Core contexts reference each other by ID only; anti-corruption layers (ACL) translate every external format at the edge.
 
-```mermaid
-flowchart TB
-  subgraph core["Core domain"]
-    eq["Equipment Catalog<br/>Global and tenant items<br/>ACL: PAN and OND files"]
-    prj["Project<br/>Name, notes, capacity (AC)"]
-    site["Site<br/>Parcels, obstructions<br/>ACL: KML, KMZ, DXF, map"]
-    pb["Pre-bid Estimation<br/>Scenarios to compare"]
-    dd["Detailed Design<br/>Numbered revisions, frozen once issued"]
-    ter["Terrain<br/>DEM, slope, aspect<br/>ACL: survey, Copernicus"]
-    site -- "1 site per project" --> prj
-    ter -- "per site" --> site
-    pb -- "reference by ID" --> prj
-    pb -- "pin revisions" --> eq
-    dd -- "reference by ID" --> prj
-    dd -- "pin revisions" --> eq
-  end
-  subgraph platform["Platform"]
-    id["Identity<br/>Clerk adapter, tokens, sync"]
-    ten["Tenancy<br/>Tenants, members, roles, invites"]
-    adm["Administration<br/>Staff only, view as tenant"]
-    aud["Audit<br/>Append-only log from outbox"]
-    ent["Entitlements<br/>Plan limits, stub adapter now"]
-  end
-  platform -- "tenant, user, permissions" --> core
-```
+The context map, its relationships and its open questions are in [docs/domain/context-map.md](../domain/context-map.md), the 1 copy that this document and the domain models share ([ADR 036](../adr/036-domain-models-as-mermaid-in-markdown.md)). Each context's model is in `docs/domain/<context>/`, written and agreed before its code.
 
 Pre-bid Estimation and Detailed Design both reference Project and pin Equipment Catalog revisions, and neither references the other. Future domains (Resource Assessment, Layout, Energy Yield, BESS, EMS) join as new core contexts in the same way.
 
@@ -433,6 +409,8 @@ solarlayout-groundmount/
     architecture/       this document
     adr/                1 file per decision (MADR template)
     how-to/             add a context, add an endpoint, add a migration, add a string
+    domain/             1 folder per bounded context: glossary, model, lifecycle, flows; the context map
+    learn/              guides to DDD, hexagonal architecture and Mermaid
   contracts/            OpenAPI 3.1, 1 file per context
   backend/              Gradle build, see Module and code structure
   web/                  Next.js app

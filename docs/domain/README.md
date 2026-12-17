@@ -1,0 +1,59 @@
+# Domain models
+
+This folder is the record of the platform's domain: what each bounded context means, the words it uses, its aggregates and their rules, and how its things change over time. It is written before the code and kept in step with it ([ADR 036](../adr/036-domain-models-as-mermaid-in-markdown.md)).
+
+The diagrams are Mermaid in Markdown, so GitHub, VS Code and Cursor show them as pictures. Claude Code drafts most of the content; the team reviews it in pull requests; the domain expert, Arun Patra, agrees it.
+
+## Start here
+
+| If you want to                                  | Read                                                                                                                    |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| See how the contexts fit together               | [Context map](context-map.md)                                                                                           |
+| Look up a word that more than 1 context uses    | [Shared glossary](glossary.md)                                                                                          |
+| Model a new context, or change an agreed model  | [Model a domain](../how-to/model-a-domain.md)                                                                           |
+| Learn the DDD words (aggregate, value object …) | [Domain-driven design](../learn/domain-driven-design.md)                                                                |
+| See where a model's parts go in the code        | [Hexagonal architecture](../learn/hexagonal-architecture.md)                                                            |
+| Read or write a diagram                         | [Mermaid](../learn/mermaid.md)                                                                                          |
+| Start a context's folder                        | Copy [`_template/`](_template/) to `docs/domain/<context>/`                                                             |
+| Know why we work this way                       | [ADR 036](../adr/036-domain-models-as-mermaid-in-markdown.md), [ADR 002](../adr/002-hexagonal-architecture-with-ddd.md) |
+
+## Contexts
+
+The contexts and their subdomain type come from [the architecture document](../architecture/software-architecture.md#bounded-contexts-and-context-map). A context gets its folder here when its modelling starts. Project and Equipment Catalog were built before this folder existed; their models are in their ADRs until their folders are written.
+
+| Context            | Code                         | Model                                                                                                                        | State                                    |
+| ------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Project            | `contexts/project`           | [ADR 030](../adr/030-project-in-the-first-release.md)                                                                        | Built (phase 3). Folder not written yet. |
+| Equipment Catalog  | `contexts/equipment-catalog` | [ADR 017](../adr/017-immutable-equipment-spec-revisions.md), [ADR 032](../adr/032-equipment-catalog-in-the-first-release.md) | Built (phase 4). Folder not written yet. |
+| Site               | none yet                     | [Issue 17](https://github.com/rensaar/solarlayout-groundmount/issues/17)                                                     | In interview. Phase 5 waits for it.      |
+| Terrain            | none yet                     | none yet                                                                                                                     | Planned (phase 6)                        |
+| Pre-bid Estimation | none yet                     | none yet                                                                                                                     | Planned (phase 7)                        |
+| Detailed Design    | none yet                     | none yet                                                                                                                     | Planned (phase 7)                        |
+
+The platform contexts (Identity, Tenancy, Administration, Audit, Entitlements) are generic subdomains. Their decisions are in ADRs 008 to 015, 028 and 034, and they need a folder here only when their model grows beyond those ADRs.
+
+When a context's state changes, update its row in the same pull request.
+
+## A context's folder
+
+```text
+docs/domain/<context>/
+  README.md      status, a 1-paragraph summary, and links to everything below
+  interview.md   what the domain expert said: statements, assumptions, answers, open questions
+  glossary.md    the context's ubiquitous language
+  model.md       class diagrams: aggregates, entities, value objects, invariants in words
+  lifecycle.md   state diagrams: how an aggregate's state changes
+  sequences.md   sequence diagrams: the key flows, inside the context and across contexts
+```
+
+A context can add more files (use cases, an accuracy analysis, a thin-slice proposal) and list them in its `README.md`. Decisions do not go here: a decision that is expensive to reverse is an ADR in [`docs/adr/`](../adr/README.md), and the context's `README.md` links to it.
+
+## Conventions in brief
+
+The full rules, with examples, are in [Model a domain](../how-to/model-a-domain.md#conventions).
+
+- **Statements** in `interview.md` are **Working**, **Assumption** or **Agreed**, with an ID per context: B1, A1, Q1. Every assumption says what would prove it wrong. Cite another context's with a prefix: "Site A1".
+- **Status line** directly above every diagram: `Status: Proposed`, or `Status: Agreed, 17 Dec 2026, Arun Patra`.
+- **Stereotypes** in lower case with spaces: `<<aggregate root>>`, `<<entity>>`, `<<value object>>`, `<<domain event>>`, `<<domain service>>`, `<<domain policy>>`, `<<repository>>`, `<<read model>>`, `<<external>>`.
+- **Across contexts:** the other aggregate in its own `namespace`, ID only, joined by `..>` labelled `by id` or `pins version`. Never `*--` across a context.
+- **The repository is the record.** A whiteboard is a draft sketch; where it differs, the repository wins once a point is Agreed.

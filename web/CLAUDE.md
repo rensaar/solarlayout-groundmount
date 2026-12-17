@@ -37,6 +37,9 @@ you use a Next.js API.
 - Dependencies point inward: from `app` and `components` to `server`, to
   `application`, to `domain`; `infrastructure` implements ports. ESLint
   enforces this; never silence the rule, move the code.
+- View code names things with the domain's terms, from the context's
+  `glossary.md` in [`docs/domain/`](../docs/domain/README.md). The words a
+  person reads still come from the message catalog.
 - Business rules live in the backend only. `application/` holds view logic,
   `infrastructure/` is the API client generated from `contracts/`, and no
   domain rule is repeated in TypeScript.

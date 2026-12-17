@@ -9,7 +9,8 @@ The architecture is [`docs/architecture/software-architecture.md`](docs/architec
 The build plan is [`CLAUDE_CODE_PROMPT.md`](CLAUDE_CODE_PROMPT.md). Tooling and
 every local procedure are in [`DEVELOPMENT.md`](DEVELOPMENT.md) (written in
 phase 0). A new context, endpoint, field, migration or string follows its
-guide in [`docs/how-to/`](DEVELOPMENT.md#repository-layout).
+guide in [`docs/how-to/`](DEVELOPMENT.md#repository-layout). Each bounded
+context's domain model is in [`docs/domain/`](docs/domain/README.md).
 
 ## Standard of work
 
@@ -58,6 +59,31 @@ the code differs, stop and ask.
 - **Quantities in SI** as value classes. Timestamps in UTC.
 - **Contract first.** Change the OpenAPI file in `contracts/` before the
   controller or the client.
+
+## Domain models
+
+- **Model first.** A new context, or a change to an aggregate, an invariant
+  or a relationship, changes `docs/domain/<context>/` before the code, in the
+  same pull request, as contract first does for the API. Follow
+  [Model a domain](docs/how-to/model-a-domain.md)
+  ([ADR 036](docs/adr/036-domain-models-as-mermaid-in-markdown.md)).
+- **Read the model before the code.** Before building or changing a
+  context's `domain` or `application` module, read its `model.md`,
+  `glossary.md` and the ADRs its `README.md` lists. If the code and the model
+  differ, stop and say so.
+- **The glossary names the code.** Classes, methods, fields, API properties
+  and catalog keys use the context's glossary terms.
+- **Never invent a domain fact.** Record what the domain expert says in
+  `interview.md` as a Working statement; label anything else an Assumption,
+  with what would prove it wrong. Never mark anything Agreed: only the domain
+  expert, Arun Patra, agrees a model.
+- **Diagrams are Mermaid,** with the stereotypes and the status line that
+  [Model a domain](docs/how-to/model-a-domain.md#conventions) sets. Render
+  each changed diagram with the Mermaid CLI before committing
+  ([how](docs/how-to/model-a-domain.md#check-that-every-diagram-renders)).
+- **The repository is the record.** A whiteboard is a draft sketch. Work in
+  your own context's folder only; record a question for another context in
+  your own `interview.md` and in the pull request.
 
 ## Product surfaces
 
