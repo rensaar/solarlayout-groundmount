@@ -1,0 +1,107 @@
+package com.rensaar.solarlayout.site.domain
+
+import com.rensaar.solarlayout.sharedkernel.IdGenerator
+import com.rensaar.solarlayout.sharedkernel.Length
+import com.rensaar.solarlayout.sharedkernel.TenantId
+import com.rensaar.solarlayout.sharedkernel.UserId
+import org.locationtech.jts.geom.Coordinate
+import java.time.Instant
+import java.time.ZoneId
+import java.util.UUID
+
+/** Shapes drawn in metres east and north of 1 place, and the sites made of them. */
+object Drawn {
+    private val plane = LocalPlane(Position(75.9, 17.7))
+    private var lastId = 0L
+
+    /** IDs that count up, so each is new. */
+    val ids = IdGenerator { UUID(0, ++lastId) }
+    val zone: ZoneId = ZoneId.of("Asia/Kolkata")
+    val timeZones = TimeZones { zone }
+    val now: Instant = Instant.parse("2026-12-17T08:00:00Z")
+    val tenant = TenantId(UUID(0, 1))
+    val project = ProjectId(UUID(0, 2))
+    val user = UserId(UUID(0, 3))
+    val source =
+        Source(now, user, file = OriginalFile("land.kml", "checksum", 10, "application/vnd.google-earth.kml+xml"))
+
+    fun at(
+        east: Double,
+        north: Double,
+    ): Position = plane.positionOf(Coordinate(east, north))
+
+    fun path(vararg points: Pair<Number, Number>): List<Position> =
+        points.map { (east, north) -> at(east.toDouble(), north.toDouble()) }
+
+    fun line(vararg points: Pair<Number, Number>) = LineShape(path(*points))
+
+    fun point(
+        east: Number,
+        north: Number,
+    ) = PointShape(at(east.toDouble(), north.toDouble()))
+
+    /** The corners of a rectangle, closed. */
+    fun corners(
+        east: Number,
+        north: Number,
+        width: Number,
+        height: Number,
+    ): List<Position> {
+        val (west, south) = east.toDouble() to north.toDouble()
+        val (right, top) = west + width.toDouble() to south + height.toDouble()
+        return path(west to south, right to south, right to top, west to top, west to south)
+    }
+
+    fun rectangle(
+        east: Number,
+        north: Number,
+        width: Number,
+        height: Number,
+        vararg holes: List<Position>,
+    ) = AreaShape(corners(east, north, width, height), holes.toList())
+
+    fun facts(
+        kind: ObstacleKind,
+        height: Double = 0.0,
+        width: Double? = null,
+    ) = ObstacleFacts(ObstacleType.of(kind), Length(height), width?.let(::Length))
+
+    fun land(
+        vararg plots: AreaShape,
+        obstacles: List<ConfirmedObstacle> = emptyList(),
+    ) = ConfirmedLand(plots.mapIndexed { i, shape -> ConfirmedPlot(null, "Plot ${i + 1}", shape) }, obstacles, source)
+
+    fun newSite(land: ConfirmedLand): RevisedSite =
+        NewSites(ids, timeZones).add(tenant, project, existing = null, land, now)
+
+    val names = DefaultNames { use, number -> "${if (use == Use.PLOT) "Plot" else "Obstacle"} $number" }
+
+    /** A draft from a file with these [shapes], in this order, each named after its place: "Shape 1". */
+    fun draft(
+        vararg shapes: Shape,
+        current: SiteRevision? = null,
+    ): SiteImport =
+        draft(
+            shapes.mapIndexed {
+                i,
+                shape,
+                ->
+                UploadedShape("Shape ${i + 1}", emptyList(), shape)
+            },
+            current,
+        )
+
+    fun draft(
+        shapes: List<UploadedShape>,
+        current: SiteRevision? = null,
+    ): SiteImport =
+        NewImports(ids, names).fromFile(tenant, project, UploadedLand(shapes, emptyList(), source), current, now)
+}
+
+fun SiteImport.mark(
+    place: Int,
+    use: Use,
+) = mark(Selection.Places(place), use, Drawn.names, Drawn.now)
+
+/** The draft shape at [place]. */
+operator fun SiteImport.get(place: Int) = shapes.single { it.place == place }

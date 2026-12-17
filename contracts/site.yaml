@@ -1,0 +1,29 @@
+openapi: 3.1.1
+info:
+  title: SolarLayout site API
+  version: 1.0.0
+  description: >-
+    The land available to a tenant's project: its plots and obstacles, in
+    numbered revisions, and the imports they come from. Every request carries
+    a Clerk session token for a session with an active organisation.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: /
+    description: SolarLayout Groundmount API
+security:
+  - clerkSession: []
+tags:
+  - name: site
+    description: Import land files, and read a project's site and its revisions.
+paths: {}
+components:
+  securitySchemes:
+    clerkSession:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        A Clerk session token for a session with an active organisation. The
+        web app gets a fresh one for each request.

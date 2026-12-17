@@ -1,10 +1,10 @@
 # Site
 
-- **State:** Agreed, 17 Dec 2026, Arun Patra
+- **State:** Agreed, 17 Dec 2026, Arun Patra. The 4 diagrams that changed for Q38 to Q44 were agreed again in [pull request 29](https://github.com/rensaar/solarlayout-groundmount/pull/29).
 - **Subdomain:** Supporting (B1), because the design work is where the product wins. Site must be correct for it, and need not be rich.
 - **Domain expert:** Arun Patra
-- **Issue:** [Issue 17](https://github.com/rensaar/solarlayout-groundmount/issues/17)
-- **Code:** none yet. Phase 5 builds it.
+- **Issues:** [Issue 17](https://github.com/rensaar/solarlayout-groundmount/issues/17) for the model, [issue 28](https://github.com/rensaar/solarlayout-groundmount/issues/28) for building it in phase 5
+- **Code:** `backend/contexts/site`. The domain is built. Reading files, storage, the API and the screens follow in phase 5.
 
 ## Summary
 

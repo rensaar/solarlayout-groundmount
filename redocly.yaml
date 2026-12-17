@@ -12,3 +12,5 @@ apis:
     root: contracts/project.yaml
   equipment-catalog:
     root: contracts/equipment-catalog.yaml
+  site:
+    root: contracts/site.yaml

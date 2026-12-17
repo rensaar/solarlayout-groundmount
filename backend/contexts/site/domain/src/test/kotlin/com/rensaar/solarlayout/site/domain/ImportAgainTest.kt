@@ -1,0 +1,283 @@
+package com.rensaar.solarlayout.site.domain
+
+import com.rensaar.solarlayout.sharedkernel.Length
+import com.rensaar.solarlayout.site.domain.ChangeKind.ADDED
+import com.rensaar.solarlayout.site.domain.ChangeKind.CORRECTED
+import com.rensaar.solarlayout.site.domain.ChangeKind.REMOVED
+import com.rensaar.solarlayout.site.domain.ChangeKind.UNCHANGED
+import com.rensaar.solarlayout.site.domain.Drawn.draft
+import com.rensaar.solarlayout.site.domain.Drawn.line
+import com.rensaar.solarlayout.site.domain.Drawn.names
+import com.rensaar.solarlayout.site.domain.Drawn.now
+import com.rensaar.solarlayout.site.domain.Drawn.path
+import com.rensaar.solarlayout.site.domain.Drawn.point
+import com.rensaar.solarlayout.site.domain.Drawn.rectangle
+import com.rensaar.solarlayout.site.domain.MatchState.CONFIRMED
+import com.rensaar.solarlayout.site.domain.MatchState.IDENTICAL
+import com.rensaar.solarlayout.site.domain.MatchState.PROPOSED
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Test
+
+/** A draft for a project that has a site: which shape is which plot or obstacle of the current revision. */
+class ImportAgainTest {
+    private val field = rectangle(0, 0, 100, 100)
+    private val roadLine = line(50 to -50, 50 to 150)
+    private val roadFacts = Drawn.facts(ObstacleKind.ROAD, width = 6.0)
+
+    private fun obstacle(
+        shape: Shape,
+        facts: ObstacleFacts = roadFacts,
+    ) = ConfirmedObstacle(null, "Main road", shape, facts)
+
+    private fun revision(
+        vararg plots: AreaShape,
+        obstacles: List<ConfirmedObstacle> = emptyList(),
+    ) = Drawn.newSite(Drawn.land(*plots, obstacles = obstacles)).revision
+
+    private fun SiteImport.confirmMatch(
+        place: Int,
+        id: LandId,
+        current: SiteRevision,
+    ) = confirmMatch(place, id, current, now)
+
+    private fun SiteImport.markAsNew(place: Int) = markAsNew(place, names, now)
+
+    private fun SiteImport.problems() = shouldThrow<ConfirmationRefused> { confirm(startedFrom, now) }.problems
+
+    private fun SiteImport.changes(current: SiteRevision) =
+        changesAgainst(current).map { Triple(it.kind, it.id, it.place) }
+
+    @Test
+    fun `an identical shape starts marked as what it was, with its name and facts`() {
+        val current = revision(field, obstacles = listOf(obstacle(roadLine)))
+        val (plot, road) = current.plots.single() to current.obstacles.single()
+
+        val draft = draft(point(500, 500), roadLine, field, current = current)
+
+        draft[1].match.shouldBeNull()
+        draft[2].match shouldBe Match(road.id, IDENTICAL)
+        draft[2].name shouldBe "Main road"
+        draft[3].match shouldBe Match(plot.id, IDENTICAL)
+        draft[3].name shouldBe "Plot 1"
+        val land = draft.confirm(1, now).land
+        land.plots shouldContainExactly listOf(ConfirmedPlot(plot.id, "Plot 1", field))
+        land.obstacles shouldContainExactly listOf(ConfirmedObstacle(road.id, "Main road", roadLine, roadFacts))
+        draft.changes(current) shouldContainExactlyInAnyOrder
+            listOf(Triple(UNCHANGED, plot.id, 3), Triple(UNCHANGED, road.id, 2))
+    }
+
+    @Test
+    fun `corners within 1 cm are identical, whatever corner or direction they start from`() {
+        val current = revision(field, rectangle(200, 0, 50, 50))
+        val turned = AreaShape(path(100 to 100.009, 100 to 0, 0 to 0, 0 to 100, 100 to 100.009))
+        val moved = rectangle(200, 0, 50, 50.02)
+
+        val draft = draft(turned, moved, current = current)
+
+        draft[1].match?.state shouldBe IDENTICAL
+        draft[2].match?.state shouldBe PROPOSED
+    }
+
+    @Test
+    fun `a plot drawn as an open line in the file is still identical`() {
+        val field = rectangle(0, 0, 100, 80)
+        val current = revision(field)
+
+        val draft = draft(LineShape(field.outer.dropLast(1)), current = current)
+
+        draft[1].match?.state shouldBe IDENTICAL
+        draft[1].use shouldBe Use.PLOT
+        draft[1].hasOpenDefect shouldBe false
+    }
+
+    @Test
+    fun `a corrected plot is proposed, and the draft waits for the answer`() {
+        val current = revision(field)
+        val plot = current.plots.single()
+        val corrected = rectangle(0, 0, 100, 90)
+
+        val draft = draft(corrected, current = current)
+        val confirmed = draft.confirmMatch(1, plot.id, current)
+
+        draft[1].match shouldBe Match(plot.id, PROPOSED)
+        draft[1].use.shouldBeNull()
+        draft.problems() shouldContainExactlyInAnyOrder
+            listOf(Problem(ProblemKind.UNANSWERED_MATCH, 1), Problem(ProblemKind.NO_PLOT))
+        // Marking it as a plot does not say which plot it is.
+        draft.mark(1, Use.PLOT).problems() shouldContainExactly listOf(Problem(ProblemKind.UNANSWERED_MATCH, 1))
+        confirmed[1].match shouldBe Match(plot.id, CONFIRMED)
+        confirmed.confirm(1, now).land.plots shouldContainExactly listOf(ConfirmedPlot(plot.id, "Plot 1", corrected))
+        confirmed.changes(current) shouldContainExactly listOf(Triple(CORRECTED, plot.id, 1))
+    }
+
+    @Test
+    fun `a proposed match can be refused as a new plot, or left out`() {
+        val current = revision(field)
+        val plot = current.plots.single()
+        val draft = draft(rectangle(0, 0, 100, 90), rectangle(300, 0, 50, 50), current = current)
+
+        val asNew = draft.markAsNew(1)
+        val leftOut = draft.mark(1, Use.LEFT_OUT).mark(2, Use.PLOT)
+
+        asNew
+            .confirm(1, now)
+            .land.plots
+            .map { it.id } shouldContainExactly listOf(null)
+        asNew.changes(current) shouldContainExactlyInAnyOrder
+            listOf(Triple(REMOVED, plot.id, null), Triple(ADDED, null, 1))
+        leftOut
+            .confirm(1, now)
+            .land.plots
+            .map { it.id } shouldContainExactly listOf(null)
+        leftOut.changes(current) shouldContainExactlyInAnyOrder
+            listOf(Triple(REMOVED, plot.id, null), Triple(ADDED, null, 2))
+        shouldThrow<ChangeRefused> { draft.markAsNew(2) }.reason shouldBe Refusal.NO_SUCH_MATCH
+    }
+
+    @Test
+    fun `on a split the largest piece is proposed, and the user can choose another`() {
+        val current = revision(field)
+        val plot = current.plots.single()
+
+        val draft = draft(rectangle(0, 0, 100, 40), rectangle(0, 40, 100, 60), current = current)
+        val other = draft.confirmMatch(1, plot.id, current)
+
+        draft[1].match.shouldBeNull()
+        draft[2].match shouldBe Match(plot.id, PROPOSED)
+        other[1].match shouldBe Match(plot.id, CONFIRMED)
+        other[2].match.shouldBeNull()
+    }
+
+    @Test
+    fun `on a merge the plot with the larger part keeps its ID and the other is removed`() {
+        val current = revision(rectangle(0, 0, 100, 40), rectangle(0, 40, 100, 60))
+        val (small, large) = current.plots
+
+        val draft = draft(field, current = current)
+
+        draft[1].match shouldBe Match(large.id, PROPOSED)
+        draft.changes(current) shouldContainExactlyInAnyOrder
+            listOf(Triple(CORRECTED, large.id, 1), Triple(REMOVED, small.id, null))
+    }
+
+    @Test
+    fun `land that only touches a removed plot is not proposed as it`() {
+        val current = revision(field)
+
+        draft(rectangle(100, 0, 100, 100), current = current)[1].match.shouldBeNull()
+    }
+
+    @Test
+    fun `an obstacle is matched with the same kind of shape within 10 m, by the largest distance`() {
+        val well = obstacle(point(300, 300), Drawn.facts(ObstacleKind.OTHER))
+        val current = revision(field, obstacles = listOf(obstacle(roadLine), well))
+        val (road, wellInSite) = current.obstacles
+        val near = line(59 to -50, 59 to 150)
+        val turnsAway = line(50 to -50, 70 to 150)
+
+        val draft = draft(field, turnsAway, near, point(307, 300), line(307 to 300, 306 to 301), current = current)
+
+        draft[2].match.shouldBeNull()
+        draft[3].match shouldBe Match(road.id, PROPOSED)
+        draft[4].match shouldBe Match(wellInSite.id, PROPOSED)
+        draft[5].match.shouldBeNull()
+        val confirmed = draft.confirmMatch(3, road.id, current)
+        confirmed[3].type shouldBe roadFacts.type
+        confirmed[3].width shouldBe Length(6.0)
+    }
+
+    @Test
+    fun `an obstacle drawn as an area is matched by overlap, after the plots`() {
+        val pond = obstacle(rectangle(20, 20, 30, 30), Drawn.facts(ObstacleKind.WATER_BODY))
+        val current = revision(field, obstacles = listOf(pond))
+
+        val draft = draft(rectangle(20, 20, 30, 31), rectangle(0, 0, 100, 101), current = current)
+
+        draft[1].match shouldBe Match(current.obstacles.single().id, PROPOSED)
+        draft[2].match shouldBe Match(current.plots.single().id, PROPOSED)
+    }
+
+    @Test
+    fun `a changed name or fact makes an identical shape a corrected one`() {
+        val current = revision(field, obstacles = listOf(obstacle(roadLine)))
+        val draft = draft(field, roadLine, current = current)
+        val wider = ObstacleDescription(ObstacleKind.ROAD, height = Length(0.0), width = Length(7.0))
+
+        val changed = draft.describe(1, "North field", null, now).describe(2, "Main road", wider, now)
+
+        changed.changesAgainst(current).map { it.kind } shouldContainExactly listOf(CORRECTED, CORRECTED)
+    }
+
+    @Test
+    fun `a boundary that the user closes or joins is matched too`() {
+        val corners = path(0 to 0, 200 to 0, 200 to 200, 0 to 200)
+        val current = revision(AreaShape(corners + corners.first()))
+        val plot = current.plots.single()
+
+        val closed =
+            draft(LineShape(corners), current = current)
+                .mark(1, Use.PLOT)
+                .resolve(1, Resolution.CloseWithStraightLine, current, now)
+        val joined =
+            draft(*corners.map(::PointShape).toTypedArray(), point(900, 900), current = current)
+                .joinPoints(Selection.Places(1, 2, 3, 4), names, current, now)
+
+        closed[1].match shouldBe Match(plot.id, IDENTICAL)
+        joined.shapes.last().match shouldBe Match(plot.id, IDENTICAL)
+        joined.shapes.filter { it.match?.id == plot.id }.size shouldBe 1
+    }
+
+    @Test
+    fun `a draft cannot be confirmed once the site has moved on`() {
+        val draft = draft(field, current = revision(field))
+
+        shouldThrow<ConfirmationRefused> { draft.confirm(2, now) }
+            .problems shouldContainExactly listOf(Problem(ProblemKind.OUT_OF_DATE))
+    }
+
+    @Test
+    fun `a draft from the current revision needs nothing but a change of names and facts`() {
+        val current = revision(field, obstacles = listOf(obstacle(roadLine)))
+        val draft =
+            NewImports(
+                Drawn.ids,
+                names,
+            ).fromCurrentRevision(Drawn.tenant, Drawn.project, current, Drawn.user, now)
+
+        draft.changesAgainst(current).map { it.kind } shouldContainExactly listOf(UNCHANGED, UNCHANGED)
+        val land = draft.describe(1, "North field", null, now).confirm(1, now).land
+        land.plots shouldContainExactly listOf(ConfirmedPlot(current.plots.single().id, "North field", field))
+        land.obstacles.single().id shouldBe current.obstacles.single().id
+        land.source.editedFrom shouldBe 1
+        land.source.file.shouldBeNull()
+
+        for (change in listOf<(SiteImport) -> Unit>(
+            { it.mark(1, Use.LEFT_OUT) },
+            { it.markAsNew(1) },
+            { it.confirmMatch(1, current.plots.single().id, current) },
+            { it.undoRepair(1, DefectKind.GAP, current, now) },
+        )) {
+            shouldThrow<ChangeRefused> { change(draft) }.reason shouldBe Refusal.SHAPES_ARE_FIXED
+        }
+    }
+
+    @Test
+    fun `importing the same real file again changes nothing`() {
+        for (file in listOf("Solapur.kmz", "Budharmora.kmz", "KORETI.kml", "Salgar.kmz")) {
+            val shapes = SampleFiles.areas(file).toTypedArray()
+            val everything = Selection.Places(shapes.indices.map { it + 1 }.toSet())
+            val land = draft(*shapes).mark(everything, Use.PLOT, names, now).confirm(null, now).land
+            val current = Drawn.newSite(land).revision
+
+            val again = draft(*shapes, current = current)
+
+            again.leftOut.shouldBeEmpty()
+            again.changesAgainst(current).map { it.kind }.toSet() shouldContainExactly setOf(UNCHANGED)
+        }
+    }
+}

@@ -20,6 +20,10 @@ wiremock = "3.13.2"
 # Object storage through S3 (ADR 033). Spring Cloud AWS can replace it once
 # it has a stable release for Spring Boot 4.
 aws-sdk = "2.60.4"
+# Geometry in the Site domain (ADR 041). Proj4j only checks our own
+# projection, in tests.
+jts = "1.20.0"
+proj4j = "1.5.0"
 # The local S3 service, in compose.yaml and the storage adapter test (ADR 033).
 seaweedfs = "4.57"
 
@@ -79,3 +83,7 @@ wiremock = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremoc
 # Object storage (ADR 033).
 aws-sdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "aws-sdk" }
 aws-s3 = { module = "software.amazon.awssdk:s3" }
+
+# Geometry (ADR 041).
+jts-core = { module = "org.locationtech.jts:jts-core", version.ref = "jts" }
+proj4j = { module = "org.locationtech.proj4j:proj4j", version.ref = "proj4j" }
