@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Synthetic: survey points</name>
+    <description>Synthetic test file, not a real site. 12 corner points of 1 plot, in the order they were walked.</description>
+    <Placemark>
+      <name>Corner 1</name>
+      <Point><coordinates>75.00000000,25.00047190,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>Corner 2</name>
+      <Point><coordinates>75.00000000,25.00128470,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>Corner 3</name>
+      <Point><coordinates>75.00000000,25.00227812,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>Corner 4</name>
+      <Point><coordinates>75.00059461,25.00318122,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>Corner 5</name>
+      <Point><coordinates>75.00178382,25.00318121,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>Corner 6</name>
+      <Point><coordinates>75.00297303,25.00300057,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>Corner 7</name>
+      <Point><coordinates>75.00396404,25.00318117,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>Corner 8</name>
+      <Point><coordinates>75.00396400,25.00200713,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>Corner 9</name>
+      <Point><coordinates>75.00346849,25.00155559,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>Corner 10</name>
+      <Point><coordinates>75.00396397,25.00101371,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>Corner 11</name>
+      <Point><coordinates>75.00396395,25.00047184,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>Corner 12</name>
+      <Point><coordinates>75.00188288,25.00047189,0</coordinates></Point>
+    </Placemark>
+  </Document>
+</kml>

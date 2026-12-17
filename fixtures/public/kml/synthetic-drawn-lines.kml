@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Synthetic: obstacles drawn as lines</name>
+    <description>Synthetic test file, not a real site. 1 plot, crossed by a road, a stream and a canal, each drawn as a line.</description>
+    <Placemark>
+      <name>Plot 1</name>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>75.00000000,25.00047190,0 75.00396395,25.00047184,0 75.00396404,25.00318117,0 75.00000000,25.00318122,0 75.00000000,25.00047190,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+    </Placemark>
+    <Placemark>
+      <name>Road</name>
+      <LineString><coordinates>75.00099099,25.00002034,0 75.00099101,25.00363278,0</coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>Stream</name>
+      <LineString><coordinates>74.99950450,25.00119438,0 75.00118920,25.00146531,0 75.00257659,25.00128467,0 75.00445949,25.00164587,0</coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>Canal</name>
+      <LineString><coordinates>74.99950450,25.00254905,0 75.00445952,25.00254898,0</coordinates></LineString>
+    </Placemark>
+  </Document>
+</kml>
