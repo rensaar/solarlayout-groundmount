@@ -17,6 +17,7 @@ import com.rensaar.solarlayout.site.domain.MatchState.IDENTICAL
 import com.rensaar.solarlayout.site.domain.MatchState.PROPOSED
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
@@ -154,6 +155,27 @@ class ImportAgainTest {
     }
 
     @Test
+    fun `a split plot names its pieces that are not marked, until the user marks them`() {
+        val current = revision(field)
+        val plot = current.plots.single()
+        val (small, large, pond) = listOf(rectangle(0, 0, 100, 40), rectangle(0, 40, 100, 60), rectangle(9, 50, 9, 9))
+
+        val draft = draft(small, large, pond, rectangle(300, 0, 50, 50), current = current)
+
+        draft.splitPlots(current) shouldContainExactly listOf(SplitPlot(plot.id, plot.name, listOf(1)))
+        draft
+            .confirmMatch(1, plot.id, current)
+            .splitPlots(current)
+            .single()
+            .unmarked shouldContain 2
+        draft.mark(1, Mark.PLOT).splitPlots(current).shouldBeEmpty()
+        draft.mark(1, Mark.LEFT_OUT).splitPlots(current).shouldBeEmpty()
+        // Nothing is split when the whole plot is left out, or stays the same: the list of changes says so.
+        draft.mark(2, Mark.LEFT_OUT).splitPlots(current).shouldBeEmpty()
+        draft(field, pond, current = current).splitPlots(current).shouldBeEmpty()
+    }
+
+    @Test
     fun `on a merge the plot with the larger part keeps its ID and the other is removed`() {
         val current = revision(rectangle(0, 0, 100, 40), rectangle(0, 40, 100, 60))
         val (small, large) = current.plots
@@ -166,10 +188,13 @@ class ImportAgainTest {
     }
 
     @Test
-    fun `land that only touches a removed plot is not proposed as it`() {
+    fun `land that touches a plot, or shares up to 1 m² with it, is not proposed as it`() {
         val current = revision(field)
 
         draft(rectangle(100, 0, 100, 100), current = current)[1].match.shouldBeNull()
+        // 5 mm over 100 m is 0.5 m², an error of drawing. 5 cm is 5 m².
+        draft(rectangle(99.995, 0, 100, 100), current = current)[1].match.shouldBeNull()
+        draft(rectangle(99.95, 0, 100, 100), current = current)[1].match?.state shouldBe PROPOSED
     }
 
     @Test
@@ -203,14 +228,20 @@ class ImportAgainTest {
     }
 
     @Test
-    fun `a changed name or fact makes an identical shape a corrected one`() {
-        val current = revision(field, obstacles = listOf(obstacle(roadLine)))
-        val draft = draft(field, roadLine, current = current)
+    fun `a correction says whether the shape, the name or the facts changed`() {
+        val current = revision(field, rectangle(300, 0, 50, 50), obstacles = listOf(obstacle(roadLine)))
+        val draft = draft(field, roadLine, rectangle(300, 0, 50, 40), current = current)
         val wider = ObstacleDescription(ObstacleKind.ROAD, height = Length(0.0), width = Length(7.0))
 
         val changed = draft.describe(1, "North field", null, now).describe(2, "Main road", wider, now)
 
-        changed.changesAgainst(current).map { it.kind } shouldContainExactly listOf(CORRECTED, CORRECTED)
+        changed.changesAgainst(current).map { it.kind to it.corrected } shouldContainExactly
+            listOf(
+                CORRECTED to setOf(Correction.NAME),
+                // Confirming the proposed match would keep the plot's name, so only the shape changes.
+                CORRECTED to setOf(Correction.SHAPE),
+                CORRECTED to setOf(Correction.FACTS),
+            )
     }
 
     @Test
@@ -279,5 +310,23 @@ class ImportAgainTest {
             again.leftOut.shouldBeEmpty()
             again.changesAgainst(current).map { it.kind }.toSet() shouldContainExactly setOf(UNCHANGED)
         }
+    }
+
+    @Test
+    fun `a file that splits a plot, and then 1 that merges it again, keep the ID of the largest piece`() {
+        val whole = SampleFiles.areas("synthetic-one-plot.kml").single()
+        val (west, east) = SampleFiles.areas("synthetic-split-plot.kml")
+        val before = revision(whole)
+        val plot = before.plots.single().id
+
+        val split = draft(west, east, current = before)
+        split.changesAgainst(before).map { it.kind to it.id } shouldContainExactly listOf(CORRECTED to plot)
+        split.shapes.map { it.match?.id } shouldContainExactly listOf(plot, null)
+
+        val pieces = revision(west, east)
+        val (kept, gone) = pieces.plots.map { it.id }
+        val merged = draft(whole, current = pieces)
+        merged.changesAgainst(pieces).map { it.kind to it.id } shouldContainExactly
+            listOf(CORRECTED to kept, REMOVED to gone)
     }
 }

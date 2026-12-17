@@ -20,14 +20,14 @@ internal fun SiteRevision.nameOf(id: LandId) =
         is ObstacleId -> obstacle(id).name
     }
 
-/** True when this shape has the name and the facts of the plot or obstacle with this [id]. */
-internal fun DraftShape.hasFactsOf(
-    id: LandId,
-    current: SiteRevision,
-) = name == current.nameOf(id) && (id !is ObstacleId || current.obstacle(id).facts == facts)
+/** This shape as it would be if the user confirmed its proposed match. Any other shape stays as it is. */
+internal fun DraftShape.matchedAsIfConfirmed(current: SiteRevision): DraftShape {
+    val proposed = match?.takeIf { it.state == MatchState.PROPOSED } ?: return this
+    return matchedAs(proposed.copy(state = MatchState.CONFIRMED), current)
+}
 
 /** The facts of the obstacle; null while its type or its height is missing. */
-private val DraftShape.facts: ObstacleFacts?
+internal val DraftShape.facts: ObstacleFacts?
     get() = if (type == null || height == null) null else ObstacleFacts(type, height, width)
 
 /** Why this shape stops a confirmation. */

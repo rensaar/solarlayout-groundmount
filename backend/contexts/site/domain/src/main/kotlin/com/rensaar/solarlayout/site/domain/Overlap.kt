@@ -36,5 +36,11 @@ internal fun sharedLand(
     return if (shared > DRAWING_ERROR) Area(shared) else null
 }
 
+/** The [land] that [other] does not cover. */
+internal fun landWithout(
+    land: Geometry,
+    other: Geometry,
+): Geometry = OverlayNGRobust.overlay(land, other, OverlayNG.DIFFERENCE)
+
 /** In square metres. */
 private const val DRAWING_ERROR = 1.0

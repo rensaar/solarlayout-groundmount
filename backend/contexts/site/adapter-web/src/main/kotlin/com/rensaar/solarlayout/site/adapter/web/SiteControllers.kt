@@ -1,10 +1,12 @@
 package com.rensaar.solarlayout.site.adapter.web
 
 import com.rensaar.solarlayout.application.PageRequest
+import com.rensaar.solarlayout.site.adapter.web.api.BuildableAreaPreview
 import com.rensaar.solarlayout.site.adapter.web.api.Download
 import com.rensaar.solarlayout.site.adapter.web.api.DraftMap
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShapePage
 import com.rensaar.solarlayout.site.adapter.web.api.LandUploadsApi
+import com.rensaar.solarlayout.site.adapter.web.api.SiteChangePage
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImportPage
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImportsApi
 import com.rensaar.solarlayout.site.adapter.web.api.SiteRevisionPage
@@ -12,10 +14,12 @@ import com.rensaar.solarlayout.site.adapter.web.api.SitesApi
 import com.rensaar.solarlayout.site.adapter.web.api.StartSiteImport
 import com.rensaar.solarlayout.site.adapter.web.api.Upload
 import com.rensaar.solarlayout.site.adapter.web.api.UploadRequest
+import com.rensaar.solarlayout.site.application.GetBuildableAreaPreview
 import com.rensaar.solarlayout.site.application.GetOriginalFile
 import com.rensaar.solarlayout.site.application.GetSiteRevision
 import com.rensaar.solarlayout.site.application.ImportReview
 import com.rensaar.solarlayout.site.application.ListDraftShapes
+import com.rensaar.solarlayout.site.application.ListSiteChanges
 import com.rensaar.solarlayout.site.application.ListSiteImports
 import com.rensaar.solarlayout.site.application.ListSiteRevisions
 import com.rensaar.solarlayout.site.application.SiteOverview
@@ -62,8 +66,13 @@ class SiteImportsController(
         startSiteImport: StartSiteImport,
         idempotencyKey: String?,
     ): ResponseEntity<ApiSiteImport> {
-        val command = startSiteImport.toCommand(ProjectId.parse(projectId))
-        val started = site.startImport(CurrentActor.get(), command)
+        val project = ProjectId.parse(projectId)
+        val actor = CurrentActor.get()
+        val started =
+            startSiteImport.startedWith(
+                fromFile = { site.startImport(actor, it.toCommand(project)) },
+                edit = { site.startEdit(actor, project) },
+            )
         val address = addressOf(SiteImportsApi.PATH_GET_SITE_IMPORT, started.import.id)
         return ResponseEntity
             .created(URI.create(address))
@@ -100,6 +109,24 @@ class SiteImportsController(
                 nextPage(SiteImportsApi.PATH_LIST_DRAFT_SHAPES, importId, cursorOf(it.place), limit)
             }
         return ResponseEntity.ok(DraftShapePage(page.items.map { it.toResponse(it.place in linesToCheck) }, next))
+    }
+
+    override fun listSiteChanges(
+        importId: String,
+        cursor: String?,
+        limit: Int,
+    ): ResponseEntity<SiteChangePage> {
+        // The cursor is how many changes came before. Those of the revision never move, and added ones follow them.
+        val before = cursor?.let(::numberIn) ?: 0
+        val query = ListSiteChanges.Query(SiteImportId.parse(importId), before, limit)
+        val page = site.listChanges(CurrentActor.get(), query)
+        val next = cursorOf(before + page.items.size).takeIf { page.hasMore }
+        return ResponseEntity.ok(
+            SiteChangePage(
+                page.items.map { it.toResponse() },
+                next?.let { nextPage(SiteImportsApi.PATH_LIST_SITE_CHANGES, importId, it, limit) },
+            ),
+        )
     }
 
     override fun getDraftMap(importId: String): ResponseEntity<DraftMap> =
@@ -141,6 +168,14 @@ class SitesController(
     ): ResponseEntity<ApiSiteRevision> {
         val query = GetSiteRevision.Query(SiteId.parse(siteId), number)
         return ResponseEntity.ok(site.getRevision(CurrentActor.get(), query).toResponse())
+    }
+
+    override fun getBuildableAreaPreview(
+        siteId: String,
+        number: Int,
+    ): ResponseEntity<BuildableAreaPreview> {
+        val query = GetBuildableAreaPreview.Query(SiteId.parse(siteId), number)
+        return ResponseEntity.ok(site.getPreview(CurrentActor.get(), query).toResponse(query))
     }
 
     override fun getOriginalFile(

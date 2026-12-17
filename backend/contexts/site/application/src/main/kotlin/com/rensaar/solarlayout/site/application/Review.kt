@@ -9,10 +9,13 @@ import com.rensaar.solarlayout.application.RecordedEvent
 import com.rensaar.solarlayout.application.StaleVersion
 import com.rensaar.solarlayout.application.UseCase
 import com.rensaar.solarlayout.sharedkernel.Permission
+import com.rensaar.solarlayout.site.domain.ChangeRefused
 import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.DefectKind
+import com.rensaar.solarlayout.site.domain.LandId
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.ObstacleDescription
+import com.rensaar.solarlayout.site.domain.Refusal
 import com.rensaar.solarlayout.site.domain.Resolution
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.SiteImport
@@ -57,15 +60,12 @@ class Drafts(
     val names: DefaultNames,
     private val ports: CommonPorts,
 ) {
-    /** What a change starts from: the draft, the revision it started from, and the time. */
+    /** What a change starts from: the draft, the revision that it started from, and the time. */
     class Reviewed(
         val draft: SiteImport,
+        val current: SiteRevision?,
         val at: Instant,
-        current: () -> SiteRevision?,
-    ) {
-        /** The revision that the draft started from, read only when a change needs it. */
-        val current: SiteRevision? by lazy(current)
-    }
+    )
 
     fun change(
         actor: Actor,
@@ -75,17 +75,12 @@ class Drafts(
     ): ImportReview =
         ports.transactions.write {
             val draft = stores.imports.at(ref)
-            val changed = change(Reviewed(draft, ports.clock.now()) { startOf(draft) })
+            val current = stores.startOf(draft)
+            val changed = change(Reviewed(draft, current, ports.clock.now()))
             val stored = stores.imports.replace(changed, actor.userId)
             ports.events.record(importEvent(verb, actor, stored))
-            ImportReview.of(stored, stores.setbackRules())
+            stores.review(stored, current)
         }
-
-    private fun startOf(draft: SiteImport): SiteRevision? {
-        val site = draft.siteId
-        val number = draft.startedFrom
-        return if (site == null || number == null) null else stores.revisions.find(site, number)
-    }
 }
 
 /** Marks shapes as plot, obstacle or left out. */
@@ -180,6 +175,44 @@ class DescribeShape(
     ): ImportReview =
         drafts.change(actor, command.draft, "shape-described") {
             it.draft.describe(command.place, command.name, command.obstacle, it.at)
+        }
+}
+
+/** Says that the shape at a place is a plot or an obstacle of the revision that the draft started from. */
+class ConfirmMatch(
+    private val drafts: Drafts,
+) : UseCase<ConfirmMatch.Command, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
+    data class Command(
+        val draft: DraftRef,
+        val place: Int,
+        val id: LandId,
+    )
+
+    override fun execute(
+        actor: Actor,
+        command: Command,
+    ): ImportReview =
+        drafts.change(actor, command.draft, "match-confirmed") {
+            val current = it.current ?: throw ChangeRefused(Refusal.NO_SUCH_MATCH)
+            it.draft.confirmMatch(command.place, command.id, current, it.at)
+        }
+}
+
+/** Says that the shape at a place is not what it was matched with, but new. */
+class MarkAsNew(
+    private val drafts: Drafts,
+) : UseCase<MarkAsNew.Command, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
+    data class Command(
+        val draft: DraftRef,
+        val place: Int,
+    )
+
+    override fun execute(
+        actor: Actor,
+        command: Command,
+    ): ImportReview =
+        drafts.change(actor, command.draft, "marked-as-new") {
+            it.draft.markAsNew(command.place, drafts.names, it.at)
         }
 }
 

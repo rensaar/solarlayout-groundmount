@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Synthetic: 1 plot that a later file splits</name>
+    <description>Synthetic test file, not a real site. 1 plot of 500 m by 300 m. synthetic-split-plot.kml has the same land as 2 plots.</description>
+    <Placemark>
+      <name>Plot 1</name>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>75.00000000,25.00000000,0 75.00495294,25.00000000,0 75.00495294,25.00270824,0 75.00000000,25.00270824,0 75.00000000,25.00000000,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+    </Placemark>
+  </Document>
+</kml>

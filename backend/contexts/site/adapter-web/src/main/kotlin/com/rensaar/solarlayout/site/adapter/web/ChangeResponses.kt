@@ -1,0 +1,40 @@
+package com.rensaar.solarlayout.site.adapter.web
+
+import com.rensaar.solarlayout.site.adapter.web.api.ChangeCounts
+import com.rensaar.solarlayout.site.adapter.web.api.SiteChange
+import com.rensaar.solarlayout.site.domain.Change
+import com.rensaar.solarlayout.site.domain.ChangeKind
+import com.rensaar.solarlayout.site.domain.Match
+import com.rensaar.solarlayout.site.domain.SplitPlot
+import com.rensaar.solarlayout.site.adapter.web.api.ChangeKind as ApiChangeKind
+import com.rensaar.solarlayout.site.adapter.web.api.Correction as ApiCorrection
+import com.rensaar.solarlayout.site.adapter.web.api.Match as ApiMatch
+import com.rensaar.solarlayout.site.adapter.web.api.MatchState as ApiMatchState
+import com.rensaar.solarlayout.site.adapter.web.api.SplitPlot as ApiSplitPlot
+
+// The contract's shapes of what an import changes against the revision it
+// started from (contracts/site.yaml).
+
+internal fun Match.toResponse() = ApiMatch(id.toString(), ApiMatchState.valueOf(state.name))
+
+internal fun List<Change>.counts(): ChangeCounts {
+    val byKind = groupingBy { it.kind }.eachCount()
+    return ChangeCounts(
+        added = byKind[ChangeKind.ADDED] ?: 0,
+        removed = byKind[ChangeKind.REMOVED] ?: 0,
+        corrected = byKind[ChangeKind.CORRECTED] ?: 0,
+        unchanged = byKind[ChangeKind.UNCHANGED] ?: 0,
+    )
+}
+
+internal fun SplitPlot.toResponse() = ApiSplitPlot(id.toString(), name, unmarked)
+
+internal fun Change.toResponse() =
+    SiteChange(
+        kind = ApiChangeKind.valueOf(kind.name),
+        mark = mark.toResponse(),
+        corrected = corrected.sorted().map { ApiCorrection.valueOf(it.name) },
+        name = name,
+        id = id?.toString(),
+        place = place,
+    )

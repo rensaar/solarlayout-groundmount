@@ -3,6 +3,8 @@ package com.rensaar.solarlayout.site.application
 import com.rensaar.solarlayout.application.CommonPorts
 import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.SetbackRules
+import com.rensaar.solarlayout.site.domain.SiteImport
+import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.TimeZones
 
 /** Where the site context keeps what it knows. */
@@ -12,6 +14,13 @@ class SiteStores(
     val revisions: SiteRevisionRepository,
     private val setbacks: DefaultSetbacks,
 ) {
+    /** The revision that an import started from; null for a project that had no site. */
+    internal fun startOf(import: SiteImport): SiteRevision? {
+        val site = import.siteId
+        val number = import.startedFrom
+        return if (site == null || number == null) null else revisions.find(site, number)
+    }
+
     /** The default setbacks as rules. Call it inside a transaction. */
     fun setbackRules() = SetbackRules(setbacks.all())
 }
@@ -33,21 +42,26 @@ class SiteUseCases(
     private val drafts = Drafts(stores, rules.names, ports)
 
     val startImport = StartImportFromFile(stores, files, projects, rules, ports)
+    val startEdit = StartImportFromCurrentRevision(stores, rules, ports)
     val listImports = ListSiteImports(stores, projects, ports)
     val getImport = GetSiteImport(stores, ports)
     val listShapes = ListDraftShapes(stores, ports)
     val getMap = GetDraftMap(stores, ports)
+    val listChanges = ListSiteChanges(stores, ports)
 
     val mark = MarkShapes(drafts)
     val joinPoints = JoinPoints(drafts)
     val resolve = ResolveDefect(drafts)
     val undoRepair = UndoRepair(drafts)
     val describe = DescribeShape(drafts)
+    val confirmMatch = ConfirmMatch(drafts)
+    val markAsNew = MarkAsNew(drafts)
     val discard = DiscardSiteImport(drafts)
     val confirm = ConfirmSiteImport(stores, rules, ports)
 
     val getSite = GetProjectSite(stores, ports)
     val listRevisions = ListSiteRevisions(stores, ports)
     val getRevision = GetSiteRevision(stores, ports)
+    val getPreview = GetBuildableAreaPreview(stores, ports)
     val getOriginalFile = GetOriginalFile(stores, files, ports)
 }

@@ -9,13 +9,16 @@ import com.rensaar.solarlayout.application.Page
 import com.rensaar.solarlayout.application.PresignedDownload
 import com.rensaar.solarlayout.application.UseCase
 import com.rensaar.solarlayout.sharedkernel.Permission
+import com.rensaar.solarlayout.site.domain.BuildableAreaPreview
 import com.rensaar.solarlayout.site.domain.NewSites
 import com.rensaar.solarlayout.site.domain.ObstacleId
 import com.rensaar.solarlayout.site.domain.ProjectHasSite
 import com.rensaar.solarlayout.site.domain.ProjectId
+import com.rensaar.solarlayout.site.domain.SetbackRules
 import com.rensaar.solarlayout.site.domain.Site
 import com.rensaar.solarlayout.site.domain.SiteId
 import com.rensaar.solarlayout.site.domain.SiteRevision
+import com.rensaar.solarlayout.site.domain.flaggedLines
 
 /** A site, with its current revision in short. */
 data class SiteOverview(
@@ -132,17 +135,43 @@ class GetSiteRevision(
     ): Result =
         ports.transactions.read {
             val revision = stores.revisions.find(command.siteId, command.number) ?: throw notFound(command)
-            val rules = stores.setbackRules()
-            Result(
-                revision,
-                revision.obstacles
-                    .filter { rules.isFlagged(it.facts.type) }
-                    .map { it.id }
-                    .toSet(),
-            )
+            Result(revision, revision.linesToCheck(stores.setbackRules()))
         }
 
     private fun notFound(query: Query) = NotFound("revision ${query.number} of site ${query.siteId}")
+}
+
+private fun SiteRevision.linesToCheck(rules: SetbackRules) = flaggedLines(rules).map { it.id }.toSet()
+
+/** The land left to build on in 1 revision, with the default setbacks as they are now. */
+class GetBuildableAreaPreview(
+    private val stores: SiteStores,
+    private val ports: CommonPorts,
+) : UseCase<GetBuildableAreaPreview.Query, GetBuildableAreaPreview.Result>(Access.Requires(Permission.SITE_READ)) {
+    data class Query(
+        val siteId: SiteId,
+        val number: Int,
+    )
+
+    /** The preview, and the lines whose voltage to check. */
+    data class Result(
+        val preview: BuildableAreaPreview,
+        val linesToCheck: Set<ObstacleId>,
+    )
+
+    override fun execute(
+        actor: Actor,
+        command: Query,
+    ): Result {
+        val (revision, rules) =
+            ports.transactions.read {
+                val revision =
+                    stores.revisions.find(command.siteId, command.number)
+                        ?: throw NotFound("revision ${command.number} of site ${command.siteId}")
+                revision to stores.setbackRules()
+            }
+        return Result(BuildableAreaPreview.of(revision, rules), revision.linesToCheck(rules))
+    }
 }
 
 /** A download of the file that a revision came from, as it was uploaded. */

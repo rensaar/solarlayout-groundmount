@@ -507,6 +507,54 @@
       "refused": true,
       "source": "Synthetic, made for the Site import tests, 17 Dec 2026",
       "sha256": "0e44a40b313ff473ed7f9bf0f9de12de4e6c0aaa161af0413b4f46cbc6575248"
+    },
+    {
+      "file": "synthetic-corrected-before.kml",
+      "variation": "2 plots, with a transmission line across 1 of them",
+      "placemarks": 3,
+      "points": 0,
+      "lines": 1,
+      "areas": 2,
+      "holes": 0,
+      "folders": 0,
+      "source": "Synthetic, made for the Site import tests, 18 Dec 2026",
+      "sha256": "7a397a428be584cfa6ffee2866391844842060491dfc092e2b8d2bab57ef216e"
+    },
+    {
+      "file": "synthetic-corrected-after.kml",
+      "variation": "the same land: 1 plot is corrected, 1 is the same and the line moves 5 m",
+      "placemarks": 3,
+      "points": 0,
+      "lines": 1,
+      "areas": 2,
+      "holes": 0,
+      "folders": 0,
+      "source": "Synthetic, made for the Site import tests, 18 Dec 2026",
+      "sha256": "4bca020ea13d1ff64ce7c5e288c1ba435b1b4cda359b8fbe341671a34249f1bc"
+    },
+    {
+      "file": "synthetic-one-plot.kml",
+      "variation": "1 plot, which the next file splits",
+      "placemarks": 1,
+      "points": 0,
+      "lines": 0,
+      "areas": 1,
+      "holes": 0,
+      "folders": 0,
+      "source": "Synthetic, made for the Site import tests, 18 Dec 2026",
+      "sha256": "00cc741e9e15c16ca8670a1414e3fd8a0228a954b3a60d2ba98258629f58d8d4"
+    },
+    {
+      "file": "synthetic-split-plot.kml",
+      "variation": "the same land as 2 plots; imported before synthetic-one-plot.kml, they merge",
+      "placemarks": 2,
+      "points": 0,
+      "lines": 0,
+      "areas": 2,
+      "holes": 0,
+      "folders": 0,
+      "source": "Synthetic, made for the Site import tests, 18 Dec 2026",
+      "sha256": "6e298cfaae5e97d833d8f2a3949a90f9448a1737c658329487391b943dca667b"
     }
   ]
 }

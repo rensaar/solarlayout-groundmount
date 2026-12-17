@@ -18,7 +18,7 @@ tags:
   - name: land-uploads
     description: Uploads of land files, straight to storage.
   - name: site-imports
-    description: Import a land file into a draft, and read it.
+    description: Start a draft from a land file or from the current revision, and read it.
   - name: site-review
     description: Review a draft, then confirm or discard it.
   - name: sites
@@ -118,7 +118,7 @@ paths:
         - site-imports
       summary: Start a site import
       description: >-
-        Reads an uploaded KML or KMZ file into a draft to review. The file must be an upload of the tenant's (POST /v1/sites/uploads). A file that cannot be read, or that holds no point, line or area, makes no draft. The response is a summary; the shapes have their own addresses. Needs site:manage.
+        Starts a draft to review, from 1 of 2 things. From an uploaded KML or KMZ file: the file must be an upload of the tenant's (POST /v1/sites/uploads), and 1 that cannot be read, or that holds no point, line or area, makes no draft. When the project has a site, the file's shapes are matched with its plots and obstacles. From the site's current revision, without a file: only names and obstacle facts can then change, and a project without a site gets 404. The response is a summary; the shapes have their own addresses. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IdempotencyKey"
       requestBody:
@@ -127,13 +127,21 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/StartSiteImport"
-            example:
-              key: tenants/ten_01kc7v2m3n4p5q6r7s8t9v0w1z/sites/01kc7v3a4b5c6d7e8f9g0h1j2k/Solapur.kmz
-              fileName: Solapur.kmz
-              accuracy:
-                value: 0.5
-                unit: m
-              surveyDate: "2026-11-30"
+            examples:
+              file:
+                summary: From an uploaded file
+                value:
+                  file:
+                    key: tenants/ten_01kc7v2m3n4p5q6r7s8t9v0w1z/sites/01kc7v3a4b5c6d7e8f9g0h1j2k/Solapur.kmz
+                    fileName: Solapur.kmz
+                    accuracy:
+                      value: 0.5
+                      unit: m
+                    surveyDate: "2026-11-30"
+              fromCurrentRevision:
+                summary: Without a file, to change names and facts
+                value:
+                  fromCurrentRevision: true
       responses:
         "201":
           description: The draft's summary.
@@ -178,6 +186,7 @@ paths:
                       unit: m2
                 notShown: []
                 overlaps: []
+                splitPlots: []
                 linesToCheck: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
@@ -256,6 +265,7 @@ paths:
                       unit: m2
                 notShown: []
                 overlaps: []
+                splitPlots: []
                 linesToCheck: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
@@ -373,6 +383,55 @@ paths:
           $ref: "./shared.yaml#/components/responses/ValidationProblem"
         default:
           $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/changes:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+    get:
+      operationId: listSiteChanges
+      tags:
+        - site-imports
+      summary: List what an import changes
+      description: >-
+        What confirming the import does to each plot and obstacle of the revision it started from, 1 page at a time: first those of that revision, then the added ones in the file's order. A proposed match counts as a correction until it is answered. Empty for a project that had no site. Needs site:read.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/Cursor"
+        - $ref: "./shared.yaml#/components/parameters/Limit"
+      responses:
+        "200":
+          description: 1 page of changes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteChangePage"
+              example:
+                items:
+                  - kind: corrected
+                    mark: plot
+                    name: Plot 1
+                    id: plot_01kc7v2m3n4p5q6r7s8t9v0w1z
+                    place: 1
+                    corrected:
+                      - shape
+                  - kind: removed
+                    mark: obstacle
+                    name: Farm road
+                    id: obs_01kc7v2m3n4p5q6r7s8t9v0w1z
+                    corrected: []
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
   /v1/site-imports/{importId}/mark:
     parameters:
       - name: importId
@@ -443,6 +502,7 @@ paths:
                       unit: m2
                 notShown: []
                 overlaps: []
+                splitPlots: []
                 linesToCheck: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
@@ -541,6 +601,7 @@ paths:
                       unit: m2
                 notShown: []
                 overlaps: []
+                splitPlots: []
                 linesToCheck: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
@@ -646,6 +707,7 @@ paths:
                       unit: m2
                 notShown: []
                 overlaps: []
+                splitPlots: []
                 linesToCheck: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
@@ -751,6 +813,7 @@ paths:
                       unit: m2
                 notShown: []
                 overlaps: []
+                splitPlots: []
                 linesToCheck: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
@@ -773,6 +836,210 @@ paths:
         "422":
           description: >-
             The request breaks a rule (validation-failed), or the shape has no such repair (no-such-defect).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ReviewProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/shapes/{place}/confirm-match:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+      - name: place
+        in: path
+        required: true
+        description: The shape's place in the file's order, from 1.
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+    post:
+      operationId: confirmMatch
+      tags:
+        - site-review
+      summary: Confirm a match
+      description: >-
+        Says that the shape is this plot or obstacle of the site's current revision, so that it keeps its ID. It may be another than the 1 proposed. The shape is marked as what it is there, with its name and facts, and another shape that was matched with it no longer is. The response is the import's new summary. Needs site:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmMatch"
+            example:
+              id: plot_01kc7v2m3n4p5q6r7s8t9v0w1z
+      responses:
+        "200":
+          description: The import's summary after the change.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteImport"
+              example:
+                id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
+                projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                state: draft
+                source:
+                  date: "2026-12-17T09:30:00Z"
+                  addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+                  coordinateSystem: WGS 84
+                  file:
+                    name: Solapur.kmz
+                    sizeBytes: 21874
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                    type: kmz
+                shapes:
+                  points: 0
+                  lines: 2
+                  areas: 23
+                  joinedPlots: 0
+                marked:
+                  plots: 6
+                  obstacles: 0
+                  leftOut: 19
+                defects:
+                  - place: 3
+                    name: P3_A
+                    kind: self-crossing
+                    state: repaired
+                    loop:
+                      value: 0.29
+                      unit: m2
+                notShown: []
+                overlaps: []
+                splitPlots: []
+                linesToCheck: []
+                version: 1
+                createdAt: "2026-12-17T09:30:00Z"
+                updatedAt: "2026-12-17T09:31:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), the revision that the draft started from has no such plot or obstacle (no-such-match), or the shape cannot be it (cannot-be-that).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ReviewProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/shapes/{place}/mark-as-new:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+      - name: place
+        in: path
+        required: true
+        description: The shape's place in the file's order, from 1.
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+    post:
+      operationId: markAsNew
+      tags:
+        - site-review
+      summary: Mark a matched shape as new
+      description: >-
+        Says that the shape is not the plot or obstacle it was matched with, but a new one. The response is the import's new summary. Needs site:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: The import's summary after the change.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteImport"
+              example:
+                id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
+                projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                state: draft
+                source:
+                  date: "2026-12-17T09:30:00Z"
+                  addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+                  coordinateSystem: WGS 84
+                  file:
+                    name: Solapur.kmz
+                    sizeBytes: 21874
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                    type: kmz
+                shapes:
+                  points: 0
+                  lines: 2
+                  areas: 23
+                  joinedPlots: 0
+                marked:
+                  plots: 6
+                  obstacles: 0
+                  leftOut: 19
+                defects:
+                  - place: 3
+                    name: P3_A
+                    kind: self-crossing
+                    state: repaired
+                    loop:
+                      value: 0.29
+                      unit: m2
+                notShown: []
+                overlaps: []
+                splitPlots: []
+                linesToCheck: []
+                version: 1
+                createdAt: "2026-12-17T09:30:00Z"
+                updatedAt: "2026-12-17T09:31:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), or the shape has no match (no-such-match).
           content:
             application/problem+json:
               schema:
@@ -865,6 +1132,7 @@ paths:
                       unit: m2
                 notShown: []
                 overlaps: []
+                splitPlots: []
                 linesToCheck: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
@@ -1030,6 +1298,7 @@ paths:
                       unit: m2
                 notShown: []
                 overlaps: []
+                splitPlots: []
                 linesToCheck: []
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
@@ -1269,6 +1538,60 @@ paths:
           $ref: "./shared.yaml#/components/responses/ValidationProblem"
         default:
           $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/sites/{siteId}/revisions/{number}/buildable-area-preview:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        description: The site's ID.
+        schema:
+          $ref: "#/components/schemas/SiteId"
+      - name: number
+        in: path
+        required: true
+        description: The revision's number, from 1.
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+    get:
+      operationId: getBuildableAreaPreview
+      tags:
+        - sites
+      summary: Get a revision's buildable-area preview
+      description: >-
+        The land inside the plots, less the default setback from the plot boundary, and less each obstacle with its default setback. It is worked out on each read, so it follows the default setbacks as they are now. It is not a design. Needs site:read.
+      responses:
+        "200":
+          description: The preview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BuildableAreaPreview"
+              example:
+                siteId: site_01kc7v2m3n4p5q6r7s8t9v0w1z
+                number: 1
+                area:
+                  value: 352000
+                  unit: m2
+                shapes:
+                  - type: Polygon
+                    coordinates:
+                      - - [75.91, 17.66]
+                        - [75.92, 17.66]
+                        - [75.92, 17.67]
+                        - [75.91, 17.66]
+                linesToCheck: []
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
   /v1/sites/{siteId}/revisions/{number}/original-file:
     parameters:
       - name: siteId
@@ -1421,6 +1744,20 @@ components:
           format: date-time
           description: When the URL stops working.
     StartSiteImport:
+      type: object
+      description: >-
+        What a draft starts from. Give exactly 1 property.
+      additionalProperties: false
+      minProperties: 1
+      maxProperties: 1
+      properties:
+        file:
+          $ref: "#/components/schemas/FileToImport"
+        fromCurrentRevision:
+          type: boolean
+          const: true
+          description: Start from the site's current revision, without a file.
+    FileToImport:
       type: object
       description: >-
         An uploaded file to import, with what is known about the survey it came from.
@@ -1613,6 +1950,136 @@ components:
           $ref: "./shared.yaml#/components/schemas/Area"
         outside:
           $ref: "./shared.yaml#/components/schemas/Area"
+    LandId:
+      type: string
+      description: The ID of a plot or of an obstacle.
+      pattern: ^(plot|obs)_[0-7][0-9a-hjkmnp-tv-z]{25}$
+      examples:
+        - plot_01kc7v2m3n4p5q6r7s8t9v0w1z
+    MatchState:
+      type: string
+      description: >-
+        How sure a match is. An identical shape matched by itself; a proposed match waits for the user's answer; a confirmed match is the user's answer.
+      enum:
+        - identical
+        - proposed
+        - confirmed
+    Match:
+      type: object
+      description: >-
+        The plot or obstacle of the current revision that a shape is the same land as.
+      additionalProperties: false
+      required:
+        - id
+        - state
+      properties:
+        id:
+          $ref: "#/components/schemas/LandId"
+        state:
+          $ref: "#/components/schemas/MatchState"
+    ConfirmMatch:
+      type: object
+      description: >-
+        The plot or obstacle that a shape is.
+      additionalProperties: false
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/LandId"
+    ChangeKind:
+      type: string
+      description: What happens to a plot or an obstacle when the import is confirmed.
+      enum:
+        - added
+        - removed
+        - corrected
+        - unchanged
+    Correction:
+      type: string
+      description: What is different about a corrected plot or obstacle.
+      enum:
+        - shape
+        - name
+        - facts
+    SiteChange:
+      type: object
+      description: >-
+        What happens to 1 plot or obstacle when the import is confirmed.
+      additionalProperties: false
+      required:
+        - kind
+        - mark
+        - corrected
+      properties:
+        kind:
+          $ref: "#/components/schemas/ChangeKind"
+        mark:
+          description: Whether it is a plot or an obstacle.
+          $ref: "#/components/schemas/Mark"
+        name:
+          type: string
+          description: Its name after the change, or the name it had when it is removed.
+        id:
+          description: Its ID in the revision that the import started from. Absent for an added one, which gets its ID when the import is confirmed.
+          $ref: "#/components/schemas/LandId"
+        place:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The place of its shape in the file's order. Absent for a removed one.
+        corrected:
+          type: array
+          description: What is different about it. Empty unless it is corrected.
+          items:
+            $ref: "#/components/schemas/Correction"
+    SiteChangePage:
+      type: object
+      description: >-
+        1 page of what an import changes.
+      additionalProperties: false
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          description: The changes on this page.
+          items:
+            $ref: "#/components/schemas/SiteChange"
+        next:
+          type: string
+          description: The address of the next page. Absent on the last page.
+    ChangeCounts:
+      type: object
+      description: >-
+        How many plots and obstacles the import adds, removes, corrects and leaves unchanged.
+      additionalProperties: false
+      required:
+        - added
+        - removed
+        - corrected
+        - unchanged
+      properties:
+        added:
+          type: integer
+          format: int32
+          minimum: 0
+          description: New plots and obstacles.
+        removed:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Plots and obstacles that the next revision does not have.
+        corrected:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Plots and obstacles that keep their ID, with another shape, name or facts.
+        unchanged:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Plots and obstacles that stay the same.
     ShapeDefect:
       type: object
       description: >-
@@ -1710,6 +2177,29 @@ components:
         name:
           type: string
           description: Its name in the file.
+    SplitPlot:
+      type: object
+      description: >-
+        A plot of the current revision that the new file splits, with the pieces that are not marked.
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - unmarked
+      properties:
+        id:
+          $ref: "#/components/schemas/PlotId"
+        name:
+          type: string
+          description: The plot's name in the current revision.
+        unmarked:
+          type: array
+          description: The places, in the file's order, of the pieces that are not marked.
+          minItems: 1
+          items:
+            type: integer
+            format: int32
+            minimum: 1
     Overlap:
       type: object
       description: >-
@@ -1745,6 +2235,7 @@ components:
         - defects
         - notShown
         - overlaps
+        - splitPlots
         - linesToCheck
         - version
         - createdAt
@@ -1769,6 +2260,9 @@ components:
           $ref: "#/components/schemas/ShapeCounts"
         marked:
           $ref: "#/components/schemas/MarkCounts"
+        changes:
+          description: What confirming does to the plots and obstacles of the revision it started from. Absent for a project that had no site.
+          $ref: "#/components/schemas/ChangeCounts"
         defects:
           type: array
           description: The repairs and the open defects, in the file's order.
@@ -1784,6 +2278,11 @@ components:
           description: Marked plots that share land.
           items:
             $ref: "#/components/schemas/Overlap"
+        splitPlots:
+          type: array
+          description: Plots that the new file draws as 2 or more areas, with the pieces that are not marked. Those pieces are left out, and their land is lost, unless the user marks them. It does not stop a confirmation.
+          items:
+            $ref: "#/components/schemas/SplitPlot"
         linesToCheck:
           type: array
           description: The places of the transmission lines whose voltage is not known, or is above the highest in the default setbacks.
@@ -1923,6 +2422,8 @@ components:
           $ref: "./shared.yaml#/components/schemas/Area"
         obstacle:
           $ref: "#/components/schemas/ObstacleDescription"
+        match:
+          $ref: "#/components/schemas/Match"
         voltageToCheck:
           type: boolean
           description: True for a transmission line whose voltage is not known, or is above the highest in the default setbacks.
@@ -2029,6 +2530,8 @@ components:
           $ref: "#/components/schemas/Mark"
         obstacleType:
           $ref: "#/components/schemas/ObstacleType"
+        match:
+          $ref: "#/components/schemas/Match"
         defects:
           type: array
           description: What was wrong with it in the file.
@@ -2374,6 +2877,38 @@ components:
           description: True for a transmission line whose voltage is not known, or is above the highest in the default setbacks.
         geometry:
           $ref: "#/components/schemas/Geometry"
+    BuildableAreaPreview:
+      type: object
+      description: >-
+        The land left to build on in 1 revision, with the default setbacks.
+      additionalProperties: false
+      required:
+        - siteId
+        - number
+        - area
+        - shapes
+        - linesToCheck
+      properties:
+        siteId:
+          $ref: "#/components/schemas/SiteId"
+        number:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The revision's number.
+        area:
+          description: The area of that land.
+          $ref: "./shared.yaml#/components/schemas/Area"
+        shapes:
+          type: array
+          description: That land as polygons. Empty when the setbacks take it all.
+          items:
+            $ref: "#/components/schemas/Geometry"
+        linesToCheck:
+          type: array
+          description: The transmission lines that take the largest AC setback, because their voltage is not known or is above the highest in the default setbacks.
+          items:
+            $ref: "#/components/schemas/ObstacleId"
     ProblemKind:
       type: string
       description: Why a draft cannot be confirmed yet.

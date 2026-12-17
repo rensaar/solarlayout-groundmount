@@ -1,5 +1,6 @@
 package com.rensaar.solarlayout.site.adapter.web
 
+import com.rensaar.solarlayout.site.adapter.web.api.ConfirmMatch
 import com.rensaar.solarlayout.site.adapter.web.api.DescribeShape
 import com.rensaar.solarlayout.site.adapter.web.api.JoinPoints
 import com.rensaar.solarlayout.site.adapter.web.api.MarkShapes
@@ -8,12 +9,14 @@ import com.rensaar.solarlayout.site.adapter.web.api.Site
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImport
 import com.rensaar.solarlayout.site.adapter.web.api.SiteReviewApi
 import com.rensaar.solarlayout.site.adapter.web.api.UndoRepair
+import com.rensaar.solarlayout.site.application.MarkAsNew
 import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.domain.DefectKind
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.web.CurrentActor
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
+import com.rensaar.solarlayout.site.application.ConfirmMatch as ConfirmMatchUseCase
 import com.rensaar.solarlayout.site.application.DescribeShape as DescribeShapeUseCase
 import com.rensaar.solarlayout.site.application.JoinPoints as JoinPointsUseCase
 import com.rensaar.solarlayout.site.application.MarkShapes as MarkShapesUseCase
@@ -77,6 +80,23 @@ class SiteReviewController(
             DescribeShapeUseCase.Command(draftRef(importId, ifMatch), place, describeShape.name, obstacle)
         return ok(site.describe(CurrentActor.get(), command))
     }
+
+    override fun confirmMatch(
+        ifMatch: String,
+        importId: String,
+        place: Int,
+        confirmMatch: ConfirmMatch,
+    ): ResponseEntity<SiteImport> {
+        val command = ConfirmMatchUseCase.Command(draftRef(importId, ifMatch), place, confirmMatch.toLandId())
+        return ok(site.confirmMatch(CurrentActor.get(), command))
+    }
+
+    override fun markAsNew(
+        ifMatch: String,
+        importId: String,
+        place: Int,
+    ): ResponseEntity<SiteImport> =
+        ok(site.markAsNew(CurrentActor.get(), MarkAsNew.Command(draftRef(importId, ifMatch), place)))
 
     override fun confirmSiteImport(
         ifMatch: String,

@@ -74,12 +74,14 @@ internal fun ImportReview.toResponse() =
         defects = import.shapeDefects(),
         notShown = import.notShown.map { ApiNotShown(ApiNotShownKind.valueOf(it.kind.name), it.name) },
         overlaps = overlaps.map { ApiOverlap(it.places.toList(), it.area.toDefectArea()) },
+        splitPlots = splitPlots.map { it.toResponse() },
         linesToCheck = linesToCheck.sorted(),
         version = import.version,
         createdAt = import.createdAt.utc(),
         updatedAt = import.updatedAt.utc(),
         siteId = import.siteId?.toString(),
         startedFrom = import.startedFrom,
+        changes = changes?.counts(),
     )
 
 /** The file's own shapes by kind. A joined plot counts apart, because the file does not hold it. */

@@ -22,6 +22,9 @@ fun SiteImport.flaggedLines(rules: SetbackRules): List<DraftShape> = shapes.flag
 fun List<DraftShape>.flaggedLines(rules: SetbackRules): List<DraftShape> =
     filter { it.mark == Mark.OBSTACLE && it.type?.let(rules::isFlagged) == true }
 
+/** The obstacles of the revision that the [rules] flag. */
+fun SiteRevision.flaggedLines(rules: SetbackRules): List<Obstacle> = obstacles.filter { rules.isFlagged(it.facts.type) }
+
 /** The setbacks that apply until a design overrides them, looked up in the [defaults] that the system holds. */
 class SetbackRules(
     defaults: List<DefaultSetback>,

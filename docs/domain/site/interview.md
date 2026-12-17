@@ -475,6 +475,14 @@ Arun Patra answered on 18 Dec 2026, in the same review.
 
 The review also agreed that a recorded GPS track is listed as not shown, so the user is told of it (Q17). Whether to read it as a line stays open (O53).
 
+### The notice about a split plot
+
+On 18 Dec 2026, in its [review of pull request 31](https://github.com/rensaar/solarlayout-groundmount/pull/31#issuecomment-7821223265), the DDD session suggested that the review names the pieces of a split plot that nobody has marked. A shape that is not marked is left out (Q26), so a quick confirmation could lose part of a plot's land unnoticed. Building it needed 1 choice that no answer covers:
+
+| ID  | Assumption                                                                                                                                                                                                                    | What would prove it wrong                                                                   |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| A35 | A piece of a split plot is an area in the new file that nobody has marked, and that covers more than 1 m² of the land that the plot loses. An area inside the corrected plot, such as a pond, is not a piece (Q26, Q31, A30). | Files draw a piece as an open line, or the review names areas that are no part of the plot. |
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.

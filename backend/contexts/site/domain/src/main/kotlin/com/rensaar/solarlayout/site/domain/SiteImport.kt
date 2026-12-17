@@ -161,22 +161,23 @@ data class SiteImport(
 
     /**
      * What confirming would do to each plot and obstacle. A proposed match
-     * counts as a correction until it is answered.
+     * counts as a correction until it is answered, with the name and facts
+     * that it would keep.
      */
     fun changesAgainst(current: SiteRevision): List<Change> {
         val matching = Matching(current)
         val byMatch = shapes.filter { it.landId != null || it.awaitsAnswer }.associateBy { it.match?.id }
         val known =
             current.landIds.map { id ->
-                val shape = byMatch[id]
-                val isSame = shape != null && shape.hasFactsOf(id, current) && matching.isIdentical(id, shape)
+                val shape = byMatch[id]?.matchedAsIfConfirmed(current)
+                val corrected = shape?.let { matching.corrections(id, it) }.orEmpty()
                 val kind =
                     when {
                         shape == null -> ChangeKind.REMOVED
-                        isSame -> ChangeKind.UNCHANGED
+                        corrected.isEmpty() -> ChangeKind.UNCHANGED
                         else -> ChangeKind.CORRECTED
                     }
-                Change(kind, id.mark, shape?.name ?: current.nameOf(id), id, shape?.place)
+                Change(kind, id.mark, shape?.name ?: current.nameOf(id), id, shape?.place, corrected)
             }
         val added = shapes.filter { it.isUsed && it.landId == null && !it.awaitsAnswer }
         return known + added.map { Change(ChangeKind.ADDED, checkNotNull(it.mark), it.name, place = it.place) }

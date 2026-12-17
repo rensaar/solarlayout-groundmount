@@ -19,6 +19,7 @@ import com.rensaar.solarlayout.site.domain.DefectKind
 import com.rensaar.solarlayout.site.domain.Drawn
 import com.rensaar.solarlayout.site.domain.LineCurrent
 import com.rensaar.solarlayout.site.domain.Mark
+import com.rensaar.solarlayout.site.domain.MatchState
 import com.rensaar.solarlayout.site.domain.NewImports
 import com.rensaar.solarlayout.site.domain.NewSites
 import com.rensaar.solarlayout.site.domain.NotShown
@@ -31,6 +32,7 @@ import com.rensaar.solarlayout.site.domain.RevisedSite
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.Setbacks
 import com.rensaar.solarlayout.site.domain.SiteImport
+import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.Source
 import com.rensaar.solarlayout.site.domain.UploadedLand
 import com.rensaar.solarlayout.site.domain.UploadedShape
@@ -140,6 +142,43 @@ class SitePersistenceTest {
         read(tenant) { imports.find(draft.id) } shouldBe stored
         shouldThrow<StaleVersion> { inTenant(tenant) { imports.replace(draft.discard(now()), user) } }
         read(tenant) { imports.find(draft.id) } shouldBe stored
+    }
+
+    @Test
+    fun `a draft keeps its matches with the revision it started from, with or without a file`() {
+        val tenant = TenantId.next(ids)
+        val project = ProjectId.next(ids)
+        val site = newSite(tenant, project)
+        inTenant(tenant) { sites.add(site, user) }
+        val corrected = UploadedShape("A", emptyList(), Drawn.rectangle(0, 0, 50, 40))
+        val again = draft(tenant, project, listOf(corrected, shape("B")), site.revision)
+        val edit =
+            NewImports(ids, Drawn.names).fromCurrentRevision(tenant, project, site.revision, user, now())
+
+        inTenant(tenant) {
+            imports.add(again, key, user)
+            imports.add(edit, null, user)
+        }
+        val confirmed =
+            again.confirmMatch(
+                1,
+                site.revision.plots
+                    .last()
+                    .id,
+                site.revision,
+                now(),
+            )
+        val stored = inTenant(tenant) { imports.replace(confirmed, user) }
+
+        // The draft has what this test is about.
+        again.shapes.mapNotNull { it.match?.state } shouldContainExactlyInAnyOrder
+            listOf(MatchState.PROPOSED, MatchState.IDENTICAL)
+        stored.shapes
+            .first()
+            .match
+            ?.state shouldBe MatchState.CONFIRMED
+        read(tenant) { imports.find(again.id) } shouldBe stored
+        read(tenant) { imports.find(edit.id) } shouldBe edit
     }
 
     @Test
@@ -253,12 +292,13 @@ class SitePersistenceTest {
         tenant: TenantId,
         project: ProjectId,
         shapes: List<UploadedShape>,
+        current: SiteRevision? = null,
     ): SiteImport {
         val notShown = NotShownKind.entries.map { NotShown(it, "Map") } + NotShown(NotShownKind.LINK, null)
         return NewImports(
             ids,
             Drawn.names,
-        ).fromFile(tenant, project, UploadedLand(shapes, notShown, source()), null, now())
+        ).fromFile(tenant, project, UploadedLand(shapes, notShown, source()), current, now())
     }
 
     /** Every kind of shape: with a hole, with a gap, crossing itself, and a line with a gap marked as a plot. */
