@@ -25,7 +25,7 @@ The contexts and their subdomain type come from [the architecture document](../a
 | ------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | Project            | `contexts/project`           | [ADR 030](../adr/030-project-in-the-first-release.md)                                                                        | Built (phase 3). Folder not written yet. |
 | Equipment Catalog  | `contexts/equipment-catalog` | [ADR 017](../adr/017-immutable-equipment-spec-revisions.md), [ADR 032](../adr/032-equipment-catalog-in-the-first-release.md) | Built (phase 4). Folder not written yet. |
-| Site               | none yet                     | [site/](site/README.md), from [issue 17](https://github.com/rensaar/solarlayout-groundmount/issues/17)                       | In interview. Phase 5 waits for it.      |
+| Site               | none yet                     | [site/](site/README.md), from [issue 17](https://github.com/rensaar/solarlayout-groundmount/issues/17)                       | Agreed, 17 Dec 2026. Phase 5 builds it.  |
 | Terrain            | none yet                     | none yet                                                                                                                     | Planned (phase 6)                        |
 | Pre-bid Estimation | none yet                     | none yet                                                                                                                     | Backlog, no phase (ADR 037)              |
 | Detailed Design    | none yet                     | none yet                                                                                                                     | Planned (phase 7)                        |
@@ -55,5 +55,5 @@ The full rules, with examples, are in [Model a domain](../how-to/model-a-domain.
 - **Statements** in `interview.md` are **Working**, **Assumption** or **Agreed**, with an ID per context: B1, A1, Q1. Every assumption says what would prove it wrong. Cite another context's with a prefix: "Site A1".
 - **Status line** directly above every diagram: `Status: Proposed`, or `Status: Agreed, 17 Dec 2026, Arun Patra`.
 - **Stereotypes** in lower case with spaces: `<<aggregate root>>`, `<<entity>>`, `<<value object>>`, `<<domain event>>`, `<<domain service>>`, `<<domain policy>>`, `<<repository>>`, `<<read model>>`, `<<external>>`.
-- **Across contexts:** the other aggregate in its own `namespace`, ID only, joined by `..>` labelled `by id` or `pins version`. Never `*--` across a context.
+- **Across contexts:** the other aggregate in its own `namespace`, ID only, joined by `..>` labelled `by id`, `pins version` or `pins revision`. Never `*--` across a context.
 - **The repository is the record.** A whiteboard is a draft sketch; where it differs, the repository wins once a point is Agreed.

@@ -1,10 +1,10 @@
 # Site
 
-- **State:** In interview
-- **Subdomain:** Supporting (proposed, B1), because the design work is where the product wins. Site must be correct for it, and need not be rich.
+- **State:** Agreed, 17 Dec 2026, Arun Patra
+- **Subdomain:** Supporting (B1), because the design work is where the product wins. Site must be correct for it, and need not be rich.
 - **Domain expert:** Arun Patra
 - **Issue:** [Issue 17](https://github.com/rensaar/solarlayout-groundmount/issues/17)
-- **Code:** none yet. Phase 5 waits for this model.
+- **Code:** none yet. Phase 5 builds it.
 
 ## Summary
 
@@ -22,19 +22,38 @@ Site records the land available to a project: its plots and the obstacles on the
 
 ## Decisions
 
-No Site ADR is written yet. 3 are expected, from 039, once the model is agreed: revisions and pinning, with the 1 exception to 1 aggregate per transaction; the site's identity relative to its project; and how geometry and areas are stored.
-
-2 plan decisions came out of this interview: [ADR 037](../../adr/037-detailed-design-before-pre-bid-estimation.md), Detailed Design before Pre-bid Estimation, and [ADR 038](../../adr/038-site-import-takes-kml-and-kmz-first.md), KML and KMZ first.
+| ADR                                                                      | Decides                                                                                                                            |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| [039](../../adr/039-immutable-site-revisions-pinned-by-designs.md)       | Immutable site revisions, pinned by designs, with stable plot and obstacle IDs, and the 1 exception to 1 aggregate per transaction |
+| [040](../../adr/040-site-has-its-own-identity.md)                        | A site has its own ID, and a project has at most 1 site                                                                            |
+| [041](../../adr/041-site-geometry-in-wgs84-measured-on-a-local-plane.md) | How shapes are stored and measured (Proposed)                                                                                      |
+| [037](../../adr/037-detailed-design-before-pre-bid-estimation.md)        | Detailed Design before Pre-bid Estimation                                                                                          |
+| [038](../../adr/038-site-import-takes-kml-and-kmz-first.md)              | KML and KMZ first                                                                                                                  |
 
 ## Relationships
 
-The shared [context map](../context-map.md) changes when these are agreed.
+They are also in the shared [context map](../context-map.md).
 
 | Context         | Relationship                                                        | Source           |
 | --------------- | ------------------------------------------------------------------- | ---------------- |
 | Project         | A site holds its project's ID. A project has 0 or 1 site.           | Q6               |
 | Detailed Design | Pins a site revision, from phase 7. The first design consumer.      | B5, Q3           |
 | Terrain         | Depends on Site, per the architecture. Whether it owns contour: O2. | Architecture, Q2 |
+
+## The questions of issue 17
+
+| Question                                             | Answer                                                                                                            |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 1. Who is the first consumer, and what does it take? | Detailed Design (Q3). It takes 1 pinned revision: [what a design pins](model.md#what-a-design-pins).              |
+| 2. Is Site where the product wins?                   | No, it is a supporting context (B1).                                                                              |
+| 3. What is expensive to reverse?                     | ADRs 039, 040 and 041.                                                                                            |
+| 4. How accurate must it be?                          | The source of each revision is recorded, with optional accuracy and survey date. No rule depends on it (Q7, A10). |
+| 5. Will wind and BESS share it?                      | Open: O16, owned by Arun Patra.                                                                                   |
+| 6. Who sees the location?                            | Everyone who may view the tenant's projects. The map provider receives tile requests only (A11, Q13).             |
+| 7. Can a thin slice teach us?                        | Yes: import, review, confirm, and show the plots, obstacles and preview (Q5). Phase 5 is that slice.              |
+| 8. Who can say the model is wrong?                   | Arun Patra checks the slice on the sample files (Q20).                                                            |
+
+Issue 17 also asks for 3 documents that are not written: the business context of who handles sites, a list of use cases with their requirements, and the wind and BESS analysis (O16).
 
 ## Open questions
 

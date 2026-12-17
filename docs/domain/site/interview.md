@@ -2,7 +2,7 @@
 
 This file records what the domain expert, Arun Patra, has said about Site, for [issue 17](https://github.com/rensaar/solarlayout-groundmount/issues/17). It holds answers, not conclusions: the model is in [model.md](model.md), and decisions go in ADRs.
 
-**Nothing here is final.** Arun Patra said on 17 Dec 2026 that the inputs are not fixed and that not everything is known at the start. Each statement has 1 of 3 states:
+**The model is agreed.** Arun Patra agreed it on 17 Dec 2026 ([Agreed](#agreed)). The statements below keep the state they had when they were recorded. Arun Patra also said that the inputs are not fixed and that not everything is known at the start, so a later statement can still change the model. Each statement has 1 of 3 states:
 
 - **Working:** the current best understanding from the domain expert. It can change.
 - **Assumption:** suggested by Claude, not stated by the domain expert. It names what would prove it wrong.
@@ -465,6 +465,7 @@ Arun Patra owns every question here. "When" says which phase needs the answer.
 
 ## Agreed
 
-| Date        | What was agreed                                                                                                                                                                 | By         |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| 17 Dec 2026 | Q1b: a setback belongs to the design, not to the site, and an override changes that design only. [Pull request 22](https://github.com/rensaar/solarlayout-groundmount/pull/22). | Arun Patra |
+| Date        | What was agreed                                                                                                                                                                                                                                                      | By         |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| 17 Dec 2026 | Q1b: a setback belongs to the design, not to the site, and an override changes that design only. [Pull request 22](https://github.com/rensaar/solarlayout-groundmount/pull/22).                                                                                      | Arun Patra |
+| 17 Dec 2026 | The Site model at commit 4ab9653, all of it: "I agree the model, all of it." It covers the 9 diagrams in model.md, lifecycle.md and sequences.md, with their rules, and the glossary. [Pull request 22](https://github.com/rensaar/solarlayout-groundmount/pull/22). | Arun Patra |

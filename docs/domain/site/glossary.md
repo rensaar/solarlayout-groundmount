@@ -1,6 +1,6 @@
 # Site: glossary
 
-The words of the Site context. The domain expert chose plot, obstacle, contour and site revision (Q12); nothing is marked Agreed until they have reviewed the model. Nothing is built, so no term has a name in code.
+The words of the Site context. The domain expert chose plot, obstacle, contour and site revision (Q12), and agreed this glossary with the model on 17 Dec 2026. Nothing is built, so no term has a name in code.
 
 | Term                   | Meaning                                                                                                                                                                                                                                             | What users say    | Name in code                                | Not to be confused with                                                                      |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -35,10 +35,10 @@ The words of the Site context. The domain expert chose plot, obstacle, contour a
 
 ## Differences from the repository
 
-The domain expert has chosen the term (Q12). The repository changes when the model is agreed.
+The domain expert chose the term (Q12). The architecture, the context map and the shared glossary now use it. ADR 004 keeps its words, because an accepted ADR is not edited; [ADR 041](../../adr/041-site-geometry-in-wgs84-measured-on-a-local-plane.md) notes the change.
 
-| Term     | Repository term to replace                                         | Where                                               |
-| -------- | ------------------------------------------------------------------ | --------------------------------------------------- |
-| Plot     | Parcel                                                             | Architecture, context map, shared glossary, ADR 004 |
-| Obstacle | Obstruction, exclusion                                             | Architecture, context map, shared glossary, ADR 004 |
-| Contour  | Terrain, for the elevation model. The context's name is open (O2). | Architecture, context map                           |
+| Term     | Term it replaced                                                                                    | Where                                               |
+| -------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Plot     | Parcel                                                                                              | Architecture, context map, shared glossary, ADR 004 |
+| Obstacle | Obstruction, exclusion                                                                              | Architecture, context map, shared glossary, ADR 004 |
+| Contour  | Terrain, for the elevation model. The context's name is open (O2), so this one is not replaced yet. | Architecture, context map                           |
