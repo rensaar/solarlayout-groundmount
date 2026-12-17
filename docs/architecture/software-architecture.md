@@ -438,6 +438,7 @@ solarlayout-groundmount/
 
 - Pre-bid Estimation, with scenarios and their comparison ([ADR 037](../adr/037-detailed-design-before-pre-bid-estimation.md)).
 - Site import from DXF, with a location that the user gives, from drawing by hand, and from DWG. Each produces the same Site model ([ADR 038](../adr/038-site-import-takes-kml-and-kmz-first.md)).
+- Project and site archiving. A site is archived with its project, and its revisions stay readable ([ADR 040](../adr/040-site-has-its-own-identity.md)).
 
 ### Working as 2 engineers
 

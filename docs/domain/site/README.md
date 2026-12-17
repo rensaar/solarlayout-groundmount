@@ -53,7 +53,7 @@ They are also in the shared [context map](../context-map.md).
 | 7. Can a thin slice teach us?                        | Yes: import, review, confirm, and show the plots, obstacles and preview (Q5). Phase 5 is that slice.              |
 | 8. Who can say the model is wrong?                   | Arun Patra checks the slice on the sample files (Q20).                                                            |
 
-Issue 17 also asks for 3 documents that are not written: the business context of who handles sites, a list of use cases with their requirements, and the wind and BESS analysis (O16).
+Issue 17 also asks for 3 documents that are not written: the business context of who handles sites, a list of use cases with their requirements, and the wind and BESS analysis (O16). They are in [issue 26](https://github.com/rensaar/solarlayout-groundmount/issues/26). The sequence diagram of a layout run using a site is drawn with Detailed Design, in phase 7 (Q4).
 
 ## Open questions
 
