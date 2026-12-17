@@ -1,0 +1,115 @@
+package com.rensaar.solarlayout.site.adapter.web
+
+import com.rensaar.solarlayout.site.adapter.web.api.DefectGap
+import com.rensaar.solarlayout.site.adapter.web.api.DefectLoop
+import com.rensaar.solarlayout.site.adapter.web.api.LandFileType
+import com.rensaar.solarlayout.site.adapter.web.api.MarkCounts
+import com.rensaar.solarlayout.site.adapter.web.api.ShapeCounts
+import com.rensaar.solarlayout.site.adapter.web.api.ShapeDefect
+import com.rensaar.solarlayout.site.adapter.web.api.SourceAccuracy
+import com.rensaar.solarlayout.site.application.ImportReview
+import com.rensaar.solarlayout.site.application.SiteImportOverview
+import com.rensaar.solarlayout.site.domain.Area
+import com.rensaar.solarlayout.site.domain.AreaShape
+import com.rensaar.solarlayout.site.domain.Defect
+import com.rensaar.solarlayout.site.domain.LineShape
+import com.rensaar.solarlayout.site.domain.Mark
+import com.rensaar.solarlayout.site.domain.OriginalFile
+import com.rensaar.solarlayout.site.domain.PointShape
+import com.rensaar.solarlayout.site.domain.SiteImport
+import com.rensaar.solarlayout.site.domain.Source
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import com.rensaar.solarlayout.site.adapter.web.api.Defect as ApiDefect
+import com.rensaar.solarlayout.site.adapter.web.api.DefectKind as ApiDefectKind
+import com.rensaar.solarlayout.site.adapter.web.api.DefectState as ApiDefectState
+import com.rensaar.solarlayout.site.adapter.web.api.ImportState as ApiImportState
+import com.rensaar.solarlayout.site.adapter.web.api.NotShown as ApiNotShown
+import com.rensaar.solarlayout.site.adapter.web.api.NotShownKind as ApiNotShownKind
+import com.rensaar.solarlayout.site.adapter.web.api.OriginalFile as ApiOriginalFile
+import com.rensaar.solarlayout.site.adapter.web.api.Overlap as ApiOverlap
+import com.rensaar.solarlayout.site.adapter.web.api.SiteImport as ApiSiteImport
+import com.rensaar.solarlayout.site.adapter.web.api.SiteImportOverview as ApiSiteImportOverview
+import com.rensaar.solarlayout.site.adapter.web.api.Source as ApiSource
+
+// The contract's shapes of an import and its source (contracts/site.yaml).
+// The storage key of a file stays inside: the API shows its name, size and
+// checksum. The names of the enum values are the same on both sides.
+
+internal fun Instant.utc(): OffsetDateTime = atOffset(ZoneOffset.UTC)
+
+private fun OriginalFile.toResponse() = ApiOriginalFile(name, sizeInBytes, checksum, LandFileType.forValue(type))
+
+internal fun Source.toResponse() =
+    ApiSource(
+        date = date.utc(),
+        addedBy = addedBy.toString(),
+        file = file?.toResponse(),
+        editedFrom = editedFrom,
+        coordinateSystem = coordinateSystem,
+        accuracy = accuracy?.let { SourceAccuracy(it.metres, SourceAccuracy.Unit.M) },
+        surveyDate = surveyDate,
+    )
+
+internal fun SiteImportOverview.toResponse() =
+    ApiSiteImportOverview(
+        id = id.toString(),
+        state = ApiImportState.valueOf(state.name),
+        source = source.toResponse(),
+        version = version,
+        createdAt = createdAt.utc(),
+        updatedAt = updatedAt.utc(),
+        startedFrom = startedFrom,
+    )
+
+internal fun ImportReview.toResponse() =
+    ApiSiteImport(
+        id = import.id.toString(),
+        projectId = import.projectId.toString(),
+        state = ApiImportState.valueOf(import.state.name),
+        source = import.source.toResponse(),
+        shapes = import.shapeCounts(),
+        marked = import.markCounts(),
+        defects = import.shapeDefects(),
+        notShown = import.notShown.map { ApiNotShown(ApiNotShownKind.valueOf(it.kind.name), it.name) },
+        overlaps = overlaps.map { ApiOverlap(it.places.toList(), it.area.toDefectArea()) },
+        linesToCheck = linesToCheck.sorted(),
+        version = import.version,
+        createdAt = import.createdAt.utc(),
+        updatedAt = import.updatedAt.utc(),
+        siteId = import.siteId?.toString(),
+        startedFrom = import.startedFrom,
+    )
+
+/** The file's own shapes by kind. A joined plot counts apart, because the file does not hold it. */
+private fun SiteImport.shapeCounts(): ShapeCounts {
+    val (inFile, joined) = shapes.partition { it.joinedFrom.isEmpty() }
+    return ShapeCounts(
+        points = inFile.count { it.uploaded is PointShape },
+        lines = inFile.count { it.uploaded is LineShape },
+        areas = inFile.count { it.uploaded is AreaShape },
+        joinedPlots = joined.size,
+    )
+}
+
+private fun SiteImport.markCounts() =
+    MarkCounts(shapes.count { it.mark == Mark.PLOT }, shapes.count { it.mark == Mark.OBSTACLE }, leftOut.size)
+
+private fun SiteImport.shapeDefects() =
+    shapes.flatMap { shape ->
+        shape.defects.map(Defect::toResponse).map {
+            ShapeDefect(shape.place, it.kind, it.state, shape.name, it.gap, it.loop, it.outside)
+        }
+    }
+
+internal fun Defect.toResponse() =
+    ApiDefect(
+        kind = ApiDefectKind.valueOf(kind.name),
+        state = ApiDefectState.valueOf(state.name),
+        gap = gap?.let { DefectGap(it.metres, DefectGap.Unit.M) },
+        loop = loop?.toDefectArea(),
+        outside = outside?.toDefectArea(),
+    )
+
+private fun Area.toDefectArea() = DefectLoop(squareMetres, DefectLoop.Unit.M2)

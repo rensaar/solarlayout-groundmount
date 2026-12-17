@@ -456,6 +456,25 @@ An assumption that follows:
 
 The same review accepted A24 to A31. It made 1 suggestion on A26, for the review screen and not for the model: "corrected" says what changed, which is the shape, the name or the facts. A changed shape matters far more to design work than a renamed plot. The review screen comes with pull request 4 of issue 28.
 
+### Assumptions from building the import
+
+Reading the files and storing the draft needed 2 choices that no answer covers. The DDD session accepted both on 18 Dec 2026, in its [review of pull request 30](https://github.com/rensaar/solarlayout-groundmount/pull/30#issuecomment-7819278443).
+
+| ID  | Assumption                                                                                                                                                | What would prove it wrong                                     |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| A33 | A site whose centroid lies in 2 time zones at once, as on disputed land, takes the first by name (A13).                                                   | A design there needs the other zone, or the user must choose. |
+| A34 | In a KML file, a document inside another element groups shapes as a folder does, and a folder without a name adds nothing to a shape's folder (Q17, Q19). | Users need to mark by a folder that has no name.              |
+
+### Answers on pull request 30
+
+Arun Patra answered on 18 Dec 2026, in the same review.
+
+| ID  | Date        | Answer                                                                                                                                                                       | State   |
+| --- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Q45 | 18 Dec 2026 | A32 stays. A hole that crosses the outer edge and divides a plot into parts is not cut, so the shape can only be left out. Look at it again when a real file shows the need. | Working |
+
+The review also agreed that a recorded GPS track is listed as not shown, so the user is told of it (Q17). Whether to read it as a line stays open (O53).
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.
@@ -472,6 +491,7 @@ Arun Patra owns every question here. "When" says which phase needs the answer.
 | O21 | Do rules run in the backend only, or also in the browser through Kotlin Multiplatform?                                                                                                                                                                                                                                                                                                                                                                                                                                  | Not a Site decision                                                           | Outside Site                                          |
 | O23 | Does Plant Sizing report a land shortfall without stopping the work (A3)?                                                                                                                                                                                                                                                                                                                                                                                                                                               | Not a Site decision                                                           | Outside Site                                          |
 | O46 | For Equipment Catalog: its revisions are entities inside `EquipmentItem`. A design will pin 1, so does a revision become its own aggregate, as it did in Site?                                                                                                                                                                                                                                                                                                                                                          | Not a Site decision. Recorded here until Equipment Catalog has its own folder | Outside Site. Phase 7                                 |
+| O53 | A KML file can hold a recorded GPS track (`gx:Track`), which none of the 22 sample files has. It is listed as not shown. Is it to be read as a line?                                                                                                                                                                                                                                                                                                                                                                    | A user who walked a boundary with a GPS may have only this in the file.       | When a real file has one                              |
 
 ### Closed questions
 
@@ -527,3 +547,4 @@ Arun Patra owns every question here. "When" says which phase needs the answer.
 | 17 Dec 2026 | Q1b: a setback belongs to the design, not to the site, and an override changes that design only. [Pull request 22](https://github.com/rensaar/solarlayout-groundmount/pull/22).                                                                                      | Arun Patra |
 | 17 Dec 2026 | The Site model at commit 4ab9653, all of it: "I agree the model, all of it." It covers the 9 diagrams in model.md, lifecycle.md and sequences.md, with their rules, and the glossary. [Pull request 22](https://github.com/rensaar/solarlayout-groundmount/pull/22). | Arun Patra |
 | 17 Dec 2026 | The 4 diagrams that changed for Q38 to Q44, at commit 22938e4: "I agree the 4 diagrams". They are Site and Site import in model.md, and the first 2 flows in sequences.md. [Pull request 29](https://github.com/rensaar/solarlayout-groundmount/pull/29).            | Arun Patra |
+| 18 Dec 2026 | The Site import diagram in model.md, at commit 4798a95, where "use" became "mark": "I agree the diagram". [Pull request 30](https://github.com/rensaar/solarlayout-groundmount/pull/30).                                                                             | Arun Patra |

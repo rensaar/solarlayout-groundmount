@@ -47,6 +47,21 @@ class SetbackRulesTest {
     }
 
     @Test
+    fun `a draft's lines with an unknown voltage are flagged, and its other shapes are not`() {
+        val line = Drawn.line(0 to 0, 10 to 0)
+        val drawn = Drawn.draft(line, line, line, Drawn.line(0 to 50, 10 to 50))
+        val marked = (1..3).fold(drawn) { draft, place -> draft.mark(place, Mark.OBSTACLE) }
+        val draft =
+            marked
+                .describe(1, "A", ObstacleDescription(TRANSMISSION_LINE), Drawn.now)
+                .describe(2, "B", ObstacleDescription(TRANSMISSION_LINE, Voltage(220_000.0)), Drawn.now)
+
+        draft.flaggedLines(rules).map { it.place } shouldBe listOf(1)
+        // A line that is left out needs no setback.
+        draft.mark(1, Mark.LEFT_OUT).flaggedLines(rules) shouldBe emptyList()
+    }
+
+    @Test
     fun `a table must have a distance for each kind, for the boundary and for an AC line`() {
         val withoutRoad = Setbacks.table.filterNot { it.appliesTo == ROAD }
         val withoutBoundary = Setbacks.table.filterNot { it.appliesTo == null }
@@ -56,35 +71,4 @@ class SetbackRulesTest {
             shouldThrow<IllegalArgumentException> { SetbackRules(table) }
         }
     }
-}
-
-/** The default setbacks as the domain expert gave them (interview.md, Q15 and Q22). */
-object Setbacks {
-    private val lines =
-        listOf(
-            11 to 3.5,
-            33 to 7.5,
-            66 to 9.0,
-            110 to 11.0,
-            132 to 13.5,
-            220 to 17.5,
-            400 to 23.0,
-            765 to 33.5,
-            1_200 to 44.5,
-        )
-    private val kinds =
-        listOf(null, ROAD, ObstacleKind.STREAM, ObstacleKind.BUILDING).map { it to 5.0 } +
-            listOf(ObstacleKind.CANAL, ObstacleKind.WATER_BODY).map { it to 10.0 } +
-            listOf(ObstacleKind.TREE, ObstacleKind.OTHER).map { it to 0.0 }
-
-    val table: List<DefaultSetback> =
-        kinds.map { (kind, metres) -> DefaultSetback(kind, Length(metres)) } +
-            lines.map { (kilovolts, metres) -> line(kilovolts, AC, metres) } +
-            listOf(line(500, DC, 26.0), line(800, DC, 34.5))
-
-    private fun line(
-        kilovolts: Int,
-        current: LineCurrent,
-        metres: Double,
-    ) = DefaultSetback(TRANSMISSION_LINE, Length(metres), Voltage(kilovolts * 1_000.0), current)
 }

@@ -12,7 +12,10 @@ data class Overlap(
 
 /** Each pair of plots in the draft that share land. */
 fun SiteImport.overlaps(): List<Overlap> {
-    val plots = shapes.filter { it.use == Use.PLOT }.mapNotNull { draft -> draft.plotShape?.let { draft.place to it } }
+    val plots =
+        shapes.filter { it.mark == Mark.PLOT }.mapNotNull { draft ->
+            draft.plotShape?.let { draft.place to it }
+        }
     if (plots.size < 2) return emptyList()
     val plane = LocalPlane.centredOn(plots.map { (_, shape) -> shape })
     val drawn = plots.map { (place, shape) -> place to plane.polygonOf(shape) }

@@ -1,0 +1,176 @@
+package com.rensaar.solarlayout.site.adapter.web
+
+import com.rensaar.solarlayout.application.PageRequest
+import com.rensaar.solarlayout.site.adapter.web.api.Download
+import com.rensaar.solarlayout.site.adapter.web.api.DraftMap
+import com.rensaar.solarlayout.site.adapter.web.api.DraftShapePage
+import com.rensaar.solarlayout.site.adapter.web.api.LandUploadsApi
+import com.rensaar.solarlayout.site.adapter.web.api.SiteImportPage
+import com.rensaar.solarlayout.site.adapter.web.api.SiteImportsApi
+import com.rensaar.solarlayout.site.adapter.web.api.SiteRevisionPage
+import com.rensaar.solarlayout.site.adapter.web.api.SitesApi
+import com.rensaar.solarlayout.site.adapter.web.api.StartSiteImport
+import com.rensaar.solarlayout.site.adapter.web.api.Upload
+import com.rensaar.solarlayout.site.adapter.web.api.UploadRequest
+import com.rensaar.solarlayout.site.application.GetOriginalFile
+import com.rensaar.solarlayout.site.application.GetSiteRevision
+import com.rensaar.solarlayout.site.application.ImportReview
+import com.rensaar.solarlayout.site.application.ListDraftShapes
+import com.rensaar.solarlayout.site.application.ListSiteImports
+import com.rensaar.solarlayout.site.application.ListSiteRevisions
+import com.rensaar.solarlayout.site.application.SiteOverview
+import com.rensaar.solarlayout.site.application.SiteUseCases
+import com.rensaar.solarlayout.site.application.StartLandFileUpload
+import com.rensaar.solarlayout.site.domain.ProjectId
+import com.rensaar.solarlayout.site.domain.SiteId
+import com.rensaar.solarlayout.site.domain.SiteImportId
+import com.rensaar.solarlayout.web.CurrentActor
+import com.rensaar.solarlayout.web.Cursors
+import com.rensaar.solarlayout.web.ETags
+import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.util.UriComponentsBuilder
+import java.net.URI
+import com.rensaar.solarlayout.site.adapter.web.api.Site as ApiSite
+import com.rensaar.solarlayout.site.adapter.web.api.SiteImport as ApiSiteImport
+import com.rensaar.solarlayout.site.adapter.web.api.SiteRevision as ApiSiteRevision
+
+// The site endpoints (contracts/site.yaml). Each turns the request into a use
+// case's command and the result into the contract's shape; the
+// Idempotency-Key is the shared filter's (ADR 031).
+
+/** Uploads of land files to the tenant's part of storage. */
+@RestController
+class LandUploadsController(
+    private val startUpload: StartLandFileUpload,
+) : LandUploadsApi {
+    override fun createLandFileUpload(uploadRequest: UploadRequest): ResponseEntity<Upload> {
+        val command = StartLandFileUpload.Command(uploadRequest.fileName, uploadRequest.sizeBytes)
+        return ResponseEntity.status(HttpStatus.CREATED).body(startUpload(CurrentActor.get(), command).toResponse())
+    }
+}
+
+/** The imports of a project's land, and the shapes in them. */
+@RestController
+class SiteImportsController(
+    private val site: SiteUseCases,
+) : SiteImportsApi {
+    override fun startSiteImport(
+        projectId: String,
+        startSiteImport: StartSiteImport,
+        idempotencyKey: String?,
+    ): ResponseEntity<ApiSiteImport> {
+        val command = startSiteImport.toCommand(ProjectId.parse(projectId))
+        val started = site.startImport(CurrentActor.get(), command)
+        val address = addressOf(SiteImportsApi.PATH_GET_SITE_IMPORT, started.import.id)
+        return ResponseEntity
+            .created(URI.create(address))
+            .eTag(ETags.of(started.import.version))
+            .body(started.toResponse())
+    }
+
+    override fun listSiteImports(
+        projectId: String,
+        cursor: String?,
+        limit: Int,
+    ): ResponseEntity<SiteImportPage> {
+        val query = ListSiteImports.Query(ProjectId.parse(projectId), PageRequest(cursor?.let(Cursors::idIn), limit))
+        val page = site.listImports(CurrentActor.get(), query)
+        val next =
+            page.items.lastOrNull()?.takeIf { page.hasMore }?.let {
+                nextPage(SiteImportsApi.PATH_LIST_SITE_IMPORTS, projectId, Cursors.of(it.id.uuid), limit)
+            }
+        return ResponseEntity.ok(SiteImportPage(page.items.map { it.toResponse() }, next))
+    }
+
+    override fun getSiteImport(importId: String): ResponseEntity<ApiSiteImport> =
+        ok(site.getImport(CurrentActor.get(), SiteImportId.parse(importId)))
+
+    override fun listDraftShapes(
+        importId: String,
+        cursor: String?,
+        limit: Int,
+    ): ResponseEntity<DraftShapePage> {
+        val query = ListDraftShapes.Query(SiteImportId.parse(importId), cursor?.let(::numberIn), limit)
+        val (page, linesToCheck) = site.listShapes(CurrentActor.get(), query)
+        val next =
+            page.items.lastOrNull()?.takeIf { page.hasMore }?.let {
+                nextPage(SiteImportsApi.PATH_LIST_DRAFT_SHAPES, importId, cursorOf(it.place), limit)
+            }
+        return ResponseEntity.ok(DraftShapePage(page.items.map { it.toResponse(it.place in linesToCheck) }, next))
+    }
+
+    override fun getDraftMap(importId: String): ResponseEntity<DraftMap> =
+        ResponseEntity
+            .ok()
+            .contentType(GEO_JSON)
+            .body(site.getMap(CurrentActor.get(), SiteImportId.parse(importId)).toMap())
+
+    private companion object {
+        val GEO_JSON = MediaType("application", "geo+json")
+    }
+}
+
+/** A project's site and its revisions. */
+@RestController
+class SitesController(
+    private val site: SiteUseCases,
+) : SitesApi {
+    override fun getProjectSite(projectId: String): ResponseEntity<ApiSite> =
+        ok(site.getSite(CurrentActor.get(), ProjectId.parse(projectId)))
+
+    override fun listSiteRevisions(
+        siteId: String,
+        cursor: String?,
+        limit: Int,
+    ): ResponseEntity<SiteRevisionPage> {
+        val query = ListSiteRevisions.Query(SiteId.parse(siteId), cursor?.let(::numberIn), limit)
+        val page = site.listRevisions(CurrentActor.get(), query)
+        val next =
+            page.items.lastOrNull()?.takeIf { page.hasMore }?.let {
+                nextPage(SitesApi.PATH_LIST_SITE_REVISIONS, siteId, cursorOf(it.number), limit)
+            }
+        return ResponseEntity.ok(SiteRevisionPage(page.items.map { it.toResponse() }, next))
+    }
+
+    override fun getSiteRevision(
+        siteId: String,
+        number: Int,
+    ): ResponseEntity<ApiSiteRevision> {
+        val query = GetSiteRevision.Query(SiteId.parse(siteId), number)
+        return ResponseEntity.ok(site.getRevision(CurrentActor.get(), query).toResponse())
+    }
+
+    override fun getOriginalFile(
+        siteId: String,
+        number: Int,
+    ): ResponseEntity<Download> {
+        val query = GetOriginalFile.Query(SiteId.parse(siteId), number)
+        return ResponseEntity.ok(site.getOriginalFile(CurrentActor.get(), query).toResponse())
+    }
+}
+
+internal fun ok(review: ImportReview): ResponseEntity<ApiSiteImport> =
+    ResponseEntity.ok().eTag(ETags.of(review.import.version)).body(review.toResponse())
+
+internal fun ok(site: SiteOverview): ResponseEntity<ApiSite> =
+    ResponseEntity.ok().eTag(ETags.of(site.site.version)).body(site.toResponse())
+
+private fun addressOf(
+    path: String,
+    id: Any,
+) = UriComponentsBuilder.fromPath(path).buildAndExpand(id).toUriString()
+
+private fun nextPage(
+    path: String,
+    id: String,
+    cursor: String,
+    limit: Int,
+) = UriComponentsBuilder
+    .fromPath(path)
+    .queryParam("limit", limit)
+    .queryParam("cursor", cursor)
+    .buildAndExpand(id)
+    .toUriString()

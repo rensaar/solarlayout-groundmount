@@ -24,6 +24,12 @@ enum class Permission(
 
     /** Import, revise, copy and archive the tenant's own equipment (ADR 032). */
     EQUIPMENT_MANAGE("equipment:manage"),
+
+    /** See a project's site, its revisions and its imports. */
+    SITE_READ("site:read"),
+
+    /** Import, review and confirm land for a project's site. */
+    SITE_MANAGE("site:manage"),
 }
 
 /**

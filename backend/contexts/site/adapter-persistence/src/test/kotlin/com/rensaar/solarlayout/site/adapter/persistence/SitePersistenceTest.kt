@@ -1,0 +1,308 @@
+package com.rensaar.solarlayout.site.adapter.persistence
+
+import com.rensaar.solarlayout.application.DuplicateKey
+import com.rensaar.solarlayout.application.PageRequest
+import com.rensaar.solarlayout.application.StaleVersion
+import com.rensaar.solarlayout.application.StorageKey
+import com.rensaar.solarlayout.persistence.CurrentTenant
+import com.rensaar.solarlayout.persistence.SpringTransactions
+import com.rensaar.solarlayout.persistence.TenantFilterConfiguration
+import com.rensaar.solarlayout.sharedkernel.IdGenerator
+import com.rensaar.solarlayout.sharedkernel.Length
+import com.rensaar.solarlayout.sharedkernel.TenantId
+import com.rensaar.solarlayout.sharedkernel.UserId
+import com.rensaar.solarlayout.sharedkernel.UtcClock
+import com.rensaar.solarlayout.sharedkernel.Voltage
+import com.rensaar.solarlayout.site.application.SiteRevisionSummary
+import com.rensaar.solarlayout.site.domain.AreaShape
+import com.rensaar.solarlayout.site.domain.DefectKind
+import com.rensaar.solarlayout.site.domain.Drawn
+import com.rensaar.solarlayout.site.domain.LineCurrent
+import com.rensaar.solarlayout.site.domain.Mark
+import com.rensaar.solarlayout.site.domain.NewImports
+import com.rensaar.solarlayout.site.domain.NewSites
+import com.rensaar.solarlayout.site.domain.NotShown
+import com.rensaar.solarlayout.site.domain.NotShownKind
+import com.rensaar.solarlayout.site.domain.ObstacleDescription
+import com.rensaar.solarlayout.site.domain.ObstacleKind
+import com.rensaar.solarlayout.site.domain.OriginalFile
+import com.rensaar.solarlayout.site.domain.ProjectId
+import com.rensaar.solarlayout.site.domain.RevisedSite
+import com.rensaar.solarlayout.site.domain.Selection
+import com.rensaar.solarlayout.site.domain.Setbacks
+import com.rensaar.solarlayout.site.domain.SiteImport
+import com.rensaar.solarlayout.site.domain.Source
+import com.rensaar.solarlayout.site.domain.UploadedLand
+import com.rensaar.solarlayout.site.domain.UploadedShape
+import com.rensaar.solarlayout.testing.AdapterDatabase
+import com.rensaar.solarlayout.testing.PostgisTestDatabase
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.throwables.shouldThrowAny
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase
+import org.springframework.context.annotation.Import
+import org.springframework.transaction.annotation.Propagation
+import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import java.util.UUID
+
+/**
+ * Drafts, sites and revisions on real Postgres with PostGIS: they come back
+ * whole, without rounding, only to their own tenant, and the tables refuse a
+ * second site for a project and a change made from an old version.
+ *
+ * The PostGIS types are in the schema `public`, so it is on the search path.
+ */
+@DataJpaTest(
+    properties = [
+        "spring.flyway.schemas=site",
+        "spring.datasource.hikari.data-source-properties.currentSchema=site,public",
+    ],
+)
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+@Import(
+    PostgisTestDatabase::class,
+    AdapterDatabase::class,
+    CurrentTenant::class,
+    TenantFilterConfiguration::class,
+    SpringTransactions::class,
+    JpaSiteImportRepository::class,
+    JpaSiteRepository::class,
+    JpaSiteRevisionRepository::class,
+    JpaDefaultSetbacks::class,
+)
+class SitePersistenceTest {
+    @Autowired private lateinit var imports: JpaSiteImportRepository
+
+    @Autowired private lateinit var sites: JpaSiteRepository
+
+    @Autowired private lateinit var revisions: JpaSiteRevisionRepository
+
+    @Autowired private lateinit var setbacks: JpaDefaultSetbacks
+
+    @Autowired private lateinit var scope: CurrentTenant
+
+    @Autowired private lateinit var transactions: SpringTransactions
+
+    @Autowired private lateinit var ids: IdGenerator
+
+    @Autowired private lateinit var clock: UtcClock
+
+    private val user = UserId(UUID.randomUUID())
+    private val key = StorageKey("tenants/ten_a/sites/1/land.kml")
+
+    // Postgres keeps microseconds.
+    private fun now() = clock.now().truncatedTo(ChronoUnit.MICROS)
+
+    @Test
+    fun `a draft comes back whole, with every kind of shape, defect and fact`() {
+        val tenant = TenantId.next(ids)
+        val draft = reviewedDraft(tenant)
+
+        inTenant(tenant) { imports.add(draft, key, user) }
+
+        val found = read(tenant) { imports.find(draft.id) }
+        found shouldBe draft
+        // The draft has what this test is about.
+        found
+            ?.shapes
+            .orEmpty()
+            .flatMap { it.defects }
+            .map { it.kind } shouldContainExactlyInAnyOrder
+            listOf(DefectKind.GAP, DefectKind.SELF_CROSSING, DefectKind.GAP)
+        read(tenant) { imports.originalFile("a".repeat(SHA_256_LENGTH)) } shouldBe key
+    }
+
+    @Test
+    fun `a change to a draft is stored, and a change from an old version is refused`() {
+        val tenant = TenantId.next(ids)
+        val draft = reviewedDraft(tenant)
+        inTenant(tenant) { imports.add(draft, key, user) }
+
+        val changed =
+            draft
+                .joinPoints(Selection.NameStart("P"), Drawn.names, null, now())
+                .undoRepair(GAP, DefectKind.GAP, null, now())
+                .describe(LINE, "Renamed", ObstacleDescription(ObstacleKind.ROAD, width = Length(7.0)), now())
+        val stored = inTenant(tenant) { imports.replace(changed, user) }
+
+        stored shouldBe changed.copy(version = 1)
+        read(tenant) { imports.find(draft.id) } shouldBe stored
+        shouldThrow<StaleVersion> { inTenant(tenant) { imports.replace(draft.discard(now()), user) } }
+        read(tenant) { imports.find(draft.id) } shouldBe stored
+    }
+
+    @Test
+    fun `an import's shapes and a project's imports come in pages`() {
+        val tenant = TenantId.next(ids)
+        val project = ProjectId.next(ids)
+        val drafts = List(3) { draft(tenant, project, listOf(shape("A"), shape("B"), shape("C"))) }
+        inTenant(tenant) { drafts.forEach { imports.add(it, key, user) } }
+        // Newest first. IDs made in the same millisecond have no order of their own.
+        val newest = drafts.map { it.id }.sortedByDescending { it.toString() }
+
+        val first = read(tenant) { imports.page(project, PageRequest(null, 2)) }
+        first.items.map { it.id } shouldContainExactly newest.take(2)
+        first.hasMore shouldBe true
+        read(
+            tenant,
+        ) { imports.page(project, PageRequest(newest[1].uuid, 2)) }.items.map { it.id } shouldContainExactly
+            newest.drop(2)
+
+        val shapes = read(tenant) { imports.shapes(drafts[0].id, after = 1, limit = 1) }
+        shapes.items shouldContainExactly listOf(drafts[0].shapes[1])
+        shapes.hasMore shouldBe true
+    }
+
+    @Test
+    fun `a site keeps each revision as it was made`() {
+        val tenant = TenantId.next(ids)
+        val project = ProjectId.next(ids)
+        val first = newSite(tenant, project)
+        inTenant(tenant) { sites.add(first, user) }
+
+        val second = first.site.revise(land(), ids, Drawn.timeZones, now())
+        val stored = inTenant(tenant) { sites.revise(second, user) }
+
+        stored shouldBe second.site.copy(version = 1)
+        read(tenant) { sites.ofProject(project) } shouldBe stored
+        read(tenant) { revisions.find(first.site.id, 1) } shouldBe first.revision
+        read(tenant) { revisions.find(first.site.id, 2) } shouldBe second.revision
+        read(tenant) { revisions.summary(first.site.id, 2) } shouldBe SiteRevisionSummary.of(second.revision)
+        read(tenant) { revisions.page(first.site.id, null, 1) }.items shouldContainExactly
+            listOf(SiteRevisionSummary.of(second.revision))
+        read(tenant) { revisions.page(first.site.id, 2, 1) }.items.map { it.number } shouldContainExactly listOf(1)
+        shouldThrow<StaleVersion> { inTenant(tenant) { sites.revise(second, user) } }
+        read(tenant) { revisions.page(first.site.id, null, 10) }.items.size shouldBe 2
+    }
+
+    @Test
+    fun `a project has at most 1 site`() {
+        val tenant = TenantId.next(ids)
+        val project = ProjectId.next(ids)
+        val first = newSite(tenant, project)
+        inTenant(tenant) { sites.add(first, user) }
+
+        shouldThrow<DuplicateKey> { inTenant(tenant) { sites.add(newSite(tenant, project), user) } }
+        read(tenant) { sites.ofProject(project) } shouldBe first.site
+    }
+
+    @Test
+    fun `a tenant cannot read another tenant's site or import, nor write into it`() {
+        val (a, b) = TenantId.next(ids) to TenantId.next(ids)
+        val project = ProjectId.next(ids)
+        val draft = draft(a, project, listOf(shape("A")))
+        val site = newSite(a, project)
+        inTenant(a) {
+            imports.add(draft, key, user)
+            sites.add(site, user)
+        }
+
+        read(b) { imports.find(draft.id) }.shouldBeNull()
+        read(b) { imports.overview(draft.id) }.shouldBeNull()
+        read(b) { imports.shapes(draft.id, null, 10) }.items.shouldBeEmpty()
+        read(b) { imports.page(project, PageRequest(null, 10)) }.items.shouldBeEmpty()
+        read(b) { sites.find(site.site.id) }.shouldBeNull()
+        read(b) { sites.ofProject(project) }.shouldBeNull()
+        read(b) { revisions.find(site.site.id, 1) }.shouldBeNull()
+        read(b) { revisions.page(site.site.id, null, 10) }.items.shouldBeEmpty()
+        shouldThrowAny { inTenant(b) { imports.replace(draft.discard(now()), user) } }
+        shouldThrowAny { inTenant(b) { imports.add(draft(a, project, listOf(shape("B"))), key, user) } }
+        read(a) { imports.page(project, PageRequest(null, 10)) }.items.map { it.id } shouldContainExactly
+            listOf(draft.id)
+    }
+
+    @Test
+    fun `the default setbacks are the table the domain expert gave`() {
+        read(TenantId.next(ids)) { setbacks.all() } shouldContainExactlyInAnyOrder Setbacks.table
+    }
+
+    private fun <T> inTenant(
+        tenant: TenantId,
+        block: () -> T,
+    ): T = scope.runAs(tenant) { transactions.write(block) }
+
+    private fun <T> read(
+        tenant: TenantId,
+        block: () -> T,
+    ): T = scope.runAs(tenant) { transactions.read(block) }
+
+    private fun source() =
+        Source(
+            date = now(),
+            addedBy = user,
+            file = OriginalFile("land.kml", "a".repeat(SHA_256_LENGTH), 10, "kml"),
+            coordinateSystem = "WGS 84",
+            accuracy = Length(0.5),
+            surveyDate = LocalDate.parse("2026-11-30"),
+        )
+
+    private fun shape(name: String) = UploadedShape(name, listOf("North", "Plots"), Drawn.rectangle(0, 0, 50, 50))
+
+    private fun draft(
+        tenant: TenantId,
+        project: ProjectId,
+        shapes: List<UploadedShape>,
+    ): SiteImport {
+        val notShown = NotShownKind.entries.map { NotShown(it, "Map") } + NotShown(NotShownKind.LINK, null)
+        return NewImports(
+            ids,
+            Drawn.names,
+        ).fromFile(tenant, project, UploadedLand(shapes, notShown, source()), null, now())
+    }
+
+    /** Every kind of shape: with a hole, with a gap, crossing itself, and a line with a gap marked as a plot. */
+    private fun reviewedDraft(tenant: TenantId): SiteImport {
+        val hole = Drawn.corners(10, 10, 5, 5)
+        val open = AreaShape(Drawn.path(0 to 100, 50 to 100, 50 to 150, 0 to 150), listOf(Drawn.corners(10, 110, 5, 5)))
+        val crossing = AreaShape(Drawn.path(0 to 200, 50 to 250, 50 to 200, 0 to 250, 0 to 200))
+        val shapes =
+            listOf(
+                UploadedShape("Holed", listOf("North"), Drawn.rectangle(0, 0, 50, 50, hole), "0.25 ha"),
+                UploadedShape("Open", emptyList(), open),
+                UploadedShape(null, emptyList(), crossing),
+                UploadedShape("Line", emptyList(), Drawn.line(0 to 300, 50 to 300)),
+                UploadedShape("Boundary", emptyList(), Drawn.line(0 to 400, 50 to 400, 50 to 450, 0 to 450)),
+                UploadedShape("P1", emptyList(), Drawn.point(0, 500)),
+                UploadedShape("P2", emptyList(), Drawn.point(50, 500)),
+                UploadedShape("P3", emptyList(), Drawn.point(50, 550)),
+            )
+        val line = ObstacleDescription(ObstacleKind.TRANSMISSION_LINE, Voltage(220_000.0), LineCurrent.DC, Length(25.0))
+        return draft(tenant, ProjectId.next(ids), shapes)
+            .mark(Selection.Places(1, BOUNDARY), Mark.PLOT, Drawn.names, now())
+            .mark(Selection.Places(LINE), Mark.OBSTACLE, Drawn.names, now())
+            .describe(LINE, "TL", line, now())
+    }
+
+    private fun newSite(
+        tenant: TenantId,
+        project: ProjectId,
+    ): RevisedSite = NewSites(ids, Drawn.timeZones).add(tenant, project, existing = null, land(), now())
+
+    private fun land() =
+        draft(TenantId.next(ids), ProjectId.next(ids), listOf(shape("A"), shape("B")))
+            .let { it.copy(shapes = it.shapes + reviewedDraft(it.tenantId).shapes[LINE - 1].copy(place = 3)) }
+            .mark(Selection.Places(1, 2), Mark.PLOT, Drawn.names, now())
+            .confirm(null, now())
+            .land
+
+    @SpringBootApplication
+    class TestApplication
+
+    private companion object {
+        const val GAP = 2
+        const val LINE = 4
+        const val BOUNDARY = 5
+        const val SHA_256_LENGTH = 64
+    }
+}

@@ -1,0 +1,178 @@
+package com.rensaar.solarlayout.site.application
+
+import com.rensaar.solarlayout.application.Access
+import com.rensaar.solarlayout.application.Actor
+import com.rensaar.solarlayout.application.CommonPorts
+import com.rensaar.solarlayout.application.NotFound
+import com.rensaar.solarlayout.application.Page
+import com.rensaar.solarlayout.application.PageRequest
+import com.rensaar.solarlayout.application.StorageKey
+import com.rensaar.solarlayout.application.UseCase
+import com.rensaar.solarlayout.sharedkernel.Length
+import com.rensaar.solarlayout.sharedkernel.Permission
+import com.rensaar.solarlayout.sharedkernel.ViolationCode
+import com.rensaar.solarlayout.sharedkernel.Violations
+import com.rensaar.solarlayout.site.domain.DraftShape
+import com.rensaar.solarlayout.site.domain.NewImports
+import com.rensaar.solarlayout.site.domain.Overlap
+import com.rensaar.solarlayout.site.domain.ProjectId
+import com.rensaar.solarlayout.site.domain.SetbackRules
+import com.rensaar.solarlayout.site.domain.SiteImport
+import com.rensaar.solarlayout.site.domain.SiteImportId
+import com.rensaar.solarlayout.site.domain.Source
+import com.rensaar.solarlayout.site.domain.UploadedLand
+import com.rensaar.solarlayout.site.domain.flaggedLines
+import com.rensaar.solarlayout.site.domain.overlaps
+import java.time.LocalDate
+
+/** A site import with what the review shows beside it: plots that share land, and the lines to check, by place. */
+data class ImportReview(
+    val import: SiteImport,
+    val overlaps: List<Overlap>,
+    val linesToCheck: Set<Int>,
+) {
+    companion object {
+        fun of(
+            import: SiteImport,
+            rules: SetbackRules,
+        ) = ImportReview(import, import.overlaps(), import.flaggedLines(rules).map { it.place }.toSet())
+    }
+}
+
+/** Starts a draft from an uploaded land file, for a project with or without a site. */
+class StartImportFromFile(
+    private val stores: SiteStores,
+    private val files: LandFiles,
+    private val projects: Projects,
+    private val rules: SiteRules,
+    private val ports: CommonPorts,
+) : UseCase<StartImportFromFile.Command, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
+    /** The upload at [key], which the person calls [fileName], with what they know of its survey. */
+    data class Command(
+        val projectId: ProjectId,
+        val key: String,
+        val fileName: String,
+        val accuracy: Length? = null,
+        val surveyDate: LocalDate? = null,
+    )
+
+    override fun execute(
+        actor: Actor,
+        command: Command,
+    ): ImportReview {
+        val (key, name) = checked(command)
+        if (!projects.exists(actor, command.projectId)) throw NotFound("project ${command.projectId}")
+        val uploaded = files.read(actor, key, name)
+        return ports.transactions.write {
+            val now = ports.clock.now()
+            val source =
+                Source(
+                    date = now,
+                    addedBy = actor.userId,
+                    file = uploaded.file,
+                    coordinateSystem = uploaded.contents.coordinateSystem,
+                    accuracy = command.accuracy,
+                    surveyDate = command.surveyDate,
+                )
+            val land = UploadedLand(uploaded.contents.shapes, uploaded.contents.notShown, source)
+            val current = stores.currentRevisionOf(command.projectId)
+            val import =
+                NewImports(ports.ids, rules.names).fromFile(actor.tenantId, command.projectId, land, current, now)
+            stores.imports.add(import, key, actor.userId)
+            ports.events.record(importEvent("started", actor, import))
+            ImportReview.of(import, stores.setbackRules())
+        }
+    }
+
+    private fun checked(command: Command): Pair<StorageKey, String> {
+        val v = Violations()
+        val name = v.requiredText("fileName", command.fileName, FILE_NAME_MAX)
+        val key = runCatching { StorageKey(command.key) }.onFailure { v.add("key", ViolationCode.INVALID) }
+        if (command.accuracy != null && command.accuracy.metres <= 0) v.add("accuracy", ViolationCode.NOT_POSITIVE)
+        v.throwIfAny()
+        return key.getOrThrow() to name
+    }
+}
+
+private fun SiteStores.currentRevisionOf(projectId: ProjectId) =
+    sites.ofProject(projectId)?.let { revisions.find(it.id, it.currentRevision) }
+
+/** 1 page of a project's drafts and its confirmed and discarded imports, newest first. */
+class ListSiteImports(
+    private val stores: SiteStores,
+    private val projects: Projects,
+    private val ports: CommonPorts,
+) : UseCase<ListSiteImports.Query, Page<SiteImportOverview>>(Access.Requires(Permission.SITE_READ)) {
+    data class Query(
+        val projectId: ProjectId,
+        val page: PageRequest,
+    )
+
+    override fun execute(
+        actor: Actor,
+        command: Query,
+    ): Page<SiteImportOverview> {
+        if (!projects.exists(actor, command.projectId)) throw NotFound("project ${command.projectId}")
+        return ports.transactions.read { stores.imports.page(command.projectId, command.page) }
+    }
+}
+
+/** 1 import, with what its review shows. */
+class GetSiteImport(
+    private val stores: SiteStores,
+    private val ports: CommonPorts,
+) : UseCase<SiteImportId, ImportReview>(Access.Requires(Permission.SITE_READ)) {
+    override fun execute(
+        actor: Actor,
+        command: SiteImportId,
+    ): ImportReview =
+        ports.transactions.read {
+            val import = stores.imports.find(command) ?: throw NotFound("site import $command")
+            ImportReview.of(import, stores.setbackRules())
+        }
+}
+
+/** 1 page of an import's shapes, in the file's order. */
+class ListDraftShapes(
+    private val stores: SiteStores,
+    private val ports: CommonPorts,
+) : UseCase<ListDraftShapes.Query, ListDraftShapes.Result>(Access.Requires(Permission.SITE_READ)) {
+    /** The page after the shape at [after], or the first. */
+    data class Query(
+        val importId: SiteImportId,
+        val after: Int?,
+        val limit: Int,
+    )
+
+    data class Result(
+        val page: Page<DraftShape>,
+        val linesToCheck: Set<Int>,
+    )
+
+    override fun execute(
+        actor: Actor,
+        command: Query,
+    ): Result =
+        ports.transactions.read {
+            stores.imports.overview(command.importId) ?: throw NotFound("site import ${command.importId}")
+            val page = stores.imports.shapes(command.importId, command.after, command.limit)
+            Result(
+                page,
+                page.items
+                    .flaggedLines(stores.setbackRules())
+                    .map { it.place }
+                    .toSet(),
+            )
+        }
+}
+
+/** Every shape of an import at once, for a map. */
+class GetDraftMap(
+    private val stores: SiteStores,
+    private val ports: CommonPorts,
+) : UseCase<SiteImportId, SiteImport>(Access.Requires(Permission.SITE_READ)) {
+    override fun execute(
+        actor: Actor,
+        command: SiteImportId,
+    ): SiteImport = ports.transactions.read { stores.imports.find(command) } ?: throw NotFound("site import $command")
+}

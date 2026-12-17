@@ -40,8 +40,8 @@ class DefectsTest {
     @Test
     fun `a line is checked for a gap only when it is marked as a plot`() {
         val unmarked = draft(openBy(60.0))
-        val asObstacle = unmarked.mark(1, Use.OBSTACLE)
-        val asPlot = unmarked.mark(1, Use.PLOT)
+        val asObstacle = unmarked.mark(1, Mark.OBSTACLE)
+        val asPlot = unmarked.mark(1, Mark.PLOT)
 
         unmarked[1].defects.shouldBeEmpty()
         asObstacle[1].shape shouldBe openBy(60.0)
@@ -55,12 +55,12 @@ class DefectsTest {
             .metres shouldBe (60.0 plusOrMinus 0.001)
         asPlot[1].repaired shouldBe AreaShape(openBy(60.0).positions + openBy(60.0).positions.first())
         // The line as uploaded is kept, so that marking it as an obstacle brings it back.
-        asPlot.mark(1, Use.OBSTACLE)[1].shape shouldBe openBy(60.0)
+        asPlot.mark(1, Mark.OBSTACLE)[1].shape shouldBe openBy(60.0)
     }
 
     @Test
     fun `a gap over 100 m stays open until the user closes it with a straight line`() {
-        val draft = draft(openBy(101.0)).mark(1, Use.PLOT)
+        val draft = draft(openBy(101.0)).mark(1, Mark.PLOT)
         val closed = draft.resolve(Resolution.CloseWithStraightLine)
 
         draft[1].states() shouldContainExactly listOf(GAP to OPEN)
@@ -71,7 +71,7 @@ class DefectsTest {
 
     @Test
     fun `an undone repair is open again`() {
-        val undone = draft(openBy(60.0)).mark(1, Use.PLOT).undo(GAP)
+        val undone = draft(openBy(60.0)).mark(1, Mark.PLOT).undo(GAP)
 
         undone[1].states() shouldContainExactly listOf(GAP to OPEN)
         undone[1].repaired.shouldBeNull()
@@ -121,7 +121,7 @@ class DefectsTest {
     @Test
     fun `a boundary that was closed is then checked for loops`() {
         val open = LineShape(crossed(1.0).outer.dropLast(1) + path(0 to 20))
-        val draft = draft(open).mark(1, Use.PLOT)
+        val draft = draft(open).mark(1, Mark.PLOT)
 
         draft[1].states() shouldContainExactly listOf(GAP to REPAIRED, SELF_CROSSING to REPAIRED)
         // Undoing the loop keeps the gap closed; undoing the gap leaves no boundary to check.

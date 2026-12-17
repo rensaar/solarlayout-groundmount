@@ -138,7 +138,7 @@ internal class Matching(
         val place = draft.place
 
         /** The area it would have as a plot, which for a line is the boundary it draws. */
-        val area by lazy { draft.markedAs(Use.PLOT).plotShape }
+        val area by lazy { draft.markedAs(Mark.PLOT).plotShape }
         val polygon: Polygon? by lazy { area?.let(plane::polygonOf) }
         val extent = Envelope().apply { draft.shape.positions.forEach { expandToInclude(plane.pointOf(it)) } }
 
@@ -191,14 +191,14 @@ internal fun DraftShape.matchedAs(
     if (match.state == MatchState.PROPOSED) return copy(match = match)
     return when (val id = match.id) {
         is PlotId -> {
-            markedAs(Use.PLOT).copy(match = match, name = current.plot(id).name)
+            markedAs(Mark.PLOT).copy(match = match, name = current.plot(id).name)
         }
 
         is ObstacleId -> {
             val obstacle = current.obstacle(id)
             val facts = obstacle.facts
             val width = facts.width.takeIf { uploaded is LineShape }
-            markedAs(Use.OBSTACLE)
+            markedAs(Mark.OBSTACLE)
                 .copy(match = match, name = obstacle.name, type = facts.type, height = facts.height, width = width)
         }
     }

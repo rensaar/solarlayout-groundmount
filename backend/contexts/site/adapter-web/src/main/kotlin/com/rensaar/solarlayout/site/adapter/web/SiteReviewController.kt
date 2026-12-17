@@ -1,0 +1,90 @@
+package com.rensaar.solarlayout.site.adapter.web
+
+import com.rensaar.solarlayout.site.adapter.web.api.DescribeShape
+import com.rensaar.solarlayout.site.adapter.web.api.JoinPoints
+import com.rensaar.solarlayout.site.adapter.web.api.MarkShapes
+import com.rensaar.solarlayout.site.adapter.web.api.ResolveDefect
+import com.rensaar.solarlayout.site.adapter.web.api.Site
+import com.rensaar.solarlayout.site.adapter.web.api.SiteImport
+import com.rensaar.solarlayout.site.adapter.web.api.SiteReviewApi
+import com.rensaar.solarlayout.site.adapter.web.api.UndoRepair
+import com.rensaar.solarlayout.site.application.SiteUseCases
+import com.rensaar.solarlayout.site.domain.DefectKind
+import com.rensaar.solarlayout.site.domain.Mark
+import com.rensaar.solarlayout.web.CurrentActor
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.RestController
+import com.rensaar.solarlayout.site.application.DescribeShape as DescribeShapeUseCase
+import com.rensaar.solarlayout.site.application.JoinPoints as JoinPointsUseCase
+import com.rensaar.solarlayout.site.application.MarkShapes as MarkShapesUseCase
+import com.rensaar.solarlayout.site.application.ResolveDefect as ResolveDefectUseCase
+import com.rensaar.solarlayout.site.application.UndoRepair as UndoRepairUseCase
+
+/** The review of a draft. Each change gives the import's new summary, with its new ETag. */
+@RestController
+class SiteReviewController(
+    private val site: SiteUseCases,
+) : SiteReviewApi {
+    override fun markDraftShapes(
+        ifMatch: String,
+        importId: String,
+        markShapes: MarkShapes,
+    ): ResponseEntity<SiteImport> {
+        val mark = Mark.valueOf(markShapes.mark.name)
+        val command =
+            MarkShapesUseCase.Command(draftRef(importId, ifMatch), markShapes.selection.toSelection(), mark)
+        return ok(onSelected { site.mark(CurrentActor.get(), command) })
+    }
+
+    override fun joinDraftPoints(
+        ifMatch: String,
+        importId: String,
+        joinPoints: JoinPoints,
+    ): ResponseEntity<SiteImport> {
+        val command = JoinPointsUseCase.Command(draftRef(importId, ifMatch), joinPoints.selection.toSelection())
+        return ok(onSelected { site.joinPoints(CurrentActor.get(), command) })
+    }
+
+    override fun resolveDefect(
+        ifMatch: String,
+        importId: String,
+        place: Int,
+        resolveDefect: ResolveDefect,
+    ): ResponseEntity<SiteImport> {
+        val command = ResolveDefectUseCase.Command(draftRef(importId, ifMatch), place, resolveDefect.toResolution())
+        return ok(site.resolve(CurrentActor.get(), command))
+    }
+
+    override fun undoRepair(
+        ifMatch: String,
+        importId: String,
+        place: Int,
+        undoRepair: UndoRepair,
+    ): ResponseEntity<SiteImport> {
+        val defect = DefectKind.valueOf(undoRepair.defect.name)
+        val command = UndoRepairUseCase.Command(draftRef(importId, ifMatch), place, defect)
+        return ok(site.undoRepair(CurrentActor.get(), command))
+    }
+
+    override fun describeDraftShape(
+        ifMatch: String,
+        importId: String,
+        place: Int,
+        describeShape: DescribeShape,
+    ): ResponseEntity<SiteImport> {
+        val obstacle = describeShape.obstacle?.toDescription()
+        val command =
+            DescribeShapeUseCase.Command(draftRef(importId, ifMatch), place, describeShape.name, obstacle)
+        return ok(site.describe(CurrentActor.get(), command))
+    }
+
+    override fun confirmSiteImport(
+        ifMatch: String,
+        importId: String,
+    ): ResponseEntity<Site> = ok(site.confirm(CurrentActor.get(), draftRef(importId, ifMatch)))
+
+    override fun discardSiteImport(
+        ifMatch: String,
+        importId: String,
+    ): ResponseEntity<SiteImport> = ok(site.discard(CurrentActor.get(), draftRef(importId, ifMatch)))
+}

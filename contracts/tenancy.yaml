@@ -54,6 +54,8 @@ paths:
                   - project:create
                   - project:read
                   - project:update
+                  - site:manage
+                  - site:read
                 staff: false
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"

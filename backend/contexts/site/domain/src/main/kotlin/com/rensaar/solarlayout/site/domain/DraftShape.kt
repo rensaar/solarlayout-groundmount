@@ -6,7 +6,7 @@ import com.rensaar.solarlayout.sharedkernel.Violations
 import com.rensaar.solarlayout.sharedkernel.Voltage
 
 /** What the user marks a draft shape as. One that is not marked is left out too. */
-enum class Use { PLOT, OBSTACLE, LEFT_OUT }
+enum class Mark { PLOT, OBSTACLE, LEFT_OUT }
 
 /** How sure it is that a draft shape is the same land as a plot or an obstacle of the current revision. */
 enum class MatchState {
@@ -35,9 +35,13 @@ data class ObstacleDescription(
     val width: Length? = null,
 ) {
     internal fun check(violations: Violations) {
-        if (lineVoltage != null && lineVoltage.volts <= 0) violations.add("lineVoltage", ViolationCode.NOT_POSITIVE)
-        if (height != null && height.metres < 0) violations.add("height", ViolationCode.INVALID)
-        if (width != null && width.metres <= 0) violations.add("width", ViolationCode.NOT_POSITIVE)
+        if (lineVoltage != null &&
+            lineVoltage.volts <= 0
+        ) {
+            violations.add("obstacle.lineVoltage", ViolationCode.NOT_POSITIVE)
+        }
+        if (height != null && height.metres < 0) violations.add("obstacle.height", ViolationCode.INVALID)
+        if (width != null && width.metres <= 0) violations.add("obstacle.width", ViolationCode.NOT_POSITIVE)
     }
 }
 
@@ -55,7 +59,7 @@ data class DraftShape(
     val joinedFrom: List<Int> = emptyList(),
     val repaired: AreaShape? = null,
     val defects: List<Defect> = emptyList(),
-    val use: Use? = null,
+    val mark: Mark? = null,
     val type: ObstacleType? = null,
     val height: Length? = null,
     val width: Length? = null,
@@ -86,27 +90,27 @@ data class DraftShape(
     /** The area that the product measures, for a shape drawn or marked as an area. */
     val measuredArea: Area?
         get() {
-            val area = plotShape.takeIf { uploaded is AreaShape || use == Use.PLOT } ?: return null
+            val area = plotShape.takeIf { uploaded is AreaShape || mark == Mark.PLOT } ?: return null
             return Area(LocalPlane.centredOn(listOf(area)).polygonOf(area).area)
         }
 
-    /** Whether it may be marked as [use]. A point is no boundary, and joining points makes plots only. */
-    fun canBe(use: Use) =
-        when (use) {
-            Use.PLOT -> uploaded !is PointShape
-            Use.OBSTACLE -> joinedFrom.isEmpty()
-            Use.LEFT_OUT -> true
+    /** Whether it may be marked as [mark]. A point is no boundary, and joining points makes plots only. */
+    fun canBe(mark: Mark) =
+        when (mark) {
+            Mark.PLOT -> uploaded !is PointShape
+            Mark.OBSTACLE -> joinedFrom.isEmpty()
+            Mark.LEFT_OUT -> true
         }
 
     /**
-     * The shape marked as [use]. A line is checked as a boundary when it
+     * The shape marked as [mark]. A line is checked as a boundary when it
      * becomes a plot, and otherwise stays as uploaded.
      */
-    internal fun markedAs(use: Use): DraftShape {
-        val marked = copy(use = use)
+    internal fun markedAs(mark: Mark): DraftShape {
+        val marked = copy(mark = mark)
         return when {
-            uploaded !is LineShape || use == this.use -> marked
-            use == Use.PLOT -> marked.checked(check())
+            uploaded !is LineShape || mark == this.mark -> marked
+            mark == Mark.PLOT -> marked.checked(check())
             else -> marked.copy(repaired = null, defects = emptyList())
         }
     }
@@ -163,22 +167,22 @@ data class DraftShape(
 
     private fun stateOf(kind: DefectKind) = defects.firstOrNull { it.kind == kind }?.state
 
-    val isUsed get() = use == Use.PLOT || use == Use.OBSTACLE
+    val isUsed get() = mark == Mark.PLOT || mark == Mark.OBSTACLE
 
     /** The shape with a name: its own, or the first default name that is not [taken]. */
     internal fun named(
         names: DefaultNames,
         taken: Set<String>,
     ): DraftShape {
-        if (name != null || use == null || use == Use.LEFT_OUT) return this
-        return copy(name = generateSequence(1) { it + 1 }.map { names.nameOf(use, it) }.first { it !in taken })
+        if (name != null || mark == null || mark == Mark.LEFT_OUT) return this
+        return copy(name = generateSequence(1) { it + 1 }.map { names.nameOf(mark, it) }.first { it !in taken })
     }
 
     internal fun described(
         name: String,
         obstacle: ObstacleDescription?,
     ): DraftShape {
-        refuseUnless(obstacle == null || use == Use.OBSTACLE, Refusal.NOT_AN_OBSTACLE)
+        refuseUnless(obstacle == null || mark == Mark.OBSTACLE, Refusal.NOT_AN_OBSTACLE)
         val violations = Violations()
         val named = copy(name = violations.requiredText("name", name, NAME_MAX))
         obstacle?.check(violations)

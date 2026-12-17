@@ -3,6 +3,7 @@ package com.rensaar.solarlayout.equipmentcatalog.adapter.web
 import com.jayway.jsonpath.JsonPath
 import com.rensaar.solarlayout.application.Actor
 import com.rensaar.solarlayout.application.fakes.FakePorts
+import com.rensaar.solarlayout.application.fakes.FakeStorage
 import com.rensaar.solarlayout.application.fakes.actor
 import com.rensaar.solarlayout.application.fakes.tickingClock
 import com.rensaar.solarlayout.equipmentcatalog.application.Catalog
@@ -12,7 +13,6 @@ import com.rensaar.solarlayout.equipmentcatalog.application.EquipmentUseCases
 import com.rensaar.solarlayout.equipmentcatalog.application.FakeInverters
 import com.rensaar.solarlayout.equipmentcatalog.application.FakePvModules
 import com.rensaar.solarlayout.equipmentcatalog.application.FakeSpecReader
-import com.rensaar.solarlayout.equipmentcatalog.application.FakeStorage
 import com.rensaar.solarlayout.equipmentcatalog.application.MAX_FILE_BYTES
 import com.rensaar.solarlayout.equipmentcatalog.application.StartUpload
 import com.rensaar.solarlayout.equipmentcatalog.domain.InverterId

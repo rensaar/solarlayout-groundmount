@@ -1,0 +1,183 @@
+package com.rensaar.solarlayout.site.application
+
+import com.rensaar.solarlayout.application.DuplicateKey
+import com.rensaar.solarlayout.application.Page
+import com.rensaar.solarlayout.application.PageRequest
+import com.rensaar.solarlayout.application.StaleVersion
+import com.rensaar.solarlayout.application.StorageKey
+import com.rensaar.solarlayout.sharedkernel.Length
+import com.rensaar.solarlayout.sharedkernel.TenantId
+import com.rensaar.solarlayout.sharedkernel.UserId
+import com.rensaar.solarlayout.sharedkernel.Voltage
+import com.rensaar.solarlayout.site.domain.AreaShape
+import com.rensaar.solarlayout.site.domain.DefaultSetback
+import com.rensaar.solarlayout.site.domain.LineCurrent
+import com.rensaar.solarlayout.site.domain.LineShape
+import com.rensaar.solarlayout.site.domain.ObstacleKind
+import com.rensaar.solarlayout.site.domain.PointShape
+import com.rensaar.solarlayout.site.domain.Position
+import com.rensaar.solarlayout.site.domain.ProjectId
+import com.rensaar.solarlayout.site.domain.RevisedSite
+import com.rensaar.solarlayout.site.domain.Shape
+import com.rensaar.solarlayout.site.domain.Site
+import com.rensaar.solarlayout.site.domain.SiteId
+import com.rensaar.solarlayout.site.domain.SiteImport
+import com.rensaar.solarlayout.site.domain.SiteImportId
+import com.rensaar.solarlayout.site.domain.SiteRevision
+import com.rensaar.solarlayout.site.domain.UploadedShape
+
+/**
+ * Reads a made-up land file, 1 shape on each line: "point a 75,25",
+ * "line b 75,25 75.1,25" or "area c 75,25 75.1,25 75.1,25.1 75,25". A name
+ * may have its folder before it, as in "area north/c". Anything else cannot
+ * be read.
+ */
+class FakeLandFileReader : LandFileReader {
+    override fun read(bytes: ByteArray): LandFileContents {
+        val lines = bytes.decodeToString().lines().filter { it.isNotBlank() }
+        return LandFileContents(LandFileType.KML, "WGS 84", lines.map(::shape), emptyList())
+    }
+
+    private fun shape(line: String): UploadedShape {
+        val words = line.split(' ')
+        val positions = words.drop(2).map { it.split(',').map(String::toDouble).let { (x, y) -> Position(x, y) } }
+        val path = words.getOrElse(1) { "" }.split('/')
+        return UploadedShape(path.last(), path.dropLast(1), shape(words.first(), positions))
+    }
+
+    private fun shape(
+        kind: String,
+        positions: List<Position>,
+    ): Shape =
+        when (kind) {
+            "point" -> PointShape(positions.single())
+            "line" -> LineShape(positions)
+            "area" -> AreaShape(positions)
+            else -> throw UnreadableLandFile.NotKml("Not a shape: $kind")
+        }
+}
+
+/** A few default setbacks: enough for the rules to load, with 1 voltage for a line. */
+val fakeSetbacks =
+    DefaultSetbacks {
+        (ObstacleKind.entries - ObstacleKind.TRANSMISSION_LINE + null).map { DefaultSetback(it, Length(5.0)) } +
+            DefaultSetback(ObstacleKind.TRANSMISSION_LINE, Length(17.5), Voltage(220_000.0), LineCurrent.AC)
+    }
+
+/**
+ * Sites and their revisions in memory, with the checks that the tables make:
+ * 1 site for a project, and the version. [tenant] stands in for the tenant
+ * filter.
+ */
+class FakeSites :
+    SiteRepository,
+    SiteRevisionRepository {
+    val rows = mutableMapOf<SiteId, Site>()
+    val revisions = mutableListOf<SiteRevision>()
+    var tenant: TenantId? = null
+
+    override fun find(id: SiteId) = rows[id]?.takeIf { it.tenantId == tenant }
+
+    override fun ofProject(projectId: ProjectId) =
+        rows.values.singleOrNull { it.projectId == projectId && it.tenantId == tenant }
+
+    override fun add(
+        revised: RevisedSite,
+        by: UserId,
+    ) {
+        val taken = rows.values.any { it.projectId == revised.site.projectId }
+        if (taken) throw DuplicateKey(IllegalStateException("${revised.site.projectId}"))
+        rows[revised.site.id] = revised.site
+        revisions += revised.revision
+    }
+
+    override fun revise(
+        revised: RevisedSite,
+        by: UserId,
+    ): Site {
+        val site = revised.site
+        if (rows.getValue(site.id).version != site.version) throw StaleVersion("${site.id}")
+        revisions += revised.revision
+        return site.copy(version = site.version + 1).also { rows[site.id] = it }
+    }
+
+    override fun find(
+        siteId: SiteId,
+        number: Int,
+    ) = revisions.singleOrNull { it.siteId == siteId && it.number == number && find(siteId) != null }
+
+    override fun summary(
+        siteId: SiteId,
+        number: Int,
+    ) = find(siteId, number)?.let(SiteRevisionSummary::of)
+
+    override fun page(
+        siteId: SiteId,
+        after: Int?,
+        limit: Int,
+    ): Page<SiteRevisionSummary> {
+        val ofSite = revisions.filter { it.siteId == siteId && find(siteId) != null }.sortedByDescending { it.number }
+        return Page.of(ofSite.filter { after == null || it.number < after }.map(SiteRevisionSummary::of), limit)
+    }
+}
+
+/** Site imports in memory, with the version check of the table. [tenant] stands in for the tenant filter. */
+class FakeSiteImports : SiteImportRepository {
+    val rows = mutableMapOf<SiteImportId, SiteImport>()
+    private val files = mutableMapOf<String, StorageKey>()
+    var tenant: TenantId? = null
+
+    override fun find(id: SiteImportId) = rows[id]?.takeIf { it.tenantId == tenant }
+
+    override fun overview(id: SiteImportId) = find(id)?.let(::overviewOf)
+
+    override fun page(
+        projectId: ProjectId,
+        request: PageRequest,
+    ): Page<SiteImportOverview> {
+        val after = request.after
+        val ofProject =
+            rows.values
+                .filter { it.projectId == projectId && it.tenantId == tenant }
+                .sortedByDescending { it.id.uuid }
+                .filter { after == null || it.id.uuid < after }
+        return Page.of(ofProject.map(::overviewOf), request.limit)
+    }
+
+    override fun shapes(
+        id: SiteImportId,
+        after: Int?,
+        limit: Int,
+    ) = Page.of(find(id)?.shapes.orEmpty().filter { after == null || it.place > after }, limit)
+
+    override fun add(
+        import: SiteImport,
+        file: StorageKey?,
+        by: UserId,
+    ) {
+        rows[import.id] = import
+        val checksum = import.source.file?.checksum
+        if (file != null && checksum != null) files[checksum] = file
+    }
+
+    override fun replace(
+        import: SiteImport,
+        by: UserId,
+    ): SiteImport {
+        if (rows.getValue(import.id).version != import.version) throw StaleVersion("${import.id}")
+        return import.copy(version = import.version + 1).also { rows[import.id] = it }
+    }
+
+    override fun originalFile(checksum: String) = files[checksum]
+
+    private fun overviewOf(import: SiteImport) =
+        SiteImportOverview(
+            id = import.id,
+            startedFrom = import.startedFrom,
+            state = import.state,
+            source = import.source,
+            version = import.version,
+            createdAt = import.createdAt,
+            updatedAt = import.updatedAt,
+        )
+}

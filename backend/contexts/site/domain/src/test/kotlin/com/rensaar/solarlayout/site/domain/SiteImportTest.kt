@@ -27,8 +27,8 @@ class SiteImportTest {
 
     private fun SiteImport.marked(
         selection: Selection,
-        use: Use,
-    ) = mark(selection, use, names, now).shapes.filter { it.use == use }.map { it.place }
+        mark: Mark,
+    ) = mark(selection, mark, names, now).shapes.filter { it.mark == mark }.map { it.place }
 
     private fun uploaded(
         shape: Shape,
@@ -54,7 +54,7 @@ class SiteImportTest {
                 ),
             )
 
-        draft.marked(Selection.Folder(listOf("Site", "Plots")), Use.PLOT) shouldContainExactly listOf(1, 2)
+        draft.marked(Selection.Folder(listOf("Site", "Plots")), Mark.PLOT) shouldContainExactly listOf(1, 2)
     }
 
     @Test
@@ -62,26 +62,26 @@ class SiteImportTest {
         val draft = draft(field, rectangle(150, 0, 100, 100), point(20, 20))
         val area = Selection.MapArea(Drawn.at(-1.0, -1.0), Drawn.at(200.0, 101.0))
 
-        draft.marked(area, Use.OBSTACLE) shouldContainExactly listOf(1, 3)
+        draft.marked(area, Mark.OBSTACLE) shouldContainExactly listOf(1, 3)
         // A point cannot be a plot, so a selection passes over it.
-        draft.marked(area, Use.PLOT) shouldContainExactly listOf(1)
+        draft.marked(area, Mark.PLOT) shouldContainExactly listOf(1)
     }
 
     @Test
     fun `a point on its own cannot be a plot`() {
-        shouldThrow<ChangeRefused> { draft(field, point(20, 20)).mark(2, Use.PLOT) }
+        shouldThrow<ChangeRefused> { draft(field, point(20, 20)).mark(2, Mark.PLOT) }
             .reason shouldBe Refusal.CANNOT_BE_THAT
     }
 
     @Test
     fun `a shape that does not exist cannot be marked`() {
-        shouldThrow<UnknownShape> { draft(field).mark(9, Use.PLOT) }
+        shouldThrow<UnknownShape> { draft(field).mark(9, Mark.PLOT) }
     }
 
     @Test
     fun `a plot or an obstacle without a name gets one, and the user can change it`() {
         val draft = draft(listOf(uploaded(field, "Plot 1"), uploaded(field, null), uploaded(road, "  ")))
-        val marked = draft.mark(1, Use.PLOT).mark(2, Use.PLOT).mark(3, Use.OBSTACLE)
+        val marked = draft.mark(1, Mark.PLOT).mark(2, Mark.PLOT).mark(3, Mark.OBSTACLE)
 
         draft[2].name.shouldBeNull()
         marked.shapes.map { it.name } shouldContainExactly listOf("Plot 1", "Plot 2", "Obstacle 1")
@@ -95,14 +95,14 @@ class SiteImportTest {
         val joined = draft[5]
 
         joined.joinedFrom shouldContainExactly listOf(1, 2, 3, 4)
-        joined.use.shouldBeNull()
+        joined.mark.shouldBeNull()
         // The last point joins the first at any distance: here 300 m.
         joined.defects.shouldBeEmpty()
         joined.measuredArea.shouldNotBeNull().squareMetres shouldBe (90_000.0 plusOrMinus 5.0)
         problemsOf(draft) shouldContainExactly listOf(Problem(ProblemKind.NO_PLOT))
         draft.leftOut shouldHaveSize 4
 
-        val accepted = draft.mark(5, Use.PLOT)
+        val accepted = draft.mark(5, Mark.PLOT)
         accepted.leftOut.shouldBeEmpty()
         accepted
             .confirm(null, now)
@@ -129,17 +129,17 @@ class SiteImportTest {
         val joined = draft.joinPoints(Selection.NameStart("bw"), names, null, now)
 
         joined[7].joinedFrom shouldContainExactly listOf(1, 2, 3, 4)
-        joined[7].use shouldBe Use.PLOT
+        joined[7].mark shouldBe Mark.PLOT
         joined.leftOut.map { it.place } shouldContainExactly listOf(5, 6)
         // Joining makes plots only.
-        shouldThrow<ChangeRefused> { joined.mark(7, Use.OBSTACLE) }
+        shouldThrow<ChangeRefused> { joined.mark(7, Mark.OBSTACLE) }
         shouldThrow<ChangeRefused> { draft.joinPoints(Selection.Places(1, 2), names, null, now) }
             .reason shouldBe Refusal.TOO_FEW_POINTS
     }
 
     @Test
     fun `changing an obstacle's type clears the facts that no longer apply`() {
-        val marked = draft(road).mark(1, Use.OBSTACLE)
+        val marked = draft(road).mark(1, Mark.OBSTACLE)
         val canal = ObstacleDescription(ObstacleKind.CANAL, height = Length(0.0), width = Length(8.0))
         val line = canal.copy(kind = ObstacleKind.TRANSMISSION_LINE, lineVoltage = Voltage(33_000.0))
 
@@ -156,25 +156,26 @@ class SiteImportTest {
 
     @Test
     fun `a height below 0, and a width or a voltage of 0, are refused together`() {
-        val marked = draft(road).mark(1, Use.OBSTACLE)
+        val marked = draft(road).mark(1, Mark.OBSTACLE)
         val wrong = ObstacleDescription(ObstacleKind.ROAD, Voltage(0.0), null, Length(-1.0), Length(0.0))
 
         shouldThrow<InvalidInput> { marked.describe(1, "Road", wrong, now) }
             .violations
-            .map { it.field } shouldContainExactlyInAnyOrder listOf("height", "width", "lineVoltage")
+            .map { it.field } shouldContainExactlyInAnyOrder
+            listOf("obstacle.height", "obstacle.width", "obstacle.lineVoltage")
     }
 
     @Test
     fun `only an obstacle has a type`() {
         shouldThrow<ChangeRefused> {
-            draft(field).mark(1, Use.PLOT).describe(1, "Field", ObstacleDescription(ObstacleKind.TREE), now)
+            draft(field).mark(1, Mark.PLOT).describe(1, "Field", ObstacleDescription(ObstacleKind.TREE), now)
         }.reason shouldBe Refusal.NOT_AN_OBSTACLE
     }
 
     @Test
     fun `a refused confirmation lists every reason`() {
         val open = line(0 to 0, 200 to 0, 200 to 200, 0 to 200, 0 to 150)
-        val draft = draft(open, road).mark(1, Use.PLOT).mark(2, Use.OBSTACLE)
+        val draft = draft(open, road).mark(1, Mark.PLOT).mark(2, Mark.OBSTACLE)
 
         problemsOf(draft) shouldContainExactlyInAnyOrder
             listOf(
@@ -182,7 +183,7 @@ class SiteImportTest {
                 Problem(ProblemKind.NO_TYPE, 2),
                 Problem(ProblemKind.NO_HEIGHT, 2),
             )
-        problemsOf(draft.mark(1, Use.LEFT_OUT).mark(2, Use.LEFT_OUT)) shouldContainExactly
+        problemsOf(draft.mark(1, Mark.LEFT_OUT).mark(2, Mark.LEFT_OUT)) shouldContainExactly
             listOf(Problem(ProblemKind.NO_PLOT))
     }
 
@@ -190,8 +191,8 @@ class SiteImportTest {
     fun `confirming gives the marked shapes to the site and leaves the others out`() {
         val draft =
             draft(field, road, point(5, 5))
-                .mark(1, Use.PLOT)
-                .mark(2, Use.OBSTACLE)
+                .mark(1, Mark.PLOT)
+                .mark(2, Mark.OBSTACLE)
                 .describe(2, "Road", ObstacleDescription(ObstacleKind.ROAD, height = Length(0.0)), now)
 
         val (confirmed, land) = draft.confirm(null, now)
@@ -206,10 +207,10 @@ class SiteImportTest {
 
     @Test
     fun `a confirmed or discarded draft does not change`() {
-        val ready = draft(field).mark(1, Use.PLOT)
+        val ready = draft(field).mark(1, Mark.PLOT)
 
         for (closed in listOf(ready.confirm(null, now).import, ready.discard(now))) {
-            shouldThrow<ImportClosed> { closed.mark(1, Use.LEFT_OUT) }
+            shouldThrow<ImportClosed> { closed.mark(1, Mark.LEFT_OUT) }
             shouldThrow<ImportClosed> { closed.confirm(null, now) }
             shouldThrow<ImportClosed> { closed.discard(now) }
         }
@@ -218,7 +219,7 @@ class SiteImportTest {
     @Test
     fun `overlapping plots are shown, and do not stop the confirmation`() {
         val draft = draft(field, rectangle(90, 0, 100, 100), rectangle(190, 0, 50, 50))
-        val marked = draft.mark(Selection.Places(1, 2, 3), Use.PLOT, names, now)
+        val marked = draft.mark(Selection.Places(1, 2, 3), Mark.PLOT, names, now)
 
         val overlap = marked.overlaps().single()
         overlap.places shouldContainExactly listOf(1, 2)

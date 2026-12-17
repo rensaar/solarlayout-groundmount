@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Synthetic: survey points of several plots</name>
+    <description>Synthetic test file, not a real site. 12 corner points of 3 plots. The first letter of each name is the plot.</description>
+    <Placemark><name>A1</name><Point><coordinates>75.00000000,25.00000000,0</coordinates></Point></Placemark>
+    <Placemark><name>A2</name><Point><coordinates>75.00396471,25.00000000,0</coordinates></Point></Placemark>
+    <Placemark><name>A3</name><Point><coordinates>75.00396471,25.00270822,0</coordinates></Point></Placemark>
+    <Placemark><name>A4</name><Point><coordinates>75.00000000,25.00270822,0</coordinates></Point></Placemark>
+    <Placemark><name>B1</name><Point><coordinates>75.00594706,25.00000000,0</coordinates></Point></Placemark>
+    <Placemark><name>B2</name><Point><coordinates>75.00892059,25.00000000,0</coordinates></Point></Placemark>
+    <Placemark><name>B3</name><Point><coordinates>75.00941618,25.00180548,0</coordinates></Point></Placemark>
+    <Placemark><name>B4</name><Point><coordinates>75.00792941,25.00315959,0</coordinates></Point></Placemark>
+    <Placemark><name>B5</name><Point><coordinates>75.00594706,25.00270822,0</coordinates></Point></Placemark>
+    <Placemark><name>C1</name><Point><coordinates>75.00000000,25.00451369,0</coordinates></Point></Placemark>
+    <Placemark><name>C2</name><Point><coordinates>75.00297353,25.00451369,0</coordinates></Point></Placemark>
+    <Placemark><name>C3</name><Point><coordinates>75.00148677,25.00722191,0</coordinates></Point></Placemark>
+  </Document>
+</kml>

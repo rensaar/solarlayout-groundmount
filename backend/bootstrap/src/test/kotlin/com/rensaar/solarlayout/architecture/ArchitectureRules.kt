@@ -20,7 +20,8 @@ object ArchitectureRules {
      * Adding one is an architecture decision that shows in review (ADR 007,
      * ADR 028): tenants and users exist before any tenant is in scope, the
      * audit log and outbox carry the tenant as a column of their own, and the
-     * global equipment catalog is read by every tenant (ADR 032).
+     * global equipment catalog is read by every tenant (ADR 032). So are the
+     * default setbacks, which only a migration changes.
      */
     val globalEntities: Set<String> =
         setOf(
@@ -32,6 +33,7 @@ object ArchitectureRules {
             "GlobalPvModuleRevisionEntity",
             "GlobalInverterEntity",
             "GlobalInverterRevisionEntity",
+            "DefaultSetbackEntity",
         )
 
     /**

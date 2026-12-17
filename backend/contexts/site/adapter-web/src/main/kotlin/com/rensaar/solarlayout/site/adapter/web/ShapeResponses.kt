@@ -1,0 +1,84 @@
+package com.rensaar.solarlayout.site.adapter.web
+
+import com.rensaar.solarlayout.sharedkernel.Voltage
+import com.rensaar.solarlayout.site.adapter.web.api.DraftFeature
+import com.rensaar.solarlayout.site.adapter.web.api.DraftMap
+import com.rensaar.solarlayout.site.adapter.web.api.DraftProperties
+import com.rensaar.solarlayout.site.adapter.web.api.DraftShapeMeasuredArea
+import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionHeight
+import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionLineVoltage
+import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionWidth
+import com.rensaar.solarlayout.site.adapter.web.api.ShapeKind
+import com.rensaar.solarlayout.site.domain.AreaShape
+import com.rensaar.solarlayout.site.domain.Defect
+import com.rensaar.solarlayout.site.domain.DraftShape
+import com.rensaar.solarlayout.site.domain.LineShape
+import com.rensaar.solarlayout.site.domain.Mark
+import com.rensaar.solarlayout.site.domain.ObstacleType
+import com.rensaar.solarlayout.site.domain.PointShape
+import com.rensaar.solarlayout.site.domain.SiteImport
+import com.rensaar.solarlayout.site.adapter.web.api.DraftShape as ApiDraftShape
+import com.rensaar.solarlayout.site.adapter.web.api.LineCurrent as ApiLineCurrent
+import com.rensaar.solarlayout.site.adapter.web.api.Mark as ApiMark
+import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescription as ApiObstacleDescription
+import com.rensaar.solarlayout.site.adapter.web.api.ObstacleType as ApiObstacleType
+
+// The contract's shapes of a draft's points, lines and areas, in a list and
+// on a map (contracts/site.yaml).
+
+internal fun DraftShape.toResponse(voltageToCheck: Boolean) =
+    ApiDraftShape(
+        place = place,
+        folder = folder,
+        kind = kind(),
+        joinedFrom = joinedFrom,
+        voltageToCheck = voltageToCheck,
+        defects = defects.map(Defect::toResponse),
+        name = name,
+        mark = mark?.toResponse(),
+        areaInFile = areaInFile,
+        measuredArea = measuredArea?.let { DraftShapeMeasuredArea(it.squareMetres, DraftShapeMeasuredArea.Unit.M2) },
+        obstacle = if (mark == Mark.OBSTACLE) facts() else null,
+    )
+
+private fun DraftShape.facts() =
+    ApiObstacleDescription(
+        type = type?.toResponse(),
+        lineVoltage = type?.lineVoltage?.toResponse(),
+        lineCurrent = type?.lineCurrent?.let { ApiLineCurrent.valueOf(it.name) },
+        height = height?.let { ObstacleDescriptionHeight(it.metres, ObstacleDescriptionHeight.Unit.M) },
+        width = width?.let { ObstacleDescriptionWidth(it.metres, ObstacleDescriptionWidth.Unit.M) },
+    )
+
+internal fun Voltage.toResponse() = ObstacleDescriptionLineVoltage(volts, ObstacleDescriptionLineVoltage.Unit.V)
+
+internal fun ObstacleType.toResponse() = ApiObstacleType.valueOf(kind.name)
+
+private fun Mark.toResponse() = ApiMark.valueOf(name)
+
+private fun DraftShape.kind() =
+    when (uploaded) {
+        is PointShape -> ShapeKind.POINT
+        is LineShape -> ShapeKind.LINE
+        is AreaShape -> ShapeKind.AREA
+    }
+
+internal fun SiteImport.toMap() = DraftMap(DraftMap.Type.FEATURE_COLLECTION, version, shapes.map { it.toFeature() })
+
+private fun DraftShape.toFeature() =
+    DraftFeature(
+        DraftFeature.Type.FEATURE,
+        place,
+        uploaded.toGeometry(),
+        DraftProperties(
+            place = place,
+            folder = folder,
+            kind = kind(),
+            defects = defects.map(Defect::toResponse),
+            name = name,
+            mark = mark?.toResponse(),
+            obstacleType = type?.toResponse(),
+            repaired = repaired?.toGeometry(),
+            parts = parts.map { it.toGeometry() }.ifEmpty { null },
+        ),
+    )

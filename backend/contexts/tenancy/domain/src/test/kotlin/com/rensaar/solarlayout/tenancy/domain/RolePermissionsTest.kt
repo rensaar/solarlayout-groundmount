@@ -13,7 +13,7 @@ class RolePermissionsTest {
     }
 
     @Test
-    fun `a member works on projects and equipment but invites no one`() {
+    fun `a member works on projects, sites and equipment but invites no one`() {
         RolePermissions.of(TenantRole.MEMBER) shouldContainExactlyInAnyOrder
             listOf(
                 Permission.PROJECT_READ,
@@ -21,6 +21,8 @@ class RolePermissionsTest {
                 Permission.PROJECT_UPDATE,
                 Permission.EQUIPMENT_READ,
                 Permission.EQUIPMENT_MANAGE,
+                Permission.SITE_READ,
+                Permission.SITE_MANAGE,
             )
     }
 }

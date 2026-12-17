@@ -91,7 +91,7 @@ class ImportAgainTest {
         val draft = draft(LineShape(field.outer.dropLast(1)), current = current)
 
         draft[1].match?.state shouldBe IDENTICAL
-        draft[1].use shouldBe Use.PLOT
+        draft[1].mark shouldBe Mark.PLOT
         draft[1].hasOpenDefect shouldBe false
     }
 
@@ -105,11 +105,11 @@ class ImportAgainTest {
         val confirmed = draft.confirmMatch(1, plot.id, current)
 
         draft[1].match shouldBe Match(plot.id, PROPOSED)
-        draft[1].use.shouldBeNull()
+        draft[1].mark.shouldBeNull()
         draft.problems() shouldContainExactlyInAnyOrder
             listOf(Problem(ProblemKind.UNANSWERED_MATCH, 1), Problem(ProblemKind.NO_PLOT))
         // Marking it as a plot does not say which plot it is.
-        draft.mark(1, Use.PLOT).problems() shouldContainExactly listOf(Problem(ProblemKind.UNANSWERED_MATCH, 1))
+        draft.mark(1, Mark.PLOT).problems() shouldContainExactly listOf(Problem(ProblemKind.UNANSWERED_MATCH, 1))
         confirmed[1].match shouldBe Match(plot.id, CONFIRMED)
         confirmed.confirm(1, now).land.plots shouldContainExactly listOf(ConfirmedPlot(plot.id, "Plot 1", corrected))
         confirmed.changes(current) shouldContainExactly listOf(Triple(CORRECTED, plot.id, 1))
@@ -122,7 +122,7 @@ class ImportAgainTest {
         val draft = draft(rectangle(0, 0, 100, 90), rectangle(300, 0, 50, 50), current = current)
 
         val asNew = draft.markAsNew(1)
-        val leftOut = draft.mark(1, Use.LEFT_OUT).mark(2, Use.PLOT)
+        val leftOut = draft.mark(1, Mark.LEFT_OUT).mark(2, Mark.PLOT)
 
         asNew
             .confirm(1, now)
@@ -221,7 +221,7 @@ class ImportAgainTest {
 
         val closed =
             draft(LineShape(corners), current = current)
-                .mark(1, Use.PLOT)
+                .mark(1, Mark.PLOT)
                 .resolve(1, Resolution.CloseWithStraightLine, current, now)
         val joined =
             draft(*corners.map(::PointShape).toTypedArray(), point(900, 900), current = current)
@@ -257,7 +257,7 @@ class ImportAgainTest {
         land.source.file.shouldBeNull()
 
         for (change in listOf<(SiteImport) -> Unit>(
-            { it.mark(1, Use.LEFT_OUT) },
+            { it.mark(1, Mark.LEFT_OUT) },
             { it.markAsNew(1) },
             { it.confirmMatch(1, current.plots.single().id, current) },
             { it.undoRepair(1, DefectKind.GAP, current, now) },
@@ -271,7 +271,7 @@ class ImportAgainTest {
         for (file in listOf("Solapur.kmz", "Budharmora.kmz", "KORETI.kml", "Salgar.kmz")) {
             val shapes = SampleFiles.areas(file).toTypedArray()
             val everything = Selection.Places(shapes.indices.map { it + 1 }.toSet())
-            val land = draft(*shapes).mark(everything, Use.PLOT, names, now).confirm(null, now).land
+            val land = draft(*shapes).mark(everything, Mark.PLOT, names, now).confirm(null, now).land
             val current = Drawn.newSite(land).revision
 
             val again = draft(*shapes, current = current)

@@ -1,0 +1,295 @@
+package com.rensaar.solarlayout.site.adapter.persistence
+
+import com.rensaar.solarlayout.application.Page
+import com.rensaar.solarlayout.application.PageRequest
+import com.rensaar.solarlayout.application.StaleVersion
+import com.rensaar.solarlayout.application.StorageKey
+import com.rensaar.solarlayout.persistence.Stamp
+import com.rensaar.solarlayout.sharedkernel.UserId
+import com.rensaar.solarlayout.site.application.SiteImportOverview
+import com.rensaar.solarlayout.site.application.SiteImportRepository
+import com.rensaar.solarlayout.site.domain.DraftShape
+import com.rensaar.solarlayout.site.domain.ImportState
+import com.rensaar.solarlayout.site.domain.Mark
+import com.rensaar.solarlayout.site.domain.ProjectId
+import com.rensaar.solarlayout.site.domain.SiteId
+import com.rensaar.solarlayout.site.domain.SiteImport
+import com.rensaar.solarlayout.site.domain.SiteImportId
+import jakarta.persistence.CascadeType
+import jakarta.persistence.Column
+import jakarta.persistence.Embeddable
+import jakarta.persistence.Embedded
+import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
+import jakarta.persistence.Id
+import jakarta.persistence.IdClass
+import jakarta.persistence.JoinColumn
+import jakarta.persistence.OneToMany
+import jakarta.persistence.OrderBy
+import jakarta.persistence.Table
+import jakarta.persistence.Version
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.annotations.TenantId
+import org.hibernate.type.SqlTypes
+import org.locationtech.jts.geom.Geometry
+import org.springframework.data.domain.Limit
+import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.stereotype.Repository
+import java.io.Serializable
+import java.util.UUID
+import com.rensaar.solarlayout.sharedkernel.TenantId as OwnerId
+
+/** What an import is for: a project, and the revision that was current when it started. */
+@Embeddable
+class StartColumns(
+    @Column(name = "project_id") var projectId: UUID,
+    @Column(name = "site_id") var siteId: UUID?,
+    @Column(name = "started_from") var startedFrom: Int?,
+)
+
+/** A site import. Its shapes are read only when they are asked for. */
+@Entity
+@Table(name = "site_import")
+class SiteImportEntity(
+    @Id var id: UUID,
+    @TenantId @Column(name = "tenant_id") var tenantId: UUID,
+    @Embedded var start: StartColumns,
+    @Embedded var source: SourceColumns,
+    @Column(name = "file_key") var fileKey: String?,
+    @Embedded var stamp: Stamp,
+) {
+    @Enumerated(EnumType.STRING)
+    lateinit var state: ImportState
+
+    @JdbcTypeCode(SqlTypes.JSON_ARRAY)
+    @Column(name = "not_shown")
+    var notShown: List<NotShownJson> = emptyList()
+
+    // Null until the first insert, so Spring Data persists a new import
+    // instead of merging it; Hibernate then starts it at 0.
+    @Version var version: Long? = null
+
+    @OneToMany(cascade = [CascadeType.ALL])
+    @JoinColumn(name = "import_id", insertable = false, updatable = false)
+    @OrderBy("place")
+    var shapes: MutableList<DraftShapeEntity> = mutableListOf()
+
+    fun toDomain() =
+        SiteImport(
+            id = SiteImportId(id),
+            tenantId = OwnerId(tenantId),
+            projectId = ProjectId(start.projectId),
+            siteId = start.siteId?.let(::SiteId),
+            startedFrom = start.startedFrom,
+            shapes = shapes.map { it.toDomain() },
+            notShown = notShown.map { it.toDomain() },
+            source = source.toDomain(),
+            state = state,
+            version = storedVersion(),
+            createdAt = stamp.createdAt,
+            updatedAt = stamp.updatedAt,
+        )
+
+    fun toOverview() =
+        SiteImportOverview(
+            id = SiteImportId(id),
+            startedFrom = start.startedFrom,
+            state = state,
+            source = source.toDomain(),
+            version = storedVersion(),
+            createdAt = stamp.createdAt,
+            updatedAt = stamp.updatedAt,
+        )
+
+    fun storedVersion() = checkNotNull(version) { "A stored import has no version" }
+}
+
+/** The key of a draft shape: its import and its place in the file's order. */
+data class DraftShapeKey(
+    var importId: UUID? = null,
+    var place: Int? = null,
+) : Serializable {
+    companion object {
+        private const val serialVersionUID = 1L
+    }
+}
+
+/** What a file holds of a shape, or what a joined plot was made from. It never changes. */
+@Embeddable
+class UploadedColumns(
+    var folder: List<String>,
+    @Enumerated(EnumType.STRING) @Column(name = "shape_kind") var kind: ShapeKind,
+    @Column(name = "uploaded") var geometry: Geometry,
+    @Column(name = "area_in_file") var areaInFile: String?,
+    @Column(name = "joined_from") var joinedFrom: List<Int>,
+)
+
+/** A shape of a draft. */
+@Entity
+@Table(name = "site_draft_shape")
+@IdClass(DraftShapeKey::class)
+class DraftShapeEntity(
+    @Id @Column(name = "import_id") var importId: UUID,
+    @Id var place: Int,
+    @TenantId @Column(name = "tenant_id") var tenantId: UUID,
+    @Embedded var uploaded: UploadedColumns,
+) {
+    var name: String? = null
+
+    var repaired: Geometry? = null
+
+    @JdbcTypeCode(SqlTypes.JSON_ARRAY)
+    var defects: List<DefectJson> = emptyList()
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "shape_mark")
+    var mark: Mark? = null
+
+    @Embedded
+    var facts: FactColumns? = null
+
+    @Embedded
+    var match: MatchColumns? = null
+
+    /** Sets what a review can change. */
+    fun set(shape: DraftShape) {
+        name = shape.name
+        repaired = shape.repaired?.toGeometry()
+        defects = shape.defects.map(DefectJson::of)
+        mark = shape.mark
+        facts = FactColumns.of(shape.type, shape.height, shape.width)
+        match = shape.match?.let(MatchColumns::of)
+    }
+
+    fun toDomain() =
+        DraftShape(
+            place = place,
+            name = name,
+            folder = uploaded.folder,
+            uploaded = uploaded.geometry.toShape(uploaded.kind),
+            areaInFile = uploaded.areaInFile,
+            joinedFrom = uploaded.joinedFrom,
+            repaired = repaired?.toArea(),
+            defects = defects.map { it.toDomain() },
+            mark = mark,
+            type = facts?.type,
+            height = facts?.height,
+            width = facts?.width,
+            match = match?.toDomain(),
+        )
+
+    companion object {
+        fun of(
+            import: SiteImport,
+            shape: DraftShape,
+        ): DraftShapeEntity {
+            val uploaded =
+                UploadedColumns(
+                    shape.folder,
+                    ShapeKind.of(shape.uploaded),
+                    shape.uploaded.toGeometry(),
+                    shape.areaInFile,
+                    shape.joinedFrom,
+                )
+            return DraftShapeEntity(import.id.uuid, shape.place, import.tenantId.uuid, uploaded).apply { set(shape) }
+        }
+    }
+}
+
+interface SiteImportRows : JpaRepository<SiteImportEntity, UUID> {
+    fun findByStartProjectIdOrderByIdDesc(
+        projectId: UUID,
+        limit: Limit,
+    ): List<SiteImportEntity>
+
+    fun findByStartProjectIdAndIdLessThanOrderByIdDesc(
+        projectId: UUID,
+        id: UUID,
+        limit: Limit,
+    ): List<SiteImportEntity>
+
+    fun findFirstBySourceFileSha256OrderByIdDesc(sha256: String): SiteImportEntity?
+}
+
+interface DraftShapeRows : JpaRepository<DraftShapeEntity, DraftShapeKey> {
+    fun findByImportIdAndPlaceGreaterThanOrderByPlace(
+        importId: UUID,
+        place: Int,
+        limit: Limit,
+    ): List<DraftShapeEntity>
+}
+
+/** Site imports and their shapes in Postgres. */
+@Repository
+class JpaSiteImportRepository(
+    private val rows: SiteImportRows,
+    private val shapeRows: DraftShapeRows,
+) : SiteImportRepository {
+    override fun find(id: SiteImportId) = rows.findById(id.uuid).orElse(null)?.toDomain()
+
+    override fun overview(id: SiteImportId) = rows.findById(id.uuid).orElse(null)?.toOverview()
+
+    override fun page(
+        projectId: ProjectId,
+        request: PageRequest,
+    ): Page<SiteImportOverview> {
+        // 1 row more than the page: it only says whether more follow.
+        val limit = Limit.of(request.limit + 1)
+        val found =
+            request.after?.let { rows.findByStartProjectIdAndIdLessThanOrderByIdDesc(projectId.uuid, it, limit) }
+                ?: rows.findByStartProjectIdOrderByIdDesc(projectId.uuid, limit)
+        return Page.of(found.map { it.toOverview() }, request.limit)
+    }
+
+    override fun shapes(
+        id: SiteImportId,
+        after: Int?,
+        limit: Int,
+    ): Page<DraftShape> {
+        val found = shapeRows.findByImportIdAndPlaceGreaterThanOrderByPlace(id.uuid, after ?: 0, Limit.of(limit + 1))
+        return Page.of(found.map { it.toDomain() }, limit)
+    }
+
+    override fun add(
+        import: SiteImport,
+        file: StorageKey?,
+        by: UserId,
+    ) {
+        val row =
+            SiteImportEntity(
+                id = import.id.uuid,
+                tenantId = import.tenantId.uuid,
+                start = StartColumns(import.projectId.uuid, import.siteId?.uuid, import.startedFrom),
+                source = SourceColumns.of(import.source),
+                fileKey = file?.value,
+                stamp = Stamp.created(import.createdAt, by).apply { updatedAt = import.updatedAt },
+            )
+        row.state = import.state
+        row.notShown = import.notShown.map(NotShownJson::of)
+        import.shapes.mapTo(row.shapes) { DraftShapeEntity.of(import, it) }
+        rows.save(row)
+    }
+
+    override fun replace(
+        import: SiteImport,
+        by: UserId,
+    ): SiteImport {
+        val row = rows.findById(import.id.uuid).orElseThrow { StaleVersion("${import.id} is gone") }
+        if (row.version != import.version) throw StaleVersion("${import.id} is at ${row.version}")
+        row.state = import.state
+        row.stamp.updatedAt = import.updatedAt
+        row.stamp.updatedBy = by.uuid
+        val stored = row.shapes.associateBy { it.place }
+        for (shape in import.shapes) {
+            val shapeRow = stored[shape.place]
+            // Most changes are to a few shapes, of up to thousands.
+            if (shapeRow == null) row.shapes += DraftShapeEntity.of(import, shape)
+            if (shapeRow != null && shapeRow.toDomain() != shape) shapeRow.set(shape)
+        }
+        return import.copy(version = rows.saveAndFlush(row).storedVersion())
+    }
+
+    override fun originalFile(checksum: String) =
+        rows.findFirstBySourceFileSha256OrderByIdDesc(checksum)?.fileKey?.let(::StorageKey)
+}

@@ -74,7 +74,7 @@ object Drawn {
     fun newSite(land: ConfirmedLand): RevisedSite =
         NewSites(ids, timeZones).add(tenant, project, existing = null, land, now)
 
-    val names = DefaultNames { use, number -> "${if (use == Use.PLOT) "Plot" else "Obstacle"} $number" }
+    val names = DefaultNames { mark, number -> "${if (mark == Mark.PLOT) "Plot" else "Obstacle"} $number" }
 
     /** A draft from a file with these [shapes], in this order, each named after its place: "Shape 1". */
     fun draft(
@@ -100,8 +100,8 @@ object Drawn {
 
 fun SiteImport.mark(
     place: Int,
-    use: Use,
-) = mark(Selection.Places(place), use, Drawn.names, Drawn.now)
+    mark: Mark,
+) = mark(Selection.Places(place), mark, Drawn.names, Drawn.now)
 
 /** The draft shape at [place]. */
 operator fun SiteImport.get(place: Int) = shapes.single { it.place == place }

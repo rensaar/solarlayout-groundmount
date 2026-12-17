@@ -251,6 +251,7 @@
       "lines": 1,
       "areas": 3,
       "holes": 0,
+      "folders": 0,
       "source": "Supplied by Arun Patra, 17 Dec 2026",
       "sha256": "50c9eab4c9df30c77f1c25717fa3af82edd438208c257e867b40695ffdec2de6"
     },
@@ -262,6 +263,7 @@
       "lines": 544,
       "areas": 3,
       "holes": 0,
+      "folders": 443,
       "source": "Supplied by Arun Patra, 17 Dec 2026",
       "sha256": "cd4337dd39db289c0b72a06925da552d7921f93c642cb14400190c9079a15661"
     },
@@ -273,6 +275,7 @@
       "lines": 0,
       "areas": 0,
       "holes": 0,
+      "folders": 1,
       "source": "Supplied by Arun Patra, 17 Dec 2026",
       "sha256": "03a2a4437e74f3e72d28656d5a568225ced508833ad60897a95d6c419770c643"
     },
@@ -284,6 +287,7 @@
       "lines": 0,
       "areas": 8,
       "holes": 0,
+      "folders": 1,
       "source": "Supplied by Arun Patra, 17 Dec 2026",
       "sha256": "cb19918eea619b7f59c29de04293042d53ef7fafaaca688dc1e98a55b6b22e93"
     },
@@ -295,6 +299,7 @@
       "lines": 1,
       "areas": 3,
       "holes": 0,
+      "folders": 0,
       "source": "Supplied by Arun Patra, 17 Dec 2026",
       "sha256": "c258cb45643d4e2e6686e56371947b1eb00952e0f4d8fb5a86d46b5a51805b57"
     },
@@ -306,6 +311,7 @@
       "lines": 0,
       "areas": 1,
       "holes": 0,
+      "folders": 0,
       "source": "Supplied by Arun Patra, 17 Dec 2026",
       "sha256": "859c384d0cd7632bbd869f565b51380013d937759171b257faacd94e482f8064"
     },
@@ -317,6 +323,7 @@
       "lines": 0,
       "areas": 1,
       "holes": 0,
+      "folders": 0,
       "source": "Supplied by Arun Patra, 17 Dec 2026",
       "sha256": "e277087ecab901def389c74071cbdc91e3cb8a74d3b07ee5546ff92302d00000"
     },
@@ -328,6 +335,7 @@
       "lines": 0,
       "areas": 7,
       "holes": 0,
+      "folders": 1,
       "source": "Supplied by Arun Patra, 17 Dec 2026",
       "sha256": "9762ee30be0de0a477e654f86210930d9e8505c1bd7b2bec1476ad6e94127810"
     },
@@ -339,6 +347,7 @@
       "lines": 0,
       "areas": 6,
       "holes": 0,
+      "folders": 1,
       "source": "Supplied by Arun Patra, 17 Dec 2026",
       "sha256": "d03c273ab38e6ffdebfbc27df14d6c1d92ba471333ed1a933ff208e520300baf"
     },
@@ -350,6 +359,7 @@
       "lines": 0,
       "areas": 2,
       "holes": 0,
+      "folders": 0,
       "source": "Supplied by Arun Patra, 17 Dec 2026",
       "sha256": "a0fd8c87e7b9ef4cfc993d8412199a2b64efd0f7dfde336c2b562b6ec5362774"
     },
@@ -361,6 +371,7 @@
       "lines": 14064,
       "areas": 742,
       "holes": 0,
+      "folders": 2775,
       "source": "Supplied by Arun Patra, 17 Dec 2026",
       "sha256": "bb8ecf08ba7b498d50d7e4e5f05f5a8323901d12e410f6cc9b60359415137ef5"
     },
@@ -372,6 +383,7 @@
       "lines": 0,
       "areas": 2139,
       "holes": 19,
+      "folders": 12,
       "source": "Supplied by Arun Patra, 17 Dec 2026",
       "sha256": "c688e260882814b4276799e0fe65c56bb436bd9322a50ffd0d2bb99d54188f05"
     },
@@ -383,6 +395,7 @@
       "lines": 2,
       "areas": 23,
       "holes": 0,
+      "folders": 1,
       "source": "Supplied by Arun Patra, 17 Dec 2026",
       "sha256": "cdb4e914b58c958fcb17c03aaa2cbbd846e65775f94446ff7093d2733ba3f006"
     },
@@ -394,6 +407,7 @@
       "lines": 0,
       "areas": 1,
       "holes": 0,
+      "folders": 0,
       "source": "Supplied by Arun Patra, 17 Dec 2026",
       "sha256": "34f0879752000af181c2b504deadaebdc41066ad2a42d6dfb4bec15b41063a96"
     },
@@ -405,6 +419,7 @@
       "lines": 3,
       "areas": 1,
       "holes": 0,
+      "folders": 0,
       "source": "Synthetic, made for the Site import tests, 17 Dec 2026",
       "sha256": "032fffb1b25bb988f1e87a881e40068ab0a48563dca87752fe39abd12961d679"
     },
@@ -416,6 +431,7 @@
       "lines": 0,
       "areas": 1,
       "holes": 0,
+      "folders": 0,
       "notShown": {
         "overlays": 1,
         "models": 1,
@@ -432,6 +448,7 @@
       "lines": 2,
       "areas": 0,
       "holes": 0,
+      "folders": 0,
       "gapsInMetres": [40, 150],
       "source": "Synthetic, made for the Site import tests, 17 Dec 2026",
       "sha256": "2c4dfed5e816eeca14b158cc0b803bfd1a98d6ebcde7aedf19d038b347db1069"
@@ -444,8 +461,52 @@
       "lines": 0,
       "areas": 0,
       "holes": 0,
+      "folders": 0,
       "source": "Synthetic, made for the Site import tests, 17 Dec 2026",
       "sha256": "b73dc53ce864833a36fe55c70dd1f2e2cde7810df94a388cc60b1d782f737c86"
+    },
+    {
+      "file": "synthetic-crossing.kml",
+      "variation": "1 area whose boundary crosses itself, with a loop of 100 m²",
+      "placemarks": 1,
+      "points": 0,
+      "lines": 0,
+      "areas": 1,
+      "holes": 0,
+      "folders": 0,
+      "source": "Synthetic, made for the Site import tests, 17 Dec 2026",
+      "sha256": "daf9a1c21e9d18bda8fd412147859347367433c28220aed12f6105fb4e92ace7"
+    },
+    {
+      "file": "synthetic-points-several-plots.kml",
+      "variation": "12 corner points of 3 plots, told apart by the start of their names",
+      "placemarks": 12,
+      "points": 12,
+      "lines": 0,
+      "areas": 0,
+      "holes": 0,
+      "folders": 0,
+      "source": "Synthetic, made for the Site import tests, 17 Dec 2026",
+      "sha256": "e5cadc8e6b44ec80297a369ba44e7f411aaf18eb891cf6b96cb6f28a80b54790"
+    },
+    {
+      "file": "synthetic-two-points.kml",
+      "variation": "2 survey points, too few to make a plot",
+      "placemarks": 2,
+      "points": 2,
+      "lines": 0,
+      "areas": 0,
+      "holes": 0,
+      "folders": 0,
+      "source": "Synthetic, made for the Site import tests, 17 Dec 2026",
+      "sha256": "95c1069d52d75094304a1eb92c9885d1add08275df4f3849b1c788d80534a3f8"
+    },
+    {
+      "file": "synthetic-external-entity.kml",
+      "variation": "A DTD with an external entity, which is refused",
+      "refused": true,
+      "source": "Synthetic, made for the Site import tests, 17 Dec 2026",
+      "sha256": "0e44a40b313ff473ed7f9bf0f9de12de4e6c0aaa161af0413b4f46cbc6575248"
     }
   ]
 }

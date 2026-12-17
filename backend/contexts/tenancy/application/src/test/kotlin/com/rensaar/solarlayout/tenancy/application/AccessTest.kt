@@ -75,6 +75,8 @@ class AccessTest {
                 Permission.PROJECT_CREATE,
                 Permission.PROJECT_READ,
                 Permission.PROJECT_UPDATE,
+                Permission.SITE_MANAGE,
+                Permission.SITE_READ,
             )
     }
 
