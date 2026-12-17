@@ -453,10 +453,17 @@ An assumption that follows:
 | ID  | Assumption                                                                                                                                                                                                                                                                                                                            | What would prove it wrong                                                                   |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | A32 | The cut is made when the draft starts, in any area, as for small loops. A hole is cut only when 1 part of land is left, not counting parts of up to 1 m². When the hole divides the land into more parts, lies wholly outside or covers the whole area, it is "any other defect", and the shape can only be left out (Q33, Q41, Q44). | Real files hold plots that a crossing hole divides, and engineers expect to keep the parts. |
-| A33 | A site whose centroid lies in 2 time zones at once, as on disputed land, takes the first by name (A13).                                                                                                                                                                                                                               | A design there needs the other zone, or the user must choose.                               |
-| A34 | In a KML file, a document inside another element groups shapes as a folder does, and a folder without a name adds nothing to a shape's folder (Q17, Q19).                                                                                                                                                                             | Users need to mark by a folder that has no name.                                            |
 
 The same review accepted A24 to A31. It made 1 suggestion on A26, for the review screen and not for the model: "corrected" says what changed, which is the shape, the name or the facts. A changed shape matters far more to design work than a renamed plot. The review screen comes with pull request 4 of issue 28.
+
+### Assumptions from building the import
+
+Reading the files and storing the draft needed 2 choices that no answer covers. They wait for the domain expert, with pull request 2 of issue 28.
+
+| ID  | Assumption                                                                                                                                                | What would prove it wrong                                     |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| A33 | A site whose centroid lies in 2 time zones at once, as on disputed land, takes the first by name (A13).                                                   | A design there needs the other zone, or the user must choose. |
+| A34 | In a KML file, a document inside another element groups shapes as a folder does, and a folder without a name adds nothing to a shape's folder (Q17, Q19). | Users need to mark by a folder that has no name.              |
 
 ## Open questions
 
