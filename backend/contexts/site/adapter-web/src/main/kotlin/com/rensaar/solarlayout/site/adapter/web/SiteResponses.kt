@@ -2,6 +2,8 @@ package com.rensaar.solarlayout.site.adapter.web
 
 import com.rensaar.solarlayout.application.PresignedDownload
 import com.rensaar.solarlayout.application.PresignedUpload
+import com.rensaar.solarlayout.site.adapter.web.api.BuildableAreaPreview
+import com.rensaar.solarlayout.site.adapter.web.api.BuildableAreaPreviewArea
 import com.rensaar.solarlayout.site.adapter.web.api.Download
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleHeight
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleWidth
@@ -10,6 +12,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.PlotPerimeter
 import com.rensaar.solarlayout.site.adapter.web.api.SiteRevisionSummaryArea
 import com.rensaar.solarlayout.site.adapter.web.api.SiteRevisionSummaryPerimeter
 import com.rensaar.solarlayout.site.adapter.web.api.Upload
+import com.rensaar.solarlayout.site.application.GetBuildableAreaPreview
 import com.rensaar.solarlayout.site.application.GetSiteRevision
 import com.rensaar.solarlayout.site.application.SiteOverview
 import com.rensaar.solarlayout.site.application.SiteRevisionSummary
@@ -65,6 +68,15 @@ internal fun GetSiteRevision.Result.toResponse(): ApiSiteRevision {
         obstacles = revision.obstacles.map { it.toResponse(it.id in linesToCheck) },
     )
 }
+
+internal fun GetBuildableAreaPreview.Result.toResponse(query: GetBuildableAreaPreview.Query) =
+    BuildableAreaPreview(
+        siteId = query.siteId.toString(),
+        number = query.number,
+        area = BuildableAreaPreviewArea(preview.area.squareMetres, BuildableAreaPreviewArea.Unit.M2),
+        shapes = preview.shapes.map { it.toGeometry() },
+        linesToCheck = linesToCheck.map { it.toString() },
+    )
 
 private fun Plot.toResponse() =
     ApiPlot(

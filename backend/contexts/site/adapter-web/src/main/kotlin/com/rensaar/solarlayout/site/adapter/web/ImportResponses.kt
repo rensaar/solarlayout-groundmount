@@ -80,6 +80,7 @@ internal fun ImportReview.toResponse() =
         updatedAt = import.updatedAt.utc(),
         siteId = import.siteId?.toString(),
         startedFrom = import.startedFrom,
+        changes = changes?.counts(),
     )
 
 /** The file's own shapes by kind. A joined plot counts apart, because the file does not hold it. */

@@ -5,15 +5,16 @@ import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.sharedkernel.Violation
 import com.rensaar.solarlayout.sharedkernel.ViolationCode
 import com.rensaar.solarlayout.sharedkernel.Voltage
+import com.rensaar.solarlayout.site.adapter.web.api.ConfirmMatch
 import com.rensaar.solarlayout.site.adapter.web.api.ResolveDefect
-import com.rensaar.solarlayout.site.adapter.web.api.StartSiteImport
 import com.rensaar.solarlayout.site.application.DraftRef
-import com.rensaar.solarlayout.site.application.StartImportFromFile
+import com.rensaar.solarlayout.site.domain.LandId
 import com.rensaar.solarlayout.site.domain.LineCurrent
 import com.rensaar.solarlayout.site.domain.ObstacleDescription
+import com.rensaar.solarlayout.site.domain.ObstacleId
 import com.rensaar.solarlayout.site.domain.ObstacleKind
+import com.rensaar.solarlayout.site.domain.PlotId
 import com.rensaar.solarlayout.site.domain.Position
-import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.Resolution
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.SiteImportId
@@ -33,8 +34,9 @@ internal fun draftRef(
     ifMatch: String,
 ) = DraftRef(SiteImportId.parse(importId), ETags.versionIn(ifMatch))
 
-internal fun StartSiteImport.toCommand(projectId: ProjectId) =
-    StartImportFromFile.Command(projectId, key, fileName, accuracy?.let { Length(it.value) }, surveyDate)
+/** The plot or obstacle with this ID, which its prefix tells apart. */
+internal fun ConfirmMatch.toLandId(): LandId =
+    if (id.startsWith("${PlotId.prefix}_")) PlotId.parse(id) else ObstacleId.parse(id)
 
 /** The 1 way that a request selects shapes. */
 internal fun ApiSelection.toSelection(): Selection =
@@ -86,4 +88,4 @@ internal fun numberIn(cursor: String): Int {
     return if (isNumber) id.leastSignificantBits.toInt() else throw invalid("cursor")
 }
 
-private fun invalid(field: String) = InvalidInput(listOf(Violation(field, ViolationCode.INVALID)))
+internal fun invalid(field: String) = InvalidInput(listOf(Violation(field, ViolationCode.INVALID)))

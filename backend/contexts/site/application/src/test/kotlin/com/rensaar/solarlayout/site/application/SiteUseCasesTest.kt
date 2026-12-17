@@ -12,20 +12,29 @@ import com.rensaar.solarlayout.application.fakes.tickingClock
 import com.rensaar.solarlayout.sharedkernel.InvalidInput
 import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.sharedkernel.Permission
+import com.rensaar.solarlayout.sharedkernel.Voltage
+import com.rensaar.solarlayout.site.domain.BuildableAreaPreview
+import com.rensaar.solarlayout.site.domain.ChangeKind
 import com.rensaar.solarlayout.site.domain.ConfirmationRefused
+import com.rensaar.solarlayout.site.domain.Correction
 import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.ImportState
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.NoUsableShape
 import com.rensaar.solarlayout.site.domain.ObstacleDescription
 import com.rensaar.solarlayout.site.domain.ObstacleKind
+import com.rensaar.solarlayout.site.domain.PlotId
 import com.rensaar.solarlayout.site.domain.ProblemKind
 import com.rensaar.solarlayout.site.domain.ProjectHasSite
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.Selection
+import com.rensaar.solarlayout.site.domain.SetbackRules
+import com.rensaar.solarlayout.site.domain.SiteId
+import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.TimeZones
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.shouldBe
@@ -214,6 +223,89 @@ class SiteUseCasesTest {
     }
 
     @Test
+    fun `a corrected plot that the user confirms keeps its ID in the next revision`() {
+        val plot = confirmedLand().plots.single()
+        val draft = start(upload(CORRECTED_PLOT))
+        draft.changes?.map { it.kind } shouldBe listOf(ChangeKind.CORRECTED, ChangeKind.REMOVED)
+
+        val matched = site.confirmMatch(member, ConfirmMatch.Command(draft.import.ref(), 1, plot.id))
+        val confirmed = site.confirm(member, matched.import.ref())
+
+        val corrected = site.getRevision(member, GetSiteRevision.Query(confirmed.site.id, 2)).revision
+        corrected.plots.single().id shouldBe plot.id
+        corrected.plots.single().name shouldBe plot.name
+        sites.revisions.first().plots shouldContainExactly listOf(plot)
+        events.map { it.action } shouldContain "site-import.match-confirmed"
+    }
+
+    @Test
+    fun `a proposed match marked as new removes the old plot, and the changes come in pages`() {
+        val land = confirmedLand()
+        val (plot, line) = land.plots.single() to land.obstacles.single()
+        val draft = start(upload(CORRECTED_PLOT)).import
+
+        site.markAsNew(member, MarkAsNew.Command(draft.ref(), 1))
+
+        val first = site.listChanges(member, ListSiteChanges.Query(draft.id, after = 0, limit = 2))
+        first.items.map { it.kind to it.id } shouldContainExactly
+            listOf(ChangeKind.REMOVED to plot.id, ChangeKind.REMOVED to line.id)
+        first.hasMore shouldBe true
+        val rest = site.listChanges(member, ListSiteChanges.Query(draft.id, after = 2, limit = 2))
+        rest.items.map { it.kind to it.place } shouldContainExactly listOf(ChangeKind.ADDED to 1)
+        rest.hasMore shouldBe false
+        events.last().action shouldBe "site-import.marked-as-new"
+    }
+
+    @Test
+    fun `an import for a project without a site has nothing to compare with`() {
+        val draft = start(upload(PLOT_AND_LINE))
+
+        draft.changes shouldBe null
+        site.listChanges(member, ListSiteChanges.Query(draft.import.id, 0, 10)).items.shouldBeEmpty()
+    }
+
+    @Test
+    fun `an edit without a file changes a fact and nothing else, and names the revision it came from`() {
+        val before = confirmedLand()
+        events.clear()
+
+        val draft = site.startEdit(member, project)
+        imports.rows[draft.import.id] shouldBe draft.import
+        draft.linesToCheck shouldBe setOf(2)
+        val known = line().copy(lineVoltage = Voltage(220_000.0))
+        val described = site.describe(member, DescribeShape.Command(draft.import.ref(), 2, "TL", known))
+        val confirmed = site.confirm(member, described.import.ref())
+
+        described.changes?.map { it.corrected } shouldBe listOf(emptySet(), setOf(Correction.FACTS))
+        val after = site.getRevision(member, GetSiteRevision.Query(confirmed.site.id, 2))
+        after.linesToCheck.shouldBeEmpty()
+        after.revision.source.editedFrom shouldBe 1
+        after.revision.source.addedBy shouldBe member.userId
+        after.revision.plots shouldContainExactly before.plots
+        after.revision.obstacles.map { it.id } shouldContainExactly before.obstacles.map { it.id }
+        events.first().action shouldBe "site-import.started"
+        // It came from no file of its own.
+        shouldThrow<NotFound> { site.getOriginalFile(member, GetOriginalFile.Query(confirmed.site.id, 2)) }
+    }
+
+    @Test
+    fun `there is nothing to edit in a project without a site`() {
+        shouldThrow<NotFound> { site.startEdit(member, project) }
+        imports.rows.shouldBeEmpty()
+    }
+
+    @Test
+    fun `the preview is of 1 revision, with the lines whose voltage to check`() {
+        val land = confirmedLand()
+
+        val preview = site.getPreview(member, GetBuildableAreaPreview.Query(land.siteId, 1))
+
+        preview.preview shouldBe BuildableAreaPreview.of(land, SetbackRules(fakeSetbacks.all()))
+        preview.linesToCheck shouldBe setOf(land.obstacles.single().id)
+        shouldThrow<NotFound> { site.getPreview(member, GetBuildableAreaPreview.Query(land.siteId, 2)) }
+    }
+
+    @Test
     fun `a refused confirmation lists every reason, and changes nothing`() {
         val draft = start(upload(PLOT_AND_LINE)).import
         val marked = site.mark(member, MarkShapes.Command(draft.ref(), Selection.Places(2), Mark.OBSTACLE)).import
@@ -279,10 +371,16 @@ class SiteUseCasesTest {
         val change = MarkShapes.Command(draft.ref(), Selection.Places(1), Mark.PLOT)
         shouldThrow<AccessDenied> { site.mark(reader, change) }
         shouldThrow<AccessDenied> { site.confirm(reader, draft.ref()) }
+        shouldThrow<AccessDenied> { site.startEdit(reader, project) }
+        val plot = PlotId.next(ids)
+        shouldThrow<AccessDenied> { site.confirmMatch(reader, ConfirmMatch.Command(draft.ref(), 1, plot)) }
+        shouldThrow<AccessDenied> { site.markAsNew(reader, MarkAsNew.Command(draft.ref(), 1)) }
         shouldThrow<AccessDenied> { site.discard(reader, draft.ref()) }
         shouldThrow<AccessDenied> { startUpload(reader, StartLandFileUpload.Command("land.kml", 1)) }
         shouldThrow<AccessDenied> { site.getImport(nobody, draft.id) }
         shouldThrow<AccessDenied> { site.getSite(nobody, project) }
+        shouldThrow<AccessDenied> { site.listChanges(nobody, ListSiteChanges.Query(draft.id, 0, 10)) }
+        shouldThrow<AccessDenied> { site.getPreview(nobody, GetBuildableAreaPreview.Query(SiteId.next(ids), 1)) }
         events.shouldBeEmpty()
     }
 
@@ -312,9 +410,16 @@ class SiteUseCasesTest {
             .let { site.mark(member, MarkShapes.Command(it.import.ref(), Selection.Places(2), Mark.OBSTACLE)) }
             .import
 
+    /** The land of revision 1, made from a plot and a line whose voltage is not known. */
+    private fun confirmedLand(): SiteRevision {
+        site.confirm(member, readyDraft().ref())
+        return sites.revisions.single()
+    }
+
     private fun readyDraft() = site.describe(member, DescribeShape.Command(markedDraft().ref(), 2, "TL", line())).import
 
     private companion object {
+        const val CORRECTED_PLOT = "area Corrected 75,25 75.004,25 75.004,25.002 75,25"
         const val PLOT_AND_LINE = "area P1 75,25 75.004,25 75.004,25.003 75,25\nline TL 74.99,25.001 75.01,25.001"
     }
 }

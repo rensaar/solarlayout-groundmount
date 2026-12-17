@@ -39,6 +39,7 @@ internal fun DraftShape.toResponse(voltageToCheck: Boolean) =
         areaInFile = areaInFile,
         measuredArea = measuredArea?.let { DraftShapeMeasuredArea(it.squareMetres, DraftShapeMeasuredArea.Unit.M2) },
         obstacle = if (mark == Mark.OBSTACLE) facts() else null,
+        match = match?.toResponse(),
     )
 
 private fun DraftShape.facts() =
@@ -54,7 +55,7 @@ internal fun Voltage.toResponse() = ObstacleDescriptionLineVoltage(volts, Obstac
 
 internal fun ObstacleType.toResponse() = ApiObstacleType.valueOf(kind.name)
 
-private fun Mark.toResponse() = ApiMark.valueOf(name)
+internal fun Mark.toResponse() = ApiMark.valueOf(name)
 
 private fun DraftShape.kind() =
     when (uploaded) {
@@ -78,6 +79,7 @@ private fun DraftShape.toFeature() =
             name = name,
             mark = mark?.toResponse(),
             obstacleType = type?.toResponse(),
+            match = match?.toResponse(),
             repaired = repaired?.toGeometry(),
             parts = parts.map { it.toGeometry() }.ifEmpty { null },
         ),

@@ -20,6 +20,7 @@ import com.rensaar.solarlayout.site.application.StartLandFileUpload
 import com.rensaar.solarlayout.site.application.fakeSetbacks
 import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.Mark
+import com.rensaar.solarlayout.site.domain.ObstacleId
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.testing.ApiContract
 import com.rensaar.solarlayout.web.ApiJson
@@ -28,6 +29,8 @@ import com.rensaar.solarlayout.web.GenericProblems
 import com.rensaar.solarlayout.web.InputProblemsAdvice
 import com.rensaar.solarlayout.web.ProblemDetailsAdvice
 import com.rensaar.solarlayout.web.ProblemFactory
+import io.kotest.matchers.doubles.shouldBeGreaterThan
+import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.startsWith
@@ -96,8 +99,8 @@ class SiteControllersTest {
     fun `an uploaded file becomes a draft with its address, ETag, counts and source`() {
         val key = upload("$SQUARE\n$LINE\npoint p 75,25")
         val body =
-            """{"key": "$key", "fileName": "land.kml", "surveyDate": "2026-11-30",
-                "accuracy": {"value": 0.5, "unit": "m"}}"""
+            """{"file": {"key": "$key", "fileName": "land.kml", "surveyDate": "2026-11-30",
+                "accuracy": {"value": 0.5, "unit": "m"}}}"""
 
         mvc.post("/v1/projects/$project/site-imports") { json(body) }.andExpect {
             status { isCreated() }
@@ -111,6 +114,7 @@ class SiteControllersTest {
             jsonPath("$.source.accuracy.value") { value(0.5) }
             jsonPath("$.source.file.type") { value("kml") }
             jsonPath("$.source.file.key") { doesNotExist() }
+            jsonPath("$.changes") { doesNotExist() }
         }
     }
 
@@ -147,6 +151,111 @@ class SiteControllersTest {
         read("/v1/projects/$project/site-imports").andExpect {
             jsonPath("$.items[0].state") { value("confirmed") }
         }
+    }
+
+    @Test
+    fun `a corrected file shows what it changes, and a confirmed match keeps the plot's ID`() {
+        val plot = confirmedPlot()
+        val import = start("$CORRECTED_SQUARE\narea n 76,25 76.01,25 76.01,25.01 76,25")
+
+        read("/v1/site-imports/$import").andExpect {
+            jsonPath("$.startedFrom") { value(1) }
+            jsonPath("$.changes.corrected") { value(1) }
+            jsonPath("$.changes.added") { value(0) }
+        }
+        read("/v1/site-imports/$import/shapes").andExpect {
+            jsonPath("$.items[0].match.id") { value(plot) }
+            jsonPath("$.items[0].match.state") { value("proposed") }
+        }
+        review(import, 0, "shapes/2/confirm-match", """{"id": "$plot"}""")
+        review(import, 1, "shapes/1/confirm-match", """{"id": "$plot"}""")
+        review(import, 2, "mark", """{"selection": {"places": [2]}, "mark": "plot"}""")
+
+        val first = body(read("/v1/site-imports/$import/changes?limit=1"))
+        JsonPath.read<String>(first, "$.items[0].id") shouldBe plot
+        JsonPath.read<List<String>>(first, "$.items[0].corrected") shouldBe listOf("shape")
+        read(JsonPath.read(first, "$.next")).andExpect {
+            jsonPath("$.items[0].kind") { value("added") }
+            jsonPath("$.items[0].place") { value(2) }
+            jsonPath("$.next") { doesNotExist() }
+        }
+        read("/v1/site-imports/$import/map").andExpect {
+            jsonPath("$.features[0].properties.match.state") { value("confirmed") }
+        }
+    }
+
+    @Test
+    fun `a match that is refused makes the shape new, and only a match of the revision is accepted`() {
+        confirmedPlot()
+        val import = start(CORRECTED_SQUARE)
+
+        review(import, 0, "shapes/1/mark-as-new").andExpect {
+            jsonPath("$.changes.removed") { value(1) }
+            jsonPath("$.changes.added") { value(1) }
+        }
+        val unknown = """{"id": "${ObstacleId.next(ids)}"}"""
+        mvc.post("/v1/site-imports/$import/shapes/1/confirm-match") { change(unknown, 1) }.andExpect {
+            status { isUnprocessableContent() }
+            match(contract.matches())
+            jsonPath("$.type") { value("urn:solarlayout:problem:no-such-match") }
+        }
+    }
+
+    @Test
+    fun `an edit without a file starts from the current revision, and its shapes are fixed`() {
+        confirmedPlot()
+        val started = mvc.post("/v1/projects/$project/site-imports") { json(EDIT) }
+        started.andExpect {
+            status { isCreated() }
+            match(contract.matches())
+            jsonPath("$.source.editedFrom") { value(1) }
+            jsonPath("$.source.file") { doesNotExist() }
+            jsonPath("$.changes.unchanged") { value(1) }
+        }
+        val import = JsonPath.read<String>(body(started), "$.id")
+
+        mvc
+            .post("/v1/site-imports/$import/mark") {
+                change("""{"selection": {"places": [1]}, "mark": "left-out"}""", 0)
+            }.andExpect {
+                status { isConflict() }
+                match(contract.matches())
+                jsonPath("$.type") { value("urn:solarlayout:problem:shapes-are-fixed") }
+            }
+    }
+
+    @Test
+    fun `a project without a site has nothing to edit`() {
+        mvc.post("/v1/projects/$project/site-imports") { json(EDIT) }.andExpect {
+            status { isNotFound() }
+            match(contract.matches())
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = ["{}", """{"fromCurrentRevision": true, "file": {"key": "tenants/a", "fileName": "land.kml"}}"""],
+    )
+    fun `an import starts from exactly 1 thing`(body: String) {
+        mvc.post("/v1/projects/$project/site-imports") { json(body) }.andExpect {
+            status { isUnprocessableContent() }
+            match(contract.responseMatches())
+            jsonPath("$.errors[0].field") { value("file") }
+        }
+    }
+
+    @Test
+    fun `the preview gives the land that is left as polygons`() {
+        confirmedPlot()
+        val site = JsonPath.read<String>(body(read("/v1/projects/$project/site")), "$.id")
+
+        val preview = body(read("/v1/sites/$site/revisions/1/buildable-area-preview"))
+
+        val whole = body(read("/v1/sites/$site/revisions/1"))
+        val area = JsonPath.read<Double>(preview, "$.area.value")
+        area shouldBeGreaterThan 0.0
+        area shouldBeLessThan JsonPath.read<Double>(whole, "$.area.value")
+        JsonPath.read<String>(preview, "$.shapes[0].type") shouldBe "Polygon"
     }
 
     @Test
@@ -354,11 +463,19 @@ class SiteControllersTest {
         return JsonPath.read<String>(body(target), "$.key").also { storage.put(it, text.encodeToByteArray()) }
     }
 
-    private fun startBody(key: String) = """{"key": "$key", "fileName": "land.kml"}"""
+    private fun startBody(key: String) = """{"file": {"key": "$key", "fileName": "land.kml"}}"""
 
     private fun start(text: String): String {
         val started = mvc.post("/v1/projects/$project/site-imports") { json(startBody(upload(text))) }
         return JsonPath.read(body(started.andExpect { status { isCreated() } }), "$.id")
+    }
+
+    /** Confirms a site of 1 plot; returns the plot's ID. */
+    private fun confirmedPlot(): String {
+        val import = start(SQUARE)
+        review(import, 0, "mark", """{"selection": {"places": [1]}, "mark": "plot"}""")
+        val site = JsonPath.read<String>(body(review(import, 1, "confirm")), "$.id")
+        return JsonPath.read(body(read("/v1/sites/$site/revisions/1")), "$.plots[0].id")
     }
 
     private fun review(
@@ -398,6 +515,8 @@ class SiteControllersTest {
 
     private companion object {
         const val SQUARE = "area a 75,25 75.01,25 75.01,25.01 75,25.01 75,25"
+        const val CORRECTED_SQUARE = "area a 75,25 75.01,25 75.01,25.009 75,25.009 75,25"
+        const val EDIT = """{"fromCurrentRevision": true}"""
         const val OPEN_SQUARE = "area o 75,25 75.01,25 75.01,25.01 75,25.01"
         const val BOW_TIE = "area b 75,25 75.01,25.01 75.01,25 75,25.01 75,25"
         const val LINE = "line l 75,25.005 75.01,25.005"

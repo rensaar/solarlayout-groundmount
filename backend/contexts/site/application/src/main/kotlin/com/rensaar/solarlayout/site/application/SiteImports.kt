@@ -12,32 +12,42 @@ import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.sharedkernel.ViolationCode
 import com.rensaar.solarlayout.sharedkernel.Violations
+import com.rensaar.solarlayout.site.domain.Change
 import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.NewImports
 import com.rensaar.solarlayout.site.domain.Overlap
 import com.rensaar.solarlayout.site.domain.ProjectId
-import com.rensaar.solarlayout.site.domain.SetbackRules
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
+import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.Source
 import com.rensaar.solarlayout.site.domain.UploadedLand
 import com.rensaar.solarlayout.site.domain.flaggedLines
 import com.rensaar.solarlayout.site.domain.overlaps
 import java.time.LocalDate
 
-/** A site import with what the review shows beside it: plots that share land, and the lines to check, by place. */
+/**
+ * A site import with what the review shows beside it: plots that share land,
+ * the lines to check, by place, and what it [changes]. The changes are null
+ * for a project that had no site, as there is nothing to compare with.
+ */
 data class ImportReview(
     val import: SiteImport,
     val overlaps: List<Overlap>,
     val linesToCheck: Set<Int>,
-) {
-    companion object {
-        fun of(
-            import: SiteImport,
-            rules: SetbackRules,
-        ) = ImportReview(import, import.overlaps(), import.flaggedLines(rules).map { it.place }.toSet())
-    }
-}
+    val changes: List<Change>?,
+)
+
+/** The [import] with what its review shows, against the revision it [startedFrom]. */
+internal fun SiteStores.review(
+    import: SiteImport,
+    startedFrom: SiteRevision? = startOf(import),
+) = ImportReview(
+    import = import,
+    overlaps = import.overlaps(),
+    linesToCheck = import.flaggedLines(setbackRules()).map { it.place }.toSet(),
+    changes = startedFrom?.let(import::changesAgainst),
+)
 
 /** Starts a draft from an uploaded land file, for a project with or without a site. */
 class StartImportFromFile(
@@ -80,7 +90,7 @@ class StartImportFromFile(
                 NewImports(ports.ids, rules.names).fromFile(actor.tenantId, command.projectId, land, current, now)
             stores.imports.add(import, key, actor.userId)
             ports.events.record(importEvent("started", actor, import))
-            ImportReview.of(import, stores.setbackRules())
+            stores.review(import, current)
         }
     }
 
@@ -96,6 +106,30 @@ class StartImportFromFile(
 
 private fun SiteStores.currentRevisionOf(projectId: ProjectId) =
     sites.ofProject(projectId)?.let { revisions.find(it.id, it.currentRevision) }
+
+/**
+ * Starts a draft from the current revision of a project's site, without a
+ * file, to change names and facts. A project without a site is not found.
+ */
+class StartImportFromCurrentRevision(
+    private val stores: SiteStores,
+    private val rules: SiteRules,
+    private val ports: CommonPorts,
+) : UseCase<ProjectId, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
+    override fun execute(
+        actor: Actor,
+        command: ProjectId,
+    ): ImportReview =
+        ports.transactions.write {
+            val current = stores.currentRevisionOf(command) ?: throw NotFound("site of project $command")
+            val import =
+                NewImports(ports.ids, rules.names)
+                    .fromCurrentRevision(actor.tenantId, command, current, actor.userId, ports.clock.now())
+            stores.imports.add(import, file = null, actor.userId)
+            ports.events.record(importEvent("started", actor, import))
+            stores.review(import, current)
+        }
+}
 
 /** 1 page of a project's drafts and its confirmed and discarded imports, newest first. */
 class ListSiteImports(
@@ -128,7 +162,7 @@ class GetSiteImport(
     ): ImportReview =
         ports.transactions.read {
             val import = stores.imports.find(command) ?: throw NotFound("site import $command")
-            ImportReview.of(import, stores.setbackRules())
+            stores.review(import)
         }
 }
 
@@ -164,6 +198,34 @@ class ListDraftShapes(
                     .toSet(),
             )
         }
+}
+
+/**
+ * 1 page of what confirming an import does to each plot and obstacle: first
+ * those of the revision it started from, then the added ones.
+ */
+class ListSiteChanges(
+    private val stores: SiteStores,
+    private val ports: CommonPorts,
+) : UseCase<ListSiteChanges.Query, Page<Change>>(Access.Requires(Permission.SITE_READ)) {
+    /** The page after the first [after] changes. */
+    data class Query(
+        val importId: SiteImportId,
+        val after: Int,
+        val limit: Int,
+    )
+
+    override fun execute(
+        actor: Actor,
+        command: Query,
+    ): Page<Change> {
+        val (import, startedFrom) =
+            ports.transactions.read {
+                val import = stores.imports.find(command.importId) ?: throw NotFound("site import ${command.importId}")
+                import to stores.startOf(import)
+            }
+        return Page.of(startedFrom?.let(import::changesAgainst).orEmpty().drop(command.after), command.limit)
+    }
 }
 
 /** Every shape of an import at once, for a map. */

@@ -5,7 +5,9 @@ import com.rensaar.solarlayout.Caller
 import com.rensaar.solarlayout.FakeClerk
 import com.rensaar.solarlayout.testing.PostgisTestDatabase
 import com.rensaar.solarlayout.testing.SeaweedFsTestStorage
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -68,6 +70,47 @@ class SiteApiTest {
     }
 
     @Test
+    fun `a corrected file and then an edit make revisions 2 and 3, and the land keeps its IDs`() {
+        val member = Caller.new("member")
+        val project = project(member)
+        val site = confirmedSite(member, project)
+        val first = get(member, "/v1/sites/$site/revisions/1")
+        val (plot1, plot2) = JsonPath.read<List<String>>(first, "$.plots[*].id")
+
+        val again = start(member, project, fixture("synthetic-corrected-after.kml"))
+        changesOf(member, again) shouldContainExactly listOf("unchanged", "corrected", "corrected")
+        change(member, again, 0, "confirm").first shouldBe CONFLICT
+        val line = JsonPath.read<String>(first, "$.obstacles[0].id")
+        change(member, again, 0, "shapes/2/confirm-match", """{"id": "$plot2"}""").first shouldBe OK
+        change(member, again, 1, "shapes/3/confirm-match", """{"id": "$line"}""").first shouldBe OK
+        change(member, again, 2, "confirm").first shouldBe OK
+
+        val edit = id(post(member, "/v1/projects/$project/site-imports", EDIT))
+        val known = line("""{"value": 220000, "unit": "V"}""")
+        change(member, edit, 0, "shapes/3/describe", known).first shouldBe OK
+        change(member, edit, 1, "confirm").first shouldBe OK
+
+        for (number in 2..3) {
+            val revision = get(member, "/v1/sites/$site/revisions/$number")
+            JsonPath.read<List<String>>(revision, "$.plots[*].id") shouldContainExactly listOf(plot1, plot2)
+            JsonPath.read<List<String>>(revision, "$.obstacles[*].id") shouldContainExactly listOf(line)
+        }
+        JsonPath.read<Int>(get(member, "/v1/sites/$site/revisions/3"), "$.source.editedFrom") shouldBe 2
+        get(member, "/v1/sites/$site/revisions/1") shouldBe first
+        // A line of 220 kV takes less land than one whose voltage is not known.
+        previewArea(member, site, 3) shouldBeGreaterThan previewArea(member, site, 2)
+        auditOf(again) shouldContainExactlyInAnyOrder
+            listOf(
+                "site-import.started",
+                "site-import.match-confirmed",
+                "site-import.match-confirmed",
+                "site-import.confirmed",
+            )
+        auditOf(edit) shouldContainExactlyInAnyOrder
+            listOf("site-import.started", "site-import.shape-described", "site-import.confirmed")
+    }
+
+    @Test
     fun `2 confirmations at the same moment make 1 site`() {
         val member = Caller.new("member")
         val project = project(member)
@@ -107,14 +150,30 @@ class SiteApiTest {
         statusOf(stranger, "/v1/site-imports/$import") shouldBe NOT_FOUND
         statusOf(stranger, "/v1/site-imports/$import/map") shouldBe NOT_FOUND
         statusOf(stranger, "/v1/projects/$project/site-imports") shouldBe NOT_FOUND
+        statusOf(stranger, "/v1/site-imports/$import/changes") shouldBe NOT_FOUND
         change(stranger, import, 0, "discard").first shouldBe NOT_FOUND
-        val body = """{"key": "$key", "fileName": "land.kmz"}"""
+        change(stranger, import, 0, "shapes/1/mark-as-new").first shouldBe NOT_FOUND
+        change(stranger, import, 0, "shapes/1/confirm-match", """{"id": "$ANY_PLOT"}""").first shouldBe NOT_FOUND
+        val body = startBody(key, "land.kmz")
         mvc
             .post("/v1/projects/${project(stranger)}/site-imports") { json(stranger, body) }
             .andExpect {
                 status { isUnprocessableContent() }
                 jsonPath("$.type") { value("urn:solarlayout:problem:land-file-not-found") }
             }
+    }
+
+    @Test
+    fun `another tenant can neither edit a site nor see its preview`() {
+        val member = Caller.new("member")
+        val stranger = Caller.new("member")
+        val project = project(member)
+        val site = confirmedSite(member, project)
+
+        statusOf(stranger, "/v1/sites/$site/revisions/1/buildable-area-preview") shouldBe NOT_FOUND
+        mvc
+            .post("/v1/projects/$project/site-imports") { json(stranger, EDIT) }
+            .andExpect { status { isNotFound() } }
     }
 
     @Test
@@ -144,7 +203,40 @@ class SiteApiTest {
     private fun startBody(
         key: String,
         name: String,
-    ) = """{"key": "$key", "fileName": "$name"}"""
+    ) = """{"file": {"key": "$key", "fileName": "$name"}}"""
+
+    /** The project's site at revision 1: 2 plots, and a line whose voltage is not known. */
+    private fun confirmedSite(
+        caller: Caller,
+        project: String,
+    ): String {
+        val import = start(caller, project, fixture("synthetic-corrected-before.kml"))
+        change(caller, import, 0, "mark", """{"selection": {"places": [1, 2]}, "mark": "plot"}""").first shouldBe OK
+        change(caller, import, 1, "mark", """{"selection": {"places": [3]}, "mark": "obstacle"}""").first shouldBe OK
+        change(caller, import, 2, "shapes/3/describe", line(voltage = null)).first shouldBe OK
+        return id(change(caller, import, 3, "confirm").second)
+    }
+
+    /** The facts of a transmission line of 30 m, with its [voltage] when it is known. */
+    private fun line(voltage: String?): String {
+        val known = voltage?.let { """, "lineVoltage": $it""" }.orEmpty()
+        val height = """{"value": 30.0, "unit": "m"}"""
+        return """{"name": "TL", "obstacle": {"type": "transmission-line", "height": $height$known}}"""
+    }
+
+    private fun changesOf(
+        caller: Caller,
+        import: String,
+    ) = JsonPath.read<List<String>>(get(caller, "/v1/site-imports/$import/changes"), "$.items[*].kind")
+
+    private fun previewArea(
+        caller: Caller,
+        site: String,
+        number: Int,
+    ) = JsonPath.read<Double>(
+        get(caller, "/v1/sites/$site/revisions/$number/buildable-area-preview"),
+        "$.area.value",
+    )
 
     /** Marks the file's first area as a plot. */
     private fun mark(
@@ -238,6 +330,8 @@ class SiteApiTest {
         private const val OK = 200
         private const val NOT_FOUND = 404
         private const val CONFLICT = 409
+        private const val EDIT = """{"fromCurrentRevision": true}"""
+        private const val ANY_PLOT = "plot_01kc7v2m3n4p5q6r7s8t9v0w1z"
 
         @JvmStatic
         @DynamicPropertySource
