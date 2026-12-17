@@ -3,6 +3,7 @@ package com.rensaar.solarlayout.site.adapter.kml
 import com.rensaar.solarlayout.site.application.UnreadableLandFile
 import com.rensaar.solarlayout.site.domain.AreaShape
 import com.rensaar.solarlayout.site.domain.LineShape
+import com.rensaar.solarlayout.site.domain.NotShownKind
 import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.Position
 import com.rensaar.solarlayout.site.domain.Shape
@@ -16,9 +17,8 @@ internal class KmlGeometry(
 ) {
     val shapes = mutableListOf<Shape>()
 
-    /** How many 3D models the placemark holds. */
-    var models = 0
-        private set
+    /** What the placemark holds that is not a shape. */
+    val notShown = mutableListOf<NotShownKind>()
 
     fun read(element: String) {
         when (element) {
@@ -33,7 +33,10 @@ internal class KmlGeometry(
 
             "MultiGeometry" -> xml.children(::read)
 
-            "Model" -> models++
+            "Model" -> notShown += NotShownKind.MODEL
+
+            // A track in several pieces is 1 recording.
+            "Track", "MultiTrack" -> notShown += NotShownKind.TRACK
         }
     }
 

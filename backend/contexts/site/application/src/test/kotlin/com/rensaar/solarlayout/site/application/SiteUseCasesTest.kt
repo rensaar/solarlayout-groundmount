@@ -15,6 +15,7 @@ import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.site.domain.ConfirmationRefused
 import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.ImportState
+import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.NoUsableShape
 import com.rensaar.solarlayout.site.domain.ObstacleDescription
 import com.rensaar.solarlayout.site.domain.ObstacleKind
@@ -23,7 +24,6 @@ import com.rensaar.solarlayout.site.domain.ProjectHasSite
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.TimeZones
-import com.rensaar.solarlayout.site.domain.Use
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -46,7 +46,7 @@ class SiteUseCasesTest {
             SiteStores(imports, sites, sites, fakeSetbacks),
             LandFiles(storage, FakeLandFileReader()),
             { _, id -> id == project },
-            SiteRules(DefaultNames { use, number -> "$use $number" }, TimeZones { ZoneId.of("Asia/Kolkata") }),
+            SiteRules(DefaultNames { mark, number -> "$mark $number" }, TimeZones { ZoneId.of("Asia/Kolkata") }),
             ports.common,
         )
     private val startUpload = StartLandFileUpload(storage, ports.common)
@@ -138,7 +138,7 @@ class SiteUseCasesTest {
     fun `a change is made from the version the user last read, is stored, and is audited`() {
         val draft = start(upload(PLOT_AND_LINE)).import
 
-        val marked = site.mark(member, MarkShapes.Command(draft.ref(), Selection.Places(1), Use.PLOT))
+        val marked = site.mark(member, MarkShapes.Command(draft.ref(), Selection.Places(1), Mark.PLOT))
 
         marked.import.version shouldBe 1
         imports.rows[draft.id] shouldBe marked.import
@@ -148,7 +148,7 @@ class SiteUseCasesTest {
             target.id shouldBe draft.id.toString()
         }
         shouldThrow<StaleVersion> {
-            site.mark(member, MarkShapes.Command(draft.ref(), Selection.Places(1), Use.LEFT_OUT))
+            site.mark(member, MarkShapes.Command(draft.ref(), Selection.Places(1), Mark.LEFT_OUT))
         }
         imports.rows[draft.id] shouldBe marked.import
     }
@@ -216,7 +216,7 @@ class SiteUseCasesTest {
     @Test
     fun `a refused confirmation lists every reason, and changes nothing`() {
         val draft = start(upload(PLOT_AND_LINE)).import
-        val marked = site.mark(member, MarkShapes.Command(draft.ref(), Selection.Places(2), Use.OBSTACLE)).import
+        val marked = site.mark(member, MarkShapes.Command(draft.ref(), Selection.Places(2), Mark.OBSTACLE)).import
         events.clear()
 
         shouldThrow<ConfirmationRefused> {
@@ -276,7 +276,7 @@ class SiteUseCasesTest {
         events.clear()
 
         site.getImport(reader, draft.id).import shouldBe draft
-        val change = MarkShapes.Command(draft.ref(), Selection.Places(1), Use.PLOT)
+        val change = MarkShapes.Command(draft.ref(), Selection.Places(1), Mark.PLOT)
         shouldThrow<AccessDenied> { site.mark(reader, change) }
         shouldThrow<AccessDenied> { site.confirm(reader, draft.ref()) }
         shouldThrow<AccessDenied> { site.discard(reader, draft.ref()) }
@@ -308,8 +308,8 @@ class SiteUseCasesTest {
     /** A draft with its area marked as a plot and its line as an obstacle without facts. */
     private fun markedDraft() =
         site
-            .mark(member, MarkShapes.Command(start(upload(PLOT_AND_LINE)).import.ref(), Selection.Places(1), Use.PLOT))
-            .let { site.mark(member, MarkShapes.Command(it.import.ref(), Selection.Places(2), Use.OBSTACLE)) }
+            .mark(member, MarkShapes.Command(start(upload(PLOT_AND_LINE)).import.ref(), Selection.Places(1), Mark.PLOT))
+            .let { site.mark(member, MarkShapes.Command(it.import.ref(), Selection.Places(2), Mark.OBSTACLE)) }
             .import
 
     private fun readyDraft() = site.describe(member, DescribeShape.Command(markedDraft().ref(), 2, "TL", line())).import

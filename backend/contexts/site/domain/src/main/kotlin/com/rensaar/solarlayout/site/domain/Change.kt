@@ -9,7 +9,7 @@ enum class ChangeKind { ADDED, REMOVED, CORRECTED, UNCHANGED }
  */
 data class Change(
     val kind: ChangeKind,
-    val use: Use,
+    val mark: Mark,
     val name: String?,
     val id: LandId? = null,
     val place: Int? = null,

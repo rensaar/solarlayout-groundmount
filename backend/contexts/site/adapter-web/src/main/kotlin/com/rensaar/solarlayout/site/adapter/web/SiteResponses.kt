@@ -79,7 +79,7 @@ private fun Obstacle.toResponse(voltageToCheck: Boolean) =
     ApiObstacle(
         id = id.toString(),
         name = name,
-        kind = facts.type.kind(),
+        type = facts.type.toResponse(),
         height = ObstacleHeight(facts.height.metres, ObstacleHeight.Unit.M),
         voltageToCheck = voltageToCheck,
         geometry = shape.toGeometry(),

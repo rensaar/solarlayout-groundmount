@@ -11,13 +11,13 @@ import com.rensaar.solarlayout.application.UseCase
 import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.DefectKind
+import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.ObstacleDescription
 import com.rensaar.solarlayout.site.domain.Resolution
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteRevision
-import com.rensaar.solarlayout.site.domain.Use
 import java.time.Instant
 
 /** The draft that a change is for, at the version the client last read. */
@@ -95,7 +95,7 @@ class MarkShapes(
     data class Command(
         val draft: DraftRef,
         val selection: Selection,
-        val use: Use,
+        val mark: Mark,
     )
 
     override fun execute(
@@ -103,7 +103,7 @@ class MarkShapes(
         command: Command,
     ): ImportReview =
         drafts.change(actor, command.draft, "shapes-marked") {
-            it.draft.mark(command.selection, command.use, drafts.names, it.at)
+            it.draft.mark(command.selection, command.mark, drafts.names, it.at)
         }
 }
 

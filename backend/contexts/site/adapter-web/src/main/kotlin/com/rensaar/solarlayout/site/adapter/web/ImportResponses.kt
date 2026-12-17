@@ -13,11 +13,11 @@ import com.rensaar.solarlayout.site.domain.Area
 import com.rensaar.solarlayout.site.domain.AreaShape
 import com.rensaar.solarlayout.site.domain.Defect
 import com.rensaar.solarlayout.site.domain.LineShape
+import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.OriginalFile
 import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.Source
-import com.rensaar.solarlayout.site.domain.Use
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
@@ -94,7 +94,7 @@ private fun SiteImport.shapeCounts(): ShapeCounts {
 }
 
 private fun SiteImport.markCounts() =
-    MarkCounts(shapes.count { it.use == Use.PLOT }, shapes.count { it.use == Use.OBSTACLE }, leftOut.size)
+    MarkCounts(shapes.count { it.mark == Mark.PLOT }, shapes.count { it.mark == Mark.OBSTACLE }, leftOut.size)
 
 private fun SiteImport.shapeDefects() =
     shapes.flatMap { shape ->

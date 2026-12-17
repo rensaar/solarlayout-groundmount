@@ -11,6 +11,7 @@ import com.rensaar.solarlayout.site.domain.DefectState
 import com.rensaar.solarlayout.site.domain.LandId
 import com.rensaar.solarlayout.site.domain.LineCurrent
 import com.rensaar.solarlayout.site.domain.LineShape
+import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.Match
 import com.rensaar.solarlayout.site.domain.MatchState
 import com.rensaar.solarlayout.site.domain.NotShown
@@ -24,7 +25,6 @@ import com.rensaar.solarlayout.site.domain.PlotId
 import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.Shape
 import com.rensaar.solarlayout.site.domain.Source
-import com.rensaar.solarlayout.site.domain.Use
 import jakarta.persistence.Column
 import jakarta.persistence.Embeddable
 import jakarta.persistence.Embedded
@@ -134,18 +134,18 @@ class FactColumns(
 /** The plot or obstacle that a draft shape replaces. */
 @Embeddable
 class MatchColumns(
-    @Enumerated(EnumType.STRING) @Column(name = "match_use") var use: Use,
+    @Enumerated(EnumType.STRING) @Column(name = "match_mark") var mark: Mark,
     @Column(name = "match_id") var id: UUID,
     @Enumerated(EnumType.STRING) @Column(name = "match_state") var state: MatchState,
 ) {
     fun toDomain(): Match {
-        val land: LandId = if (use == Use.PLOT) PlotId(id) else ObstacleId(id)
+        val land: LandId = if (mark == Mark.PLOT) PlotId(id) else ObstacleId(id)
         return Match(land, state)
     }
 
     companion object {
         fun of(match: Match) =
-            MatchColumns(if (match.id is PlotId) Use.PLOT else Use.OBSTACLE, match.id.uuid, match.state)
+            MatchColumns(if (match.id is PlotId) Mark.PLOT else Mark.OBSTACLE, match.id.uuid, match.state)
     }
 }
 

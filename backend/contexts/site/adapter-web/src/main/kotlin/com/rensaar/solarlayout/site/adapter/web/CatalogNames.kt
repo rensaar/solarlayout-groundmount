@@ -1,7 +1,7 @@
 package com.rensaar.solarlayout.site.adapter.web
 
 import com.rensaar.solarlayout.site.domain.DefaultNames
-import com.rensaar.solarlayout.site.domain.Use
+import com.rensaar.solarlayout.site.domain.Mark
 import org.springframework.context.support.ResourceBundleMessageSource
 import org.springframework.stereotype.Component
 import java.util.Locale
@@ -17,7 +17,7 @@ class CatalogNames : DefaultNames {
         }
 
     override fun nameOf(
-        use: Use,
+        mark: Mark,
         number: Int,
-    ): String = messages.getMessage("name.${use.name.lowercase()}", arrayOf("$number"), Locale.ROOT)
+    ): String = messages.getMessage("name.${mark.name.lowercase()}", arrayOf("$number"), Locale.ROOT)
 }

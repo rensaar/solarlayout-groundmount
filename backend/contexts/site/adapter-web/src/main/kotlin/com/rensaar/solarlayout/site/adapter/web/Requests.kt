@@ -66,7 +66,7 @@ internal fun ResolveDefect.toResolution(): Resolution =
 
 internal fun ApiObstacleDescription.toDescription() =
     ObstacleDescription(
-        kind = kind?.let { ObstacleKind.valueOf(it.name) },
+        kind = type?.let { ObstacleKind.valueOf(it.name) },
         lineVoltage = lineVoltage?.let { Voltage(it.value) },
         lineCurrent = lineCurrent?.let { LineCurrent.valueOf(it.name) },
         height = height?.let { Length(it.value) },

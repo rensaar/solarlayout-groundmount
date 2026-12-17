@@ -10,11 +10,11 @@ import com.rensaar.solarlayout.site.application.SiteImportOverview
 import com.rensaar.solarlayout.site.application.SiteImportRepository
 import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.ImportState
+import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.SiteId
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
-import com.rensaar.solarlayout.site.domain.Use
 import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
 import jakarta.persistence.Embeddable
@@ -143,8 +143,8 @@ class DraftShapeEntity(
     var defects: List<DefectJson> = emptyList()
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "shape_use")
-    var use: Use? = null
+    @Column(name = "shape_mark")
+    var mark: Mark? = null
 
     @Embedded
     var facts: FactColumns? = null
@@ -157,7 +157,7 @@ class DraftShapeEntity(
         name = shape.name
         repaired = shape.repaired?.toGeometry()
         defects = shape.defects.map(DefectJson::of)
-        use = shape.use
+        mark = shape.mark
         facts = FactColumns.of(shape.type, shape.height, shape.width)
         match = shape.match?.let(MatchColumns::of)
     }
@@ -172,7 +172,7 @@ class DraftShapeEntity(
             joinedFrom = uploaded.joinedFrom,
             repaired = repaired?.toArea(),
             defects = defects.map { it.toDomain() },
-            use = use,
+            mark = mark,
             type = facts?.type,
             height = facts?.height,
             width = facts?.width,

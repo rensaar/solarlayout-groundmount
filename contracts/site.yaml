@@ -302,7 +302,7 @@ paths:
                     folder:
                       - Plots
                     kind: area
-                    use: plot
+                    mark: plot
                     joinedFrom: []
                     voltageToCheck: false
                     measuredArea:
@@ -400,7 +400,7 @@ paths:
               selection:
                 folder:
                   - Plots
-              use: plot
+              mark: plot
       responses:
         "200":
           description: The import's summary after the change.
@@ -815,7 +815,7 @@ paths:
             example:
               name: TL
               obstacle:
-                kind: transmission-line
+                type: transmission-line
                 lineVoltage:
                   value: 132000
                   unit: V
@@ -1248,7 +1248,7 @@ paths:
                 obstacles:
                   - id: obs_01kc7v2m3n4p5q6r7s8t9v0w23
                     name: TL
-                    kind: transmission-line
+                    type: transmission-line
                     lineCurrent: ac
                     height:
                       value: 25
@@ -1483,14 +1483,14 @@ components:
         - point
         - line
         - area
-    Use:
+    Mark:
       type: string
       description: What a shape is marked as. One without a mark is left out too.
       enum:
         - plot
         - obstacle
         - left-out
-    ObstacleKind:
+    ObstacleType:
       type: string
       description: What an obstacle is.
       enum:
@@ -1531,10 +1531,11 @@ components:
         - kmz
     NotShownKind:
       type: string
-      description: What is in the file and is not shown. A link is not followed.
+      description: What is in the file and is not shown. A track is a recorded GPS track. A link is not followed.
       enum:
         - image-overlay
         - model
+        - track
         - link
     OriginalFile:
       type: object
@@ -1862,8 +1863,8 @@ components:
         An obstacle's facts in a draft. One that is absent is not known yet.
       additionalProperties: false
       properties:
-        kind:
-          $ref: "#/components/schemas/ObstacleKind"
+        type:
+          $ref: "#/components/schemas/ObstacleType"
         lineVoltage:
           description: A transmission line's voltage. Absent means not known.
           $ref: "./shared.yaml#/components/schemas/Voltage"
@@ -1905,8 +1906,8 @@ components:
             maxLength: 1000
         kind:
           $ref: "#/components/schemas/ShapeKind"
-        use:
-          $ref: "#/components/schemas/Use"
+        mark:
+          $ref: "#/components/schemas/Mark"
         joinedFrom:
           type: array
           description: The places of the points that a joined plot was made from.
@@ -2024,10 +2025,10 @@ components:
             maxLength: 1000
         kind:
           $ref: "#/components/schemas/ShapeKind"
-        use:
-          $ref: "#/components/schemas/Use"
-        obstacleKind:
-          $ref: "#/components/schemas/ObstacleKind"
+        mark:
+          $ref: "#/components/schemas/Mark"
+        obstacleType:
+          $ref: "#/components/schemas/ObstacleType"
         defects:
           type: array
           description: What was wrong with it in the file.
@@ -2116,12 +2117,12 @@ components:
       additionalProperties: false
       required:
         - selection
-        - use
+        - mark
       properties:
         selection:
           $ref: "#/components/schemas/Selection"
-        use:
-          $ref: "#/components/schemas/Use"
+        mark:
+          $ref: "#/components/schemas/Mark"
     JoinPoints:
       type: object
       description: >-
@@ -2345,7 +2346,7 @@ components:
       required:
         - id
         - name
-        - kind
+        - type
         - height
         - voltageToCheck
         - geometry
@@ -2355,8 +2356,8 @@ components:
         name:
           type: string
           description: Its name.
-        kind:
-          $ref: "#/components/schemas/ObstacleKind"
+        type:
+          $ref: "#/components/schemas/ObstacleType"
         lineVoltage:
           description: A transmission line's voltage. Absent means not known.
           $ref: "./shared.yaml#/components/schemas/Voltage"

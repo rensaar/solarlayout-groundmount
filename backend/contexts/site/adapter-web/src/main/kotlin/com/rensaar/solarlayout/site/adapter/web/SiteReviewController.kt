@@ -10,7 +10,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.SiteReviewApi
 import com.rensaar.solarlayout.site.adapter.web.api.UndoRepair
 import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.domain.DefectKind
-import com.rensaar.solarlayout.site.domain.Use
+import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.web.CurrentActor
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
@@ -30,9 +30,9 @@ class SiteReviewController(
         importId: String,
         markShapes: MarkShapes,
     ): ResponseEntity<SiteImport> {
-        val use = Use.valueOf(markShapes.use.name)
+        val mark = Mark.valueOf(markShapes.mark.name)
         val command =
-            MarkShapesUseCase.Command(draftRef(importId, ifMatch), markShapes.selection.toSelection(), use)
+            MarkShapesUseCase.Command(draftRef(importId, ifMatch), markShapes.selection.toSelection(), mark)
         return ok(onSelected { site.mark(CurrentActor.get(), command) })
     }
 

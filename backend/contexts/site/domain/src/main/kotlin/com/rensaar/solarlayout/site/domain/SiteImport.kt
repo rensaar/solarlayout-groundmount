@@ -9,7 +9,7 @@ import java.time.Instant
 enum class ImportState { DRAFT, CONFIRMED, DISCARDED }
 
 /** The kinds of content in a file that are listed and never shown. A link is never followed. */
-enum class NotShownKind { IMAGE_OVERLAY, MODEL, LINK }
+enum class NotShownKind { IMAGE_OVERLAY, MODEL, TRACK, LINK }
 
 /** 1 thing in a file that is not shown. */
 data class NotShown(
@@ -35,7 +35,7 @@ data class UploadedLand(
 /** Gives a name to a plot or an obstacle without 1, such as "Plot 1". The words come from the message catalog. */
 fun interface DefaultNames {
     fun nameOf(
-        use: Use,
+        mark: Mark,
         number: Int,
     ): String
 }
@@ -73,22 +73,22 @@ data class SiteImport(
         }
 
     /**
-     * Marks each selected shape as [use]. Shapes that cannot be it, such as
+     * Marks each selected shape as [mark]. Shapes that cannot be it, such as
      * points for a plot, are passed over, unless no other shape is selected.
      */
     fun mark(
         selection: Selection,
-        use: Use,
+        mark: Mark,
         names: DefaultNames,
         at: Instant,
     ): SiteImport =
         changeShapes(at) {
-            val (marked, passedOver) = selected(selection).partition { it.canBe(use) }
+            val (marked, passedOver) = selected(selection).partition { it.canBe(mark) }
             refuseUnless(marked.isNotEmpty() || passedOver.isEmpty(), Refusal.CANNOT_BE_THAT)
             val taken = takenNames().toMutableSet()
             shapes.with(
                 marked.map { shape ->
-                    shape.markedAs(use).named(names, taken).also { taken += it.name.orEmpty() }
+                    shape.markedAs(mark).named(names, taken).also { taken += it.name.orEmpty() }
                 },
             )
         }
@@ -110,7 +110,7 @@ data class SiteImport(
     ): SiteImport =
         changeShapes(at) {
             val joined = join(selected(points)) ?: throw ChangeRefused(Refusal.TOO_FEW_POINTS)
-            (shapes + joined.markedAs(Use.PLOT)).matched(current, joined.place).let { matched ->
+            (shapes + joined.markedAs(Mark.PLOT)).matched(current, joined.place).let { matched ->
                 matched.with(matched.last().named(names, takenNames()))
             }
         }
@@ -143,7 +143,7 @@ data class SiteImport(
         changeShapes(at) {
             refuseUnless(current.number == startedFrom && id in current.landIds, Refusal.NO_SUCH_MATCH)
             val shape = shapeAt(place)
-            refuseUnless(shape.canBe(id.use), Refusal.CANNOT_BE_THAT)
+            refuseUnless(shape.canBe(id.mark), Refusal.CANNOT_BE_THAT)
             shapes.releasing(id).with(shape.matchedAs(Match(id, MatchState.CONFIRMED), current))
         }
 
@@ -156,7 +156,7 @@ data class SiteImport(
         changeShapes(at) {
             val shape = shapeAt(place)
             val match = shape.match ?: throw ChangeRefused(Refusal.NO_SUCH_MATCH)
-            shapes.with(shape.markedAs(match.id.use).copy(match = null).named(names, takenNames()))
+            shapes.with(shape.markedAs(match.id.mark).copy(match = null).named(names, takenNames()))
         }
 
     /**
@@ -176,10 +176,10 @@ data class SiteImport(
                         isSame -> ChangeKind.UNCHANGED
                         else -> ChangeKind.CORRECTED
                     }
-                Change(kind, id.use, shape?.name ?: current.nameOf(id), id, shape?.place)
+                Change(kind, id.mark, shape?.name ?: current.nameOf(id), id, shape?.place)
             }
         val added = shapes.filter { it.isUsed && it.landId == null && !it.awaitsAnswer }
-        return known + added.map { Change(ChangeKind.ADDED, checkNotNull(it.use), it.name, place = it.place) }
+        return known + added.map { Change(ChangeKind.ADDED, checkNotNull(it.mark), it.name, place = it.place) }
     }
 
     /**
@@ -193,7 +193,7 @@ data class SiteImport(
     ): ConfirmedImport {
         val confirmed = change(at) { shapes }.copy(state = ImportState.CONFIRMED)
         val problems = shapes.flatMap { it.problems() }.toMutableList()
-        if (shapes.none { it.use == Use.PLOT }) problems += Problem(ProblemKind.NO_PLOT)
+        if (shapes.none { it.mark == Mark.PLOT }) problems += Problem(ProblemKind.NO_PLOT)
         if (startedFrom != currentRevision) problems += Problem(ProblemKind.OUT_OF_DATE)
         if (problems.isNotEmpty()) throw ConfirmationRefused(problems)
         val land = ConfirmedLand(shapes.mapNotNull { it.toPlot() }, shapes.mapNotNull { it.toObstacle() }, source)

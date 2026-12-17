@@ -94,6 +94,17 @@ class KmlLandFileReaderTest {
     }
 
     @Test
+    fun `a recorded GPS track is listed, and 1 in several pieces is listed once`() {
+        val track = "<gx:Track><when>2026-11-30T04:00:00Z</when><gx:coord>75 25 400</gx:coord></gx:Track>"
+
+        val single = reader.read(kml("<name>Walk</name>$track"))
+        val pieces = reader.read(kml("<name>Walk</name><gx:MultiTrack>$track$track</gx:MultiTrack>"))
+
+        single.notShown shouldContainExactly listOf(NotShown(NotShownKind.TRACK, "Walk"))
+        pieces.notShown shouldContainExactly listOf(NotShown(NotShownKind.TRACK, "Walk"))
+    }
+
+    @Test
     fun `a boundary that does not close stays open, for the review to show its gap`() {
         val open = reader.read(kml("<Polygon>${outer("75,25 75.1,25 75.1,25.1")}</Polygon>")).shapes.single()
 

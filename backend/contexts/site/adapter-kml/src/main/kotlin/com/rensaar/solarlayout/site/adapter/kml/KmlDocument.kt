@@ -69,6 +69,6 @@ internal class KmlDocument(
             }
         }
         geometry.shapes.mapTo(shapes) { UploadedShape(name, folder, it, area.takeIf { _ -> it is AreaShape }) }
-        repeat(geometry.models) { notShown += NotShown(NotShownKind.MODEL, name) }
+        geometry.notShown.mapTo(notShown) { NotShown(it, name) }
     }
 }

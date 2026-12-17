@@ -18,6 +18,7 @@ import com.rensaar.solarlayout.site.domain.AreaShape
 import com.rensaar.solarlayout.site.domain.DefectKind
 import com.rensaar.solarlayout.site.domain.Drawn
 import com.rensaar.solarlayout.site.domain.LineCurrent
+import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.NewImports
 import com.rensaar.solarlayout.site.domain.NewSites
 import com.rensaar.solarlayout.site.domain.NotShown
@@ -33,7 +34,6 @@ import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.Source
 import com.rensaar.solarlayout.site.domain.UploadedLand
 import com.rensaar.solarlayout.site.domain.UploadedShape
-import com.rensaar.solarlayout.site.domain.Use
 import com.rensaar.solarlayout.testing.AdapterDatabase
 import com.rensaar.solarlayout.testing.PostgisTestDatabase
 import io.kotest.assertions.throwables.shouldThrow
@@ -254,7 +254,7 @@ class SitePersistenceTest {
         project: ProjectId,
         shapes: List<UploadedShape>,
     ): SiteImport {
-        val notShown = listOf(NotShown(NotShownKind.IMAGE_OVERLAY, "Map"), NotShown(NotShownKind.LINK, null))
+        val notShown = NotShownKind.entries.map { NotShown(it, "Map") } + NotShown(NotShownKind.LINK, null)
         return NewImports(
             ids,
             Drawn.names,
@@ -279,8 +279,8 @@ class SitePersistenceTest {
             )
         val line = ObstacleDescription(ObstacleKind.TRANSMISSION_LINE, Voltage(220_000.0), LineCurrent.DC, Length(25.0))
         return draft(tenant, ProjectId.next(ids), shapes)
-            .mark(Selection.Places(1, BOUNDARY), Use.PLOT, Drawn.names, now())
-            .mark(Selection.Places(LINE), Use.OBSTACLE, Drawn.names, now())
+            .mark(Selection.Places(1, BOUNDARY), Mark.PLOT, Drawn.names, now())
+            .mark(Selection.Places(LINE), Mark.OBSTACLE, Drawn.names, now())
             .describe(LINE, "TL", line, now())
     }
 
@@ -292,7 +292,7 @@ class SitePersistenceTest {
     private fun land() =
         draft(TenantId.next(ids), ProjectId.next(ids), listOf(shape("A"), shape("B")))
             .let { it.copy(shapes = it.shapes + reviewedDraft(it.tenantId).shapes[LINE - 1].copy(place = 3)) }
-            .mark(Selection.Places(1, 2), Use.PLOT, Drawn.names, now())
+            .mark(Selection.Places(1, 2), Mark.PLOT, Drawn.names, now())
             .confirm(null, now())
             .land
 

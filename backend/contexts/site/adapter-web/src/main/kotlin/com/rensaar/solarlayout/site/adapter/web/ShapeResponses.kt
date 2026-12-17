@@ -13,15 +13,15 @@ import com.rensaar.solarlayout.site.domain.AreaShape
 import com.rensaar.solarlayout.site.domain.Defect
 import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.LineShape
+import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.ObstacleType
 import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.SiteImport
-import com.rensaar.solarlayout.site.domain.Use
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShape as ApiDraftShape
 import com.rensaar.solarlayout.site.adapter.web.api.LineCurrent as ApiLineCurrent
+import com.rensaar.solarlayout.site.adapter.web.api.Mark as ApiMark
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescription as ApiObstacleDescription
-import com.rensaar.solarlayout.site.adapter.web.api.ObstacleKind as ApiObstacleKind
-import com.rensaar.solarlayout.site.adapter.web.api.Use as ApiUse
+import com.rensaar.solarlayout.site.adapter.web.api.ObstacleType as ApiObstacleType
 
 // The contract's shapes of a draft's points, lines and areas, in a list and
 // on a map (contracts/site.yaml).
@@ -35,15 +35,15 @@ internal fun DraftShape.toResponse(voltageToCheck: Boolean) =
         voltageToCheck = voltageToCheck,
         defects = defects.map(Defect::toResponse),
         name = name,
-        use = use?.toResponse(),
+        mark = mark?.toResponse(),
         areaInFile = areaInFile,
         measuredArea = measuredArea?.let { DraftShapeMeasuredArea(it.squareMetres, DraftShapeMeasuredArea.Unit.M2) },
-        obstacle = if (use == Use.OBSTACLE) facts() else null,
+        obstacle = if (mark == Mark.OBSTACLE) facts() else null,
     )
 
 private fun DraftShape.facts() =
     ApiObstacleDescription(
-        kind = type?.kind(),
+        type = type?.toResponse(),
         lineVoltage = type?.lineVoltage?.toResponse(),
         lineCurrent = type?.lineCurrent?.let { ApiLineCurrent.valueOf(it.name) },
         height = height?.let { ObstacleDescriptionHeight(it.metres, ObstacleDescriptionHeight.Unit.M) },
@@ -52,9 +52,9 @@ private fun DraftShape.facts() =
 
 internal fun Voltage.toResponse() = ObstacleDescriptionLineVoltage(volts, ObstacleDescriptionLineVoltage.Unit.V)
 
-internal fun ObstacleType.kind() = ApiObstacleKind.valueOf(kind.name)
+internal fun ObstacleType.toResponse() = ApiObstacleType.valueOf(kind.name)
 
-private fun Use.toResponse() = ApiUse.valueOf(name)
+private fun Mark.toResponse() = ApiMark.valueOf(name)
 
 private fun DraftShape.kind() =
     when (uploaded) {
@@ -76,8 +76,8 @@ private fun DraftShape.toFeature() =
             kind = kind(),
             defects = defects.map(Defect::toResponse),
             name = name,
-            use = use?.toResponse(),
-            obstacleKind = type?.kind(),
+            mark = mark?.toResponse(),
+            obstacleType = type?.toResponse(),
             repaired = repaired?.toGeometry(),
             parts = parts.map { it.toGeometry() }.ifEmpty { null },
         ),

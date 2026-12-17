@@ -19,8 +19,8 @@ import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.application.StartLandFileUpload
 import com.rensaar.solarlayout.site.application.fakeSetbacks
 import com.rensaar.solarlayout.site.domain.DefaultNames
+import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.ProjectId
-import com.rensaar.solarlayout.site.domain.Use
 import com.rensaar.solarlayout.testing.ApiContract
 import com.rensaar.solarlayout.web.ApiJson
 import com.rensaar.solarlayout.web.CurrentActor
@@ -117,12 +117,12 @@ class SiteControllersTest {
     @Test
     fun `a review ends in a site, whose revision gives its land`() {
         val import = start("$SQUARE\n$LINE")
-        review(import, 0, "mark", """{"selection": {"places": [1]}, "use": "plot"}""")
-        review(import, 1, "mark", """{"selection": {"nameStart": "l"}, "use": "obstacle"}""").andExpect {
+        review(import, 0, "mark", """{"selection": {"places": [1]}, "mark": "plot"}""")
+        review(import, 1, "mark", """{"selection": {"nameStart": "l"}, "mark": "obstacle"}""").andExpect {
             header { string("ETag", "\"2\"") }
             jsonPath("$.marked.plots") { value(1) }
         }
-        val facts = """{"name": "Line", "obstacle": {"kind": "transmission-line",
+        val facts = """{"name": "Line", "obstacle": {"type": "transmission-line",
             "height": {"value": 30.0, "unit": "m"}}}"""
         review(import, 2, "shapes/2/describe", facts).andExpect { jsonPath("$.linesToCheck") { value(contains(2)) } }
 
@@ -137,7 +137,7 @@ class SiteControllersTest {
         read("/v1/sites/$id/revisions/1").andExpect {
             jsonPath("$.plots[0].geometry.type") { value("Polygon") }
             jsonPath("$.plots[0].geometry.coordinates[0].length()") { value(5) }
-            jsonPath("$.obstacles[0].kind") { value("transmission-line") }
+            jsonPath("$.obstacles[0].type") { value("transmission-line") }
             jsonPath("$.obstacles[0].lineVoltage") { doesNotExist() }
             jsonPath("$.obstacles[0].voltageToCheck") { value(true) }
             jsonPath("$.obstacles[0].geometry.type") { value("LineString") }
@@ -187,7 +187,7 @@ class SiteControllersTest {
             jsonPath("$.shapes.areas") { value(0) }
         }
         read("/v1/site-imports/$import/shapes").andExpect {
-            jsonPath("$.items[4].name") { value(names.nameOf(Use.PLOT, 1)) }
+            jsonPath("$.items[4].name") { value(names.nameOf(Mark.PLOT, 1)) }
             jsonPath("$.items[4].joinedFrom") { value(contains(2, 3, 4)) }
         }
     }
@@ -210,10 +210,10 @@ class SiteControllersTest {
 
     @ParameterizedTest
     @CsvSource(
-        "mark | {\"selection\": {\"places\": [3]}, \"use\": \"plot\"} | 422 | cannot-be-that",
+        "mark | {\"selection\": {\"places\": [3]}, \"mark\": \"plot\"} | 422 | cannot-be-that",
         "join-points | {\"selection\": {\"places\": [3]}} | 422 | too-few-points",
         "shapes/1/resolve | {\"closeWithStraightLine\": true} | 422 | no-such-defect",
-        "shapes/1/describe | {\"name\": \"A\", \"obstacle\": {\"kind\": \"tree\"}} | 422 | not-an-obstacle",
+        "shapes/1/describe | {\"name\": \"A\", \"obstacle\": {\"type\": \"tree\"}} | 422 | not-an-obstacle",
         "shapes/9/describe | {\"name\": \"A\"} | 404 | not-found",
         delimiter = '|',
     )
@@ -235,8 +235,8 @@ class SiteControllersTest {
     @Test
     fun `a confirmation that is not ready gives every reason, and a closed draft takes no change`() {
         val import = start("$OPEN_SQUARE\n$LINE")
-        review(import, 0, "mark", """{"selection": {"places": [1]}, "use": "plot"}""")
-        review(import, 1, "mark", """{"selection": {"places": [2]}, "use": "obstacle"}""")
+        review(import, 0, "mark", """{"selection": {"places": [1]}, "mark": "plot"}""")
+        review(import, 1, "mark", """{"selection": {"places": [2]}, "mark": "obstacle"}""")
 
         mvc.post("/v1/site-imports/$import/confirm") { change(null, 2) }.andExpect {
             status { isConflict() }
@@ -284,7 +284,7 @@ class SiteControllersTest {
         val import = start(SQUARE)
 
         mvc
-            .post("/v1/site-imports/$import/mark") { change("""{"selection": $selection, "use": "plot"}""", 0) }
+            .post("/v1/site-imports/$import/mark") { change("""{"selection": $selection, "mark": "plot"}""", 0) }
             .andExpect {
                 status { isUnprocessableContent() }
                 match(contract.responseMatches())

@@ -20,7 +20,7 @@ fun SiteImport.flaggedLines(rules: SetbackRules): List<DraftShape> = shapes.flag
 
 /** The obstacles among these shapes that the [rules] flag. */
 fun List<DraftShape>.flaggedLines(rules: SetbackRules): List<DraftShape> =
-    filter { it.use == Use.OBSTACLE && it.type?.let(rules::isFlagged) == true }
+    filter { it.mark == Mark.OBSTACLE && it.type?.let(rules::isFlagged) == true }
 
 /** The setbacks that apply until a design overrides them, looked up in the [defaults] that the system holds. */
 class SetbackRules(

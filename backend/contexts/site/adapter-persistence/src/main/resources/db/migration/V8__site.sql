@@ -146,7 +146,7 @@ CREATE TABLE site_import (
     updated_by          uuid        NOT NULL,
     CHECK ((site_id IS NULL) = (started_from IS NULL)),
     CHECK (jsonb_array_length(not_shown) = jsonb_array_length(jsonb_path_query_array(not_shown,
-        '$[*] ? (@.kind == "IMAGE_OVERLAY" || @.kind == "MODEL" || @.kind == "LINK")'))),
+        '$[*] ? (@.kind == "IMAGE_OVERLAY" || @.kind == "MODEL" || @.kind == "TRACK" || @.kind == "LINK")'))),
     CHECK ((file_key IS NULL) = (file_sha256 IS NULL))
 );
 
@@ -168,18 +168,18 @@ CREATE TABLE site_draft_shape (
     joined_from         integer[]   NOT NULL,
     repaired            geometry(Geometry, 4326),
     defects             jsonb       NOT NULL,
-    shape_use           text        CHECK (shape_use IN ('PLOT', 'OBSTACLE', 'LEFT_OUT')),
+    shape_mark          text        CHECK (shape_mark IN ('PLOT', 'OBSTACLE', 'LEFT_OUT')),
     obstacle_kind       text        CHECK (obstacle_kind IN ('TREE', 'BUILDING', 'WATER_BODY', 'STREAM', 'CANAL', 'ROAD',
                                         'TRANSMISSION_LINE', 'OTHER')),
     line_voltage_v      double precision CHECK (line_voltage_v > 0),
     line_current        text        CHECK (line_current IN ('AC', 'DC')),
     height_m            double precision CHECK (height_m >= 0),
     width_m             double precision CHECK (width_m > 0),
-    match_use           text        CHECK (match_use IN ('PLOT', 'OBSTACLE')),
+    match_mark          text        CHECK (match_mark IN ('PLOT', 'OBSTACLE')),
     match_id            uuid,
     match_state         text        CHECK (match_state IN ('IDENTICAL', 'PROPOSED', 'CONFIRMED')),
     PRIMARY KEY (import_id, place),
-    CHECK (num_nulls(match_use, match_id, match_state) IN (0, 3)),
+    CHECK (num_nulls(match_mark, match_id, match_state) IN (0, 3)),
     CHECK (jsonb_array_length(defects) = jsonb_array_length(jsonb_path_query_array(defects,
         '$[*] ? ((@.kind == "GAP" || @.kind == "SELF_CROSSING" || @.kind == "CROSSING_HOLE" || @.kind == "OTHER")
             && (@.state == "OPEN" || @.state == "REPAIRED" || @.state == "RESOLVED"))')))

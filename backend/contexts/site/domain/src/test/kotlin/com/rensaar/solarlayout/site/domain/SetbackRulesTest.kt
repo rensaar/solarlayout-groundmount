@@ -50,7 +50,7 @@ class SetbackRulesTest {
     fun `a draft's lines with an unknown voltage are flagged, and its other shapes are not`() {
         val line = Drawn.line(0 to 0, 10 to 0)
         val drawn = Drawn.draft(line, line, line, Drawn.line(0 to 50, 10 to 50))
-        val marked = (1..3).fold(drawn) { draft, place -> draft.mark(place, Use.OBSTACLE) }
+        val marked = (1..3).fold(drawn) { draft, place -> draft.mark(place, Mark.OBSTACLE) }
         val draft =
             marked
                 .describe(1, "A", ObstacleDescription(TRANSMISSION_LINE), Drawn.now)
@@ -58,7 +58,7 @@ class SetbackRulesTest {
 
         draft.flaggedLines(rules).map { it.place } shouldBe listOf(1)
         // A line that is left out needs no setback.
-        draft.mark(1, Use.LEFT_OUT).flaggedLines(rules) shouldBe emptyList()
+        draft.mark(1, Mark.LEFT_OUT).flaggedLines(rules) shouldBe emptyList()
     }
 
     @Test
