@@ -10,7 +10,7 @@ The diagrams are Mermaid in Markdown, so GitHub, VS Code and Cursor show them as
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | See how the contexts fit together               | [Context map](context-map.md)                                                                                           |
 | Look up a word that more than 1 context uses    | [Shared glossary](glossary.md)                                                                                          |
-| Model a new context, or change an agreed model  | [Model a domain](../learn/model-a-domain.md)                                                                           |
+| Model a new context, or change an agreed model  | [Model a domain](../learn/model-a-domain.md)                                                                            |
 | Learn the DDD words (aggregate, value object …) | [Domain-driven design](../learn/domain-driven-design.md)                                                                |
 | See where a model's parts go in the code        | [Hexagonal architecture](../learn/hexagonal-architecture.md)                                                            |
 | Read or write a diagram                         | [Mermaid](../learn/mermaid.md)                                                                                          |

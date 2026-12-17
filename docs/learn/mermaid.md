@@ -20,7 +20,7 @@
 | ----------------------- | ----------------------------------------------------------------------------------------------------- |
 | GitHub                  | On any Markdown file, in a pull request's "View file", in issues and in comments. Nothing to set up.  |
 | VS Code, Cursor         | The Markdown preview: built into VS Code 1.121 or later; older builds need `bierner.markdown-mermaid` |
-| A terminal, or Claude   | The Mermaid CLI: [Model a domain](model-a-domain.md#check-that-every-diagram-renders)       |
+| A terminal, or Claude   | The Mermaid CLI: [Model a domain](model-a-domain.md#check-that-every-diagram-renders)                 |
 | A browser, for practice | [mermaid.live](https://mermaid.live), for diagrams with nothing confidential in them                  |
 
 A block looks like this in the Markdown file:

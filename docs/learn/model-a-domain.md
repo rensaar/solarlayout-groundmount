@@ -24,7 +24,7 @@ This guide is for everyone who works on a model: the domain expert, the engineer
 | A new bounded context                                             | [The full path](#the-path-from-issue-to-code), before `make new-context`                                 |
 | A new aggregate, invariant or relationship in an existing context | [Change an agreed model](#change-an-agreed-model)                                                        |
 | A new or renamed domain term                                      | The context's `glossary.md`, and the [shared glossary](../domain/glossary.md) if another context uses it |
-| A field on an aggregate that changes no rule                      | No model change: [Add an endpoint](../how-to/add-an-endpoint.md) is enough                                         |
+| A field on an aggregate that changes no rule                      | No model change: [Add an endpoint](../how-to/add-an-endpoint.md) is enough                               |
 | A change to a context's boundary or to how 2 contexts relate      | The [context map](../domain/context-map.md), and an ADR                                                  |
 
 ## The path from issue to code
