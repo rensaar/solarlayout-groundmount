@@ -8,7 +8,7 @@
 
 ## Summary
 
-Site records the land available to a project: its plots and the obstacles on them. A land file becomes a draft that the user reviews and confirms, so a site holds only valid, closed plots. Each confirmed change makes the next site revision, and a design pins 1 revision. Site gives default setbacks and a preview of the buildable area; overrides, crossings and the choice of plots belong to a design. Phase 5 imports KML and KMZ.
+Site records the land available to a project: its plots and the obstacles on them. A land file becomes a draft that the user reviews and confirms, so a site holds only valid, closed plots. Each confirmed change makes the next site revision, and a design pins 1 revision. A plot's ID means the land, so a corrected plot keeps its ID. Site gives default setbacks and a preview of the buildable area; overrides, crossings and the choice of plots belong to a design. Phase 5 imports KML and KMZ.
 
 ## Files
 

@@ -16,7 +16,7 @@ Status: Proposed
 stateDiagram-v2
   direction LR
   [*] --> Draft : import a file
-  Draft --> Draft : mark a shape, resolve a defect, undo a repair
+  Draft --> Draft : mark a shape, resolve a defect, undo a repair, answer a match
   Draft --> Confirmed : confirm
   Draft --> Discarded : discard
   Confirmed --> [*]
@@ -26,11 +26,11 @@ stateDiagram-v2
   end note
 ```
 
-| State     | What is allowed                                                 | What is refused                                                                                                                                                                  |
-| --------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Draft     | Mark a shape, resolve a defect, undo a repair, confirm, discard | Confirm, while a defect is open in a used shape, a shape is not marked, an obstacle lacks a fact, there is no plot, or the site has a newer revision than the draft started from |
-| Confirmed | Read                                                            | Any change. It is the record of where the revision came from.                                                                                                                    |
-| Discarded | Read                                                            | Any change                                                                                                                                                                       |
+| State     | What is allowed                                                                                           | What is refused                                                                                                                                                                                                  |
+| --------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Draft     | Mark a shape, resolve a defect, undo a repair, confirm a match or mark the shape as new, confirm, discard | Confirm, while a defect is open in a used shape, a shape is not marked, an obstacle lacks a fact, a proposed match has no answer, there is no plot, or the site has a newer revision than the draft started from |
+| Confirmed | Read                                                                                                      | Any change. It is the record of where the revision came from.                                                                                                                                                    |
+| Discarded | Read                                                                                                      | Any change                                                                                                                                                                                                       |
 
 A file that cannot be read, or that holds no usable shape, is rejected when it arrives and makes no draft (Q10).
 
@@ -56,5 +56,5 @@ stateDiagram-v2
 | Active                    | Confirm a draft into a new revision, read each revision | A change to an existing revision |
 | Archived (not in phase 5) | Read each revision                                      | A new revision                   |
 
-- A change to an existing site also goes through a draft (A8). In phase 5 that means importing a file again, because drawing comes later (Q10). The review then shows what changed against the current revision.
+- A change to an existing site also goes through a draft (A8). In phase 5 that means importing a file again, because drawing comes later (Q10). The review then shows what changed against the current revision, and the user confirms which plots are corrections of existing ones (Q24).
 - A site is archived only with its project, and its revisions are kept (A12).

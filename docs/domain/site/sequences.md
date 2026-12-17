@@ -74,7 +74,7 @@ sequenceDiagram
 Status: Proposed
 
 - **Trigger:** an engineer uploads a corrected file for a project that has a site.
-- **Outcome:** the site has a new revision. A design that pins the earlier revision does not change.
+- **Outcome:** the site has a new revision, in which a corrected plot keeps its ID. A design that pins the earlier revision does not change.
 
 ```mermaid
 sequenceDiagram
@@ -90,15 +90,24 @@ sequenceDiagram
   UC->>Rev: read revision 1
   Rev-->>UC: its plots and obstacles
   UC->>Imp: start a draft from revision 1
-  Imp->>Imp: compare with revision 1
-  Imp-->>Engineer: what is added, removed and unchanged
-  Engineer->>UC: review and confirm
+  Imp->>Imp: match identical shapes, propose matches by overlap
+  Imp-->>Engineer: what is added, removed, corrected and unchanged
+  loop until each proposed match has an answer
+    alt the same land, corrected
+      Engineer->>UC: confirm "Plot 2, corrected"
+      UC->>Imp: confirmMatch(shape)
+    else other land
+      Engineer->>UC: mark the shape as a new plot
+      UC->>Imp: markAsNew(shape)
+    end
+  end
+  Engineer->>UC: confirm the draft
   UC->>Imp: confirm()
   alt the site has moved past revision 1
     UC-->>Engineer: refused, start again
   else still at revision 1
     UC->>Site: revise(plots, obstacles, source)
-    Site->>Rev: create revision 2, unchanged shapes keep their IDs
+    Site->>Rev: create revision 2, matched shapes keep their IDs
     Rev-->>UC: revision 2
     UC-->>Engineer: site at revision 2
   end
@@ -107,12 +116,14 @@ sequenceDiagram
   Note over Des: moves only when the user asks
 ```
 
-| Step | Rule checked                                                    | Comes from        |
-| ---- | --------------------------------------------------------------- | ----------------- |
-| 6    | The engineer sees what changed against the current revision.    | DDD review, A9    |
-| 9    | A draft from an older revision cannot be confirmed.             | Proposed, ADR 031 |
-| 10   | The next revision is the current number plus 1.                 | DDD review, B4    |
-| 11   | An unchanged plot or obstacle keeps its ID.                     | Q13 (A9)          |
-| 15   | A revision never changes, and the design keeps the one it pins. | B4, B5            |
+| Step    | Rule checked                                                                                                   | Comes from        |
+| ------- | -------------------------------------------------------------------------------------------------------------- | ----------------- |
+| 5       | An identical shape matches automatically. An overlap is only proposed.                                         | Q24               |
+| 6       | The engineer sees what changed against the current revision.                                                   | DDD review, Q24   |
+| 7 to 10 | The engineer decides whether a shape is the same land or a new plot.                                           | Q24               |
+| 13      | A draft from an older revision cannot be confirmed.                                                            | Proposed, ADR 031 |
+| 14      | The next revision is the current number plus 1.                                                                | DDD review, B4    |
+| 15      | A plot keeps its ID when it is identical or its match is confirmed. Obstacles follow the same rule (proposed). | Q24               |
+| 19      | A revision never changes, and the design keeps the one it pins.                                                | B4, B5, Q25       |
 
 Detailed Design arrives in phase 7. Until then nothing pins a revision, and this flow shows what Site must already guarantee.
