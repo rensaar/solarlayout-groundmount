@@ -161,7 +161,7 @@ classDiagram
     }
     class Defect {
       <<value object>>
-      kind: gap, self-crossing or other
+      kind: gap, self-crossing, crossing hole or other
       open, repaired or resolved
     }
     class ObstacleType {
@@ -205,6 +205,8 @@ classDiagram
 | A loop of up to 1 m², where a boundary crosses itself, is removed automatically. For an area, this happens when the draft starts. A boundary that was closed is checked after that.                                   | Domain expert (Q33, Q40)                                     |
 | For a larger loop, the user chooses which part to keep.                                                                                                                                                               | Domain expert (Q33)                                          |
 | After undoing the removal of a small loop, the user chooses which part to keep too.                                                                                                                                   | Assumption (A24)                                             |
+| A hole that crosses its plot's outer edge is cut at the edge automatically. After an undo, the shape can only be left out.                                                                                            | Domain expert (Q44)                                          |
+| The cut is made when the draft starts, in any area. If it leaves more than 1 part of over 1 m², or none, the shape can only be left out.                                                                              | Assumption (A32)                                             |
 | The user can also undo a defect that the user resolved. It is then open again.                                                                                                                                        | Assumption (A29)                                             |
 | A gap over 100 m, or a gap whose repair was undone, stays open until the user closes it with a straight line or leaves the shape out.                                                                                 | Domain expert (Q10, Q18, Q41)                                |
 | A shape with any other defect, such as fewer than 3 different corners, can only be left out.                                                                                                                          | Domain expert (Q41)                                          |

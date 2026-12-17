@@ -438,6 +438,24 @@ Assumptions that follow. Building the rules needed them, and nobody has stated t
 | A30 | Land that 2 plots share counts as an overlap only above 1 m², the same limit as for a loop. Less is an error of drawing: it is not shown, and it proposes no match (Q28, Q31, Q33).                                         | Engineers want each overlap shown, however small.                          |
 | A31 | A name has at most 120 characters, and a longer name in a file is cut. The longest name in the sample files has 64 (Q32).                                                                                                   | Real files hold longer names that must stay whole.                         |
 
+### The answer on Salgar.kmz
+
+Building the rules found 1 survey parcel of about 5 ha in `Salgar.kmz` with a hole that crosses its outer edge. By Q41 it could only be left out. Arun Patra answered on 17 Dec 2026, in the DDD session's [review of pull request 29](https://github.com/rensaar/solarlayout-groundmount/pull/29#issuecomment-7811495481).
+
+| ID  | Date        | Answer                                                                                                                                                                           | State   |
+| --- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Q44 | 17 Dec 2026 | A hole that crosses its plot's outer edge is cut at the edge automatically, shown as a repair, and can be undone. After an undo, the shape can only be left out. It refines Q41. | Working |
+
+In that parcel, about 341 m² of the hole lies outside the outer edge. Cutting the hole leaves about 4.7 ha.
+
+An assumption that follows:
+
+| ID  | Assumption                                                                                                                                                                                                                                                                                                                            | What would prove it wrong                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| A32 | The cut is made when the draft starts, in any area, as for small loops. A hole is cut only when 1 part of land is left, not counting parts of up to 1 m². When the hole divides the land into more parts, lies wholly outside or covers the whole area, it is "any other defect", and the shape can only be left out (Q33, Q41, Q44). | Real files hold plots that a crossing hole divides, and engineers expect to keep the parts. |
+
+The same review accepted A24 to A31. It made 1 suggestion on A26, for the review screen and not for the model: "corrected" says what changed, which is the shape, the name or the facts. A changed shape matters far more to design work than a renamed plot. The review screen comes with pull request 4 of issue 28.
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.

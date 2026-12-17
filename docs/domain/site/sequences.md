@@ -32,7 +32,7 @@ sequenceDiagram
   else at least 1 usable shape
     File-->>UC: the shapes as uploaded, and what is not shown
     UC->>Imp: start a draft from the shapes
-    Imp->>Imp: in areas, remove loops up to 1 m² and mark the other defects
+    Imp->>Imp: in areas, remove loops up to 1 m², cut crossing holes and mark the other defects
     opt only points
       Imp->>Imp: join them in file order into 1 draft plot
     end
@@ -71,7 +71,7 @@ sequenceDiagram
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
 | 3    | The project belongs to the engineer's tenant.                                                                                               | Root rule, tenant isolation |
 | 6    | Only an unreadable file, or one with no usable shape, is rejected.                                                                          | Q10                         |
-| 11   | In areas, loops up to 1 m² are removed automatically. The rest is left to the user.                                                         | Q33, Q40                    |
+| 11   | In areas, loops up to 1 m² are removed, and holes that cross the outer edge are cut there, automatically. The rest is left to the user.     | Q33, Q40, Q44               |
 | 12   | Points are joined in file order. The draft plot has a warning, and the engineer accepts it, selects other points or leaves them out.        | Q29, A18                    |
 | 15   | The engineer sees what was uploaded, and each repair, before anything is confirmed.                                                         | Q10, Q17, Q18               |
 | 19   | A line is checked for a gap only when it is marked as a plot. A gap up to 100 m is closed, and the closed boundary is checked for loops.    | Q18, Q40                    |
