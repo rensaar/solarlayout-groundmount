@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE kml [<!ENTITY outside SYSTEM "outside.txt">]>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Synthetic: an external entity</name>
+    <description>Synthetic test file, not a real site. The name of the plot is an entity that points to another file. The product refuses this file.</description>
+    <Placemark>
+      <name>&outside;</name>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>75.00000000,25.00000000,0 75.00396471,25.00000000,0 75.00396471,25.00270822,0 75.00000000,25.00270822,0 75.00000000,25.00000000,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+    </Placemark>
+  </Document>
+</kml>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Synthetic: a boundary that crosses itself</name>
+    <description>Synthetic test file, not a real site. 1 area with a loop of 100 m² at its north-east corner.</description>
+    <Placemark>
+      <name>Plot 1</name>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>75.00000000,25.00000000,0 75.00396471,25.00000000,0 75.00396471,25.00279849,0 75.00406382,25.00279849,0 75.00406382,25.00270822,0 75.00000000,25.00270822,0 75.00000000,25.00000000,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+    </Placemark>
+  </Document>
+</kml>
