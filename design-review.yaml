@@ -1,0 +1,18 @@
+# What Design Review shows from this repository, in order. The rules:
+# https://github.com/rensaar/design-review-tool/blob/main/docs/convention/design-docs-convention.md
+convention: "0.1"
+name: SolarLayout ground-mount
+description: Utility-scale solar design platform
+sections:
+  - kind: domain
+    title: Domain models
+    path: docs/domain
+  - kind: architecture
+    title: Architecture
+    path: docs/architecture
+  - kind: adr
+    title: Decisions
+    path: docs/adr
+  - kind: guide
+    title: Learn
+    path: docs/learn
