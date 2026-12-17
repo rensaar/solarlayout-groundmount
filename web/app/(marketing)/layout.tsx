@@ -1,3 +1,7 @@
+// The public landing page is a placeholder mock. It is never a source of
+// requirements. Requirements come only from docs/domain/, the ADRs, the
+// architecture and GitHub issues.
+
 import Link from "next/link";
 import { Button, SkipLink } from "@rensaar/ui";
 import {
