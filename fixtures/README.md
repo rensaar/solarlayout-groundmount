@@ -104,9 +104,9 @@ efficiency curves are given at 3 input voltages.
 - **No DEM or DXF samples yet.** Terrain needs a survey DEM before phase 6.
   DXF import is in the backlog, with no phase.
 - **KML variations without a real sample.** Open boundaries, obstacles drawn as
-  lines, items that are not shown, a self-crossing loop over 1 m² and points
-  for several plots have synthetic files only. A plot that is split or merged
-  on importing again has no file yet.
+  lines, items that are not shown, a self-crossing loop over 1 m², points
+  for several plots and a second, corrected file of the same land have
+  synthetic files only.
 - **1 central inverter.** No manufacturer publishes OND files above 500 kW
   AC. The corpus has 1, supplied on request.
 - **No tier-1 or Indian modules.** Their PAN files come from manufacturers on
@@ -161,18 +161,22 @@ is in the [Site interview](../docs/domain/site/interview.md#input-3-14-sample-fi
 | `public/kml/Solapur.kmz`          | 6 plots, 17 ponds, 2 lines; 2 areas cross themselves                      |
 | `public/kml/Thoombali.kmz`        | 1 boundary of 4,418 ha, with extra data fields                            |
 
-8 more files are synthetic, because no real sample covers these variations.
+12 more files are synthetic, because no real sample covers these variations.
 Their names start with `synthetic-`, and the text inside each file says that it
 is not a real site. `public/expected.json` also holds the size of each gap and
 the number of items that are not shown.
 
-| File                                            | Variation it covers                                                  |
-| ----------------------------------------------- | -------------------------------------------------------------------- |
-| `public/kml/synthetic-drawn-lines.kml`          | 1 plot, with a road, a stream and a canal drawn as lines             |
-| `public/kml/synthetic-not-shown.kmz`            | 1 plot, with an image overlay, a 3D model and a link to another file |
-| `public/kml/synthetic-open-boundary.kml`        | 2 open boundaries, with gaps of 40 m and 150 m                       |
-| `public/kml/synthetic-walked-points.kml`        | 12 corner points of 1 plot, in walking order                         |
-| `public/kml/synthetic-crossing.kml`             | 1 area whose boundary crosses itself, with a loop of 100 m²          |
-| `public/kml/synthetic-external-entity.kml`      | A DTD with an external entity, which is refused                      |
-| `public/kml/synthetic-points-several-plots.kml` | 12 corner points of 3 plots, told apart by the start of their names  |
-| `public/kml/synthetic-two-points.kml`           | 2 survey points, too few to make a plot                              |
+| File                                            | Variation it covers                                                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------ |
+| `public/kml/synthetic-drawn-lines.kml`          | 1 plot, with a road, a stream and a canal drawn as lines                       |
+| `public/kml/synthetic-not-shown.kmz`            | 1 plot, with an image overlay, a 3D model and a link to another file           |
+| `public/kml/synthetic-open-boundary.kml`        | 2 open boundaries, with gaps of 40 m and 150 m                                 |
+| `public/kml/synthetic-walked-points.kml`        | 12 corner points of 1 plot, in walking order                                   |
+| `public/kml/synthetic-crossing.kml`             | 1 area whose boundary crosses itself, with a loop of 100 m²                    |
+| `public/kml/synthetic-external-entity.kml`      | A DTD with an external entity, which is refused                                |
+| `public/kml/synthetic-points-several-plots.kml` | 12 corner points of 3 plots, told apart by the start of their names            |
+| `public/kml/synthetic-two-points.kml`           | 2 survey points, too few to make a plot                                        |
+| `public/kml/synthetic-corrected-before.kml`     | 2 plots, with a transmission line across 1 of them                             |
+| `public/kml/synthetic-corrected-after.kml`      | The same land: 1 plot is corrected, 1 is the same and the line moves 5 m       |
+| `public/kml/synthetic-one-plot.kml`             | 1 plot, which the next file splits                                             |
+| `public/kml/synthetic-split-plot.kml`           | The same land as 2 plots; imported before `synthetic-one-plot.kml`, they merge |

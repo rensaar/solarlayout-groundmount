@@ -32,11 +32,16 @@ internal class Matching(
         return assign(shapes.with(free), listOf(free))
     }
 
-    /** True when the plot or obstacle with this [id] has the same shape as [draft]. */
-    fun isIdentical(
+    /** What is different about the plot or obstacle with this [id] when [draft] replaces it. */
+    fun corrections(
         id: LandId,
         draft: DraftShape,
-    ): Boolean = isIdentical(id, Candidate(draft))
+    ): Set<Correction> =
+        setOfNotNull(
+            Correction.SHAPE.takeUnless { isIdentical(id, Candidate(draft)) },
+            Correction.NAME.takeIf { draft.name != current.nameOf(id) },
+            Correction.FACTS.takeIf { id is ObstacleId && draft.facts != current.obstacle(id).facts },
+        )
 
     private fun assign(
         shapes: List<DraftShape>,
