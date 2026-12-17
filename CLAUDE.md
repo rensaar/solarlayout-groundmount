@@ -84,6 +84,9 @@ the code differs, stop and ask.
 - **The repository is the record.** A whiteboard is a draft sketch. Work in
   your own context's folder only; record a question for another context in
   your own `interview.md` and in the pull request.
+- **Domain experts read the docs in Design Review.** `design-review.yaml`
+  lists the folders it shows. Keep to its
+  [convention](https://github.com/rensaar/design-review-tool/blob/main/docs/convention/design-docs-convention.md).
 
 ## Product surfaces
 
