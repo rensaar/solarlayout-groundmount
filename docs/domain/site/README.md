@@ -26,7 +26,7 @@ Site records the land available to a project: its plots and the obstacles on the
 | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
 | [039](../../adr/039-immutable-site-revisions-pinned-by-designs.md)       | Immutable site revisions, pinned by designs, with stable plot and obstacle IDs, and the 1 exception to 1 aggregate per transaction |
 | [040](../../adr/040-site-has-its-own-identity.md)                        | A site has its own ID, and a project has at most 1 site                                                                            |
-| [041](../../adr/041-site-geometry-in-wgs84-measured-on-a-local-plane.md) | How shapes are stored and measured (Proposed)                                                                                      |
+| [041](../../adr/041-site-geometry-in-wgs84-measured-on-a-local-plane.md) | How shapes are stored and measured                                                                                                 |
 | [037](../../adr/037-detailed-design-before-pre-bid-estimation.md)        | Detailed Design before Pre-bid Estimation                                                                                          |
 | [038](../../adr/038-site-import-takes-kml-and-kmz-first.md)              | KML and KMZ first                                                                                                                  |
 

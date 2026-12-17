@@ -1,6 +1,6 @@
 # 041. Site geometry in WGS 84, measured on a plane centred on the site
 
-- Status: Proposed
+- Status: Accepted
 - Date: 17 Dec 2026
 - Deciders: Arun Patra
 - Supersedes: none
