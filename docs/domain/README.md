@@ -10,7 +10,7 @@ The diagrams are Mermaid in Markdown, so GitHub, VS Code and Cursor show them as
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | See how the contexts fit together               | [Context map](context-map.md)                                                                                           |
 | Look up a word that more than 1 context uses    | [Shared glossary](glossary.md)                                                                                          |
-| Model a new context, or change an agreed model  | [Model a domain](../how-to/model-a-domain.md)                                                                           |
+| Model a new context, or change an agreed model  | [Model a domain](../learn/model-a-domain.md)                                                                           |
 | Learn the DDD words (aggregate, value object …) | [Domain-driven design](../learn/domain-driven-design.md)                                                                |
 | See where a model's parts go in the code        | [Hexagonal architecture](../learn/hexagonal-architecture.md)                                                            |
 | Read or write a diagram                         | [Mermaid](../learn/mermaid.md)                                                                                          |
@@ -50,7 +50,7 @@ A context can add more files (use cases, an accuracy analysis, a thin-slice prop
 
 ## Conventions in brief
 
-The full rules, with examples, are in [Model a domain](../how-to/model-a-domain.md#conventions).
+The full rules, with examples, are in [Model a domain](../learn/model-a-domain.md#conventions).
 
 - **Statements** in `interview.md` are **Working**, **Assumption** or **Agreed**, with an ID per context: B1, A1, Q1. Every assumption says what would prove it wrong. Cite another context's with a prefix: "Site A1".
 - **Status line** directly above every diagram: `Status: Proposed`, or `Status: Agreed, 17 Dec 2026, Arun Patra`.

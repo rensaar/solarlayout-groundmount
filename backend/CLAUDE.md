@@ -25,7 +25,7 @@ Rules for the Gradle build in `backend/`, on top of the
 - A context's `domain` and `application` code follows its model in
   `docs/domain/<context>/`, and its names follow that context's
   `glossary.md`. Change the model first
-  ([Model a domain](../docs/how-to/model-a-domain.md#change-an-agreed-model)).
+  ([Model a domain](../docs/learn/model-a-domain.md#change-an-agreed-model)).
   [Hexagonal architecture](../docs/learn/hexagonal-architecture.md#from-model-to-code)
   maps each part of a model to its module.
 - Base package `com.rensaar.solarlayout`. A context's modules use
