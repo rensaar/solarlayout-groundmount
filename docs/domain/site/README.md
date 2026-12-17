@@ -1,10 +1,10 @@
 # Site
 
-- **State:** Agreed, 17 Dec 2026, Arun Patra. 4 diagrams changed after that, for Q38 to Q43, and are Proposed until Arun Patra agrees them again: Site and Site import in [model.md](model.md), and the first 2 flows in [sequences.md](sequences.md).
+- **State:** Agreed, 17 Dec 2026, Arun Patra. 4 diagrams changed after that, for Q38 to Q43 and A24 to A31, and are Proposed until Arun Patra agrees them again: Site and Site import in [model.md](model.md), and the first 2 flows in [sequences.md](sequences.md).
 - **Subdomain:** Supporting (B1), because the design work is where the product wins. Site must be correct for it, and need not be rich.
 - **Domain expert:** Arun Patra
 - **Issues:** [Issue 17](https://github.com/rensaar/solarlayout-groundmount/issues/17) for the model, [issue 28](https://github.com/rensaar/solarlayout-groundmount/issues/28) for building it in phase 5
-- **Code:** none yet. Phase 5 builds it.
+- **Code:** `backend/contexts/site`. The domain is built. Reading files, storage, the API and the screens follow in phase 5.
 
 ## Summary
 

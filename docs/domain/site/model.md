@@ -91,6 +91,7 @@ classDiagram
 | Plots may overlap. The site's area counts shared land once, so it can be less than the sum of its plots.                                                                                      | Domain expert (Q28)            |
 | A plot's perimeter follows its outer boundary. The site's perimeter follows the outer edge: plots that touch, overlap or lie within 1 m of each other count as joined. Holes are not counted. | Domain expert (Q37, Q43)       |
 | Plots and obstacles have a name, taken from the file, which the user may change. Names need not be unique.                                                                                    | Domain expert (Q32)            |
+| A name has at most 120 characters. A longer name in a file is cut.                                                                                                                            | Assumption (A31)               |
 | An obstacle belongs to the site, not to a plot, because 1 transmission line or canal can cross several plots.                                                                                 | Domain expert (Q8)             |
 | An obstacle has exactly 1 type: tree, building, water body, stream, canal, road, transmission line or other.                                                                                  | Domain expert (Q8, Q16)        |
 | A transmission line has a voltage, or its voltage is "not known". No other type has either.                                                                                                   | Domain expert (Q8, Q35)        |
@@ -135,7 +136,7 @@ classDiagram
       describe(shape, name and facts)
       joinPoints(points)
       resolve(shape, choice)
-      undoRepair(shape)
+      undoRepair(shape, defect)
       confirmMatch(shape, plot or obstacle)
       markAsNew(shape)
       confirm()
@@ -204,6 +205,7 @@ classDiagram
 | A loop of up to 1 m², where a boundary crosses itself, is removed automatically. For an area, this happens when the draft starts. A boundary that was closed is checked after that.                                   | Domain expert (Q33, Q40)                                     |
 | For a larger loop, the user chooses which part to keep.                                                                                                                                                               | Domain expert (Q33)                                          |
 | After undoing the removal of a small loop, the user chooses which part to keep too.                                                                                                                                   | Assumption (A24)                                             |
+| The user can also undo a defect that the user resolved. It is then open again.                                                                                                                                        | Assumption (A29)                                             |
 | A gap over 100 m, or a gap whose repair was undone, stays open until the user closes it with a straight line or leaves the shape out.                                                                                 | Domain expert (Q10, Q18, Q41)                                |
 | A shape with any other defect, such as fewer than 3 different corners, can only be left out.                                                                                                                          | Domain expert (Q41)                                          |
 | When a file has only points, they are joined in file order into 1 draft plot with a warning. The user accepts it or leaves the points out.                                                                            | Domain expert (Q29)                                          |
@@ -214,6 +216,7 @@ classDiagram
 | A shape that is not marked is left out. Confirming shows how many shapes are left out.                                                                                                                                | Domain expert (Q26)                                          |
 | The user gives an obstacle its type, its height and, for a transmission line, its voltage or "not known". A line starts as "not known" and AC.                                                                        | Domain expert (Q19, Q34, Q35); the start is DDD review (A22) |
 | Plots that overlap are shown in review, and do not stop the confirmation.                                                                                                                                             | Domain expert (Q28)                                          |
+| Up to 1 m² of shared land is an error of drawing. It is not shown as an overlap, and it proposes no match.                                                                                                            | Assumption (A30)                                             |
 | When the file states an area for a shape, the review shows it next to the measured area. It is information only.                                                                                                      | DDD review (A16)                                             |
 | The user may give a width to a road, stream or canal drawn as a line.                                                                                                                                                 | Domain expert (Q23)                                          |
 | Corners do not move in phase 5.                                                                                                                                                                                       | Domain expert (Q19)                                          |

@@ -434,6 +434,9 @@ Assumptions that follow. Building the rules needed them, and nobody has stated t
 | A26 | The review shows a plot or an obstacle as corrected when its shape, its name or its facts changed, and as unchanged only when all are the same (Q24, Q36).                                                                  | Engineers want a changed name or voltage shown apart from a changed shape. |
 | A27 | Selecting a map area takes the shapes that lie wholly inside it. Selecting a folder takes the folders inside it too. Points are passed over when the selection is marked as a plot (Q26).                                   | Engineers expect a shape that only touches the map area to be taken.       |
 | A28 | A plot can be drawn as a line in the corrected file. The line is compared as if it were closed, when its gap is up to 100 m. Plots are matched before obstacles drawn as areas, and each shape is proposed once (Q24, Q39). | Corrected files never draw a plot as a line.                               |
+| A29 | The user can undo what the user resolved too, such as a kept part, and not only what was repaired automatically. The defect is then open again (Q18, Q41).                                                                  | A choice about a defect is final.                                          |
+| A30 | Land that 2 plots share counts as an overlap only above 1 m², the same limit as for a loop. Less is an error of drawing: it is not shown, and it proposes no match (Q28, Q31, Q33).                                         | Engineers want each overlap shown, however small.                          |
+| A31 | A name has at most 120 characters, and a longer name in a file is cut. The longest name in the sample files has 64 (Q32).                                                                                                   | Real files hold longer names that must stay whole.                         |
 
 ## Open questions
 

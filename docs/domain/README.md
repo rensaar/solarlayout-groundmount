@@ -21,14 +21,14 @@ The diagrams are Mermaid in Markdown, so GitHub, VS Code and Cursor show them as
 
 The contexts and their subdomain type come from [the architecture document](../architecture/software-architecture.md#bounded-contexts-and-context-map). A context gets its folder here when its modelling starts. Project and Equipment Catalog were built before this folder existed; their models are in their ADRs until their folders are written.
 
-| Context            | Code                         | Model                                                                                                                        | State                                    |
-| ------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| Project            | `contexts/project`           | [ADR 030](../adr/030-project-in-the-first-release.md)                                                                        | Built (phase 3). Folder not written yet. |
-| Equipment Catalog  | `contexts/equipment-catalog` | [ADR 017](../adr/017-immutable-equipment-spec-revisions.md), [ADR 032](../adr/032-equipment-catalog-in-the-first-release.md) | Built (phase 4). Folder not written yet. |
-| Site               | none yet                     | [site/](site/README.md), from [issue 17](https://github.com/rensaar/solarlayout-groundmount/issues/17)                       | Agreed, 17 Dec 2026. Phase 5 builds it.  |
-| Terrain            | none yet                     | none yet                                                                                                                     | Planned (phase 6)                        |
-| Pre-bid Estimation | none yet                     | none yet                                                                                                                     | Backlog, no phase (ADR 037)              |
-| Detailed Design    | none yet                     | none yet                                                                                                                     | Planned (phase 7)                        |
+| Context            | Code                         | Model                                                                                                                        | State                                                                        |
+| ------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Project            | `contexts/project`           | [ADR 030](../adr/030-project-in-the-first-release.md)                                                                        | Built (phase 3). Folder not written yet.                                     |
+| Equipment Catalog  | `contexts/equipment-catalog` | [ADR 017](../adr/017-immutable-equipment-spec-revisions.md), [ADR 032](../adr/032-equipment-catalog-in-the-first-release.md) | Built (phase 4). Folder not written yet.                                     |
+| Site               | `contexts/site`              | [site/](site/README.md), from [issue 17](https://github.com/rensaar/solarlayout-groundmount/issues/17)                       | Agreed, 17 Dec 2026, with 4 diagrams Proposed again. Phase 5 is building it. |
+| Terrain            | none yet                     | none yet                                                                                                                     | Planned (phase 6)                                                            |
+| Pre-bid Estimation | none yet                     | none yet                                                                                                                     | Backlog, no phase (ADR 037)                                                  |
+| Detailed Design    | none yet                     | none yet                                                                                                                     | Planned (phase 7)                                                            |
 
 The platform contexts (Identity, Tenancy, Administration, Audit, Entitlements) are generic subdomains. Their decisions are in ADRs 008 to 015, 028 and 034, and they need a folder here only when their model grows beyond those ADRs.
 
