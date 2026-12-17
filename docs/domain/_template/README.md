@@ -2,7 +2,7 @@
 
 <!-- Copy this folder to docs/domain/<context>/ (lower case, hyphens: site, equipment-catalog).
      Replace every [bracketed] part, delete these comments, and add the context's row to
-     docs/domain/README.md. The process is docs/how-to/model-a-domain.md. -->
+     docs/domain/README.md. The process is docs/learn/model-a-domain.md. -->
 
 - **State:** [In interview | Proposed | Agreed | Built]
 - **Subdomain:** [Core | Supporting | Generic], because [1 sentence: is this where the product wins?]

@@ -2,7 +2,7 @@
 
 A bounded context gets its domain model before it gets code: the words it uses, its aggregates and their rules, its lifecycle and its key flows. The model lives in `docs/domain/<context>/` as Markdown with Mermaid diagrams, is reviewed in pull requests like code, and is agreed by the domain expert ([ADR 036](../adr/036-domain-models-as-mermaid-in-markdown.md)).
 
-This guide is for everyone who works on a model: the domain expert, the engineers and Claude Code. If DDD or Mermaid is new to you, read [Domain-driven design](../learn/domain-driven-design.md) and [Mermaid](../learn/mermaid.md) first; each takes about an hour.
+This guide is for everyone who works on a model: the domain expert, the engineers and Claude Code. If DDD or Mermaid is new to you, read [Domain-driven design](domain-driven-design.md) and [Mermaid](mermaid.md) first; each takes about an hour.
 
 ## Contents
 
@@ -24,7 +24,7 @@ This guide is for everyone who works on a model: the domain expert, the engineer
 | A new bounded context                                             | [The full path](#the-path-from-issue-to-code), before `make new-context`                                 |
 | A new aggregate, invariant or relationship in an existing context | [Change an agreed model](#change-an-agreed-model)                                                        |
 | A new or renamed domain term                                      | The context's `glossary.md`, and the [shared glossary](../domain/glossary.md) if another context uses it |
-| A field on an aggregate that changes no rule                      | No model change: [Add an endpoint](add-an-endpoint.md) is enough                                         |
+| A field on an aggregate that changes no rule                      | No model change: [Add an endpoint](../how-to/add-an-endpoint.md) is enough                               |
 | A change to a context's boundary or to how 2 contexts relate      | The [context map](../domain/context-map.md), and an ADR                                                  |
 
 ## The path from issue to code
@@ -57,7 +57,7 @@ The issue says what the model is for, not what it should be. [Issue 17](https://
 
 ### 2. Classify the subdomain
 
-Decide with the domain expert whether the context is **core** (where the product wins against competitors), **supporting** (the product needs it right, but it is not why customers buy) or **generic** (a solved problem that we buy or copy). [Domain-driven design](../learn/domain-driven-design.md#subdomains-core-supporting-generic) explains each.
+Decide with the domain expert whether the context is **core** (where the product wins against competitors), **supporting** (the product needs it right, but it is not why customers buy) or **generic** (a solved problem that we buy or copy). [Domain-driven design](domain-driven-design.md#subdomains-core-supporting-generic) explains each.
 
 The class decides the effort: a core context gets the full path and a rich model; a supporting or generic one gets [the light path](#the-light-path). Write the class and the reason in the context's `README.md`.
 
@@ -116,7 +116,7 @@ If the context's boundary or relationships changed, update the [context map](../
 
 ### 10. Write the code
 
-Only now: `make new-context` and [Add a context](add-a-context.md). [Hexagonal architecture](../learn/hexagonal-architecture.md#from-model-to-code) shows where each part of the model goes. The code uses the glossary's terms for its class, function and field names.
+Only now: `make new-context` and [Add a context](../how-to/add-a-context.md). [Hexagonal architecture](hexagonal-architecture.md#from-model-to-code) shows where each part of the model goes. The code uses the glossary's terms for its class, function and field names.
 
 ## The light path
 
@@ -131,7 +131,7 @@ A supporting or generic context, or a small change, does not need the full inter
 ## Change an agreed model
 
 1. **Open an issue or say why in the pull request.** A model changes because something new was learned: record what, as a new statement in `interview.md`.
-2. **Change the model first,** in the same pull request as the code. This is model first, as [contract first](add-an-endpoint.md) is for the API.
+2. **Change the model first,** in the same pull request as the code. This is model first, as [contract first](../how-to/add-an-endpoint.md) is for the API.
 3. **Set the changed diagrams back to `Status: Proposed`** until the domain expert agrees again.
 4. **Write a new ADR** if the change reverses an accepted decision. An accepted ADR is never edited.
 5. **Check the context map and the shared glossary.**
@@ -161,7 +161,7 @@ Status: Agreed, 17 Dec 2026, Arun Patra
 
 ### Stereotypes
 
-Lower case, with spaces. Each maps to a place in the code, as [Hexagonal architecture](../learn/hexagonal-architecture.md#from-model-to-code) shows.
+Lower case, with spaces. Each maps to a place in the code, as [Hexagonal architecture](hexagonal-architecture.md#from-model-to-code) shows.
 
 | Stereotype           | Means                                                                            |
 | -------------------- | -------------------------------------------------------------------------------- |

@@ -20,7 +20,7 @@
 | ----------------------- | ----------------------------------------------------------------------------------------------------- |
 | GitHub                  | On any Markdown file, in a pull request's "View file", in issues and in comments. Nothing to set up.  |
 | VS Code, Cursor         | The Markdown preview: built into VS Code 1.121 or later; older builds need `bierner.markdown-mermaid` |
-| A terminal, or Claude   | The Mermaid CLI: [Model a domain](../how-to/model-a-domain.md#check-that-every-diagram-renders)       |
+| A terminal, or Claude   | The Mermaid CLI: [Model a domain](model-a-domain.md#check-that-every-diagram-renders)                 |
 | A browser, for practice | [mermaid.live](https://mermaid.live), for diagrams with nothing confidential in them                  |
 
 A block looks like this in the Markdown file:
@@ -36,7 +36,7 @@ classDiagram
 
 If UML is new to you, this is all you need to read a model.
 
-- **A box is a class**: a concept in the domain. Its top part has the name and, in `<< >>`, its stereotype: what kind of thing it is in DDD ([Model a domain](../how-to/model-a-domain.md#stereotypes)).
+- **A box is a class**: a concept in the domain. Its top part has the name and, in `<< >>`, its stereotype: what kind of thing it is in DDD ([Model a domain](model-a-domain.md#stereotypes)).
 - **The middle part lists what it holds**: `ProjectId id` is a field `id` of type `ProjectId`.
 - **The bottom part lists what it does**: `revise(details)` is a method. A line ending in `)` is a method.
 - **A line between boxes is a relationship.** The end of the line and its label say which kind:
@@ -230,7 +230,7 @@ GitHub shows an error box with the line it could not read. The usual causes:
 | A Markdown table breaks at an arrow      | The arrow `<\|--` holds a `\|`. Inside a table cell, put a backslash before it.   |
 | Lines cross everywhere                   | Too much in 1 diagram. Split it, or change `direction`.                           |
 
-Render a file before you push: [Model a domain](../how-to/model-a-domain.md#check-that-every-diagram-renders).
+Render a file before you push: [Model a domain](model-a-domain.md#check-that-every-diagram-renders).
 
 ## Read more
 

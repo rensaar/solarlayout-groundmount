@@ -266,7 +266,7 @@ skipped (`CLAUDE.md`, "Never weaken a check").
 | [Add an endpoint](docs/how-to/add-an-endpoint.md) | A new endpoint, or a new field on a resource, from contract to screen |
 | [Add a migration](docs/how-to/add-a-migration.md) | A schema change                                                       |
 | [Add a string](docs/how-to/add-a-string.md)       | Any word a person or an API client reads                              |
-| [Model a domain](docs/how-to/model-a-domain.md)   | A context's domain model, from issue to agreed model, before its code |
+| [Model a domain](docs/learn/model-a-domain.md)    | A context's domain model, from issue to agreed model, before its code |
 
 ### Backend convention plugins
 

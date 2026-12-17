@@ -46,7 +46,7 @@ Chosen option: "Mermaid in Markdown under `docs/domain/`", because it is the onl
 7. **The repository is the record.** A whiteboard, such as the [PV plant design board](https://claude.ai/artifact/PLd32Lq7svhxMWyyqq9npm), is a draft sketch. Where it differs from the repository, the repository wins once a point is Agreed.
 8. **Model first, like contract first.** A change to an aggregate, its invariants or its relationships changes `docs/domain/<context>/` first, in the same pull request as the code. Code names follow the context's glossary.
 
-The full process is in [Model a domain](../how-to/model-a-domain.md).
+The full process is in [Model a domain](../learn/model-a-domain.md).
 
 ### Consequences
 
@@ -61,7 +61,7 @@ Bad:
 
 - Mermaid's layout gets cluttered past about 15 classes. We keep 1 diagram per aggregate or per question, which is also good DDD practice.
 - GitHub's Mermaid lags behind the newest release. [The Mermaid guide](../learn/mermaid.md) lists the features that are safe to use.
-- No check in `make verify` renders the diagrams yet. Until 1 is added, the author renders each changed diagram with the Mermaid CLI, as [Model a domain](../how-to/model-a-domain.md#check-that-every-diagram-renders) shows, and the reviewer looks at the rendered pull request.
+- No check in `make verify` renders the diagrams yet. Until 1 is added, the author renders each changed diagram with the Mermaid CLI, as [Model a domain](../learn/model-a-domain.md#check-that-every-diagram-renders) shows, and the reviewer looks at the rendered pull request.
 - A diagram is not code: it can drift from the code. Rule 8 and the review step below contain that.
 
 ### Confirmation
@@ -72,7 +72,7 @@ Bad:
 
 ## More information
 
-- [Model a domain](../how-to/model-a-domain.md): the process from issue to code
+- [Model a domain](../learn/model-a-domain.md): the process from issue to code
 - [docs/domain/README.md](../domain/README.md): the index of contexts and their status
 - [Domain-driven design](../learn/domain-driven-design.md), [hexagonal architecture](../learn/hexagonal-architecture.md) and [Mermaid](../learn/mermaid.md): guides for the team
 - Related: [002](002-hexagonal-architecture-with-ddd.md), [017](017-immutable-equipment-spec-revisions.md), [018](018-rest-contract-first-api.md)

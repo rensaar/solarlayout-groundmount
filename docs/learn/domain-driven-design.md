@@ -1,6 +1,6 @@
 # Domain-driven design
 
-Domain-driven design (DDD) is a way to build software for a complex business by putting the business's own concepts and rules at the centre of the code, in the words the business uses. This guide explains the parts of DDD this repository uses, with examples from this platform. It takes about an hour. [Model a domain](../how-to/model-a-domain.md) is the process; this guide is the background.
+Domain-driven design (DDD) is a way to build software for a complex business by putting the business's own concepts and rules at the centre of the code, in the words the business uses. This guide explains the parts of DDD this repository uses, with examples from this platform. It takes about an hour. [Model a domain](model-a-domain.md) is the process; this guide is the background.
 
 ## Contents
 
@@ -71,7 +71,7 @@ The examples show the shape of each pattern; the context map records which apply
 
 ## Tactical design: inside a context
 
-These building blocks are how a model is drawn in `model.md` and written in a context's `domain` module. Each has a stereotype in the diagrams ([Model a domain](../how-to/model-a-domain.md#stereotypes)).
+These building blocks are how a model is drawn in `model.md` and written in a context's `domain` module. Each has a stereotype in the diagrams ([Model a domain](model-a-domain.md#stereotypes)).
 
 ### Entity
 

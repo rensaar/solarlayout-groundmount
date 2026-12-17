@@ -65,7 +65,7 @@ the code differs, stop and ask.
 - **Model first.** A new context, or a change to an aggregate, an invariant
   or a relationship, changes `docs/domain/<context>/` before the code, in the
   same pull request, as contract first does for the API. Follow
-  [Model a domain](docs/how-to/model-a-domain.md)
+  [Model a domain](docs/learn/model-a-domain.md)
   ([ADR 036](docs/adr/036-domain-models-as-mermaid-in-markdown.md)).
 - **Read the model before the code.** Before building or changing a
   context's `domain` or `application` module, read its `model.md`,
@@ -78,9 +78,9 @@ the code differs, stop and ask.
   with what would prove it wrong. Never mark anything Agreed: only the domain
   expert, Arun Patra, agrees a model.
 - **Diagrams are Mermaid,** with the stereotypes and the status line that
-  [Model a domain](docs/how-to/model-a-domain.md#conventions) sets. Render
+  [Model a domain](docs/learn/model-a-domain.md#conventions) sets. Render
   each changed diagram with the Mermaid CLI before committing
-  ([how](docs/how-to/model-a-domain.md#check-that-every-diagram-renders)).
+  ([how](docs/learn/model-a-domain.md#check-that-every-diagram-renders)).
 - **The repository is the record.** A whiteboard is a draft sketch. Work in
   your own context's folder only; record a question for another context in
   your own `interview.md` and in the pull request.
