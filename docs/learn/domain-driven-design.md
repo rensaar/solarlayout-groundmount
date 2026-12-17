@@ -58,14 +58,14 @@ The **context map** shows the contexts and how each depends on the others: [docs
 
 Each relationship has a pattern that says who adapts to whom.
 
-| Pattern                                  | Means                                                                                                    | Example here                                                             |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Customer and supplier                    | The downstream team's needs shape what the upstream context publishes                                    | Pre-bid Estimation (customer) and Equipment Catalog (supplier)           |
-| Conformist                               | The downstream takes the upstream model as it is, with no translation                                    | Core contexts take the tenant and permissions from the platform as given |
-| Anti-corruption layer (ACL)              | The downstream translates an outside model into its own at the edge, so the outside model cannot leak in | PAN and OND files into Equipment Catalog; KML, KMZ and DXF into Site     |
-| Open host service and published language | The upstream publishes 1 well-documented API or event format for every consumer                          | The OpenAPI contracts in `contracts/`                                    |
-| Shared kernel                            | A small model that several contexts share on purpose, changed only with all of them in mind              | `backend/shared-kernel`: TypeIDs, SI quantities, `TenantId`              |
-| Separate ways                            | 2 contexts deliberately do not integrate                                                                 | Pre-bid Estimation and Detailed Design (ADR 016)                         |
+| Pattern                                  | Means                                                                                                    | Example here                                                                                                                        |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Customer and supplier                    | The downstream team's needs shape what the upstream context publishes                                    | Pre-bid Estimation (customer) and Equipment Catalog (supplier). A pattern between teams; with 1 team it only says whose needs lead. |
+| Conformist                               | The downstream takes the upstream model as it is, with no translation                                    | Core contexts take the tenant and permissions from the platform as given                                                            |
+| Anti-corruption layer (ACL)              | The downstream translates an outside model into its own at the edge, so the outside model cannot leak in | PAN and OND files into Equipment Catalog; KML, KMZ and DXF into Site                                                                |
+| Open host service and published language | The upstream publishes 1 well-documented API or event format for every consumer                          | A context's published application API; the event formats carried between contexts once the outbox relay exists (phase 6)            |
+| Shared kernel                            | A small model that several contexts share on purpose, changed only with all of them in mind              | `backend/shared-kernel`: TypeIDs, SI quantities, `TenantId`                                                                         |
+| Separate ways                            | 2 contexts deliberately do not integrate                                                                 | Pre-bid Estimation and Detailed Design (ADR 016; questioned by Site B15)                                                            |
 
 The examples show the shape of each pattern; the context map records which apply.
 
@@ -87,6 +87,8 @@ A **value object** is defined only by its values and never changes: to change it
 val details = ProjectDetails.of(name = "Bhadla 300", contractedCapacityAc = Power(300e6))
 ```
 
+The example is today's code: ADR 030 put the contracted capacity on Project, and the Site interview questions where it belongs (Site B2, B3). It shows the pattern, not a settled model.
+
 Prefer a value object whenever identity does not matter. Most models have far more value objects than entities.
 
 ### Aggregate and aggregate root
@@ -97,11 +99,13 @@ The aggregate is the most important design decision in a model: it is the **cons
 
 ### Domain event
 
-A **domain event** is a fact that happened, named in the past tense: `ItemArchived` in Equipment Catalog. Another aggregate or context reacts to it without the publisher knowing who listens. Today the use cases record what happened (`project.created`) through the events port into the outbox, which feeds the audit log (ADR 028); phase 6 adds the outbox relay that carries events to other contexts.
+A **domain event** is a fact that happened, named in the past tense: `ItemArchived` in Equipment Catalog. Another aggregate or context reacts to it without the publisher knowing who listens.
+
+Do not confuse it with an audit record. Today the use cases record what a person did (`project.created`) through the events port into the outbox, and the audit log is built from it (ADR 028): that is a record for people to read later. A domain event is a fact that other parts of the model act on; between contexts, it travels by the outbox relay that phase 6 adds.
 
 ### Domain service and domain policy
 
-A **domain service** holds a rule that belongs to no single aggregate, such as a calculation over 2 aggregates. A **domain policy** is a rule or a default that can be replaced, such as default setback distances by obstacle type (Site Q1). Both are stateless and live in the `domain` module.
+A **domain service** holds a rule that belongs to no single aggregate, such as a calculation over 2 aggregates. A **domain policy** is a rule or a default that can be replaced, such as default setback distances by obstacle type (Site Q1). Both are stateless and live in the `domain` module. Domain policy is not one of Evans' original building blocks: it is a named strategy, a kind of domain service, that this repository draws with its own stereotype so that a replaceable rule is easy to spot.
 
 ### Repository
 

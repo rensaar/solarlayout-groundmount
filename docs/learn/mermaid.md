@@ -186,7 +186,7 @@ Status: Proposed (an example, not a model)
 
 ```mermaid
 flowchart LR
-  subgraph core["Core domain"]
+  subgraph product["Product contexts"]
     site["Site"]
     design["Detailed Design"]
   end
@@ -194,7 +194,7 @@ flowchart LR
     ten["Tenancy"]
   end
   design -- "pins version" --> site
-  core -- "conformist" --> platform
+  product -- "conformist" --> platform
 ```
 
 | Write                            | For                                         |

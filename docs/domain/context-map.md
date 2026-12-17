@@ -6,11 +6,11 @@ Update this file in the same pull request as any change to a context's boundary:
 
 ## The map
 
-Status: Agreed, 14 Dec 2026, the 2 platform engineers (the architecture document as first written)
+Status: Proposed (recorded from the architecture document as first written)
 
 ```mermaid
 flowchart TB
-  subgraph core["Core domain"]
+  subgraph product["Product contexts"]
     eq["Equipment Catalog<br/>Global and tenant items<br/>ACL: PAN and OND files"]
     prj["Project<br/>Name, notes, capacity (AC)"]
     site["Site<br/>Parcels, obstructions<br/>ACL: KML, KMZ, DXF, map"]
@@ -31,24 +31,24 @@ flowchart TB
     aud["Audit<br/>Append-only log from outbox"]
     ent["Entitlements<br/>Plan limits, stub adapter now"]
   end
-  platform -- "tenant, user, permissions" --> core
+  platform -- "tenant, user, permissions" --> product
 ```
 
-An arrow points from the context that depends to the context it depends on. Core contexts reference each other by ID only. An anti-corruption layer (ACL) translates every outside format at the edge of the context that receives it.
+An arrow points from the context that depends to the context it depends on. "Product contexts" groups the contexts that serve plant design; whether each is core, supporting or generic is decided with the domain expert and written in its own `README.md`. Product contexts reference each other by ID only. An anti-corruption layer (ACL) translates every outside format at the edge of the context that receives it.
 
 ## Relationships
 
-| From               | To                | Relationship                                   | Source                                                                     |
-| ------------------ | ----------------- | ---------------------------------------------- | -------------------------------------------------------------------------- |
-| Site               | Project           | 1 site per project, by `ProjectId`             | Architecture, "Core domain model". Questioned by issue 17 (see below).     |
-| Terrain            | Site              | 1 terrain model per site                       | Architecture, "Core domain model"                                          |
-| Pre-bid Estimation | Project           | Reference by ID                                | Architecture; [ADR 016](../adr/016-prebid-and-detailed-design-separate.md) |
-| Pre-bid Estimation | Equipment Catalog | Pins spec revisions                            | [ADR 017](../adr/017-immutable-equipment-spec-revisions.md)                |
-| Detailed Design    | Project           | Reference by ID                                | Architecture; ADR 016                                                      |
-| Detailed Design    | Equipment Catalog | Pins spec revisions                            | ADR 017                                                                    |
-| Every core context | Platform          | Takes the tenant, the user and the permissions | Architecture; ADRs 008, 012                                                |
+| From                  | To                | Relationship                                   | Source                                                                     |
+| --------------------- | ----------------- | ---------------------------------------------- | -------------------------------------------------------------------------- |
+| Site                  | Project           | 1 site per project, by `ProjectId`             | Architecture, "Core domain model". Questioned by issue 17 (see below).     |
+| Terrain               | Site              | 1 terrain model per site                       | Architecture, "Core domain model"                                          |
+| Pre-bid Estimation    | Project           | Reference by ID                                | Architecture; [ADR 016](../adr/016-prebid-and-detailed-design-separate.md) |
+| Pre-bid Estimation    | Equipment Catalog | Pins spec revisions                            | [ADR 017](../adr/017-immutable-equipment-spec-revisions.md)                |
+| Detailed Design       | Project           | Reference by ID                                | Architecture; ADR 016                                                      |
+| Detailed Design       | Equipment Catalog | Pins spec revisions                            | ADR 017                                                                    |
+| Every product context | Platform          | Takes the tenant, the user and the permissions | Architecture; ADRs 008, 012                                                |
 
-Pre-bid Estimation and Detailed Design do not reference each other (ADR 016).
+Pre-bid Estimation and Detailed Design do not reference each other (ADR 016). Site B15, from the Site interview, questions whether they are 2 contexts or 1 model at 2 levels of detail.
 
 ## Open questions
 
