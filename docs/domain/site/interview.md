@@ -510,6 +510,18 @@ Arun Patra answered O54 on 18 Dec 2026, through the DDD session: keep the 3 reas
 | --- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Q50 | 18 Dec 2026 | An "other" defect has 1 of 3 reasons. Too few corners: a boundary has fewer than 3 different corners. Hole cannot be cut: a hole crosses the outer edge, and cutting it would divide the land, leave the hole wholly outside, or remove the whole area (A32). Loop in a hole: a hole's boundary crosses itself with a loop over 1 m², or a ring has no part with an area. |
 
+### Answers on Q50, the land file limit and O55
+
+Arun Patra answered all 3 on 18 Dec 2026, through the DDD session. Q53 closes O55.
+
+| ID  | Date        | Answer                                                                                                                                          |
+| --- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q51 | 18 Dec 2026 | "In Q50, 'a ring' means a ring of the hole only."                                                                                               |
+| Q52 | 18 Dec 2026 | "The land file limit is 25 MB, as a setting, not a domain rule. Check it against the sample files (Q20) and raise it if a real file is bigger." |
+| Q53 | 18 Dec 2026 | "An outer boundary that encloses no area gets the reason too few corners, read as fewer than 3 corners that are not on 1 line."                 |
+
+Q52 makes the limit a setting of the application, so the model has no rule for it. The largest sample file is under 0.5 MB (B28).
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.
@@ -555,6 +567,7 @@ Arun Patra owns every question here. "When" says which phase needs the answer.
 | O29 | Automatic repairs and gaps                                                                             | Q18       |
 | O30 | What the user can do in review                                                                         | Q19       |
 | O31 | Who checks the thin slice                                                                              | Q20       |
+| O55 | The reason for an outer boundary that encloses no area                                                 | Q53       |
 | O32 | A voltage that is not in the table. AC and DC continue in O43.                                         | Q22       |
 | O33 | A road, stream or canal drawn as a line                                                                | Q23       |
 | O34 | Whether a corrected plot keeps its ID. Splits and merges continue in O40.                              | Q24       |

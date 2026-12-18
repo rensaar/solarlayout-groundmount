@@ -43,10 +43,19 @@ sealed class UnreadableLandFile(
     /** The file declares its own document type or entities, which can point outside it. */
     class HasEntities : UnreadableLandFile("land-file-has-entities", "The file has a document type declaration")
 
-    /** The file breaks [limit], one of the limits that keep 1 file from using up the server. */
+    /** The upload is over the largest land file accepted. */
     class TooLarge(
         limit: String,
     ) : UnreadableLandFile("land-file-too-large", "Over the limit: $limit")
+
+    /**
+     * A KMZ file within the size limit breaks [limit] once unpacked: too many
+     * entries, too much data, or too much for its size. These limits keep 1
+     * file from using up the server.
+     */
+    class TooLargeUnpacked(
+        limit: String,
+    ) : UnreadableLandFile("land-file-too-large-unpacked", "Over the limit: $limit")
 
     /** A position in the file is not a longitude and a latitude in degrees. */
     class WrongPositions(

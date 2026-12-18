@@ -205,6 +205,8 @@ class DefectsTest {
         val reasons =
             mapOf(
                 AreaShape(path(0 to 0, 100 to 0, 0 to 0)) to OtherReason.TOO_FEW_CORNERS,
+                // 3 different corners on 1 line enclose no area (Q53).
+                AreaShape(path(0 to 0, 50 to 0, 100 to 0, 0 to 0)) to OtherReason.TOO_FEW_CORNERS,
                 rectangle(0, 0, 100, 100, corners(40, -10, 20, 120)) to OtherReason.HOLE_CANNOT_BE_CUT,
                 rectangle(0, 0, 100, 100, corners(200, 200, 10, 10)) to OtherReason.HOLE_CANNOT_BE_CUT,
                 rectangle(0, 0, 100, 100, loopedHole) to OtherReason.LOOP_IN_A_HOLE,
