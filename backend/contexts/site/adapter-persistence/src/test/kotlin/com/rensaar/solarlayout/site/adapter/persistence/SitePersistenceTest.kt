@@ -17,6 +17,7 @@ import com.rensaar.solarlayout.site.application.SiteRevisionSummary
 import com.rensaar.solarlayout.site.domain.AreaShape
 import com.rensaar.solarlayout.site.domain.DefectKind
 import com.rensaar.solarlayout.site.domain.Drawn
+import com.rensaar.solarlayout.site.domain.ImportState
 import com.rensaar.solarlayout.site.domain.LineCurrent
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.MatchState
@@ -29,6 +30,7 @@ import com.rensaar.solarlayout.site.domain.ObstacleKind
 import com.rensaar.solarlayout.site.domain.OriginalFile
 import com.rensaar.solarlayout.site.domain.OtherReason
 import com.rensaar.solarlayout.site.domain.ProjectId
+import com.rensaar.solarlayout.site.domain.ProjectToChange
 import com.rensaar.solarlayout.site.domain.RevisedSite
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.Setbacks
@@ -46,22 +48,25 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import org.flywaydb.core.Flyway
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase
 import org.springframework.context.annotation.Import
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.UUID
+import javax.sql.DataSource
 
 /**
  * Drafts, sites and revisions on real Postgres with PostGIS: they come back
  * whole, without rounding, only to their own tenant, and the tables refuse a
- * second site for a project and a change made from an old version.
+ * second site or draft for a project and a change made from an old version.
  *
  * The PostGIS types are in the schema `public`, so it is on the search path.
  */
@@ -96,6 +101,8 @@ class SitePersistenceTest {
     @Autowired private lateinit var scope: CurrentTenant
 
     @Autowired private lateinit var transactions: SpringTransactions
+
+    @Autowired private lateinit var dataSource: DataSource
 
     @Autowired private lateinit var ids: IdGenerator
 
@@ -159,12 +166,12 @@ class SitePersistenceTest {
         val corrected = UploadedShape("A", emptyList(), Drawn.rectangle(0, 0, 50, 40))
         val again = draft(tenant, project, listOf(corrected, shape("B")), site.revision)
         val edit =
-            NewImports(ids, Drawn.names).fromCurrentRevision(tenant, project, site.revision, user, now())
+            NewImports(
+                ids,
+                Drawn.names,
+            ).fromCurrentRevision(ProjectToChange(tenant, project, null), site.revision, user, now())
 
-        inTenant(tenant) {
-            imports.add(again, key, user)
-            imports.add(edit, null, user)
-        }
+        inTenant(tenant) { imports.add(again, key, user) }
         val confirmed =
             again.confirmMatch(
                 1,
@@ -184,10 +191,14 @@ class SitePersistenceTest {
             .match
             ?.state shouldBe MatchState.CONFIRMED
         read(tenant) { imports.find(again.id) } shouldBe stored
-        read(tenant) { imports.find(edit.id) } shouldBe edit
         // Without its shapes, the draft still names the revision it started from.
         read(tenant) { imports.overview(again.id) }?.let { it.siteId to it.startedFrom } shouldBe
             (site.site.id to site.revision.number)
+        inTenant(tenant) {
+            imports.replace(stored.discard(now()), user)
+        }
+        inTenant(tenant) { imports.add(edit, null, user) }
+        read(tenant) { imports.find(edit.id) } shouldBe edit
     }
 
     @Test
@@ -195,21 +206,88 @@ class SitePersistenceTest {
         val tenant = TenantId.next(ids)
         val project = ProjectId.next(ids)
         val drafts = List(3) { draft(tenant, project, listOf(shape("A"), shape("B"), shape("C"))) }
-        inTenant(tenant) { drafts.forEach { imports.add(it, key, user) } }
+        inTenant(tenant) { drafts.forEach { imports.add(it.discard(now()), key, user) } }
         // Newest first. IDs made in the same millisecond have no order of their own.
         val newest = drafts.map { it.id }.sortedByDescending { it.toString() }
 
-        val first = read(tenant) { imports.page(project, PageRequest(null, 2)) }
+        val first = read(tenant) { imports.page(project, null, PageRequest(null, 2)) }
         first.items.map { it.id } shouldContainExactly newest.take(2)
         first.hasMore shouldBe true
         read(
             tenant,
-        ) { imports.page(project, PageRequest(newest[1].uuid, 2)) }.items.map { it.id } shouldContainExactly
+        ) { imports.page(project, null, PageRequest(newest[1].uuid, 2)) }.items.map { it.id } shouldContainExactly
             newest.drop(2)
 
         val shapes = read(tenant) { imports.shapes(drafts[0].id, after = 1, limit = 1) }
         shapes.items shouldContainExactly listOf(drafts[0].shapes[1])
         shapes.hasMore shouldBe true
+    }
+
+    @Test
+    fun `a project has at most 1 draft, beside its closed imports`() {
+        val tenant = TenantId.next(ids)
+        val project = ProjectId.next(ids)
+        val (closed, first, second) = List(3) { draft(tenant, project, listOf(shape("A"))) }
+        inTenant(tenant) { imports.add(closed.discard(now()), key, user) }
+        inTenant(tenant) { imports.add(first, key, user) }
+
+        shouldThrow<DuplicateKey> { inTenant(tenant) { imports.add(second, key, user) } }
+        read(tenant) { imports.inProgress(project) } shouldBe first.id
+        read(tenant) { imports.page(project, ImportState.DRAFT, PageRequest(null, 10)) }
+            .items
+            .map { it.id } shouldContainExactly listOf(first.id)
+    }
+
+    @Test
+    fun `a project with several drafts from before the limit keeps the 1 that changed last`() {
+        val before = "site_before_one_draft"
+        val flyway =
+            Flyway
+                .configure()
+                .dataSource(dataSource)
+                .schemas(before)
+                .cleanDisabled(false)
+        flyway.load().clean()
+        flyway.target("9").load().migrate()
+        val (project, other) = List(2) { UUID.randomUUID() }
+        val jdbc = JdbcTemplate(dataSource)
+
+        fun import(
+            of: UUID,
+            state: String,
+            changed: String,
+        ) = UUID.randomUUID().also {
+            jdbc.update(
+                """
+                INSERT INTO $before.site_import (id, tenant_id, project_id, state, not_shown, source_date,
+                    source_added_by, created_at, created_by, updated_at, updated_by)
+                VALUES (?, ?, ?, ?, '[]', now(), ?, now(), ?, ?::timestamptz, ?)
+                """,
+                it,
+                user.uuid,
+                of,
+                state,
+                user.uuid,
+                user.uuid,
+                changed,
+                user.uuid,
+            )
+        }
+        val expected =
+            mapOf(
+                import(project, "DRAFT", "2026-12-18T10:00:00Z") to "DISCARDED",
+                import(project, "DRAFT", "2026-12-18T12:00:00Z") to "DRAFT",
+                import(project, "DRAFT", "2026-12-18T11:00:00Z") to "DISCARDED",
+                import(project, "CONFIRMED", "2026-12-18T13:00:00Z") to "CONFIRMED",
+                import(other, "DRAFT", "2026-12-18T09:00:00Z") to "DRAFT",
+            )
+
+        flyway.target("10").load().migrate()
+
+        jdbc
+            .query("SELECT id, state FROM $before.site_import") { row, _ ->
+                row.getObject("id", UUID::class.java) to row.getString("state")
+            }.toMap() shouldBe expected
     }
 
     @Test
@@ -258,15 +336,16 @@ class SitePersistenceTest {
 
         read(b) { imports.find(draft.id) }.shouldBeNull()
         read(b) { imports.overview(draft.id) }.shouldBeNull()
+        read(b) { imports.inProgress(project) }.shouldBeNull()
         read(b) { imports.shapes(draft.id, null, 10) }.items.shouldBeEmpty()
-        read(b) { imports.page(project, PageRequest(null, 10)) }.items.shouldBeEmpty()
+        read(b) { imports.page(project, null, PageRequest(null, 10)) }.items.shouldBeEmpty()
         read(b) { sites.find(site.site.id) }.shouldBeNull()
         read(b) { sites.ofProject(project) }.shouldBeNull()
         read(b) { revisions.find(site.site.id, 1) }.shouldBeNull()
         read(b) { revisions.page(site.site.id, null, 10) }.items.shouldBeEmpty()
         shouldThrowAny { inTenant(b) { imports.replace(draft.discard(now()), user) } }
         shouldThrowAny { inTenant(b) { imports.add(draft(a, project, listOf(shape("B"))), key, user) } }
-        read(a) { imports.page(project, PageRequest(null, 10)) }.items.map { it.id } shouldContainExactly
+        read(a) { imports.page(project, null, PageRequest(null, 10)) }.items.map { it.id } shouldContainExactly
             listOf(draft.id)
     }
 
@@ -307,7 +386,7 @@ class SitePersistenceTest {
         return NewImports(
             ids,
             Drawn.names,
-        ).fromFile(tenant, project, UploadedLand(shapes, notShown, source()), current, now())
+        ).fromFile(ProjectToChange(tenant, project, null), UploadedLand(shapes, notShown, source()), current, now())
     }
 
     /** Every kind of shape: with a hole, with a gap, crossing itself, and a line with a gap marked as a plot. */

@@ -408,13 +408,30 @@ class ImportAgainTest {
     }
 
     @Test
+    fun `a project with a change in progress starts no second, from a file or from the current revision`() {
+        val current = revision(field)
+        val open = SiteImportId.next(Drawn.ids)
+        val project = ProjectToChange(Drawn.tenant, Drawn.project, open)
+        val shape = UploadedShape("Field", emptyList(), field)
+        val land = UploadedLand(listOf(shape), emptyList(), Source(now, Drawn.user))
+        val imports = NewImports(Drawn.ids, names)
+
+        shouldThrow<ChangeInProgress> {
+            imports.fromFile(project, land, current, now)
+        }.importId shouldBe open
+        shouldThrow<ChangeInProgress> {
+            imports.fromCurrentRevision(project, current, Drawn.user, now)
+        }.importId shouldBe open
+    }
+
+    @Test
     fun `a draft from the current revision needs nothing but a change of names and facts`() {
         val current = revision(field, obstacles = listOf(obstacle(roadLine)))
         val draft =
             NewImports(
                 Drawn.ids,
                 names,
-            ).fromCurrentRevision(Drawn.tenant, Drawn.project, current, Drawn.user, now)
+            ).fromCurrentRevision(ProjectToChange(Drawn.tenant, Drawn.project, null), current, Drawn.user, now)
 
         draft.changesAgainst(current).map { it.kind } shouldContainExactly listOf(UNCHANGED, UNCHANGED)
         val land = draft.describe(1, "North field", null, now).confirm(1, now).land

@@ -95,7 +95,12 @@ object Drawn {
         shapes: List<UploadedShape>,
         current: SiteRevision? = null,
     ): SiteImport =
-        NewImports(ids, names).fromFile(tenant, project, UploadedLand(shapes, emptyList(), source), current, now)
+        NewImports(ids, names).fromFile(
+            ProjectToChange(tenant, project, inProgress = null),
+            UploadedLand(shapes, emptyList(), source),
+            current,
+            now,
+        )
 }
 
 fun SiteImport.mark(

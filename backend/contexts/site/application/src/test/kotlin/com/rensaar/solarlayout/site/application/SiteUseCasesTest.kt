@@ -14,6 +14,7 @@ import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.sharedkernel.Voltage
 import com.rensaar.solarlayout.site.domain.BuildableAreaPreview
+import com.rensaar.solarlayout.site.domain.ChangeInProgress
 import com.rensaar.solarlayout.site.domain.ChangeKind
 import com.rensaar.solarlayout.site.domain.ConfirmationRefused
 import com.rensaar.solarlayout.site.domain.Correction
@@ -346,6 +347,43 @@ class SiteUseCasesTest {
     }
 
     @Test
+    fun `a project with a change in progress takes no second draft, until the change is discarded`() {
+        confirmedLand()
+        val edit = site.startEdit(member, project).import
+        events.clear()
+
+        shouldThrow<ChangeInProgress> { start(upload(CORRECTED_PLOT)) }.importId shouldBe edit.id
+        shouldThrow<ChangeInProgress> { site.startEdit(member, project) }.importId shouldBe edit.id
+        events.shouldBeEmpty()
+
+        site.discard(member, edit.ref())
+        val import = start(upload(CORRECTED_PLOT)).import
+        shouldThrow<ChangeInProgress> { site.startEdit(member, project) }.importId shouldBe import.id
+    }
+
+    @Test
+    fun `a start that another request beats names the draft that came first`() {
+        confirmedLand()
+        val first = site.startEdit(member, project).import
+        // The start read the project's change in progress before the other request stored it.
+        val late =
+            object : SiteImportRepository by imports {
+                private var isRead = false
+
+                override fun inProgress(projectId: ProjectId) =
+                    if (isRead) imports.inProgress(projectId) else null.also { isRead = true }
+            }
+        val startEdit =
+            StartImportFromCurrentRevision(
+                SiteStores(late, sites, sites, fakeSetbacks),
+                SiteRules({ _, _ -> "" }, { ZoneId.of("UTC") }),
+                ports.common,
+            )
+
+        shouldThrow<ChangeInProgress> { startEdit(member, project) }.importId shouldBe first.id
+    }
+
+    @Test
     fun `the preview is of 1 revision, with the lines whose voltage to check`() {
         val land = confirmedLand()
 
@@ -377,8 +415,9 @@ class SiteUseCasesTest {
     @Test
     fun `a project that gets a site at the same moment keeps that 1`() {
         val draft = readyDraft()
-        site.confirm(member, readyDraft().ref())
-        // The confirmation read the project's site before the other request added it.
+        site.confirm(member, draft.ref())
+        imports.rows[draft.id] = draft
+        // The confirmation read the draft and the project's site before the other request stored them.
         val late = ConfirmSiteImport(late(), SiteRules({ _, _ -> "" }, { ZoneId.of("UTC") }), ports.common)
 
         shouldThrow<ProjectHasSite> { late(member, draft.ref()) }

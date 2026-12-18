@@ -20,6 +20,8 @@ import com.rensaar.solarlayout.site.domain.OriginalFile
 import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.Source
+import org.springframework.core.convert.converter.Converter
+import org.springframework.stereotype.Component
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
@@ -54,6 +56,12 @@ internal fun Source.toResponse() =
         accuracy = accuracy?.let { SourceAccuracy(it.metres, SourceAccuracy.Unit.M) },
         surveyDate = surveyDate,
     )
+
+/** Reads the `state` query parameter in the contract's form, such as `draft`. */
+@Component
+class ImportStateConverter : Converter<String, ApiImportState> {
+    override fun convert(source: String): ApiImportState = ApiImportState.forValue(source)
+}
 
 internal fun SiteImportOverview.toResponse() =
     ApiSiteImportOverview(

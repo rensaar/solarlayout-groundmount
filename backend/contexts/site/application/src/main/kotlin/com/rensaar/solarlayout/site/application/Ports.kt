@@ -105,11 +105,15 @@ interface SiteImportRepository {
     /** The import without its shapes. */
     fun overview(id: SiteImportId): SiteImportOverview?
 
-    /** A project's imports, newest first, without their shapes. */
+    /** A project's imports, or only those in 1 [state], newest first, without their shapes. */
     fun page(
         projectId: ProjectId,
+        state: ImportState?,
         request: PageRequest,
     ): Page<SiteImportOverview>
+
+    /** The project's draft, if it has 1. */
+    fun inProgress(projectId: ProjectId): SiteImportId?
 
     /** At most [limit] shapes of an import in the file's order, after the 1 at [after] or from the first. */
     fun shapes(
@@ -118,7 +122,10 @@ interface SiteImportRepository {
         limit: Int,
     ): Page<DraftShape>
 
-    /** Adds an import. [file] is where its original file is kept. */
+    /**
+     * Adds an import. [file] is where its original file is kept. The store
+     * refuses a second draft for a project (ADR 043).
+     */
     fun add(
         import: SiteImport,
         file: StorageKey?,
