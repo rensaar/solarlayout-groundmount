@@ -158,7 +158,7 @@ internal class BoundaryCheck(
         /** The smallest number of different corners of a boundary. */
         const val CORNERS = 3
 
-        /** Corners in a strip this narrow lie on 1 line, in metres: far above rounding, far below the land data. */
+        /** Corners in a strip this narrow lie on 1 line, in metres: far above rounding, far below the land data (A37). */
         const val FLAT = 0.001
 
         /** The largest gap that is closed without asking, in metres. */

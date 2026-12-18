@@ -522,6 +522,14 @@ Arun Patra answered all 3 on 18 Dec 2026, through the DDD session. Q53 closes O5
 
 Q52 makes the limit a setting of the application, so the model has no rule for it. The largest sample file is under 0.5 MB (B28).
 
+### The width of a boundary with no area
+
+Building Q53 needed a figure that no answer gives: how narrow an outer boundary can be before it encloses no area. The DDD session asked for it to be recorded as an assumption, in its [review of pull request 37](https://github.com/rensaar/solarlayout-groundmount/pull/37).
+
+| ID  | Assumption                                                                                                                                                                                                     | What would prove it wrong                                                  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| A37 | An outer boundary whose corners all lie in a strip up to 1 mm wide encloses no area (Q53), so the shape can only be left out. 1 mm is far above rounding and far below the land data, as for edges that touch. | A real land file holds a plot narrower than 1 mm that is meant to be land. |
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.
