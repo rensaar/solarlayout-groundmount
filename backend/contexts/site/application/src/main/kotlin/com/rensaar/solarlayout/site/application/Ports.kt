@@ -138,6 +138,7 @@ interface SiteImportRepository {
 /** A site import without its shapes, as a list shows it. */
 data class SiteImportOverview(
     val id: SiteImportId,
+    val siteId: SiteId?,
     val startedFrom: Int?,
     val state: ImportState,
     val source: Source,

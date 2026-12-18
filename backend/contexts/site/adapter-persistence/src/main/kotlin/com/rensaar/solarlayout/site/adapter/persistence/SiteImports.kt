@@ -94,6 +94,7 @@ class SiteImportEntity(
     fun toOverview() =
         SiteImportOverview(
             id = SiteImportId(id),
+            siteId = start.siteId?.let(::SiteId),
             startedFrom = start.startedFrom,
             state = state,
             source = source.toDomain(),

@@ -185,6 +185,9 @@ class SitePersistenceTest {
             ?.state shouldBe MatchState.CONFIRMED
         read(tenant) { imports.find(again.id) } shouldBe stored
         read(tenant) { imports.find(edit.id) } shouldBe edit
+        // Without its shapes, the draft still names the revision it started from.
+        read(tenant) { imports.overview(again.id) }?.let { it.siteId to it.startedFrom } shouldBe
+            (site.site.id to site.revision.number)
     }
 
     @Test
