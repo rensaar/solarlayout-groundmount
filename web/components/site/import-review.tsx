@@ -413,9 +413,10 @@ export function ImportReview({
             onChange={describe}
             onShow={() => mapRef.current?.zoomTo(selectedIds)}
             problems={problems}
-            onlyLeaveOut={shapeFacts?.defects.some(
-              (it) => it.kind === "other" && it.state === "open",
-            )}
+            // TODO(rensaar-ui#77): ShapeDetails can turn off Plot and
+            // Obstacle only together (finding 19), so it takes the API's
+            // marks only when left-out is the 1 mark the shape can take.
+            onlyLeaveOut={shapeFacts?.marks.every((it) => it === "left-out")}
           />
         }
         detailsOpen={selected.length > 0}
@@ -542,6 +543,8 @@ function tagWords(
       return fill(fixWords.joinedNotObstacle, { name });
     case "no-overlap":
       return fill(fixWords.noOverlap, { name, current });
+    case "only-left-out":
+      return fill(fixWords.onlyLeftOut, { name });
     case "too-far":
       // The API sends the limit with too-far (Q39).
       return tag.limit

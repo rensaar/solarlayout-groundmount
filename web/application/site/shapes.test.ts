@@ -55,6 +55,8 @@ const fact = (place: number, facts: Partial<DraftShape> = {}): DraftShape => ({
   joinedFrom: [],
   voltageToCheck: false,
   defects: [],
+  marks: ["plot", "obstacle", "left-out"],
+  notices: [],
   ...facts,
 });
 

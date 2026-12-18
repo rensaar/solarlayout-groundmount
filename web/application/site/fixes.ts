@@ -70,11 +70,11 @@ export function fixesOf(facts: DraftShape, parts: readonly Part[] = []): Fix[] {
     });
   const [first] = facts.joinedFrom;
   const last = facts.joinedFrom.at(-1);
-  // Accepting a joined plot is marking it as a plot (Q29, Q47).
+  // The backend names a joined plot to check with its notice (Q29, Q47).
   if (
+    facts.notices.includes("joined-plot") &&
     first !== undefined &&
     last !== undefined &&
-    facts.mark === undefined &&
     facts.closingLength
   )
     fixes.push({

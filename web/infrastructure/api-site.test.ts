@@ -153,6 +153,8 @@ describe("apiSite", () => {
       joinedFrom: [],
       voltageToCheck: false,
       defects: [],
+      marks: ["plot", "obstacle", "left-out"],
+      notices: [],
     });
     const { site, sent } = answering(
       {

@@ -13,6 +13,8 @@ function shape(facts: Partial<DraftShape>): DraftShape {
     joinedFrom: [],
     voltageToCheck: false,
     defects: [],
+    marks: ["plot", "obstacle", "left-out"],
+    notices: [],
     ...facts,
   };
 }
@@ -97,12 +99,13 @@ describe("the fix a shape's problem gets", () => {
     ).toEqual([]);
   });
 
-  it("asks to check a joined plot until it is marked as a plot", () => {
+  it("asks to check a joined plot while the API gives it that notice (Q29, Q47)", () => {
     const joined = { joinedFrom: [7, 8, 9], closingLength: m(212) };
-    expect(fixesOf(shape(joined))).toEqual([
+    expect(fixesOf(shape({ ...joined, notices: ["joined-plot"] }))).toEqual([
       { kind: "joined-plot", first: 7, last: 9, closing: 212 },
     ]);
-    expect(fixesOf(shape({ ...joined, mark: "plot" }))).toEqual([]);
+    // Points joined by hand are a plot at once, so they carry no notice.
+    expect(fixesOf(shape(joined))).toEqual([]);
   });
 });
 

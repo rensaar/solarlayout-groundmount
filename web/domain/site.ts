@@ -134,7 +134,12 @@ export interface MatchCandidate {
 
 /** Why a shape cannot be chosen as a plot or obstacle: the API's cause (A38). */
 export type NotCandidateCause =
-  "kind" | "point-not-plot" | "joined-not-obstacle" | "no-overlap" | "too-far";
+  | "kind"
+  | "point-not-plot"
+  | "joined-not-obstacle"
+  | "no-overlap"
+  | "too-far"
+  | "only-left-out";
 
 /** A shape that cannot be a plot or obstacle, with why; too-far carries the limit. */
 export interface NotCandidate {
@@ -230,6 +235,10 @@ export interface DraftShape {
   closingLength?: Length;
   voltageToCheck: boolean;
   defects: Defect[];
+  /** The marks it can take, from the backend (Q56). */
+  marks: Mark[];
+  /** The notices of the import's readiness about it, such as joined-plot. */
+  notices: NoticeKind[];
 }
 
 /** 1 shape of a draft on the map: the shape as uploaded, and a repair beside it. */
