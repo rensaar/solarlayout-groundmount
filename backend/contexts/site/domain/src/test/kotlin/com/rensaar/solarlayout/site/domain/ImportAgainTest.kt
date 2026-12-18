@@ -171,7 +171,7 @@ class ImportAgainTest {
         // The point lies on the plot, but cannot be it.
         candidates.map { it.place } shouldContainExactly listOf(2, 1)
         candidates.map { it.overlap }.last() shouldBe (0.4 plusOrMinus 1e-6)
-        // A line shares no land, and a revision without the plot or obstacle has no candidates for it.
+        // No line lies within 10 m of the road, and a revision without the plot or obstacle has no candidates for it.
         draft.matchCandidates(road.id, current).shouldNotBeNull().shouldBeEmpty()
         draft.matchCandidates(revision(field).plots.single().id, current).shouldBeNull()
     }
@@ -184,6 +184,32 @@ class ImportAgainTest {
 
         draft.shapes.matchOverlaps(current).keys shouldBe setOf(2)
         draft.shapes.matchOverlaps(current).getValue(2) shouldBe (1.0 plusOrMinus 1e-9)
+    }
+
+    @Test
+    fun `a line or a point gives its distance instead, and the shapes to choose lie within 10 m, nearest first`() {
+        val well = obstacle(point(300, 300), Drawn.facts(ObstacleKind.OTHER))
+        val current = revision(field, obstacles = listOf(obstacle(roadLine), well))
+        val (road, wellInSite) = current.obstacles
+        val far = line(59 to -50, 59 to 150)
+        val turnsAway = line(50 to -50, 70 to 150)
+
+        val draft =
+            draft(far, line(53 to -50, 53 to 150), turnsAway, point(307, 300), field, current = current)
+
+        val distances = draft.shapes.matchDistances(current)
+        val candidates = draft.matchCandidates(road.id, current).shouldNotBeNull()
+
+        distances.keys shouldBe setOf(2, 4)
+        distances.getValue(2).metres shouldBe (3.0 plusOrMinus 1e-3)
+        distances.getValue(4).metres shouldBe (7.0 plusOrMinus 1e-3)
+        draft.shapes.matchOverlaps(current).keys shouldBe setOf(5)
+        // The line that turns away lies 20 m from the road at its end.
+        candidates.map { it.place } shouldContainExactly listOf(2, 1)
+        candidates[0].distance shouldBe distances.getValue(2)
+        candidates[1].distance.shouldNotBeNull().metres shouldBe (9.0 plusOrMinus 1e-3)
+        candidates.map { it.overlap } shouldContainExactly listOf(null, null)
+        draft.matchCandidates(wellInSite.id, current).shouldNotBeNull().map { it.place } shouldContainExactly listOf(4)
     }
 
     @Test

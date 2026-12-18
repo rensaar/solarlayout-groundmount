@@ -139,8 +139,7 @@ internal class Matching(
                 }
 
                 else -> {
-                    val apart = DiscreteHausdorffDistance.distance(plane.geometryOf(shape), plane.geometryOf(uploaded))
-                    (-apart).takeIf { apart <= NEAR }
+                    plane.apart(shape, uploaded).takeIf { it <= NEAR }?.let { -it }
                 }
             }
         return likeness?.let { Proposal(id, candidate.place, it) }
@@ -187,11 +186,17 @@ internal class Matching(
         }
     }
 
-    private companion object {
-        /** How far a corrected line or point may have moved, in metres. */
+    companion object {
+        /** How far a corrected line or point may have moved, in metres (Q39). */
         const val NEAR = 10.0
     }
 }
+
+/** How far apart 2 shapes lie on this plane, in metres: for 2 lines, the largest distance between them. */
+internal fun LocalPlane.apart(
+    shape: Shape,
+    other: Shape,
+): Double = DiscreteHausdorffDistance.distance(geometryOf(shape), geometryOf(other))
 
 /** The draft without a match for this [id], which another shape takes. */
 internal fun List<DraftShape>.releasing(id: LandId) = map { if (it.match?.id == id) it.copy(match = null) else it }

@@ -125,7 +125,14 @@ class DefectsTest {
         gaps.map { it.loopLimit } shouldContainExactly listOf(null, null)
         loops.map { it.state to it.loopLimit } shouldContainExactly listOf(REPAIRED to Area(1.0), OPEN to Area(1.0))
         loops.map { it.gapLimit } shouldContainExactly listOf(null, null)
-        draft(rectangle(0, 0, 100, 100, loopedHole))[1].defects.single().loopLimit shouldBe Area(1.0)
+        val holeWithLoop = draft(rectangle(0, 0, 100, 100, loopedHole))[1].defects.single()
+        holeWithLoop.loopLimit shouldBe Area(1.0)
+        holeWithLoop.loop.shouldNotBeNull().squareMetres shouldBe (100.0 plusOrMinus 0.01)
+        // A hole drawn out and back along 2 sides has no part with an area: no loop is over the limit.
+        val flatHole = draft(rectangle(0, 0, 100, 100, path(40 to 40, 60 to 40, 60 to 60, 60 to 40, 40 to 40)))[1]
+        flatHole.defects.map { it.reason } shouldContainExactly listOf(OtherReason.LOOP_IN_A_HOLE)
+        listOf(flatHole.defects.single().loop, flatHole.defects.single().loopLimit) shouldContainExactly
+            listOf(null, null)
         // Nothing else is repaired by its size.
         val flat = draft(AreaShape(path(0 to 0, 100 to 0, 0 to 0)))[1].defects.single()
         listOf(flat.gapLimit, flat.loopLimit) shouldContainExactly listOf(null, null)

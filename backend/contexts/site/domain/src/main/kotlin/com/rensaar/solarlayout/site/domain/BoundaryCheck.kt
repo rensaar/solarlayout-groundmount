@@ -89,9 +89,15 @@ internal class BoundaryCheck(
         val rings = area.boundaries.map { CrossedRing(it.map(plane::pointOf)) }
         val loop = Area(rings.maxOf { it.largestLoop })
         val without = withoutLoops(rings)
+        val holeLoop = rings.drop(1).maxOfOrNull { it.largestLoop } ?: 0.0
         return when {
-            // A large loop in a hole leaves no part to choose.
-            without == null || rings.drop(1).any { it.largestLoop > LARGEST_LOOP } -> {
+            // A large loop in a hole leaves no part to choose. The defect keeps the loop, which is its cause.
+            holeLoop > LARGEST_LOOP -> {
+                listOf(Defect.other(OtherReason.LOOP_IN_A_HOLE, Area(holeLoop))) to null
+            }
+
+            // So does a ring without a part with an area.
+            without == null -> {
                 listOf(Defect.other(OtherReason.LOOP_IN_A_HOLE)) to null
             }
 
