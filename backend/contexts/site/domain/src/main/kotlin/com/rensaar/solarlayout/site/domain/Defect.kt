@@ -29,9 +29,9 @@ enum class DefectState {
     RESOLVED,
 }
 
-/** Why a shape has an [DefectKind.OTHER] defect, which leaves the user only to leave it out (Q50). */
+/** Why a shape has an [DefectKind.OTHER] defect, which leaves the user only to leave it out (Q50, Q51, Q53). */
 enum class OtherReason {
-    /** A boundary has fewer than 3 different corners. */
+    /** A boundary has fewer than 3 different corners, or the outer boundary has fewer than 3 not on 1 line (Q53). */
     TOO_FEW_CORNERS,
 
     /**
@@ -40,7 +40,7 @@ enum class OtherReason {
      */
     HOLE_CANNOT_BE_CUT,
 
-    /** A hole's boundary crosses itself with a loop over 1 m², or a ring has no part with an area. */
+    /** A hole's boundary crosses itself with a loop over 1 m², or a ring of the hole has no part with an area (Q51). */
     LOOP_IN_A_HOLE,
 }
 
