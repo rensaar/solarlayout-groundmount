@@ -15,6 +15,10 @@ export async function getReview(importId: string, filter?: ShapeFilter) {
   return queries.review(await site(), importId, filter);
 }
 
+export async function getLand(projectId: string) {
+  return queries.land(await site(), projectId);
+}
+
 export async function getLandFileLimit() {
   return queries.landFileLimit(await site());
 }

@@ -75,8 +75,8 @@ export interface ShapeFilter {
 
 /** A project's site and its imports, in the backend, as the caller's session token names them. */
 export interface SiteBackend {
-  /** The largest land file accepted, in bytes. */
-  landFileLimit(): Promise<number>;
+  /** The largest land file accepted, in bytes, or null for a role that may not upload. */
+  landFileLimit(): Promise<number | null>;
   /** Where to send a file of this name and size, or the limit it is over. */
   startUpload(
     fileName: string,
@@ -84,6 +84,7 @@ export interface SiteBackend {
   ): Promise<
     | { ok: true; upload: LandFileUpload }
     | { ok: false; reason: "too-large"; limit: number }
+    | { ok: false; reason: "denied" }
   >;
   startImport(
     projectId: string,

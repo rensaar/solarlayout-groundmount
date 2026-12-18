@@ -10,6 +10,7 @@ import type {
 } from "@/domain/site";
 import type { ShapeFilter, SiteBackend } from "./ports";
 import { draftShapes } from "./shapes";
+import { latestDrafts } from "./view";
 
 /** A draft under review: the import, and its shapes as the map and list show them. */
 export interface Review {
@@ -39,8 +40,8 @@ export async function review(
   };
 }
 
-/** The largest land file accepted, in bytes. */
-export async function landFileLimit(site: SiteBackend): Promise<number> {
+/** The largest land file accepted, in bytes, or null for a role that may not upload. */
+export async function landFileLimit(site: SiteBackend): Promise<number | null> {
   return site.landFileLimit();
 }
 
@@ -97,4 +98,24 @@ export async function originalFile(
   number: number,
 ): Promise<Download | null> {
   return site.originalFile(siteId, number);
+}
+
+/** What a project page shows of its land: the site, the drafts to come back to, and the upload's limit. */
+export interface Land {
+  current: { site: Site; revision: SiteRevision } | null;
+  drafts: SiteImportOverview[];
+  /** Null for a role that may not upload. */
+  limit: number | null;
+}
+
+export async function land(
+  site: SiteBackend,
+  projectId: string,
+): Promise<Land> {
+  const [current, all, limit] = await Promise.all([
+    projectSite(site, projectId),
+    site.imports(projectId),
+    site.landFileLimit(),
+  ]);
+  return { current, drafts: latestDrafts(all), limit };
 }

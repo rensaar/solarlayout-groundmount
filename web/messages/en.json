@@ -422,5 +422,67 @@
     },
     "backToConsole": "Go to the admin console",
     "noAccessCode": "No access"
+  },
+  "site": {
+    "title": "Site",
+    "noSite": {
+      "title": "No site yet",
+      "body": "The site is the land this project can use: its plots and the obstacles on them. Import a land file to check its shapes on a map before you confirm them."
+    },
+    "upload": {
+      "action": "Upload a file",
+      "drag": "or drag and drop",
+      "help": "KML or KMZ land file, up to {limit}",
+      "over": "Drop to upload",
+      "wrongType": "KML or KMZ only",
+      "files": "Land file",
+      "uploading": "Uploading…",
+      "reading": "Reading file…",
+      "failed": "File not imported",
+      "notSent": "The file could not be sent. Check the connection, then choose the file again.",
+      "notFound": "The upload did not arrive. Choose the file again.",
+      "denied": "Your role cannot import land files. An admin of your organisation can give you the member role."
+    },
+    "fileProblem": {
+      "unreadable": {
+        "title": "This file cannot be read",
+        "body": "It may be damaged, or it may not be a KML or KMZ file. Export the land file again as KML or KMZ, then upload it."
+      },
+      "noShapes": {
+        "title": "No shapes found in this file",
+        "body": "A land file needs at least 1 area, line or point. Export the land file again with its shapes, then upload it."
+      },
+      "tooLarge": {
+        "title": "This file is over {limit}",
+        "body": "Choose a KML or KMZ file of {limit} or less."
+      },
+      "tooLargeUnpacked": {
+        "title": "This file holds too much once unpacked",
+        "body": "A KMZ file is unpacked before it is read, and this one holds too many entries or too much data. Remove what is not part of the land, or split it into smaller files, then upload them."
+      },
+      "hasEntities": {
+        "title": "This KML file holds a document type declaration",
+        "body": "It is not accepted, because it can refer to other files. Export the land file again as KML without it, then upload it."
+      },
+      "wrongPositions": {
+        "title": "The positions in this file are not longitude and latitude",
+        "body": "Land files need positions in degrees of longitude and latitude, in WGS 84. Export the land file again as KML or KMZ in WGS 84, then upload it."
+      }
+    },
+    "inReview": {
+      "title": "Import in review",
+      "body": "{file}, started {date}. The draft is kept until you confirm or discard it.",
+      "bodyEdit": "Names and facts of revision {revision}, started {date}. The draft is kept until you confirm or discard it.",
+      "action": "Continue review"
+    },
+    "open": "Open site",
+    "revision": "Revision {revision}, from {file} on {date}",
+    "revisionEdited": "Revision {revision}, made on {date}",
+    "figures": {
+      "area": "Site area",
+      "perimeter": "Outer edge",
+      "plots": "Plots",
+      "obstacles": "Obstacles"
+    }
   }
 }

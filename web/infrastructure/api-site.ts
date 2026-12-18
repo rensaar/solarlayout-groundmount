@@ -44,6 +44,7 @@ export function apiSite(client: ApiClient): SiteBackend {
       const { data, error, response } = await api.GET(
         "/v1/sites/uploads/limits",
       );
+      if (response.status === 403) return null;
       if (data === undefined) throw new ApiError(response.status, error);
       return data.maxSizeBytes;
     },
@@ -53,6 +54,7 @@ export function apiSite(client: ApiClient): SiteBackend {
         body: { fileName, sizeBytes },
       });
       if (data !== undefined) return { ok: true, upload: data };
+      if (response.status === 403) return { ok: false, reason: "denied" };
       const limit = sizeLimit(error);
       if (response.status === 422 && limit !== undefined)
         return { ok: false, reason: "too-large", limit };

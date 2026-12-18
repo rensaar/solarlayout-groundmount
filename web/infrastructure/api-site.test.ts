@@ -65,6 +65,19 @@ describe("apiSite", () => {
     ).rejects.toBeInstanceOf(ApiError);
   });
 
+  it("tells a role that may not upload from an error", async () => {
+    const { site } = answering({
+      status: 403,
+      body: problem(403, "forbidden"),
+    });
+
+    await expect(site.landFileLimit()).resolves.toBeNull();
+    await expect(site.startUpload("land.kmz", 10)).resolves.toEqual({
+      ok: false,
+      reason: "denied",
+    });
+  });
+
   it("gives the limit an upload is over", async () => {
     const { site } = answering({
       status: 422,

@@ -29,3 +29,11 @@ export function fileProblemKey(
 ): FileProblemKey | undefined {
   return KEYS[problem];
 }
+
+/**
+ * Why a land file gave no draft, as the upload shows it: a SiteWords key with
+ * the limit it names, the upload gone, or a role that may not import.
+ */
+export type UploadFailure =
+  | { problem: FileProblemKey; limit?: number }
+  | { problem: "notFound" | "denied" };
