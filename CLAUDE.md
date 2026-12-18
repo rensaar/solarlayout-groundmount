@@ -62,6 +62,10 @@ the code differs, stop and ask.
 
 ## Domain models
 
+- **How we build.** Work follows [How we build](docs/learn/how-we-build.md):
+  model, then contract, then code, then screens, each stage ending at its
+  gate. Domain questions go to the design lead with a suggested answer;
+  only the domain expert decides and agrees.
 - **Model first.** A new context, or a change to an aggregate, an invariant
   or a relationship, changes `docs/domain/<context>/` before the code, in the
   same pull request, as contract first does for the API. Follow
