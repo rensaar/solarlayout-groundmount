@@ -16,7 +16,7 @@ import com.rensaar.solarlayout.site.domain.Change
 import com.rensaar.solarlayout.site.domain.ChangeKind
 import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.LandId
-import com.rensaar.solarlayout.site.domain.MatchCandidate
+import com.rensaar.solarlayout.site.domain.MatchCandidates
 import com.rensaar.solarlayout.site.domain.NewImports
 import com.rensaar.solarlayout.site.domain.NoticeKind
 import com.rensaar.solarlayout.site.domain.Overlap
@@ -343,7 +343,7 @@ class GetDraftMap(
 class ListMatchCandidates(
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : UseCase<ListMatchCandidates.Query, List<MatchCandidate>>(Access.Requires(Permission.SITE_READ)) {
+) : UseCase<ListMatchCandidates.Query, MatchCandidates>(Access.Requires(Permission.SITE_READ)) {
     data class Query(
         val importId: SiteImportId,
         val id: LandId,
@@ -352,7 +352,7 @@ class ListMatchCandidates(
     override fun execute(
         actor: Actor,
         command: Query,
-    ): List<MatchCandidate> =
+    ): MatchCandidates =
         ports.transactions.read {
             val import = stores.imports.find(command.importId) ?: throw NotFound("site import ${command.importId}")
             stores.startOf(import)?.let { import.matchCandidates(command.id, it) }

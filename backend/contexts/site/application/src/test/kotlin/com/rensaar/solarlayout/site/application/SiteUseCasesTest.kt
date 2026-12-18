@@ -246,7 +246,7 @@ class SiteUseCasesTest {
 
         val listed = site.listShapes(member, ListDraftShapes.Query(draft.id, after = null, limit = 10))
         val mapped = site.getMap(member, GetDraftMap.Query(draft.id))
-        val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, plot.id))
+        val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, plot.id)).candidates
 
         // The corrected triangle is 2 thirds of the plot's.
         listed.overlaps.keys shouldBe setOf(1)
@@ -263,7 +263,7 @@ class SiteUseCasesTest {
 
         val listed = site.listShapes(member, ListDraftShapes.Query(draft.id, after = null, limit = 10))
         val mapped = site.getMap(member, GetDraftMap.Query(draft.id))
-        val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, line.id))
+        val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, line.id)).candidates
 
         // 0.00002° of latitude is about 2.2 m.
         listed.distances.keys shouldBe setOf(1)

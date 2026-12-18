@@ -19,6 +19,43 @@ data class MatchCandidate(
     }
 }
 
+/** Why a draft shape cannot be chosen as a plot or obstacle (A38). */
+enum class NotCandidateCause {
+    /**
+     * An obstacle drawn as a line or a point takes only a shape of the same
+     * kind, and 1 drawn as an area only an area (Q39).
+     */
+    KIND,
+
+    /** A point is not a plot (A27). */
+    POINT_NOT_PLOT,
+
+    /** Joined points make plots only (Q29). */
+    JOINED_NOT_OBSTACLE,
+
+    /** It shares no land with the plot or obstacle (Q24, Q39). */
+    NO_OVERLAP,
+
+    /** It lies further than the [NotCandidate.limit] from the line or point (Q39). */
+    TOO_FAR,
+}
+
+/**
+ * A draft shape that cannot be chosen as a plot or obstacle, with why, and
+ * for [NotCandidateCause.TOO_FAR] the limit (A38).
+ */
+data class NotCandidate(
+    val place: Int,
+    val cause: NotCandidateCause,
+    val limit: Length? = null,
+)
+
+/** Every shape of the draft, for choosing a plot or obstacle: the [candidates], and the others with why not (A38). */
+data class MatchCandidates(
+    val candidates: List<MatchCandidate>,
+    val notCandidates: List<NotCandidate>,
+)
+
 /**
  * How much of its plot or obstacle of the [current] revision each matched
  * shape covers, by the shape's place, for a plot or obstacle that is an area.
@@ -50,13 +87,20 @@ private fun <T> List<DraftShape>.measured(
 
 /**
  * The shapes of the draft that the user can choose as the plot or obstacle
- * with this [id] of the [current] revision (Q24, Q39). Null when the revision
- * has no such plot or obstacle.
+ * with this [id] of the [current] revision (Q24, Q39), and why each other
+ * shape cannot be chosen (A38). Null when the revision has no such plot or
+ * obstacle.
  */
 fun SiteImport.matchCandidates(
     id: LandId,
     current: SiteRevision,
-): List<MatchCandidate>? = if (id in current.landIds) MatchOverlaps(current).candidates(id, shapes) else null
+): MatchCandidates? {
+    if (id !in current.landIds) return null
+    val candidates = MatchOverlaps(current).candidates(id, shapes)
+    val chosen = candidates.map { it.place }.toSet()
+    val others = shapes.filter { it.place !in chosen }.map { notCandidate(current.shapeOf(id), id, it) }
+    return MatchCandidates(candidates, others)
+}
 
 /**
  * How alike a draft shape and a plot or obstacle of the [current] revision
@@ -151,4 +195,27 @@ internal class MatchOverlaps(
         land: Polygon,
         shared: Double,
     ) = (shared / land.area).coerceIn(0.0, 1.0)
+}
+
+/**
+ * Why the [draft] shape is not among the candidates for [id], drawn as
+ * [shape]: the checks of the candidates, in turn (A38).
+ */
+private fun notCandidate(
+    shape: Shape,
+    id: LandId,
+    draft: DraftShape,
+): NotCandidate {
+    val cause =
+        when {
+            id is PlotId && !draft.canBe(Mark.PLOT) -> NotCandidateCause.POINT_NOT_PLOT
+            id is PlotId -> NotCandidateCause.NO_OVERLAP
+            shape is AreaShape && draft.uploaded !is AreaShape -> NotCandidateCause.KIND
+            shape !is AreaShape && draft.uploaded::class != shape::class -> NotCandidateCause.KIND
+            !draft.canBe(Mark.OBSTACLE) -> NotCandidateCause.JOINED_NOT_OBSTACLE
+            shape is AreaShape -> NotCandidateCause.NO_OVERLAP
+            else -> NotCandidateCause.TOO_FAR
+        }
+    val limit = Length(Matching.NEAR).takeIf { cause == NotCandidateCause.TOO_FAR }
+    return NotCandidate(draft.place, cause, limit)
 }

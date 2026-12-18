@@ -538,6 +538,14 @@ Testing the review of a new file, the repository session picked the shape that m
 | --- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Q55 | 18 Dec 2026 | "A plot or obstacle of the current revision that the confirmation removes is a notice: shown with a count before confirming and in the confirm dialog. It does not stop the confirmation." |
 
+### Why a shape cannot be chosen
+
+Reviewing the web app, the DDD session found that the screen worked out why a shape cannot be chosen for a plot or obstacle, so the rules that choose candidates were kept in 2 places. The domain now gives the reason with the list.
+
+| ID  | Assumption                                                                                                                                                                                                                                                                                                                                                                                                               | What would prove it wrong                                                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| A38 | When the user chooses another shape for a plot or obstacle, the list names every shape of the draft. A match candidate has its overlap or match distance. Any other shape has why it cannot be chosen: a point is not a plot (A27); joined points make plots only (Q29); its kind is not the obstacle's (Q39); it shares no land with it (Q24, Q39); or it lies further than the limit, 10 m, which comes with it (Q39). | People reviewing a file would rather see only the shapes they can choose. |
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.
