@@ -1,7 +1,7 @@
 # 042. The site map over Esri World Imagery, with a key in the browser for now
 
-- Status: Proposed
-- Date: 17 Dec 2026
+- Status: Accepted
+- Date: 18 Dec 2026
 - Deciders: Arun Patra
 - Supersedes: none
 - Amends: none
