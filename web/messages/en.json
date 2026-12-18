@@ -508,7 +508,7 @@
       "refusal": {
         "shapes-are-fixed": "This draft changes names and facts only, so its shapes stay as they are.",
         "too-few-points": "A plot needs at least 3 points in different places. Select more points, then join them again.",
-        "cannot-be-that": "A point cannot be a plot, and a plot joined from points cannot be an obstacle.",
+        "cannot-be-that": "A point cannot be a plot, and joined points cannot be an obstacle. Some shapes with a problem can only be left out. Mark these shapes as something else, or join points into a plot.",
         "not-an-obstacle": "Only an obstacle has a type, a height and a width. Mark the shape as an obstacle first.",
         "no-such-defect": "This problem was already dealt with. The page now shows the shape as it is.",
         "no-such-match": "This match is no longer offered. The page now shows the shape as it is."
