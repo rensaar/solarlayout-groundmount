@@ -1,0 +1,196 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
+import { FileUp } from "lucide-react";
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  ReviewBar,
+  ReviewLayout,
+  SiteRevisions,
+  SiteSummary,
+  ToastViewport,
+  type SiteRevision,
+} from "@rensaar/ui";
+import {
+  SiteMap,
+  type MapLayers,
+  type SiteMapHandle,
+  type SiteShape,
+} from "@rensaar/ui/map";
+import {
+  originalFileOf,
+  startSiteEdit,
+} from "@/app/(app)/projects/site-actions";
+import { siteImagery } from "@/lib/imagery";
+import { messages } from "@/lib/messages";
+import { projectPath } from "@/lib/routes";
+import { LandUpload } from "./land-upload";
+
+const p = messages.site.page;
+
+const LAYERS: MapLayers = {
+  ground: "imagery",
+  labels: true,
+  preview: false,
+  leftOut: true,
+};
+
+export interface SiteViewProps {
+  projectId: string;
+  /** "[Project name] · revision 1 · 112.4 ha". */
+  description: string;
+  siteId: string;
+  shapes: SiteShape[];
+  /** In square metres. */
+  area: number;
+  /** In metres. */
+  outerEdge: number;
+  revisions: SiteRevision[];
+  buildable: { areas: SiteShape["geometry"][]; area: number; total: string };
+  /** The largest land file, in bytes; null for a role that may not upload. */
+  limit: number | null;
+}
+
+/**
+ * A project's site on its map: the current revision's plots and obstacles,
+ * with its figures and its history beside the map. From here a person
+ * imports a new file or edits names and facts; each opens a review, and
+ * the site changes only when that review is confirmed.
+ */
+export function SiteView({
+  projectId,
+  description,
+  siteId,
+  shapes,
+  area,
+  outerEdge,
+  revisions,
+  buildable,
+  limit,
+}: SiteViewProps) {
+  const router = useRouter();
+  const mapRef = useRef<SiteMapHandle>(null);
+  const editKey = useRef(crypto.randomUUID());
+  const [, startTransition] = useTransition();
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [panel, setPanel] = useState("site");
+  const [layers, setLayers] = useState(LAYERS);
+  const [importing, setImporting] = useState(false);
+
+  function edit() {
+    startTransition(() =>
+      startSiteEdit({ projectId, idempotencyKey: editKey.current }),
+    );
+  }
+
+  async function download(revision: SiteRevision) {
+    const url = await originalFileOf({ siteId, number: revision.number });
+    if (url !== null) window.location.assign(url);
+  }
+
+  return (
+    <>
+      <ReviewLayout
+        className="h-full"
+        bar={
+          <ReviewBar
+            title={p.title}
+            description={description}
+            onBack={() => router.push(projectPath(projectId))}
+            backLabel={p.back}
+            secondary={{ label: p.edit, menuLabel: p.edit, onClick: edit }}
+            primary={{
+              label: p.import,
+              shortLabel: p.importShort,
+              icon: FileUp,
+              onClick: () => setImporting(true),
+            }}
+          />
+        }
+        map={
+          <SiteMap
+            className="h-full"
+            mapRef={mapRef}
+            shapes={shapes}
+            selectedIds={selectedIds}
+            onSelectedIdsChange={setSelectedIds}
+            tools={false}
+            layers={layers}
+            onLayersChange={setLayers}
+            imagery={siteImagery}
+            buildable={{ areas: buildable.areas, total: buildable.total }}
+            toasts={<ToastViewport within="map" />}
+          />
+        }
+        panels={[
+          {
+            id: "site",
+            label: p.panels.site,
+            content: (
+              <SiteSummary
+                shapes={shapes}
+                area={area}
+                outerEdge={outerEdge}
+                buildable={{
+                  area: buildable.area,
+                  shown: layers.preview,
+                  onShownChange: (shown) =>
+                    setLayers({ ...layers, preview: shown }),
+                }}
+                selectedIds={selectedIds}
+                onSelect={(id) => setSelectedIds([id])}
+                onClear={() => setSelectedIds([])}
+                onShow={(id) => mapRef.current?.zoomTo([id])}
+                onEditFacts={edit}
+              />
+            ),
+          },
+          {
+            id: "revisions",
+            label: p.panels.revisions,
+            count: revisions.length,
+            content: (
+              <SiteRevisions
+                revisions={revisions}
+                onDownload={(revision) => void download(revision)}
+              />
+            ),
+          },
+        ]}
+        panel={panel}
+        onPanelChange={setPanel}
+      />
+      <Dialog open={importing} onOpenChange={setImporting}>
+        <DialogContent>
+          <DialogHeader closeLabel={messages.states.close}>
+            <DialogTitle>{p.importDialog.title}</DialogTitle>
+          </DialogHeader>
+          <DialogBody className="flex flex-col gap-4">
+            <DialogDescription>{p.importDialog.body}</DialogDescription>
+            {limit === null ? (
+              <Alert tone="danger" title={messages.site.upload.failed}>
+                {messages.site.upload.denied}
+              </Alert>
+            ) : (
+              <LandUpload projectId={projectId} limit={limit} />
+            )}
+          </DialogBody>
+          <DialogActions>
+            <Button variant="secondary" onClick={() => setImporting(false)}>
+              {p.importDialog.cancel}
+            </Button>
+          </DialogActions>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

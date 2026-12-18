@@ -67,6 +67,14 @@ export async function startImport(
   return commands.startImport(await site(), projectId, file, idempotencyKey);
 }
 
+export async function startEdit(projectId: string, idempotencyKey: string) {
+  return commands.startEdit(await site(), projectId, idempotencyKey);
+}
+
+export async function getSitePage(projectId: string) {
+  return queries.sitePage(await site(), projectId);
+}
+
 export async function markShapes(
   draft: DraftRef,
   selection: Selection,

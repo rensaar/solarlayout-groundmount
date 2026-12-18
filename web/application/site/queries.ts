@@ -138,6 +138,29 @@ export async function originalFile(
   return site.originalFile(siteId, number);
 }
 
+/** What the site page shows: the current revision, its history and its buildable-area preview. */
+export interface SitePage {
+  site: Site;
+  revision: SiteRevision;
+  revisions: SiteRevisionSummary[];
+  preview: BuildableAreaPreview;
+}
+
+/** The site page's reads, or null while the project has no site. */
+export async function sitePage(
+  site: SiteBackend,
+  projectId: string,
+): Promise<SitePage | null> {
+  const current = await projectSite(site, projectId);
+  if (current === null) return null;
+  const { id } = current.site;
+  const [history, buildable] = await Promise.all([
+    site.revisions(id),
+    site.preview(id, current.revision.number),
+  ]);
+  return { ...current, revisions: history, preview: buildable };
+}
+
 /** What a project page shows of its land: the site, the drafts to come back to, and the upload's limit. */
 export interface Land {
   current: { site: Site; revision: SiteRevision } | null;

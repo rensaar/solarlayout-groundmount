@@ -515,6 +515,24 @@
       },
       "notFound": "Import not found",
       "notFoundDetail": "The address may be mistyped, or the import may belong to another project."
+    },
+    "page": {
+      "title": "Site",
+      "description": "{project} · revision {revision} · {area}",
+      "back": "Back to the project",
+      "edit": "Edit names and facts",
+      "import": "Import a new file",
+      "importShort": "Import",
+      "importDialog": {
+        "title": "Import a new file",
+        "body": "The file's shapes are matched with the site's plots and obstacles. The site changes only when you confirm the import.",
+        "cancel": "Cancel"
+      },
+      "panels": {
+        "site": "Site",
+        "revisions": "Revisions"
+      },
+      "otherMember": "Another member"
     }
   }
 }

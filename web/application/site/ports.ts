@@ -102,6 +102,8 @@ export interface SiteBackend {
     file: { key: string; fileName: string },
     idempotencyKey: string,
   ): Promise<StartOutcome>;
+  /** Starts a draft from the site's current revision, to change names and obstacle facts. */
+  startEdit(projectId: string, idempotencyKey: string): Promise<StartOutcome>;
   /** The project's imports, newest first. */
   imports(projectId: string): Promise<SiteImportOverview[]>;
   /** The import, or null when the caller's organisation has none with this ID. */

@@ -1,10 +1,13 @@
-import type { ShapeFacts } from "@rensaar/ui";
+import type { ShapeFacts, SiteRevision as RevisionShown } from "@rensaar/ui";
 import type { SiteShape } from "@rensaar/ui/map";
 import type {
   Area,
   Length,
   ObstacleDescription,
+  BuildableAreaPreview,
   SiteImportOverview,
+  SiteRevision,
+  SiteRevisionSummary,
 } from "@/domain/site";
 
 // How the site screens show values: the brand book's map units, with Indian
@@ -85,5 +88,104 @@ export function descriptionOf(
     obstacle: Object.fromEntries(
       Object.entries(obstacle).filter(([, value]) => value !== undefined),
     ),
+  };
+}
+
+/**
+ * A confirmed revision's plots and obstacles, as the map and the summary
+ * show them. Whether a line's voltage is still to check is the backend's to
+ * say; this only marks it.
+ */
+export function siteShapes(
+  revision: Pick<SiteRevision, "plots" | "obstacles">,
+): SiteShape[] {
+  const plots = revision.plots.map((plot): SiteShape => ({
+    id: plot.id,
+    name: plot.name,
+    geometry: plot.geometry as SiteShape["geometry"],
+    use: "plot",
+  }));
+  const obstacles = revision.obstacles.map((obstacle): SiteShape => ({
+    id: obstacle.id,
+    name: obstacle.name,
+    geometry: obstacle.geometry as SiteShape["geometry"],
+    use: "obstacle",
+    obstacleType: obstacle.type,
+    height: obstacle.height.value,
+    width: obstacle.width?.value,
+    voltage:
+      obstacle.lineVoltage === undefined
+        ? undefined
+        : obstacle.lineVoltage.value / VOLTS_PER_KILOVOLT,
+    current:
+      obstacle.lineCurrent === undefined
+        ? undefined
+        : obstacle.lineCurrent === "dc"
+          ? "DC"
+          : "AC",
+    statuses: obstacle.voltageToCheck ? ["to-check"] : undefined,
+  }));
+  return [...plots, ...obstacles];
+}
+
+const accuracy = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
+
+/**
+ * A site's revisions as its history shows them. A time is written in the
+ * site's own time zone, so it reads as the people on the land see it. The
+ * API names who made a revision by their user id only: the signed-in person
+ * is named, anyone else is [other].
+ */
+export function revisionsShown(
+  revisions: readonly SiteRevisionSummary[],
+  names: { me: { id: string; name?: string }; other: string },
+): RevisionShown[] {
+  return revisions.map(({ number, createdAt, timeZone, source }) => ({
+    number,
+    time: timeIn(createdAt, timeZone),
+    by:
+      source.addedBy === names.me.id && names.me.name
+        ? names.me.name
+        : names.other,
+    file: source.file && {
+      name: source.file.name,
+      type: source.file.type.toUpperCase(),
+      size: source.file.sizeBytes,
+      coordinateSystem: source.coordinateSystem ?? "",
+      accuracy:
+        source.accuracy && `±${accuracy.format(source.accuracy.value)} m`,
+      surveyed: source.surveyDate && dayOf(source.surveyDate),
+    },
+    editedFrom: source.editedFrom,
+  }));
+}
+
+// "17 Dec 2026, 14:32", as the voice writes a time.
+function timeIn(timestamp: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone,
+  }).formatToParts(new Date(timestamp));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((it) => it.type === type)?.value ?? "";
+  return `${part("day")} ${part("month")} ${part("year")}, ${part("hour")}:${part("minute")}`;
+}
+
+// A day with no time, such as a survey's: "2 Dec 2026".
+function dayOf(date: string): string {
+  return timeIn(`${date}T00:00:00Z`, "UTC").split(",")[0] ?? date;
+}
+
+/** The buildable-area preview, for the map's layer and the summary's line. */
+export function buildableShown(preview: BuildableAreaPreview) {
+  return {
+    areas: preview.shapes as SiteShape["geometry"][],
+    area: preview.area.value,
+    total: formatArea(preview.area),
   };
 }

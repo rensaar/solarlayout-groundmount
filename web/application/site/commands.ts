@@ -22,6 +22,14 @@ export async function startImport(
   return site.startImport(projectId, file, idempotencyKey);
 }
 
+export async function startEdit(
+  site: SiteBackend,
+  projectId: string,
+  idempotencyKey: string,
+) {
+  return site.startEdit(projectId, idempotencyKey);
+}
+
 export async function mark(
   site: SiteBackend,
   draft: DraftRef,

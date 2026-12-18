@@ -98,3 +98,15 @@ export const listedSchema = z.object({
     "joined-plot",
   ]),
 });
+
+/** A draft of the current revision, to change names and obstacle facts. */
+export const editSchema = z.object({
+  projectId: projectIdSchema,
+  idempotencyKey: idempotencyKeySchema,
+});
+
+/** The file a revision came from. */
+export const originalFileSchema = z.object({
+  siteId: z.string().regex(/^site_[0-9a-z]{26}$/),
+  number: z.number().int().positive(),
+});

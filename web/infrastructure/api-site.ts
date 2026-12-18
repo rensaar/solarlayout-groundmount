@@ -75,6 +75,20 @@ export function apiSite(client: ApiClient): SiteBackend {
       return startOutcome(data as SiteImport | undefined, error, response);
     },
 
+    async startEdit(projectId, idempotencyKey) {
+      const { data, error, response } = await api.POST(
+        "/v1/projects/{projectId}/site-imports",
+        {
+          params: {
+            path: { projectId },
+            header: { "Idempotency-Key": idempotencyKey },
+          },
+          body: { fromCurrentRevision: true },
+        },
+      );
+      return startOutcome(data as SiteImport | undefined, error, response);
+    },
+
     async imports(projectId) {
       const items: SiteImportOverview[] = [];
       let cursor: string | undefined;

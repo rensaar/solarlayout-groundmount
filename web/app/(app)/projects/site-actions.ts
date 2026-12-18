@@ -12,12 +12,14 @@ import { projectPath, reviewPath, sitePath } from "@/lib/routes";
 import {
   describeSchema,
   draftSchema,
+  editSchema,
   joinSchema,
   landImportSchema,
   landUploadSchema,
   listedSchema,
   markSchema,
   matchSchema,
+  originalFileSchema,
   resolveSchema,
   shapeSchema,
   undoSchema,
@@ -193,4 +195,21 @@ export async function confirmImport(request: unknown): Promise<ReviewStep> {
 export async function listedShapes(request: unknown): Promise<string[]> {
   const { importId, filter } = listedSchema.parse(request);
   return (await site.getListed(importId, filter)) ?? [];
+}
+
+/**
+ * Opens a draft of the site's current revision, in which only names and
+ * obstacle facts change. A retry with the same key opens the same draft.
+ */
+export async function startSiteEdit(request: unknown): Promise<void> {
+  const { projectId, idempotencyKey } = editSchema.parse(request);
+  const outcome = await site.startEdit(projectId, idempotencyKey);
+  if (outcome.ok) redirect(reviewPath(projectId, outcome.import.id));
+  throw new Error(`The site of ${projectId} gave no draft to edit.`);
+}
+
+/** A short-lived address of the file a revision came from, or null when it came from none. */
+export async function originalFileOf(request: unknown): Promise<string | null> {
+  const { siteId, number } = originalFileSchema.parse(request);
+  return (await site.getOriginalFile(siteId, number))?.url ?? null;
 }
