@@ -142,7 +142,7 @@ class KmlLandFileReaderTest {
     fun `a KMZ file of more than 1,000 entries is refused`() {
         val entries = (1..1_000).map { "files/$it.txt" to ByteArray(0) } + ("doc.kml" to kml(POINT))
 
-        shouldThrow<UnreadableLandFile.TooLarge> { reader.read(kmz(*entries.toTypedArray())) }
+        shouldThrow<UnreadableLandFile.TooLargeUnpacked> { reader.read(kmz(*entries.toTypedArray())) }
         reader.read(kmz(*entries.drop(1).toTypedArray())).shapes.size shouldBe 1
     }
 
@@ -150,7 +150,7 @@ class KmlLandFileReaderTest {
     fun `a KMZ file that unpacks to more than 100 times its size is refused`() {
         val padded = kml(POINT + " ".repeat(1_000_000))
 
-        shouldThrow<UnreadableLandFile.TooLarge> { reader.read(kmz("doc.kml" to padded)) }
+        shouldThrow<UnreadableLandFile.TooLargeUnpacked> { reader.read(kmz("doc.kml" to padded)) }
     }
 
     @Test
@@ -159,7 +159,7 @@ class KmlLandFileReaderTest {
         val block = Random(1).nextBytes(20_000) + ByteArray(980_000)
         val large = (1..211).map { "files/$it.bin" to block }
 
-        shouldThrow<UnreadableLandFile.TooLarge> {
+        shouldThrow<UnreadableLandFile.TooLargeUnpacked> {
             reader.read(kmz(*large.toTypedArray(), "doc.kml" to kml(POINT)))
         }.message shouldBe "Over the limit: 200 MB unpacked"
     }

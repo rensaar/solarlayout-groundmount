@@ -22,7 +22,7 @@ internal class KmzArchive(
         val content = Limited(zip)
         val entries = generateSequence { zip.nextEntry }
         entries.forEachIndexed { i, entry ->
-            if (i == MAX_ENTRIES) throw UnreadableLandFile.TooLarge("1,000 entries")
+            if (i == MAX_ENTRIES) throw UnreadableLandFile.TooLargeUnpacked("1,000 entries")
             if (entry.name.endsWith(".kml", ignoreCase = true)) return content
             content.transferTo(OutputStream.nullOutputStream())
         }
@@ -33,8 +33,8 @@ internal class KmzArchive(
 
     private fun count(read: Int) {
         if (read > 0) unpacked += read
-        if (unpacked > MAX_UNPACKED) throw UnreadableLandFile.TooLarge("200 MB unpacked")
-        if (unpacked > bytes.size * MAX_RATIO) throw UnreadableLandFile.TooLarge("100 times its size")
+        if (unpacked > MAX_UNPACKED) throw UnreadableLandFile.TooLargeUnpacked("200 MB unpacked")
+        if (unpacked > bytes.size * MAX_RATIO) throw UnreadableLandFile.TooLargeUnpacked("100 times its size")
     }
 
     private inner class Limited(

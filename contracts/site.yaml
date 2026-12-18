@@ -213,7 +213,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "422":
           description: >-
-            The request breaks a rule (validation-failed), or the file gives no draft: land-file-not-found, land-file-unreadable, land-file-has-entities, land-file-too-large, land-file-wrong-positions or land-file-no-shape.
+            The request breaks a rule (validation-failed), or the file gives no draft: land-file-not-found, land-file-unreadable, land-file-has-entities, land-file-too-large, land-file-too-large-unpacked, land-file-wrong-positions or land-file-no-shape.
           content:
             application/problem+json:
               schema:
