@@ -223,8 +223,8 @@ importers:
         specifier: ^2.3.1
         version: 2.3.1
       '@rensaar/ui':
-        specifier: ^3.3.0
-        version: 3.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)(use-sync-external-store@1.7.0(react@19.3.1))
+        specifier: ^3.4.0
+        version: 3.4.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)(use-sync-external-store@1.7.0(react@19.3.1))
       '@solarlayout/api-client':
         specifier: workspace:*
         version: link:../packages/api-client
@@ -1679,12 +1679,12 @@ packages:
     resolution: {integrity: sha512-yizKy0usfw987jnD8RPC3RrHxw0/9dcao8zVpkOSBi79fYp8lytMq6pJjbUUuDTUCkdLZuH/iwPj8920mOGRUQ==, tarball: https://npm.pkg.github.com/download/@rensaar/tokens/2.3.1/16f35a233da7f150a1d3f352aed78a1861204fd0}
     engines: {node: '>=22.12.0'}
 
-  '@rensaar/tokens@2.4.1':
-    resolution: {integrity: sha512-hC5AZ8qdRN6X+Ga9kieszljKg7T43YyuxqnSEofqxnvA3A7EDfJ+zt019RzRQ7CAc+rBYj+lDGUv79jZ8SIi2Q==, tarball: https://npm.pkg.github.com/download/@rensaar/tokens/2.4.1/c02fd8630f4df6ff23bc0059a7a21465ceac857c}
+  '@rensaar/tokens@2.4.2':
+    resolution: {integrity: sha512-b7GJjef54AyId4MfDFnxIQI8Tg5eszyQ1yhgIBBrH6x1JI152h4dtx1eMZrMpWn8/d/Wh/TTMOrT62mcdGfJSg==, tarball: https://npm.pkg.github.com/download/@rensaar/tokens/2.4.2/5fbf7b92e2bfe4d29065cd4fa97057aaae75e30f}
     engines: {node: '>=22.12.0'}
 
-  '@rensaar/ui@3.3.0':
-    resolution: {integrity: sha512-4qsnlGy3Yg+H8kyurhztSY7QwyeweINETwyMMwdm73aR7n/vot9uNkzzgaOpU1Tj1pCLkFhc+oQkVVl0lPSfxA==, tarball: https://npm.pkg.github.com/download/@rensaar/ui/3.3.0/180fbf1d3cc0e738b0e07fd79b6e1b900e934a37}
+  '@rensaar/ui@3.4.0':
+    resolution: {integrity: sha512-BcPHbL2C5/htWUKeTatSvN7bTleCTqDOGc94WqYGawxVrZJwB/h/al99cyS9n7NNik4QjWjXsxOeSwmWzkWDPw==, tarball: https://npm.pkg.github.com/download/@rensaar/ui/3.4.0/f4b2de9094bc93c2932c4230bb33693bd9d91c61}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       react: ^19.0.0
@@ -5484,12 +5484,12 @@ snapshots:
 
   '@rensaar/tokens@2.3.1': {}
 
-  '@rensaar/tokens@2.4.1': {}
+  '@rensaar/tokens@2.4.2': {}
 
-  '@rensaar/ui@3.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)(use-sync-external-store@1.7.0(react@19.3.1))':
+  '@rensaar/ui@3.4.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)(use-sync-external-store@1.7.0(react@19.3.1))':
     dependencies:
       '@daypicker/react': 10.0.2(@types/react@19.3.3)(react@19.3.1)
-      '@rensaar/tokens': 2.4.1
+      '@rensaar/tokens': 2.4.2
       class-variance-authority: 0.7.1
       clsx: 2.1.1
       date-fns: 4.4.0

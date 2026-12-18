@@ -597,6 +597,11 @@
         "unmarked": {
           "one": "# shape not marked, so left out",
           "many": "# shapes not marked, so left out"
+        },
+        "removed": {
+          "one": "# plot or obstacle will be removed from the site",
+          "many": "# plots or obstacles will be removed from the site",
+          "action": "Show on the map"
         }
       },
       "head": {
@@ -627,6 +632,10 @@
         "title": "This import cannot be confirmed",
         "body": "The site changed after it began. Import the file again to review it against the current site.",
         "action": "Import again"
+      },
+      "removed": {
+        "one": "# plot or obstacle of the current site will be removed.",
+        "many": "# plots or obstacles of the current site will be removed."
       }
     },
     "filter": {
@@ -856,11 +865,7 @@
       "revisionNote": "A revision never changes. Importing a file, or editing names and facts, makes the next one.",
       "cancel": "Cancel",
       "confirm": "Confirm import",
-      "body": "Confirming makes revision {revision} of the site from {file}.",
-      "removed": {
-        "one": "Confirming removes # plot or obstacle of the current revision. The map's Changes view shows which.",
-        "many": "Confirming removes # plots and obstacles of the current revision. The map's Changes view shows which."
-      }
+      "body": "Confirming makes revision {revision} of the site from {file}."
     },
     "map": {
       "imagery": {
