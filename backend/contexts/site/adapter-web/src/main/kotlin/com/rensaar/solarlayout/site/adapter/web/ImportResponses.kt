@@ -28,6 +28,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.ImportState as ApiImportStat
 import com.rensaar.solarlayout.site.adapter.web.api.NotShown as ApiNotShown
 import com.rensaar.solarlayout.site.adapter.web.api.NotShownKind as ApiNotShownKind
 import com.rensaar.solarlayout.site.adapter.web.api.OriginalFile as ApiOriginalFile
+import com.rensaar.solarlayout.site.adapter.web.api.OtherReason as ApiOtherReason
 import com.rensaar.solarlayout.site.adapter.web.api.Overlap as ApiOverlap
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImport as ApiSiteImport
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImportOverview as ApiSiteImportOverview
@@ -102,7 +103,7 @@ private fun SiteImport.markCounts() =
 private fun SiteImport.shapeDefects() =
     shapes.flatMap { shape ->
         shape.defects.map(Defect::toResponse).map {
-            ShapeDefect(shape.place, it.kind, it.state, shape.name, it.gap, it.loop, it.outside)
+            ShapeDefect(shape.place, it.kind, it.state, shape.name, it.gap, it.loop, it.outside, it.reason)
         }
     }
 
@@ -113,6 +114,7 @@ internal fun Defect.toResponse() =
         gap = gap?.let { DefectGap(it.metres, DefectGap.Unit.M) },
         loop = loop?.toDefectArea(),
         outside = outside?.toDefectArea(),
+        reason = reason?.let { ApiOtherReason.valueOf(it.name) },
     )
 
 private fun Area.toDefectArea() = DefectLoop(squareMetres, DefectLoop.Unit.M2)

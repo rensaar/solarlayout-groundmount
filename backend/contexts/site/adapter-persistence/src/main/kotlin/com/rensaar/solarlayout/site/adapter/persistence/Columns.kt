@@ -21,6 +21,7 @@ import com.rensaar.solarlayout.site.domain.ObstacleId
 import com.rensaar.solarlayout.site.domain.ObstacleKind
 import com.rensaar.solarlayout.site.domain.ObstacleType
 import com.rensaar.solarlayout.site.domain.OriginalFile
+import com.rensaar.solarlayout.site.domain.OtherReason
 import com.rensaar.solarlayout.site.domain.PlotId
 import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.Shape
@@ -157,6 +158,7 @@ data class DefectJson(
     var gapMetres: Double?,
     var loopSquareMetres: Double?,
     var outsideSquareMetres: Double?,
+    @Enumerated(EnumType.STRING) var reason: OtherReason? = null,
 ) {
     fun toDomain() =
         Defect(
@@ -165,6 +167,7 @@ data class DefectJson(
             gapMetres?.let(::Length),
             loopSquareMetres?.let(::Area),
             outsideSquareMetres?.let(::Area),
+            reason,
         )
 
     companion object {
@@ -175,6 +178,7 @@ data class DefectJson(
                 defect.gap?.metres,
                 defect.loop?.squareMetres,
                 defect.outside?.squareMetres,
+                defect.reason,
             )
     }
 }
