@@ -435,10 +435,6 @@ paths:
                     measuredArea:
                       value: 380000
                       unit: m2
-                    match:
-                      id: plot_01kc7v2m3n4p5q6r7s8t9v0w1z
-                      state: proposed
-                      overlap: 0.94
                     defects:
                       - kind: self-crossing
                         state: repaired
@@ -460,25 +456,6 @@ paths:
                       - kind: other
                         state: open
                         reason: hole-cannot-be-cut
-                  - place: 26
-                    name: Plot 7
-                    folder: []
-                    kind: area
-                    mark: plot
-                    joinedFrom:
-                      - 21
-                      - 22
-                      - 23
-                      - 24
-                      - 25
-                    closingLength:
-                      value: 212.4
-                      unit: m
-                    voltageToCheck: false
-                    measuredArea:
-                      value: 41800
-                      unit: m2
-                    defects: []
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"
         "403":
