@@ -119,7 +119,11 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(p.title);
       await expect(page).toHaveTitle(pageTitle(p.title));
       // The contract's examples: revision 1, with plot P1 and line TL.
-      await expect(page.getByText("Bhadla Phase 2 · revision 1")).toBeVisible();
+      // Scoped to main: while the page streams, Next.js holds a hidden copy
+      // outside it for a moment, and strict mode counts hidden elements.
+      await expect(
+        page.getByRole("main").getByText("Bhadla Phase 2 · revision 1"),
+      ).toBeVisible();
       await expect(page.getByText("P1", { exact: true }).first()).toBeVisible();
       // TL's voltage is not known, so the summary flags it to show on the map.
       await expect(page.getByRole("button", { name: /\bTL$/ })).toBeVisible();
