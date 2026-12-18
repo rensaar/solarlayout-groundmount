@@ -141,6 +141,15 @@ export type NotCandidateCause =
   | "too-far"
   | "only-left-out";
 
+/** A mark a shape cannot take, with why: a cause a match would give too. */
+export interface MarkOff {
+  mark: Exclude<Mark, "left-out">;
+  cause: Extract<
+    NotCandidateCause,
+    "point-not-plot" | "joined-not-obstacle" | "only-left-out"
+  >;
+}
+
 /** A shape that cannot be a plot or obstacle, with why; too-far carries the limit. */
 export interface NotCandidate {
   place: number;
@@ -237,6 +246,8 @@ export interface DraftShape {
   defects: Defect[];
   /** The marks it can take, from the backend (Q56). */
   marks: Mark[];
+  /** The marks it cannot take, each with why, from the backend (Q56). */
+  marksOff: MarkOff[];
   /** The notices of the import's readiness about it, such as joined-plot. */
   notices: NoticeKind[];
 }

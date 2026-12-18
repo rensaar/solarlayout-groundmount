@@ -30,6 +30,7 @@ import {
   type SiteMapHandle,
   type SiteShape,
 } from "@rensaar/ui/map";
+import type { ShapeMarkOff } from "@rensaar/ui/shape-details";
 import { fill } from "@/application/projects/view";
 import { pickTagOf, type PickTag } from "@/application/site/fixes";
 import { withChanges } from "@/application/site/shapes";
@@ -40,6 +41,7 @@ import {
 } from "@/application/site/view";
 import type {
   DraftShape,
+  MarkOff,
   SiteChange,
   MatchCandidates,
   ShapeKind,
@@ -67,6 +69,20 @@ const r = messages.site.review;
 const labels = siteLabels();
 const words = messages.site.confirmImport;
 const fixWords = messages.site.review.fix;
+
+/**
+ * The library's words for why Plot or Obstacle is off. A shape that can only
+ * be left out has its own line, so only-left-out needs none.
+ */
+const MARK_OFF_WORDS = {
+  "point-not-plot": "pointNotPlot",
+  "joined-not-obstacle": "joinedPointsPlotOnly",
+} as const satisfies Partial<Record<MarkOff["cause"], ShapeMarkOff>>;
+
+function markOffOf(marksOff: MarkOff[]): ShapeMarkOff | undefined {
+  const cause = marksOff[0]?.cause;
+  return cause && cause !== "only-left-out" ? MARK_OFF_WORDS[cause] : undefined;
+}
 
 /** Choosing the shape that is a plot or obstacle of the current site. */
 interface Choosing {
@@ -340,7 +356,12 @@ export function ImportReview({
   const problems = choosing ? (
     <ChoosingMatch
       labels={labels}
-      by={current?.kind === "area" ? "overlap" : "distance"}
+      // A candidate carries an overlap or a distance, as the API compares.
+      by={
+        choosing.choices.candidates.some((it) => it.distance !== undefined)
+          ? "distance"
+          : "overlap"
+      }
       current={current?.name ?? ""}
       onCancel={() => setChoosing(undefined)}
     />
@@ -410,6 +431,7 @@ export function ImportReview({
             // Leave out is always offered, so only Plot and Obstacle can
             // be turned off.
             marks={shapeFacts?.marks.filter((it) => it !== "left-out")}
+            markOff={shapeFacts && markOffOf(shapeFacts.marksOff)}
           />
         }
         detailsOpen={selected.length > 0}
