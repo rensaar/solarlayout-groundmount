@@ -2,6 +2,7 @@
 
 import { OtherDefect, RepairDone, type SiteShape } from "@rensaar/ui";
 import type { Defect, DraftShape } from "@/domain/site";
+import { siteLabels } from "./site-labels";
 import { undoRepair, type ReviewStep } from "@/app/(app)/projects/site-actions";
 
 type Change = (...steps: ((version: number) => Promise<ReviewStep>)[]) => void;
@@ -10,6 +11,8 @@ type Change = (...steps: ((version: number) => Promise<ReviewStep>)[]) => void;
  * What needs attention on 1 shape: each repair, which can be undone, and each
  * defect that can only be left out. The backend says which there are.
  */
+const labels = siteLabels();
+
 export function ShapeProblems({
   shape,
   facts,
@@ -31,6 +34,7 @@ export function ShapeProblems({
     if (defect.kind === "other")
       return (
         <OtherDefect
+          labels={labels}
           key={key}
           // TODO(DDD, review gaps): a loop in a hole names its limit, which
           // the API does not send yet; until then it reads as a defect that
@@ -45,6 +49,7 @@ export function ShapeProblems({
     const kind = defect.kind;
     return (
       <RepairDone
+        labels={labels}
         key={key}
         repair={repairOf(defect)}
         onShow={onShow}

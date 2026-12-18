@@ -21,12 +21,7 @@ import {
   type ShapeFacts,
   type ShapeFilter,
 } from "@rensaar/ui";
-import {
-  SITE_WORDS,
-  SiteMap,
-  type SiteMapHandle,
-  type SiteShape,
-} from "@rensaar/ui/map";
+import { SiteMap, type SiteMapHandle, type SiteShape } from "@rensaar/ui/map";
 import { fill } from "@/application/projects/view";
 import { descriptionOf } from "@/application/site/view";
 import type { DraftShape, SiteImport } from "@/domain/site";
@@ -43,10 +38,11 @@ import { siteImagery } from "@/lib/imagery";
 import { messages } from "@/lib/messages";
 import { projectPath } from "@/lib/routes";
 import { ShapeProblems, shown } from "./shape-problems";
+import { siteLabels } from "./site-labels";
 
 const r = messages.site.review;
-// TODO(step 8): the catalog's words, through the components' labels.
-const words = SITE_WORDS;
+const labels = siteLabels();
+const words = messages.site.confirmImport;
 
 /** The filters the list works out from the shapes' use; the rest are the backend's to find. */
 const USE_FILTERS: readonly ShapeFilter[] = [
@@ -196,6 +192,7 @@ export function ImportReview({
 
   const list = (
     <ShapeList
+      labels={labels}
       shapes={shapes}
       selectedIds={selectedIds}
       onSelectedIdsChange={(ids, many) => {
@@ -216,6 +213,7 @@ export function ImportReview({
       title={r.shapesTab}
       summary={
         <ImportSummary
+          labels={labels}
           ref={summaryRef}
           tabIndex={-1}
           shapes={shapes}
@@ -246,11 +244,13 @@ export function ImportReview({
   return (
     <>
       <ReviewLayout
+        labels={labels}
         className="h-full"
         aria-busy={pending}
         bar={bar}
         map={
           <SiteMap
+            labels={labels}
             className="h-full"
             mapRef={mapRef}
             shapes={shapes}
@@ -273,6 +273,7 @@ export function ImportReview({
         onPanelChange={setPanel}
         details={
           <ShapeDetails
+            labels={labels}
             shapes={selected}
             onChange={describe}
             onShow={() => mapRef.current?.zoomTo(selectedIds)}
@@ -302,21 +303,19 @@ export function ImportReview({
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent>
           <DialogHeader closeLabel={messages.states.close}>
-            <DialogTitle>{words["confirmImport.title"]}</DialogTitle>
+            <DialogTitle>{words.title}</DialogTitle>
           </DialogHeader>
           <DialogBody>
             <DialogDescription>
-              {words["confirmImport.body"]({
+              {labels["confirmImport.body"]?.({
                 revision: nextRevision,
                 file: file ?? "",
               })}
             </DialogDescription>
-            <p>{words["confirmImport.revisionNote"]}</p>
+            <p>{words.revisionNote}</p>
           </DialogBody>
           <DialogActions>
-            <Button onClick={() => setConfirming(false)}>
-              {words["confirmImport.cancel"]}
-            </Button>
+            <Button onClick={() => setConfirming(false)}>{words.cancel}</Button>
             <Button
               variant="primary"
               disabled={pending}
@@ -332,7 +331,7 @@ export function ImportReview({
                 })
               }
             >
-              {words["confirmImport.confirm"]}
+              {words.confirm}
             </Button>
           </DialogActions>
         </DialogContent>

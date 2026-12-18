@@ -34,8 +34,10 @@ import { siteImagery } from "@/lib/imagery";
 import { messages } from "@/lib/messages";
 import { projectPath } from "@/lib/routes";
 import { LandUpload } from "./land-upload";
+import { siteLabels } from "./site-labels";
 
 const p = messages.site.page;
+const labels = siteLabels();
 
 const LAYERS: MapLayers = {
   ground: "imagery",
@@ -100,6 +102,7 @@ export function SiteView({
   return (
     <>
       <ReviewLayout
+        labels={labels}
         className="h-full"
         bar={
           <ReviewBar
@@ -118,6 +121,7 @@ export function SiteView({
         }
         map={
           <SiteMap
+            labels={labels}
             className="h-full"
             mapRef={mapRef}
             shapes={shapes}
