@@ -4,7 +4,7 @@ The aggregates of the Site context, what they hold and the rules they keep. The 
 
 ## Site
 
-Status: Agreed, 17 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -39,6 +39,9 @@ classDiagram
       ObstacleId id
       name
       shape
+    }
+    class ObstacleFacts {
+      <<value object>>
       height in m
       width in m [0..1]
     }
@@ -77,7 +80,8 @@ classDiagram
   SiteRevision "1" *-- "0..*" Obstacle : contains
   SiteRevision --> "1" Source : came from
   Source --> "0..1" OriginalFile : keeps
-  Obstacle --> "1" ObstacleType : is of
+  Obstacle --> "1" ObstacleFacts : has
+  ObstacleFacts --> "1" ObstacleType : is of
 ```
 
 | Rule (invariant)                                                                                                                                                                              | Comes from                     |
@@ -119,7 +123,7 @@ classDiagram
 
 ## Site import
 
-Status: Agreed, 18 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -171,6 +175,21 @@ classDiagram
       blockers: kind and count
       notices: kind and count
     }
+    class Change {
+      <<value object>>
+      kind: added, removed, corrected or unchanged
+      plot or obstacle
+      name [0..1]
+      plot or obstacle ID [0..1]
+      place in the file [0..1]
+      corrected: shape, name or facts [0..*]
+    }
+    class SplitPlot {
+      <<value object>>
+      PlotId id
+      name
+      unmarked pieces by place [1..*]
+    }
     class ObstacleType {
       <<value object>>
     }
@@ -197,6 +216,8 @@ classDiagram
   DraftShape --> "0..1" ObstacleType : is of, when an obstacle
   SiteImport --> "1" Source : came from
   SiteImport ..> Readiness : works out
+  SiteImport ..> Change : works out against a revision
+  SiteImport ..> SplitPlot : finds against a revision
 ```
 
 | Rule (invariant)                                                                                                                                                                                                                      | Comes from                                                   |

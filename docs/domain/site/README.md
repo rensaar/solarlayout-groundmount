@@ -1,6 +1,6 @@
 # Site
 
-- **State:** Agreed, 17 Dec 2026, Arun Patra. The 4 diagrams that changed for Q38 to Q44 were agreed again in [pull request 29](https://github.com/rensaar/solarlayout-groundmount/pull/29). The Site import diagram, where "use" became "mark", was agreed again on 18 Dec 2026 in [pull request 30](https://github.com/rensaar/solarlayout-groundmount/pull/30).
+- **State:** Agreed, 17 Dec 2026, Arun Patra, except the Site and Site import diagrams in model.md, which are Proposed again: [issue 46](https://github.com/rensaar/solarlayout-groundmount/issues/46) draws `ObstacleFacts`, `Change` and `SplitPlot`. The 4 diagrams that changed for Q38 to Q44 were agreed again in [pull request 29](https://github.com/rensaar/solarlayout-groundmount/pull/29). The Site import diagram, where "use" became "mark", was agreed again on 18 Dec 2026 in [pull request 30](https://github.com/rensaar/solarlayout-groundmount/pull/30).
 - **Subdomain:** Supporting (B1), because the design work is where the product wins. Site must be correct for it, and need not be rich.
 - **Domain expert:** Arun Patra
 - **Issues:** [Issue 17](https://github.com/rensaar/solarlayout-groundmount/issues/17) for the model, [issue 28](https://github.com/rensaar/solarlayout-groundmount/issues/28) for building it in phase 5
