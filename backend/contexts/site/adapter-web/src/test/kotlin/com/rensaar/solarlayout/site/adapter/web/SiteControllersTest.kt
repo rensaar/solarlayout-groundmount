@@ -356,8 +356,19 @@ class SiteControllersTest {
     }
 
     @Test
-    fun `an other defect gives its reason, on the summary and on the map`() {
+    fun `an other defect gives its reason, on the summary and on the map, and leaves only leaving out (Q56)`() {
         val import = start(FLAT)
+
+        read("/v1/site-imports/$import/shapes").andExpect {
+            jsonPath("$.items[0].marks") { value(contains("left-out")) }
+            jsonPath("$.items[0].notices") { value(contains("unmarked")) }
+        }
+        mvc
+            .post("/v1/site-imports/$import/mark") { change("""{"selection": {"places": [1]}, "mark": "plot"}""", 0) }
+            .andExpect {
+                status { isUnprocessableContent() }
+                match(contract.matches())
+            }
 
         read("/v1/site-imports/$import").andExpect {
             jsonPath("$.defects[0].kind") { value("other") }
@@ -396,6 +407,20 @@ class SiteControllersTest {
             jsonPath("$.items[4].joinedFrom") { value(contains(2, 3, 4)) }
             jsonPath("$.items[4].closingLength.value") { value(closeTo(1500.0, 10.0)) }
             jsonPath("$.items[0].closingLength") { doesNotExist() }
+            // Joined points make plots only, and a point is no plot.
+            jsonPath("$.items[4].marks") { value(contains("plot", "left-out")) }
+            jsonPath("$.items[1].marks") { value(contains("obstacle", "left-out")) }
+        }
+    }
+
+    @Test
+    fun `a file of only points is joined into a plot, which is a notice until the user accepts it (Q29, Q47)`() {
+        val import = start("point p1 75,25\npoint p2 75.01,25\npoint p3 75.01,25.01")
+
+        read("/v1/site-imports/$import/shapes").andExpect {
+            jsonPath("$.items[3].joinedFrom") { value(contains(1, 2, 3)) }
+            jsonPath("$.items[3].notices") { value(contains("joined-plot")) }
+            jsonPath("$.items[0].notices") { value(contains("unmarked")) }
         }
     }
 

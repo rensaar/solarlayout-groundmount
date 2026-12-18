@@ -219,49 +219,50 @@ class ListDraftShapes(
     )
 
     /**
-     * The [page], with the places of its [linesToCheck], and by place the
-     * [overlaps] of its matches with areas and the [distances] of those with
-     * lines and points.
+     * The [page], with the places of its [linesToCheck], by place the
+     * [notices] of the import's readiness about each shape on it (Q29, Q47),
+     * and by place the [overlaps] of its matches with areas and the
+     * [distances] of those with lines and points.
      */
     data class Result(
         val page: Page<DraftShape>,
         val linesToCheck: Set<Int>,
+        val notices: Map<Int, List<NoticeKind>>,
         val overlaps: Map<Int, Double>,
         val distances: Map<Int, Length>,
     )
 
+    /** Reads the whole import, as the readiness that gives each shape its notices needs every shape. */
     override fun execute(
         actor: Actor,
         command: Query,
     ): Result =
         ports.transactions.read {
-            val (page, startedFrom) = if (command.filter.isNone) unfiltered(command) else filtered(command)
+            val import = stores.imports.find(command.importId) ?: throw NotFound("site import ${command.importId}")
+            val startedFrom = stores.startOf(import)
+            val readiness = stores.readinessOf(import, startedFrom)
+            val places =
+                readiness.takeUnless { command.filter.isNone }?.shapesWith(
+                    command.filter.blocker,
+                    command.filter.notice,
+                )
+            val after = command.after ?: 0
+            val page =
+                Page.of(
+                    import.shapes.filter { it.place > after && (places == null || it.place in places) },
+                    command.limit,
+                )
+            val onPage = page.items.map { it.place }.toSet()
             Result(
                 page,
-                page.items
-                    .flaggedLines(stores.setbackRules())
-                    .map { it.place }
-                    .toSet(),
+                readiness.shapesWith(null, NoticeKind.LINE_TO_CHECK) intersect onPage,
+                readiness.notices
+                    .filter { it.place in onPage }
+                    .groupBy({ checkNotNull(it.place) }, { it.kind }),
                 startedFrom?.let(page.items::matchOverlaps).orEmpty(),
                 startedFrom?.let(page.items::matchDistances).orEmpty(),
             )
         }
-
-    /** The page, and the revision that the import started from when a shape on it has a match. */
-    private fun unfiltered(query: Query): Pair<Page<DraftShape>, SiteRevision?> {
-        val overview = stores.imports.overview(query.importId) ?: throw NotFound("site import ${query.importId}")
-        val page = stores.imports.shapes(query.importId, query.after, query.limit)
-        return page to if (page.items.any { it.match != null }) stores.startOf(overview) else null
-    }
-
-    /** Reads the whole import, as its readiness needs every shape. */
-    private fun filtered(query: Query): Pair<Page<DraftShape>, SiteRevision?> {
-        val import = stores.imports.find(query.importId) ?: throw NotFound("site import ${query.importId}")
-        val startedFrom = stores.startOf(import)
-        val places = checkNotNull(stores.placesPassing(import, query.filter, startedFrom))
-        val after = query.after ?: 0
-        return Page.of(import.shapes.filter { it.place > after && it.place in places }, query.limit) to startedFrom
-    }
 }
 
 /**

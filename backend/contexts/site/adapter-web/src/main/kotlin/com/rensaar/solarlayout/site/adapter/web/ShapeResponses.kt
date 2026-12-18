@@ -17,21 +17,27 @@ import com.rensaar.solarlayout.site.domain.Defect
 import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.LineShape
 import com.rensaar.solarlayout.site.domain.Mark
+import com.rensaar.solarlayout.site.domain.NoticeKind
 import com.rensaar.solarlayout.site.domain.ObstacleType
 import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShape as ApiDraftShape
 import com.rensaar.solarlayout.site.adapter.web.api.LineCurrent as ApiLineCurrent
 import com.rensaar.solarlayout.site.adapter.web.api.Mark as ApiMark
+import com.rensaar.solarlayout.site.adapter.web.api.NoticeKind as ApiNoticeKind
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescription as ApiObstacleDescription
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleType as ApiObstacleType
 
 // The contract's shapes of a draft's points, lines and areas, in a list and
 // on a map (contracts/site.yaml).
 
-/** The shape for a list, with the [overlap] or the [distance] of its match when that is known. */
+/**
+ * The shape for a list, with the marks it can take, its [notices], and the
+ * [overlap] or the [distance] of its match when that is known.
+ */
 internal fun DraftShape.toResponse(
     voltageToCheck: Boolean,
+    notices: List<NoticeKind>,
     overlap: Double?,
     distance: Length?,
 ) = ApiDraftShape(
@@ -42,6 +48,8 @@ internal fun DraftShape.toResponse(
     closingLength = closingLength?.toClosingLength(),
     voltageToCheck = voltageToCheck,
     defects = defects.map(Defect::toResponse),
+    marks = marks.map { it.toResponse() },
+    notices = notices.map { ApiNoticeKind.valueOf(it.name) },
     name = name,
     mark = mark?.toResponse(),
     areaInFile = areaInFile,
