@@ -24,6 +24,7 @@ import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShape as ApiDraftShape
 import com.rensaar.solarlayout.site.adapter.web.api.LineCurrent as ApiLineCurrent
 import com.rensaar.solarlayout.site.adapter.web.api.Mark as ApiMark
+import com.rensaar.solarlayout.site.adapter.web.api.MarkOff as ApiMarkOff
 import com.rensaar.solarlayout.site.adapter.web.api.NoticeKind as ApiNoticeKind
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescription as ApiObstacleDescription
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleType as ApiObstacleType
@@ -32,8 +33,9 @@ import com.rensaar.solarlayout.site.adapter.web.api.ObstacleType as ApiObstacleT
 // on a map (contracts/site.yaml).
 
 /**
- * The shape for a list, with the marks it can take, its [notices], and the
- * [overlap] or the [distance] of its match when that is known.
+ * The shape for a list, with the marks it can take and those it cannot, its
+ * [notices], and the [overlap] or the [distance] of its match when that is
+ * known.
  */
 internal fun DraftShape.toResponse(
     voltageToCheck: Boolean,
@@ -49,6 +51,7 @@ internal fun DraftShape.toResponse(
     voltageToCheck = voltageToCheck,
     defects = defects.map(Defect::toResponse),
     marks = marks.map { it.toResponse() },
+    marksOff = marksOff.map { ApiMarkOff(it.mark.toResponse(), ApiMarkOff.Cause.valueOf(it.cause.name)) },
     notices = notices.map { ApiNoticeKind.valueOf(it.name) },
     name = name,
     mark = mark?.toResponse(),

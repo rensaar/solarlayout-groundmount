@@ -14,6 +14,7 @@ function shape(facts: Partial<DraftShape>): DraftShape {
     voltageToCheck: false,
     defects: [],
     marks: ["plot", "obstacle", "left-out"],
+    marksOff: [],
     notices: [],
     ...facts,
   };

@@ -150,7 +150,7 @@ internal class MatchOverlaps(
 
         fun choiceOf(draft: DraftShape): MatchChoice {
             fun not(cause: NotCandidateCause) = notCandidate(draft.place, cause)
-            cannotBe(id, draft)?.let { return not(it) }
+            draft.cannotBe(id.mark)?.let { return not(it) }
             return when {
                 shape is AreaShape && id !is PlotId && draft.uploaded !is AreaShape -> not(NotCandidateCause.KIND)
                 shape is AreaShape -> land?.let { areaCandidate(id, draft, it) } ?: not(NotCandidateCause.NO_OVERLAP)
@@ -217,18 +217,6 @@ internal class MatchOverlaps(
         shared: Double,
     ) = (shared / land.area).coerceIn(0.0, 1.0)
 }
-
-/** Why the [draft] shape cannot be what [id] is, by its mark alone (Q29, Q56, A27), or null when it can. */
-private fun cannotBe(
-    id: LandId,
-    draft: DraftShape,
-): NotCandidateCause? =
-    when {
-        draft.canOnlyBeLeftOut -> NotCandidateCause.ONLY_LEFT_OUT
-        draft.canBe(id.mark) -> null
-        id is PlotId -> NotCandidateCause.POINT_NOT_PLOT
-        else -> NotCandidateCause.JOINED_NOT_OBSTACLE
-    }
 
 /** A shape that is not a candidate; too-far comes with its limit (Q39). */
 private fun notCandidate(

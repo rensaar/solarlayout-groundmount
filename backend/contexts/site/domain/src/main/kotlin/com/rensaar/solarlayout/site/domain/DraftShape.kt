@@ -116,22 +116,28 @@ data class DraftShape(
         }
 
     /** The marks it can take (Q56). */
-    val marks: List<Mark> get() = Mark.entries.filter(::canBe)
+    val marks: List<Mark> get() = Mark.entries.filter { cannotBe(it) == null }
+
+    /** The marks it cannot take, each with why (A27, Q29, Q56). */
+    val marksOff: List<MarkOff>
+        get() = Mark.entries.mapNotNull { mark -> cannotBe(mark)?.let { MarkOff(mark, it) } }
 
     /** An open "other" defect, or a hole cut that was undone, leaves the user only to leave it out (Q41, Q44, Q56). */
     val canOnlyBeLeftOut: Boolean
         get() = defects.any { it.state == DefectState.OPEN && it.kind in ONLY_LEFT_OUT }
 
     /**
-     * Whether it may be marked as [mark]. A point is no boundary, joining
-     * points makes plots only, and a shape that can only be left out is
-     * nothing else (Q56).
+     * Why it may not be marked as [mark], or null when it may. A point is no
+     * boundary, joining points makes plots only, and a shape that can only be
+     * left out is nothing else (A27, Q29, Q56).
      */
-    fun canBe(mark: Mark) =
-        when (mark) {
-            Mark.PLOT -> uploaded !is PointShape && !canOnlyBeLeftOut
-            Mark.OBSTACLE -> joinedFrom.isEmpty() && !canOnlyBeLeftOut
-            Mark.LEFT_OUT -> true
+    fun cannotBe(mark: Mark): NotCandidateCause? =
+        when {
+            mark == Mark.LEFT_OUT -> null
+            canOnlyBeLeftOut -> NotCandidateCause.ONLY_LEFT_OUT
+            mark == Mark.PLOT && uploaded is PointShape -> NotCandidateCause.POINT_NOT_PLOT
+            mark == Mark.OBSTACLE && joinedFrom.isNotEmpty() -> NotCandidateCause.JOINED_NOT_OBSTACLE
+            else -> null
         }
 
     /**
@@ -233,3 +239,9 @@ data class DraftShape(
 
 /** The defects that, while open, leave a shape only to be left out (Q41, Q44). */
 private val ONLY_LEFT_OUT = setOf(DefectKind.OTHER, DefectKind.CROSSING_HOLE)
+
+/** A [mark] that a draft shape cannot take, with its [cause] (A27, Q29, Q56). */
+data class MarkOff(
+    val mark: Mark,
+    val cause: NotCandidateCause,
+)
