@@ -447,6 +447,7 @@ paths:
                         unit: m
                     voltageToCheck: true
                     marks: [plot, obstacle, left-out]
+                    marksOff: []
                     notices: []
                     defects: []
                   - place: 3
@@ -461,6 +462,7 @@ paths:
                       value: 380000
                       unit: m2
                     marks: [plot, obstacle, left-out]
+                    marksOff: []
                     notices: []
                     defects:
                       - kind: self-crossing
@@ -480,6 +482,7 @@ paths:
                       value: 52000
                       unit: m2
                     marks: [plot, obstacle, left-out]
+                    marksOff: []
                     notices: []
                     defects:
                       - kind: other
@@ -2462,6 +2465,28 @@ components:
           limit:
             value: 10
             unit: m
+    MarkOff:
+      type: object
+      description: >-
+        A mark that a shape cannot take, with why (A27, Q29, Q56).
+      additionalProperties: false
+      required:
+        - mark
+        - cause
+      properties:
+        mark:
+          $ref: "#/components/schemas/Mark"
+        cause:
+          type: string
+          description: >-
+            The cause, as for a shape that is not a candidate. point-not-plot: a point is not a plot. joined-not-obstacle: joined points make plots only. only-left-out: it can only be left out (Q56).
+          enum:
+            - point-not-plot
+            - joined-not-obstacle
+            - only-left-out
+      examples:
+        - mark: plot
+          cause: point-not-plot
     NotCandidateCause:
       type: string
       description: >-
@@ -2897,6 +2922,7 @@ components:
         - voltageToCheck
         - defects
         - marks
+        - marksOff
         - notices
       properties:
         place:
@@ -2950,6 +2976,11 @@ components:
           description: The marks it can take. A point is not a plot, joined points make plots only, and a shape that can only be left out takes left-out alone (Q56). Marking it otherwise is refused with cannot-be-that.
           items:
             $ref: "#/components/schemas/Mark"
+        marksOff:
+          type: array
+          description: The marks it cannot take, 1 for each of plot and obstacle that marks leaves out, with why. Left-out is never off.
+          items:
+            $ref: "#/components/schemas/MarkOff"
         notices:
           type: array
           description: The notices of the import's readiness that are about this shape, such as joined-plot for joined points not accepted yet (Q29, Q47). Never removed, which has no shape.

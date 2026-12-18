@@ -3,6 +3,7 @@ package com.rensaar.solarlayout.site.domain
 import com.rensaar.solarlayout.sharedkernel.InvalidInput
 import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.sharedkernel.Voltage
+import com.rensaar.solarlayout.site.domain.Drawn.corners
 import com.rensaar.solarlayout.site.domain.Drawn.draft
 import com.rensaar.solarlayout.site.domain.Drawn.line
 import com.rensaar.solarlayout.site.domain.Drawn.names
@@ -121,6 +122,21 @@ class SiteImportTest {
             .land.plots
             .single()
             .name shouldBe "Plot 1"
+    }
+
+    @Test
+    fun `a mark a shape cannot take is off, with the cause a match would give (A27, Q29, Q56)`() {
+        val points = draft(point(0, 0), point(300, 0), point(300, 300))
+        val divided = draft(rectangle(0, 0, 100, 100, corners(40, -10, 20, 120)))
+
+        points[1].marksOff shouldContainExactly listOf(MarkOff(Mark.PLOT, NotCandidateCause.POINT_NOT_PLOT))
+        points[4].marksOff shouldContainExactly listOf(MarkOff(Mark.OBSTACLE, NotCandidateCause.JOINED_NOT_OBSTACLE))
+        divided[1].marksOff shouldContainExactly
+            listOf(
+                MarkOff(Mark.PLOT, NotCandidateCause.ONLY_LEFT_OUT),
+                MarkOff(Mark.OBSTACLE, NotCandidateCause.ONLY_LEFT_OUT),
+            )
+        draft(field)[1].marksOff.shouldBeEmpty()
     }
 
     @Test
