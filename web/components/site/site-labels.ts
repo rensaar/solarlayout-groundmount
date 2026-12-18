@@ -5,7 +5,8 @@ import { messages } from "@/lib/messages";
 // The site components' words, from the catalog. A SiteWords key "a.b.c" is
 // the catalog's site.a.b.c. A word is a string; a sentence with figures has
 // {slots}; a count is { one, many }, with # for the number. A few sentences
-// join a list or count more than 1 thing: they are built below.
+// join a list or count more than 1 thing: they are built below. A key that
+// is also the start of other keys keeps its own word in "text".
 
 type Plural = { one: string; many: string };
 type Entry = string | Plural | Record<string, string | Plural>;
@@ -43,7 +44,11 @@ function filled(template: string) {
 }
 
 function word(key: string): unknown {
-  const found = entry(key);
+  const at = entry(key);
+  const found =
+    typeof at === "object" && "text" in at && typeof at.text === "string"
+      ? at.text
+      : at;
   if (typeof found === "string")
     return found.includes("{") ? filled(found) : found;
   return ({ n }: { n: number }) => plural(n, found as Plural);
@@ -60,6 +65,7 @@ const cleared = entry("details.typeCleared") as {
   were: Plural;
 };
 const mapLabel = entry("map.label") as Plural & { selected: string };
+const head = entry("details.head") as { separator: string };
 const marked = entry("announce.marked") as Plural & { left: string };
 
 const built: SiteLabels = {
@@ -77,6 +83,8 @@ const built: SiteLabels = {
       apply: plural(count, cleared.apply),
       were: plural(count, cleared.were),
     }),
+  "details.head": ({ folder, kind, size }) =>
+    [folder, kind, size].filter(Boolean).join(head.separator),
   "map.label": ({ n, selected }) => {
     const label = plural(n, mapLabel);
     return selected === undefined

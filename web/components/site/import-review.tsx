@@ -267,6 +267,7 @@ export function ImportReview({
 
   const bar = (
     <ReviewBar
+      labels={labels}
       title={r.title}
       description={
         file
@@ -338,15 +339,8 @@ export function ImportReview({
   const shapeParts = (one && parts[one.id]) ?? [];
   const problems = choosing ? (
     <ChoosingMatch
-      labels={
-        current?.kind === "area"
-          ? labels
-          : {
-              ...labels,
-              "fix.choosingMatch.body": ({ name }) =>
-                fill(fixWords.choosingNear, { name }),
-            }
-      }
+      labels={labels}
+      by={current?.kind === "area" ? "overlap" : "distance"}
       current={current?.name ?? ""}
       onCancel={() => setChoosing(undefined)}
     />
@@ -413,10 +407,9 @@ export function ImportReview({
             onChange={describe}
             onShow={() => mapRef.current?.zoomTo(selectedIds)}
             problems={problems}
-            // TODO(rensaar-ui#77): ShapeDetails can turn off Plot and
-            // Obstacle only together (finding 19), so it takes the API's
-            // marks only when left-out is the 1 mark the shape can take.
-            onlyLeaveOut={shapeFacts?.marks.every((it) => it === "left-out")}
+            // Leave out is always offered, so only Plot and Obstacle can
+            // be turned off.
+            marks={shapeFacts?.marks.filter((it) => it !== "left-out")}
           />
         }
         detailsOpen={selected.length > 0}

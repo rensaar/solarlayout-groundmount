@@ -2,13 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import {
-  Alert,
-  DropZone,
-  FileItem,
-  FileList,
-  formatFileSize,
-} from "@rensaar/ui";
+import { DropZone, FileItem, FileList, formatFileSize } from "@rensaar/ui";
 import { fill } from "@/application/projects/view";
 import type { EquipmentKind } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
@@ -117,15 +111,11 @@ export function FileImport({
     onDone?.();
   }
 
-  // The reason a file failed shows once, in the alert, which is read out.
+  // The reason a file failed shows once, in the drop zone's alert, which is
+  // read out.
   const busy = step.state === "uploading" || step.state === "reading";
   return (
     <div className={className}>
-      {step.state === "failed" ? (
-        <Alert tone="danger" title={u.failed} role="alert" className="mb-4">
-          {step.message}
-        </Alert>
-      ) : null}
       <DropZone
         hint={fill(k.hint, { limit: formatFileSize(MAX_FILE_BYTES) })}
         accept={k.accept}
@@ -134,6 +124,11 @@ export function FileImport({
         overLabel={u.over}
         wrongTypeLabel={k.wrongKind}
         disabled={busy}
+        rejected={
+          step.state === "failed"
+            ? { title: u.failed, body: step.message }
+            : undefined
+        }
         onFiles={(files) => {
           const file = files[0];
           if (file) void send(file);
