@@ -151,7 +151,7 @@ export function ImportReview({
   const againstSite = draft.startedFrom !== undefined;
   // The plots and obstacles that confirming removes have no shape to list, and
   // the summary knows only its own kinds: the confirm dialog counts them.
-  // TODO(rensaar-ui#77): give them to the summary's Good to know.
+  // TODO(rensaar-ui#89): give them to the summary's Good to know.
   const removed =
     draft.readiness.notices.find((it) => it.kind === "removed")?.count ?? 0;
   const shownReadiness = {
