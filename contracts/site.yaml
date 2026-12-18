@@ -2106,7 +2106,7 @@ components:
     OtherReason:
       type: string
       description: >-
-        Why a shape has an other defect. Too few corners: a boundary has fewer than 3 different corners. Hole cannot be cut: a hole crosses the outer edge, and cutting it would divide the land, leave the hole wholly outside or remove the whole area. Loop in a hole: a hole's boundary crosses itself with a loop over 1 m², or a ring has no part with an area.
+        Why a shape has an other defect. Too few corners: a boundary has fewer than 3 different corners, or the outer boundary has fewer than 3 that are not on 1 line, so it encloses no area. Hole cannot be cut: a hole crosses the outer edge, and cutting it would divide the land, leave the hole wholly outside or remove the whole area. Loop in a hole: a hole's boundary crosses itself with a loop over 1 m², or a ring of the hole has no part with an area.
       enum:
         - too-few-corners
         - hole-cannot-be-cut
