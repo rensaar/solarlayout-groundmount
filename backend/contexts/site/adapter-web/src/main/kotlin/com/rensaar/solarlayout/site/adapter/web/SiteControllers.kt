@@ -6,6 +6,8 @@ import com.rensaar.solarlayout.site.adapter.web.api.Download
 import com.rensaar.solarlayout.site.adapter.web.api.DraftMap
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShapePage
 import com.rensaar.solarlayout.site.adapter.web.api.LandUploadsApi
+import com.rensaar.solarlayout.site.adapter.web.api.MatchCandidate
+import com.rensaar.solarlayout.site.adapter.web.api.MatchCandidates
 import com.rensaar.solarlayout.site.adapter.web.api.SiteChangePage
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImportPage
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImportsApi
@@ -20,6 +22,7 @@ import com.rensaar.solarlayout.site.application.GetOriginalFile
 import com.rensaar.solarlayout.site.application.GetSiteRevision
 import com.rensaar.solarlayout.site.application.ImportReview
 import com.rensaar.solarlayout.site.application.ListDraftShapes
+import com.rensaar.solarlayout.site.application.ListMatchCandidates
 import com.rensaar.solarlayout.site.application.ListSiteChanges
 import com.rensaar.solarlayout.site.application.ListSiteImports
 import com.rensaar.solarlayout.site.application.ListSiteRevisions
@@ -109,13 +112,14 @@ class SiteImportsController(
     ): ResponseEntity<DraftShapePage> {
         val filter = filterOf(blocker, notice)
         val query = ListDraftShapes.Query(SiteImportId.parse(importId), cursor?.let(::numberIn), limit, filter)
-        val (page, linesToCheck) = site.listShapes(CurrentActor.get(), query)
+        val (page, linesToCheck, overlaps) = site.listShapes(CurrentActor.get(), query)
         val next =
             page.items.lastOrNull()?.takeIf { page.hasMore }?.let {
                 val more = mapOf("blocker" to blocker?.value, "notice" to notice?.value)
                 nextPage(SiteImportsApi.PATH_LIST_DRAFT_SHAPES, importId, cursorOf(it.place), limit, more)
             }
-        return ResponseEntity.ok(DraftShapePage(page.items.map { it.toResponse(it.place in linesToCheck) }, next))
+        val items = page.items.map { it.toResponse(it.place in linesToCheck, overlaps[it.place]) }
+        return ResponseEntity.ok(DraftShapePage(items, next))
     }
 
     override fun listSiteChanges(
@@ -142,8 +146,17 @@ class SiteImportsController(
         notice: ApiNoticeKind?,
     ): ResponseEntity<DraftMap> {
         val query = GetDraftMap.Query(SiteImportId.parse(importId), filterOf(blocker, notice))
-        val (import, shapes) = site.getMap(CurrentActor.get(), query)
-        return ResponseEntity.ok().contentType(GEO_JSON).body(import.toMap(shapes))
+        val (import, shapes, overlaps) = site.getMap(CurrentActor.get(), query)
+        return ResponseEntity.ok().contentType(GEO_JSON).body(import.toMap(shapes, overlaps))
+    }
+
+    override fun listMatchCandidates(
+        importId: String,
+        landId: String,
+    ): ResponseEntity<MatchCandidates> {
+        val query = ListMatchCandidates.Query(SiteImportId.parse(importId), landIdOf(landId))
+        val candidates = site.listCandidates(CurrentActor.get(), query)
+        return ResponseEntity.ok(MatchCandidates(landId, candidates.map { MatchCandidate(it.place, it.overlap) }))
     }
 
     private companion object {

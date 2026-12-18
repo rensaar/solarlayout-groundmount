@@ -1,7 +1,9 @@
 package com.rensaar.solarlayout.site.adapter.web
 
 import com.rensaar.solarlayout.site.adapter.web.api.DefectGap
+import com.rensaar.solarlayout.site.adapter.web.api.DefectGapLimit
 import com.rensaar.solarlayout.site.adapter.web.api.DefectLoop
+import com.rensaar.solarlayout.site.adapter.web.api.DefectLoopLimit
 import com.rensaar.solarlayout.site.adapter.web.api.LandFileType
 import com.rensaar.solarlayout.site.adapter.web.api.MarkCounts
 import com.rensaar.solarlayout.site.adapter.web.api.ShapeCounts
@@ -103,7 +105,18 @@ private fun SiteImport.markCounts() =
 private fun SiteImport.shapeDefects() =
     shapes.flatMap { shape ->
         shape.defects.map(Defect::toResponse).map {
-            ShapeDefect(shape.place, it.kind, it.state, shape.name, it.gap, it.loop, it.outside, it.reason)
+            ShapeDefect(
+                place = shape.place,
+                kind = it.kind,
+                state = it.state,
+                name = shape.name,
+                gap = it.gap,
+                loop = it.loop,
+                outside = it.outside,
+                gapLimit = it.gapLimit,
+                loopLimit = it.loopLimit,
+                reason = it.reason,
+            )
         }
     }
 
@@ -114,7 +127,9 @@ internal fun Defect.toResponse() =
         gap = gap?.let { DefectGap(it.metres, DefectGap.Unit.M) },
         loop = loop?.toDefectArea(),
         outside = outside?.toDefectArea(),
+        gapLimit = gapLimit?.let { DefectGapLimit(it.metres, DefectGapLimit.Unit.M) },
+        loopLimit = loopLimit?.let { DefectLoopLimit(it.squareMetres, DefectLoopLimit.Unit.M2) },
         reason = reason?.let { ApiOtherReason.valueOf(it.name) },
     )
 
-private fun Area.toDefectArea() = DefectLoop(squareMetres, DefectLoop.Unit.M2)
+internal fun Area.toDefectArea() = DefectLoop(squareMetres, DefectLoop.Unit.M2)

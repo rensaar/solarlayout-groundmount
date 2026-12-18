@@ -32,7 +32,10 @@ import com.rensaar.solarlayout.web.ProblemFactory
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
+import org.hamcrest.Matchers.closeTo
 import org.hamcrest.Matchers.contains
+import org.hamcrest.Matchers.everyItem
+import org.hamcrest.Matchers.greaterThan
 import org.hamcrest.Matchers.startsWith
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -168,6 +171,13 @@ class SiteControllersTest {
         read("/v1/site-imports/$import/shapes").andExpect {
             jsonPath("$.items[0].match.id") { value(plot) }
             jsonPath("$.items[0].match.state") { value("proposed") }
+            jsonPath("$.items[0].match.overlap") { value(closeTo(0.9, 0.001)) }
+        }
+        // The other area lies apart from the plot, so only the corrected 1 may be it.
+        read("/v1/site-imports/$import/match-candidates/$plot").andExpect {
+            jsonPath("$.id") { value(plot) }
+            jsonPath("$.items[*].place") { value(contains(1)) }
+            jsonPath("$.items[0].overlap") { value(closeTo(0.9, 0.001)) }
         }
         review(import, 0, "shapes/2/confirm-match", """{"id": "$plot"}""")
         review(import, 1, "shapes/1/confirm-match", """{"id": "$plot"}""")
@@ -183,6 +193,21 @@ class SiteControllersTest {
         }
         read("/v1/site-imports/$import/map").andExpect {
             jsonPath("$.features[0].properties.match.state") { value("confirmed") }
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource("plot_01kc7v2m3n4p5q6r7s8t9v0w1z, 404", "plot_1, 422")
+    fun `the shapes to choose are for a plot or obstacle of the revision that the draft started from`(
+        id: String,
+        status: Int,
+    ) {
+        confirmedPlot()
+        val import = start(CORRECTED_SQUARE)
+
+        mvc.get("/v1/site-imports/$import/match-candidates/$id") { with(signedIn(reader)) }.andExpect {
+            status { isEqualTo(status) }
+            match(contract.matches())
         }
     }
 
@@ -282,9 +307,12 @@ class SiteControllersTest {
             header { string("Content-Type", startsWith("application/geo+json")) }
             jsonPath("$.features[0].geometry.type") { value("LineString") }
             jsonPath("$.features[0].properties.defects[0].kind") { value("gap") }
+            jsonPath("$.features[0].properties.defects[0].gapLimit.value") { value(100.0) }
             jsonPath("$.features[1].id") { value(2) }
+            jsonPath("$.features[1].properties.defects[0].loopLimit.value") { value(1.0) }
             jsonPath("$.features[1].properties.parts.length()") { value(2) }
             jsonPath("$.features[1].properties.parts[0].geometry.type") { value("Polygon") }
+            jsonPath("$.features[1].properties.parts[*].area.value") { value(everyItem(greaterThan(0.0))) }
         }
     }
 
@@ -327,6 +355,8 @@ class SiteControllersTest {
         read("/v1/site-imports/$import/shapes").andExpect {
             jsonPath("$.items[4].name") { value(names.nameOf(Mark.PLOT, 1)) }
             jsonPath("$.items[4].joinedFrom") { value(contains(2, 3, 4)) }
+            jsonPath("$.items[4].closingLength.value") { value(closeTo(1500.0, 10.0)) }
+            jsonPath("$.items[0].closingLength") { doesNotExist() }
         }
     }
 

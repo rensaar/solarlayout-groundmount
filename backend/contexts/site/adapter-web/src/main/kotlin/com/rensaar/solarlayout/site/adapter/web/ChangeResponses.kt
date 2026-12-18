@@ -15,7 +15,8 @@ import com.rensaar.solarlayout.site.adapter.web.api.SplitPlot as ApiSplitPlot
 // The contract's shapes of what an import changes against the revision it
 // started from (contracts/site.yaml).
 
-internal fun Match.toResponse() = ApiMatch(id.toString(), ApiMatchState.valueOf(state.name))
+/** The match, with how much of its plot or obstacle the shape covers, when that is known. */
+internal fun Match.toResponse(overlap: Double?) = ApiMatch(id.toString(), ApiMatchState.valueOf(state.name), overlap)
 
 internal fun List<Change>.counts(): ChangeCounts {
     val byKind = groupingBy { it.kind }.eachCount()

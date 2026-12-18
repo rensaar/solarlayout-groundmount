@@ -87,7 +87,7 @@ class SiteReviewController(
         place: Int,
         confirmMatch: ConfirmMatch,
     ): ResponseEntity<SiteImport> {
-        val command = ConfirmMatchUseCase.Command(draftRef(importId, ifMatch), place, confirmMatch.toLandId())
+        val command = ConfirmMatchUseCase.Command(draftRef(importId, ifMatch), place, landIdOf(confirmMatch.id))
         return ok(site.confirmMatch(CurrentActor.get(), command))
     }
 

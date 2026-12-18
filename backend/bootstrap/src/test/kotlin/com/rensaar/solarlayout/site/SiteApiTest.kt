@@ -5,6 +5,7 @@ import com.rensaar.solarlayout.Caller
 import com.rensaar.solarlayout.FakeClerk
 import com.rensaar.solarlayout.testing.PostgisTestDatabase
 import com.rensaar.solarlayout.testing.SeaweedFsTestStorage
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.comparables.shouldBeGreaterThan
@@ -81,6 +82,8 @@ class SiteApiTest {
         changesOf(member, again) shouldContainExactly listOf("unchanged", "corrected", "corrected")
         change(member, again, 0, "confirm").first shouldBe CONFLICT
         val line = JsonPath.read<String>(first, "$.obstacles[0].id")
+        val candidates = get(member, "/v1/site-imports/$again/match-candidates/$plot2")
+        JsonPath.read<List<Int>>(candidates, "$.items[*].place") shouldContain 2
         change(member, again, 0, "shapes/2/confirm-match", """{"id": "$plot2"}""").first shouldBe OK
         change(member, again, 1, "shapes/3/confirm-match", """{"id": "$line"}""").first shouldBe OK
         change(member, again, 2, "confirm").first shouldBe OK
