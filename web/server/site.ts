@@ -36,8 +36,8 @@ export async function getLandFileLimit() {
   return queries.landFileLimit(await site());
 }
 
-export async function getImports(projectId: string) {
-  return queries.imports(await site(), projectId);
+export async function getChangeInProgress(projectId: string) {
+  return queries.changeInProgress(await site(), projectId);
 }
 
 export async function getProjectSite(projectId: string) {

@@ -127,6 +127,15 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByText("P1", { exact: true }).first()).toBeVisible();
       // TL's voltage is not known, so the summary flags it to show on the map.
       await expect(page.getByRole("button", { name: /\bTL$/ })).toBeVisible();
+      // The project has a change in progress, so the page offers only that.
+      await expect(
+        page.getByRole("button", { name: messages.site.inReview.action }),
+      ).toBeVisible();
+      await expect(
+        page
+          .getByRole("button", { name: p.import })
+          .or(page.getByRole("button", { name: p.edit })),
+      ).toHaveCount(0);
       await expectImagery(tiles);
       await expectAccessible(page);
     });
@@ -288,7 +297,8 @@ test("the site page's import window is closed when the person comes back", async
 }) => {
   await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
-  await page.goto("/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w1z");
+  // The contract's project with no change in progress, so a file can be imported.
+  await page.goto("/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w2a");
   const site = page.getByRole("link", { name: messages.site.open });
   await site.click();
   await page.getByRole("button", { name: messages.site.page.import }).click();

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  Alert,
   Button,
   Card,
   CardBody,
@@ -18,10 +17,10 @@ import {
 } from "@rensaar/ui";
 import { fill, formatDate } from "@/application/projects/view";
 import { formatArea, formatLength } from "@/application/site/view";
-import type { SiteImportOverview } from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { reviewPath, sitePath } from "@/lib/routes";
 import { getLand } from "@/server/site";
+import { ChangeInProgress } from "./change-in-progress";
 import { LandUpload } from "./land-upload";
 
 const s = messages.site;
@@ -29,13 +28,22 @@ const s = messages.site;
 /**
  * A project's land, on its page: with no site, what a site is and the upload
  * of a land file; with one, its current revision and the way to its map.
- * Either way, each import still in review, to come back to.
+ * While a change is in progress, the way back to it takes the upload's place.
  */
 export async function SiteSection({ projectId }: { projectId: string }) {
-  const { current, drafts, limit } = await getLand(projectId);
-  const reviews = drafts.map((draft) => (
-    <InReview key={draft.id} projectId={projectId} draft={draft} />
-  ));
+  const { current, inProgress, limit } = await getLand(projectId);
+  const change = inProgress && (
+    <ChangeInProgress
+      draft={inProgress}
+      action={
+        <Button variant="secondary" size="sm" asChild>
+          <Link href={reviewPath(projectId, inProgress.id)}>
+            {s.inReview.action}
+          </Link>
+        </Button>
+      }
+    />
+  );
 
   if (current === null) {
     return (
@@ -46,18 +54,19 @@ export async function SiteSection({ projectId }: { projectId: string }) {
               {s.title}
             </CardTitle>
           </CardHeader>
-          <CardBody className="flex flex-col gap-4">
-            {reviews}
-            <EmptyState
-              art={<SiteBoundaryArt />}
-              title={s.noSite.title}
-              description={s.noSite.body}
-              action={
-                limit === null ? undefined : (
-                  <LandUpload projectId={projectId} limit={limit} />
-                )
-              }
-            />
+          <CardBody>
+            {change ?? (
+              <EmptyState
+                art={<SiteBoundaryArt />}
+                title={s.noSite.title}
+                description={s.noSite.body}
+                action={
+                  limit === null ? undefined : (
+                    <LandUpload projectId={projectId} limit={limit} />
+                  )
+                }
+              />
+            )}
           </CardBody>
         </section>
       </Card>
@@ -90,7 +99,7 @@ export async function SiteSection({ projectId }: { projectId: string }) {
           </CardHeading>
         </CardHeader>
         <CardBody className="flex flex-col gap-4">
-          {reviews}
+          {change}
           <DescriptionList>
             <Figure label={s.figures.area} value={formatArea(revision.area)} />
             <Figure
@@ -120,37 +129,5 @@ function Figure({ label, value }: { label: string; value: string | number }) {
       <DescriptionTerm>{label}</DescriptionTerm>
       <DescriptionDetails numeric>{value}</DescriptionDetails>
     </DescriptionItem>
-  );
-}
-
-/** An import still in review: the draft is kept until it is confirmed or discarded. */
-function InReview({
-  projectId,
-  draft,
-}: {
-  projectId: string;
-  draft: SiteImportOverview;
-}) {
-  const date = formatDate(draft.createdAt);
-  const file = draft.source.file;
-  return (
-    <Alert
-      role="status"
-      title={s.inReview.title}
-      actions={
-        <Button variant="secondary" size="sm" asChild>
-          <Link href={reviewPath(projectId, draft.id)}>
-            {s.inReview.action}
-          </Link>
-        </Button>
-      }
-    >
-      {file
-        ? fill(s.inReview.body, { file: file.name, date })
-        : fill(s.inReview.bodyEdit, {
-            revision: draft.startedFrom ?? "",
-            date,
-          })}
-    </Alert>
   );
 }

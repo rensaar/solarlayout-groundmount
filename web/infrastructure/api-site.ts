@@ -92,19 +92,13 @@ export function apiSite(client: ApiClient): SiteBackend {
       return startOutcome(data as SiteImport | undefined, error, response);
     },
 
-    async imports(projectId) {
-      const items: SiteImportOverview[] = [];
-      let cursor: string | undefined;
-      do {
-        const { data, error, response } = await api.GET(
-          "/v1/projects/{projectId}/site-imports",
-          { params: { path: { projectId }, query: { cursor, limit: PAGE } } },
-        );
-        if (data === undefined) throw new ApiError(response.status, error);
-        items.push(...(data.items as SiteImportOverview[]));
-        cursor = cursorOf(data.next);
-      } while (cursor !== undefined);
-      return items;
+    async changeInProgress(projectId) {
+      const { data, error, response } = await api.GET(
+        "/v1/projects/{projectId}/site-imports",
+        { params: { path: { projectId }, query: { state: "draft" } } },
+      );
+      if (data === undefined) throw new ApiError(response.status, error);
+      return (data.items[0] as SiteImportOverview | undefined) ?? null;
     },
 
     async findImport(importId) {
@@ -319,6 +313,8 @@ function startOutcome(
     };
   if (response.status === 409 && code === "project-has-site")
     return { ok: false, reason: "has-site" };
+  if (response.status === 409 && code === "change-in-progress")
+    return { ok: false, reason: "change-in-progress" };
   if (response.status === 403) return { ok: false, reason: "denied" };
   throw new ApiError(response.status, error);
 }

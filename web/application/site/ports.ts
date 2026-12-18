@@ -41,6 +41,7 @@ export type StartOutcome =
       limit?: number;
     }
   | { ok: false; reason: "has-site" }
+  | { ok: false; reason: "change-in-progress" }
   | { ok: false; reason: "denied" };
 
 /** The API's codes for a change that a draft refuses. */
@@ -106,8 +107,8 @@ export interface SiteBackend {
   ): Promise<StartOutcome>;
   /** Starts a draft from the site's current revision, to change names and obstacle facts. */
   startEdit(projectId: string, idempotencyKey: string): Promise<StartOutcome>;
-  /** The project's imports, newest first. */
-  imports(projectId: string): Promise<SiteImportOverview[]>;
+  /** The project's 1 open draft, or null (ADR 043). */
+  changeInProgress(projectId: string): Promise<SiteImportOverview | null>;
   /** The import, or null when the caller's organisation has none with this ID. */
   findImport(importId: string): Promise<SiteImport | null>;
   map(importId: string, filter?: ShapeFilter): Promise<DraftMap>;

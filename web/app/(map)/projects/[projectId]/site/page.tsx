@@ -13,7 +13,11 @@ import { SiteView } from "@/components/site/site-view";
 import { messages } from "@/lib/messages";
 import { projectPath } from "@/lib/routes";
 import { getProject } from "@/server/projects";
-import { getLandFileLimit, getSitePage } from "@/server/site";
+import {
+  getChangeInProgress,
+  getLandFileLimit,
+  getSitePage,
+} from "@/server/site";
 import { getMe } from "@/server/tenancy";
 
 export const metadata: Metadata = { title: messages.site.page.title };
@@ -34,10 +38,11 @@ async function Site({
   const { projectId } = await params;
   const project = await getProject(projectId);
   if (project === null) notFound();
-  const [page, me, limit] = await Promise.all([
+  const [page, me, limit, inProgress] = await Promise.all([
     getSitePage(projectId),
     getMe(),
     getLandFileLimit(),
+    getChangeInProgress(projectId),
   ]);
   // A project with no site gets one from its own page, which has the upload.
   if (page === null) redirect(projectPath(projectId));
@@ -61,6 +66,7 @@ async function Site({
       })}
       buildable={buildableShown(preview)}
       limit={limit}
+      inProgress={inProgress}
     />
   );
 }

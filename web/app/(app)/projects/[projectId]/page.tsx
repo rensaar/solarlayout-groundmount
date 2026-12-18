@@ -40,7 +40,7 @@ async function ProjectEditor({
     <Page title={project.name} trail={trail}>
       {/* The site streams in on its own: the form needs none of it. */}
       <Suspense fallback={<DetailsSkeleton count={4} />}>
-        <SiteSection projectId={project.id} />
+        <SiteSection projectId={projectId} />
       </Suspense>
       <ProjectForm mode={{ kind: "edit", project }} />
     </Page>

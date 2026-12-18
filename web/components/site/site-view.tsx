@@ -31,8 +31,10 @@ import {
   startSiteEdit,
 } from "@/app/(app)/projects/site-actions";
 import { siteImagery } from "@/lib/imagery";
+import type { SiteImportOverview } from "@/domain/site";
 import { messages } from "@/lib/messages";
-import { projectPath } from "@/lib/routes";
+import { projectPath, reviewPath } from "@/lib/routes";
+import { ChangeInProgress } from "./change-in-progress";
 import { LandUpload } from "./land-upload";
 import { siteLabels } from "./site-labels";
 
@@ -60,13 +62,16 @@ export interface SiteViewProps {
   buildable: { areas: SiteShape["geometry"][]; area: number; total: string };
   /** The largest land file, in bytes; null for a role that may not upload. */
   limit: number | null;
+  /** The project's open draft, or null. While there is one, no other change starts here. */
+  inProgress: SiteImportOverview | null;
 }
 
 /**
  * A project's site on its map: the current revision's plots and obstacles,
  * with its figures and its history beside the map. From here a person
  * imports a new file or edits names and facts; each opens a review, and
- * the site changes only when that review is confirmed.
+ * the site changes only when that review is confirmed. Until then the page
+ * offers only the way back to the review.
  */
 export function SiteView({
   projectId,
@@ -78,6 +83,7 @@ export function SiteView({
   revisions,
   buildable,
   limit,
+  inProgress,
 }: SiteViewProps) {
   const router = useRouter();
   const mapRef = useRef<SiteMapHandle>(null);
@@ -115,13 +121,27 @@ export function SiteView({
             description={description}
             onBack={() => router.push(projectPath(projectId))}
             backLabel={p.back}
-            secondary={{ label: p.edit, menuLabel: p.edit, onClick: edit }}
-            primary={{
-              label: p.import,
-              shortLabel: p.importShort,
-              icon: FileUp,
-              onClick: () => setImporting(true),
-            }}
+            {...(inProgress
+              ? {
+                  primary: {
+                    label: messages.site.inReview.action,
+                    onClick: () =>
+                      router.push(reviewPath(projectId, inProgress.id)),
+                  },
+                }
+              : {
+                  secondary: {
+                    label: p.edit,
+                    menuLabel: p.edit,
+                    onClick: edit,
+                  },
+                  primary: {
+                    label: p.import,
+                    shortLabel: p.importShort,
+                    icon: FileUp,
+                    onClick: () => setImporting(true),
+                  },
+                })}
           />
         }
         map={
@@ -145,23 +165,30 @@ export function SiteView({
             id: "site",
             label: p.panels.site,
             content: (
-              <SiteSummary
-                labels={labels}
-                shapes={shapes}
-                area={area}
-                outerEdge={outerEdge}
-                buildable={{
-                  area: buildable.area,
-                  shown: layers.preview,
-                  onShownChange: (shown) =>
-                    setLayers({ ...layers, preview: shown }),
-                }}
-                selectedIds={selectedIds}
-                onSelect={(id) => setSelectedIds([id])}
-                onClear={() => setSelectedIds([])}
-                onShow={(id) => mapRef.current?.zoomTo([id])}
-                onEditFacts={edit}
-              />
+              <>
+                {inProgress ? (
+                  <div className="p-4">
+                    <ChangeInProgress draft={inProgress} />
+                  </div>
+                ) : null}
+                <SiteSummary
+                  labels={labels}
+                  shapes={shapes}
+                  area={area}
+                  outerEdge={outerEdge}
+                  buildable={{
+                    area: buildable.area,
+                    shown: layers.preview,
+                    onShownChange: (shown) =>
+                      setLayers({ ...layers, preview: shown }),
+                  }}
+                  selectedIds={selectedIds}
+                  onSelect={(id) => setSelectedIds([id])}
+                  onClear={() => setSelectedIds([])}
+                  onShow={(id) => mapRef.current?.zoomTo([id])}
+                  onEditFacts={inProgress ? undefined : edit}
+                />
+              </>
             ),
           },
           {

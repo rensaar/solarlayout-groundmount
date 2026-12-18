@@ -17,7 +17,7 @@ import type {
 } from "@/domain/site";
 import type { ShapeFilter, SiteBackend } from "./ports";
 import { draftShapes } from "./shapes";
-import { latestDrafts, type CurrentLand } from "./view";
+import type { CurrentLand } from "./view";
 
 /** A draft under review: the import, and its shapes as the map and list show them. */
 export interface Review {
@@ -118,12 +118,12 @@ export async function landFileLimit(site: SiteBackend): Promise<number | null> {
   return site.landFileLimit();
 }
 
-/** The project's imports, newest first. */
-export async function imports(
+/** The project's 1 open draft, or null (ADR 043). */
+export async function changeInProgress(
   site: SiteBackend,
   projectId: string,
-): Promise<SiteImportOverview[]> {
-  return site.imports(projectId);
+): Promise<SiteImportOverview | null> {
+  return site.changeInProgress(projectId);
 }
 
 /** A project's site and its current revision, or null while it has none. */
@@ -196,10 +196,10 @@ export async function sitePage(
   return { ...current, revisions: history, preview: buildable };
 }
 
-/** What a project page shows of its land: the site, the drafts to come back to, and the upload's limit. */
+/** What a project page shows of its land: the site, the change in progress, and the upload's limit. */
 export interface Land {
   current: { site: Site; revision: SiteRevision } | null;
-  drafts: SiteImportOverview[];
+  inProgress: SiteImportOverview | null;
   /** Null for a role that may not upload. */
   limit: number | null;
 }
@@ -208,12 +208,12 @@ export async function land(
   site: SiteBackend,
   projectId: string,
 ): Promise<Land> {
-  const [current, all, limit] = await Promise.all([
+  const [current, inProgress, limit] = await Promise.all([
     projectSite(site, projectId),
-    site.imports(projectId),
+    site.changeInProgress(projectId),
     site.landFileLimit(),
   ]);
-  return { current, drafts: latestDrafts(all), limit };
+  return { current, inProgress, limit };
 }
 
 // How an obstacle is drawn, from its geometry.
