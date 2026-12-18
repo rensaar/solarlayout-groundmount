@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { DropZone, FileItem, FileList, formatFileSize } from "@rensaar/ui";
 import { fill } from "@/application/projects/view";
 import type { EquipmentKind } from "@/domain/equipment";
@@ -57,6 +57,10 @@ export function FileImport({
   const router = useRouter();
   const [step, setStep] = useState<Step>({ state: "idle" });
   const key = useRef<{ file: File; value: string } | null>(null);
+  // Next.js keeps this page's state while it is hidden (Cache Components), and
+  // an import leaves it by a redirect, mid-upload. The upload goes back to
+  // idle as the page hides, so a person who comes back can send a file.
+  useLayoutEffect(() => () => setStep({ state: "idle" }), []);
 
   async function send(file: File) {
     if (file.size === 0)

@@ -280,6 +280,28 @@ test("the site bar's way in follows sign-in", async ({ page }) => {
   ).toHaveCount(0);
 });
 
+// Next.js keeps a page's state while it is hidden (Cache Components), so a
+// window left open on the site page would still be open, mid-import, when
+// the person comes back (#56).
+test("the site page's import window is closed when the person comes back", async ({
+  page,
+}) => {
+  await setupClerkTestingToken({ page });
+  await signInAsTestUser(page);
+  await page.goto("/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w1z");
+  const site = page.getByRole("link", { name: messages.site.open });
+  await site.click();
+  await page.getByRole("button", { name: messages.site.page.import }).click();
+  const window = page.getByRole("dialog", {
+    name: messages.site.page.importDialog.title,
+  });
+  await expect(window).toBeVisible();
+  await page.goBack();
+  await site.click();
+  await expect(page).toHaveURL(/\/site$/);
+  await expect(window).toHaveCount(0);
+});
+
 // The public pages share the full site bar, which folds into a menu on phones.
 for (const path of ["/", "/build"]) {
   test(`${path} fits the width @layout`, async ({ page }) => {
