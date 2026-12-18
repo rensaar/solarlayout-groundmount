@@ -31,7 +31,7 @@ paths:
         - land-uploads
       summary: Start an upload
       description: >-
-        Gives a URL that takes 1 PUT of a KML or KMZ file, for 15 minutes, before an import names its key. The PUT must send exactly sizeBytes bytes, at most 25 MB (26,214,400). Needs site:manage.
+        Gives a URL that takes 1 PUT of a KML or KMZ file, for 15 minutes, before an import names its key. The PUT must send exactly sizeBytes bytes, at most the land file limit that GET /v1/sites/uploads/limits gives. Needs site:manage.
       requestBody:
         required: true
         content:
@@ -59,6 +59,29 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "422":
           $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/sites/uploads/limits:
+    get:
+      operationId: getLandFileLimits
+      tags:
+        - land-uploads
+      summary: Read the land file limits
+      description: >-
+        The largest land file accepted, a setting of the platform. The app shows it before an upload, and the problems that refuse a file carry the same figure. Needs site:manage.
+      responses:
+        "200":
+          description: The limits.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LandFileLimits"
+              example:
+                maxSizeBytes: 26214400
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
         default:
           $ref: "./shared.yaml#/components/responses/Problem"
   /v1/projects/{projectId}/site-imports:
@@ -2037,7 +2060,20 @@ components:
           type: integer
           format: int64
           minimum: 0
-          description: The file's exact size, at most 25 MB (26,214,400 bytes).
+          description: The file's exact size, at most the land file limit (GET /v1/sites/uploads/limits).
+    LandFileLimits:
+      type: object
+      description: >-
+        The limits on a land file.
+      additionalProperties: false
+      required:
+        - maxSizeBytes
+      properties:
+        maxSizeBytes:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The largest land file accepted, in bytes.
     Upload:
       type: object
       description: >-
@@ -3512,6 +3548,11 @@ components:
         instance:
           type: string
           description: The path of the request that failed.
+        limit:
+          type: integer
+          format: int64
+          minimum: 1
+          description: For land-file-too-large, the largest land file accepted, in bytes.
         errors:
           type: array
           description: For validation-failed, 1 entry for each broken rule.

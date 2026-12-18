@@ -1,9 +1,9 @@
 package com.rensaar.solarlayout.site.adapter.kml
 
 import com.rensaar.solarlayout.site.application.LandFileContents
+import com.rensaar.solarlayout.site.application.LandFileLimit
 import com.rensaar.solarlayout.site.application.LandFileReader
 import com.rensaar.solarlayout.site.application.LandFileType
-import com.rensaar.solarlayout.site.application.MAX_LAND_FILE_BYTES
 import com.rensaar.solarlayout.site.application.UnreadableLandFile
 import org.springframework.stereotype.Component
 import java.io.IOException
@@ -16,9 +16,11 @@ import javax.xml.stream.XMLStreamException
  * to is ever opened.
  */
 @Component
-class KmlLandFileReader : LandFileReader {
+class KmlLandFileReader(
+    private val limit: LandFileLimit,
+) : LandFileReader {
     override fun read(bytes: ByteArray): LandFileContents {
-        if (bytes.size > MAX_LAND_FILE_BYTES) throw UnreadableLandFile.TooLarge("25 MB uploaded")
+        if (bytes.size > limit.bytes) throw UnreadableLandFile.TooLarge(limit)
         return try {
             if (bytes.isZip()) {
                 KmzArchive(bytes).use { read(LandFileType.KMZ, it.kml()) }

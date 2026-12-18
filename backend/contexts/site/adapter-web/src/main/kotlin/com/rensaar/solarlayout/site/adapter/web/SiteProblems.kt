@@ -1,5 +1,6 @@
 package com.rensaar.solarlayout.site.adapter.web
 
+import com.rensaar.solarlayout.site.application.LandFileLimit
 import com.rensaar.solarlayout.site.application.UnreadableLandFile
 import com.rensaar.solarlayout.site.domain.ChangeRefused
 import com.rensaar.solarlayout.site.domain.ConfirmationRefused
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.ServletWebRequest
 import org.springframework.web.context.request.WebRequest
+import java.util.Locale
 
 /**
  * The site's own problems, ahead of the generic ones. A draft in the wrong
@@ -37,6 +39,17 @@ class SiteProblemsAdvice(
         ex: UnreadableLandFile,
         request: WebRequest,
     ) = respond(ex.code, HttpStatus.UNPROCESSABLE_CONTENT, request)
+
+    /** The problem names the limit, in bytes for the app and in its words for a person (Q52). */
+    @ExceptionHandler(UnreadableLandFile.TooLarge::class)
+    fun handleTooLarge(
+        ex: UnreadableLandFile.TooLarge,
+        request: WebRequest,
+    ): ResponseEntity<ProblemDetail> {
+        val response = respond(ex.code, HttpStatus.UNPROCESSABLE_CONTENT, request, listOf(ex.limit.inWords()))
+        response.body?.setProperty("limit", ex.limit.bytes)
+        return response
+    }
 
     @ExceptionHandler(NoUsableShape::class)
     fun handleNoShape(request: WebRequest) = respond("land-file-no-shape", HttpStatus.UNPROCESSABLE_CONTENT, request)
@@ -82,10 +95,20 @@ class SiteProblemsAdvice(
         code: String,
         status: HttpStatus,
         request: WebRequest,
+        values: List<Any> = emptyList(),
     ): ResponseEntity<ProblemDetail> {
         val path = (request as? ServletWebRequest)?.request?.requestURI
-        return ResponseEntity.status(status).body(problems.create(code, status, path))
+        return ResponseEntity.status(status).body(problems.create(code, status, path, values))
     }
+}
+
+private const val BYTES_IN_A_MEGABYTE = 1024.0 * 1024
+
+/** The limit as a person reads it: "25 MB", or "0.5 MB" when it is not whole. */
+internal fun LandFileLimit.inWords(): String {
+    val megabytes = bytes / BYTES_IN_A_MEGABYTE
+    val number = if (megabytes % 1.0 == 0.0) megabytes.toLong().toString() else "%.1f".format(Locale.ROOT, megabytes)
+    return "$number MB"
 }
 
 /** The catalog of the problems above. */

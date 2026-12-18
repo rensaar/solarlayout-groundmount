@@ -35,7 +35,14 @@ import com.rensaar.solarlayout.site.domain.UploadedShape
 class FakeLandFileReader : LandFileReader {
     override fun read(bytes: ByteArray): LandFileContents {
         val lines = bytes.decodeToString().lines().filter { it.isNotBlank() }
+        if (lines == listOf(TOO_LARGE)) throw UnreadableLandFile.TooLarge(TOO_LARGE_LIMIT)
         return LandFileContents(LandFileType.KML, "WGS 84", lines.map(::shape), emptyList())
+    }
+
+    companion object {
+        /** A file of only this line is refused as over [TOO_LARGE_LIMIT]. */
+        const val TOO_LARGE = "too-large"
+        val TOO_LARGE_LIMIT = LandFileLimit(1_000)
     }
 
     private fun shape(line: String): UploadedShape {

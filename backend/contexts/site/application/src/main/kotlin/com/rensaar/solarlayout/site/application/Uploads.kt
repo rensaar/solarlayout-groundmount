@@ -14,8 +14,18 @@ import com.rensaar.solarlayout.sharedkernel.Violations
 import com.rensaar.solarlayout.site.domain.OriginalFile
 import java.security.MessageDigest
 
-/** The largest land file accepted: 25 MB. The largest file seen is under 0.5 MB. */
-const val MAX_LAND_FILE_BYTES = 25L * 1024 * 1024
+/**
+ * The largest land file accepted, in [bytes]. It is a setting of the
+ * platform, not a domain rule (Q52): 25 MB to start, while the largest
+ * sample file is under 0.5 MB.
+ */
+data class LandFileLimit(
+    val bytes: Long,
+) {
+    init {
+        require(bytes > 0) { "A land file limit is more than 0 bytes" }
+    }
+}
 
 /** The most characters of a file name. */
 const val FILE_NAME_MAX = 255
@@ -27,6 +37,7 @@ private const val AREA = "sites"
 class StartLandFileUpload(
     private val storage: ObjectStorage,
     private val ports: CommonPorts,
+    private val limit: LandFileLimit,
 ) : UseCase<StartLandFileUpload.Command, PresignedUpload>(Access.Requires(Permission.SITE_MANAGE)) {
     /** A file named [fileName] of exactly [sizeBytes] bytes. */
     data class Command(
@@ -42,7 +53,7 @@ class StartLandFileUpload(
         val name = v.requiredText("fileName", command.fileName, FILE_NAME_MAX)
         when {
             command.sizeBytes <= 0 -> v.add("sizeBytes", ViolationCode.NOT_POSITIVE)
-            command.sizeBytes > MAX_LAND_FILE_BYTES -> v.add("sizeBytes", ViolationCode.TOO_LARGE, MAX_LAND_FILE_BYTES)
+            command.sizeBytes > limit.bytes -> v.add("sizeBytes", ViolationCode.TOO_LARGE, limit.bytes)
         }
         v.throwIfAny()
         val key = StorageKey.under(StoragePrefix.Tenant(actor.tenantId), AREA, ports.ids.next().toString(), name)
@@ -86,4 +97,14 @@ class LandFiles(
 
     private fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+}
+
+/** The land file limit, for those who may upload: the app shows it before an upload. */
+class GetLandFileLimits(
+    private val limit: LandFileLimit,
+) : UseCase<Unit, LandFileLimit>(Access.Requires(Permission.SITE_MANAGE)) {
+    override fun execute(
+        actor: Actor,
+        command: Unit,
+    ): LandFileLimit = limit
 }

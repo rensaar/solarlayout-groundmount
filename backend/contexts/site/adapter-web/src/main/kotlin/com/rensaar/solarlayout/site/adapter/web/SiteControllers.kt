@@ -5,6 +5,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.BuildableAreaPreview
 import com.rensaar.solarlayout.site.adapter.web.api.Download
 import com.rensaar.solarlayout.site.adapter.web.api.DraftMap
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShapePage
+import com.rensaar.solarlayout.site.adapter.web.api.LandFileLimits
 import com.rensaar.solarlayout.site.adapter.web.api.LandUploadsApi
 import com.rensaar.solarlayout.site.adapter.web.api.MatchCandidate
 import com.rensaar.solarlayout.site.adapter.web.api.MatchCandidateDistance
@@ -21,6 +22,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.Upload
 import com.rensaar.solarlayout.site.adapter.web.api.UploadRequest
 import com.rensaar.solarlayout.site.application.GetBuildableAreaPreview
 import com.rensaar.solarlayout.site.application.GetDraftMap
+import com.rensaar.solarlayout.site.application.GetLandFileLimits
 import com.rensaar.solarlayout.site.application.GetOriginalFile
 import com.rensaar.solarlayout.site.application.GetSiteRevision
 import com.rensaar.solarlayout.site.application.ImportReview
@@ -61,11 +63,15 @@ import com.rensaar.solarlayout.site.adapter.web.api.SiteRevision as ApiSiteRevis
 @RestController
 class LandUploadsController(
     private val startUpload: StartLandFileUpload,
+    private val getLimits: GetLandFileLimits,
 ) : LandUploadsApi {
     override fun createLandFileUpload(uploadRequest: UploadRequest): ResponseEntity<Upload> {
         val command = StartLandFileUpload.Command(uploadRequest.fileName, uploadRequest.sizeBytes)
         return ResponseEntity.status(HttpStatus.CREATED).body(startUpload(CurrentActor.get(), command).toResponse())
     }
+
+    override fun getLandFileLimits(): ResponseEntity<LandFileLimits> =
+        ResponseEntity.ok(LandFileLimits(getLimits(CurrentActor.get(), Unit).bytes))
 }
 
 /** The imports of a project's land, and the shapes in them. */

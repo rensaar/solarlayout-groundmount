@@ -59,7 +59,9 @@ class SiteUseCasesTest {
             SiteRules(DefaultNames { mark, number -> "$mark $number" }, TimeZones { ZoneId.of("Asia/Kolkata") }),
             ports.common,
         )
-    private val startUpload = StartLandFileUpload(storage, ports.common)
+    private val limit = LandFileLimit(1_000)
+    private val startUpload = StartLandFileUpload(storage, ports.common, limit)
+    private val getLimits = GetLandFileLimits(limit)
 
     private val member =
         actor(permissions = setOf(Permission.SITE_READ, Permission.SITE_MANAGE)).also {
@@ -136,12 +138,20 @@ class SiteUseCasesTest {
     }
 
     @Test
-    fun `an upload is for the tenant's own part of storage, up to 25 MB`() {
-        startUpload(member, StartLandFileUpload.Command("land.kmz", MAX_LAND_FILE_BYTES)).key.value shouldStartWith
+    fun `an upload is for the tenant's own part of storage, up to the land file limit`() {
+        startUpload(member, StartLandFileUpload.Command("land.kmz", 1_000)).key.value shouldStartWith
             "tenants/${member.tenantId}/sites/"
         shouldThrow<InvalidInput> {
-            startUpload(member, StartLandFileUpload.Command("land.kmz", MAX_LAND_FILE_BYTES + 1))
-        }.violations.single().limit shouldBe MAX_LAND_FILE_BYTES
+            startUpload(member, StartLandFileUpload.Command("land.kmz", 1_001))
+        }.violations.single().limit shouldBe 1_000
+    }
+
+    @Test
+    fun `the land file limit is read by those who may upload`() {
+        getLimits(member, Unit) shouldBe limit
+
+        val reader = actor(permissions = setOf(Permission.SITE_READ), tenantId = member.tenantId)
+        shouldThrow<AccessDenied> { getLimits(reader, Unit) }
     }
 
     @Test
