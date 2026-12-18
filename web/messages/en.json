@@ -633,6 +633,10 @@
         "body": "The site changed after it began. Import the file again to review it against the current site.",
         "action": "Import again"
       },
+      "leftOut": {
+        "one": "# shape not marked will be left out.",
+        "many": "# shapes not marked will be left out."
+      },
       "removed": {
         "one": "# plot or obstacle of the current site will be removed.",
         "many": "# plots or obstacles of the current site will be removed."
