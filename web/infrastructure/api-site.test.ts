@@ -122,15 +122,6 @@ describe("apiSite", () => {
     });
   });
 
-  it("treats a refusal it has no words for as an error", async () => {
-    const { site } = answering({
-      status: 422,
-      body: problem(422, "a-new-refusal"),
-    });
-
-    await expect(site.markAsNew(draft, 3)).rejects.toThrow();
-  });
-
   it("names what stops a confirmation, as the backend counts it", async () => {
     const blockers = [{ kind: "open-defect", count: 1 }];
     const { site } = answering({

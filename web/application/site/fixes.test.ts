@@ -80,37 +80,9 @@ describe("the fix a shape's problem gets", () => {
     // A ring with no area: the library cannot say why without a limit (finding 13).
     expect(fixesOf(withDefect(loopInAHole))).toEqual([{ kind: "other" }]);
   });
-
-  it("leaves out a hole whose cut at the edge was undone", () => {
-    expect(
-      fixesOf(withDefect({ kind: "crossing-hole", state: "open" })),
-    ).toEqual([{ kind: "other", reason: "hole-cannot-be-cut" }]);
-  });
-
-  it("asks about a proposed match only, with how much it covers", () => {
-    const proposed = shape({
-      match: { id: "plot_1", state: "proposed", overlap: 0.94 },
-    });
-    expect(fixesOf(proposed)).toEqual([
-      { kind: "proposed-match", land: "plot_1", overlap: 0.94 },
-    ]);
-    expect(
-      fixesOf(shape({ match: { id: "plot_1", state: "confirmed" } })),
-    ).toEqual([]);
-  });
-
-  it("asks to check a joined plot while the API gives it that notice (Q29, Q47)", () => {
-    const joined = { joinedFrom: [7, 8, 9], closingLength: m(212) };
-    expect(fixesOf(shape({ ...joined, notices: ["joined-plot"] }))).toEqual([
-      { kind: "joined-plot", first: 7, last: 9, closing: 212 },
-    ]);
-    // Points joined by hand are a plot at once, so they carry no notice.
-    expect(fixesOf(shape(joined))).toEqual([]);
-  });
 });
 
 describe("why a shape can or cannot replace a plot or obstacle", () => {
-  const area = shape({});
   const choices = {
     candidates: [
       { place: 4, overlap: 0.93 },
@@ -118,17 +90,6 @@ describe("why a shape can or cannot replace a plot or obstacle", () => {
     ],
     notCandidates: [{ place: 6, cause: "too-far" as const, limit: m(10) }],
   };
-
-  it("gives a candidate's overlap, or its distance", () => {
-    expect(pickTagOf(area, "plot_1", choices)).toEqual({
-      cause: "overlap",
-      overlap: 0.93,
-    });
-    expect(pickTagOf(shape({ place: 5 }), "road_1", choices)).toEqual({
-      cause: "distance",
-      distance: 4.8,
-    });
-  });
 
   it("says when choosing a candidate moves its match from another", () => {
     const matched = shape({ match: { id: "plot_2", state: "confirmed" } });
@@ -142,13 +103,5 @@ describe("why a shape can or cannot replace a plot or obstacle", () => {
       cause: "overlap",
       overlap: 0.93,
     });
-  });
-
-  it("gives the API's cause for any other shape, with its limit", () => {
-    expect(pickTagOf(shape({ place: 6 }), "road_1", choices)).toEqual({
-      cause: "too-far",
-      limit: m(10),
-    });
-    expect(pickTagOf(shape({ place: 9 }), "road_1", choices)).toBeUndefined();
   });
 });

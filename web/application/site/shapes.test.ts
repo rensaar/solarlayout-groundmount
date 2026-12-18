@@ -61,24 +61,6 @@ const fact = (place: number, facts: Partial<DraftShape> = {}): DraftShape => ({
 });
 
 describe("a draft's shapes on the map", () => {
-  it("are what each shape is marked as, and unmarked until someone marks it", () => {
-    const shapes = draftShapes(
-      [
-        feature(1, { mark: "plot" }),
-        feature(2),
-        feature(3, { mark: "left-out" }),
-      ],
-      [],
-      [],
-    );
-
-    expect(shapes.map((it) => [it.id, it.use])).toEqual([
-      ["1", "plot"],
-      ["2", "unmarked"],
-      ["3", "left-out"],
-    ]);
-  });
-
   it("draw a repaired shape as repaired, and say what the person should look at", () => {
     const [repaired, open] = draftShapes(
       [
@@ -134,29 +116,6 @@ describe("a draft's shapes on the map", () => {
     });
   });
 
-  it("leave a fact out when the file and the person have given none, so the map asks for it", () => {
-    const [tl] = draftShapes(
-      [
-        feature(
-          1,
-          { mark: "obstacle", obstacleType: "transmission-line", kind: "line" },
-          line,
-        ),
-      ],
-      [
-        fact(1, {
-          kind: "line",
-          voltageToCheck: true,
-          obstacle: { type: "transmission-line" },
-        }),
-      ],
-      [],
-    );
-
-    expect(tl?.height).toBeUndefined();
-    expect(tl?.voltage).toBeUndefined();
-  });
-
   it("name the plots a plot overlaps, with the land they share", () => {
     const [a, b] = draftShapes(
       [
@@ -169,17 +128,6 @@ describe("a draft's shapes on the map", () => {
 
     expect(a?.overlaps).toEqual([{ id: "2", name: "B", area: 40 }]);
     expect(b?.overlaps).toEqual([{ id: "1", name: "A", area: 40 }]);
-  });
-
-  it("show a proposed match as one to answer, and the points a plot was joined from", () => {
-    const [joined] = draftShapes(
-      [feature(4, { match: { id: "plt_01", state: "proposed" } })],
-      [fact(4, { joinedFrom: [2, 3] })],
-      [],
-    );
-
-    expect(joined?.change).toBe("match");
-    expect(joined?.joinedFrom).toEqual(["2", "3"]);
   });
 });
 

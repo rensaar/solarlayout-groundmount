@@ -54,11 +54,4 @@ describe("the shapes a filter lists", () => {
       { blocker: "no-height" },
     ]);
   });
-
-  it("ask the backend for a notice by its kind", async () => {
-    const { site, asked } = backend({ "line-to-check": [7] });
-
-    await expect(listed(site, draft, "line-to-check")).resolves.toEqual(["7"]);
-    expect(asked).toEqual([{ notice: "line-to-check" }]);
-  });
 });

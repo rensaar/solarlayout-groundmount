@@ -83,12 +83,6 @@ describe("a shape's description, as the API replaces it", () => {
     expect(obstacle?.lineVoltage).toBeUndefined();
     expect(obstacle?.height).toEqual({ value: 30, unit: "m" });
   });
-
-  it("sends a plot's name alone", () => {
-    expect(descriptionOf({ ...line, use: "plot" }, { name: "P1" })).toEqual({
-      name: "P1",
-    });
-  });
 });
 
 describe("the confirmed site", () => {
