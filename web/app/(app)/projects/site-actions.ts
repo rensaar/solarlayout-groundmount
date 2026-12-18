@@ -5,9 +5,23 @@ import {
   fileProblemKey,
   type UploadFailure,
 } from "@/application/site/file-problems";
-import type { LandFileUpload } from "@/domain/site";
-import { reviewPath } from "@/lib/routes";
-import { landImportSchema, landUploadSchema } from "@/lib/validation/site";
+import type { ReviewOutcome } from "@/application/site/ports";
+import type { LandFileUpload, Readiness } from "@/domain/site";
+import { messages } from "@/lib/messages";
+import { projectPath, reviewPath, sitePath } from "@/lib/routes";
+import {
+  describeSchema,
+  draftSchema,
+  joinSchema,
+  landImportSchema,
+  landUploadSchema,
+  listedSchema,
+  markSchema,
+  matchSchema,
+  resolveSchema,
+  shapeSchema,
+  undoSchema,
+} from "@/lib/validation/site";
 import * as site from "@/server/site";
 
 // A project's land file, in 2 steps around the browser's PUT to storage.
@@ -62,4 +76,121 @@ export async function startLandImport(
   // A file never conflicts with the project's site: its shapes are matched
   // with it. Any other answer is the error page's.
   throw new Error(`Unexpected answer to a land import: ${outcome.reason}`);
+}
+
+// The review of a draft. Each change names the version the page read; the
+// backend refuses one made from an older version, and the page then shows
+// the draft as it is now. A draft that was confirmed or discarded meanwhile
+// sends the person back to the project.
+
+const r = messages.site.review;
+
+/** How a change to a draft ended, in the words the page shows. */
+export type ReviewStep =
+  | { ok: true; version: number }
+  | { ok: false; message: string }
+  | { ok: false; blockers: Readiness["blockers"] };
+
+function stepOf(
+  draft: { projectId: string },
+  outcome: ReviewOutcome,
+): ReviewStep {
+  if (outcome.ok) return { ok: true, version: outcome.import.version };
+  switch (outcome.reason) {
+    case "closed":
+      return redirect(projectPath(draft.projectId));
+    case "stale":
+      return { ok: false, message: r.stale };
+    case "denied":
+      return { ok: false, message: r.denied };
+    case "refused":
+      return { ok: false, message: r.refusal[outcome.problem] };
+  }
+}
+
+const refOf = (draft: { importId: string; version: number }) => ({
+  importId: draft.importId,
+  version: draft.version,
+});
+
+export async function markShapes(request: unknown): Promise<ReviewStep> {
+  const input = markSchema.parse(request);
+  return stepOf(
+    input,
+    await site.markShapes(refOf(input), { places: input.places }, input.mark),
+  );
+}
+
+export async function joinPoints(request: unknown): Promise<ReviewStep> {
+  const input = joinSchema.parse(request);
+  return stepOf(
+    input,
+    await site.joinPoints(refOf(input), { places: input.places }),
+  );
+}
+
+export async function resolveDefect(request: unknown): Promise<ReviewStep> {
+  const input = resolveSchema.parse(request);
+  return stepOf(
+    input,
+    await site.resolveDefect(refOf(input), input.place, input.how),
+  );
+}
+
+export async function undoRepair(request: unknown): Promise<ReviewStep> {
+  const input = undoSchema.parse(request);
+  return stepOf(
+    input,
+    await site.undoRepair(refOf(input), input.place, input.defect),
+  );
+}
+
+export async function confirmMatch(request: unknown): Promise<ReviewStep> {
+  const input = matchSchema.parse(request);
+  return stepOf(
+    input,
+    await site.confirmMatch(refOf(input), input.place, input.id),
+  );
+}
+
+export async function markAsNew(request: unknown): Promise<ReviewStep> {
+  const input = shapeSchema.parse(request);
+  return stepOf(input, await site.markAsNew(refOf(input), input.place));
+}
+
+export async function describeShape(request: unknown): Promise<ReviewStep> {
+  const input = describeSchema.parse(request);
+  return stepOf(
+    input,
+    await site.describeShape(
+      refOf(input),
+      input.place,
+      input.name,
+      input.obstacle,
+    ),
+  );
+}
+
+/** Discards the draft, then goes back to the project. */
+export async function discardImport(request: unknown): Promise<ReviewStep> {
+  const input = draftSchema.parse(request);
+  const step = stepOf(input, await site.discardImport(refOf(input)));
+  if (step.ok) redirect(projectPath(input.projectId));
+  return step;
+}
+
+/** Confirms the draft as the site's next revision, then opens the site. */
+export async function confirmImport(request: unknown): Promise<ReviewStep> {
+  const input = draftSchema.parse(request);
+  const outcome = await site.confirmImport(refOf(input));
+  if (outcome.ok) redirect(sitePath(input.projectId));
+  if (outcome.reason === "not-ready")
+    return { ok: false, blockers: outcome.blockers };
+  return stepOf(input, outcome);
+}
+
+/** The ids of the shapes behind a filter of the import summary. */
+export async function listedShapes(request: unknown): Promise<string[]> {
+  const { importId, filter } = listedSchema.parse(request);
+  return (await site.getListed(importId, filter)) ?? [];
 }

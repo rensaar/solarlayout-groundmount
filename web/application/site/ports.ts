@@ -41,12 +41,23 @@ export type StartOutcome =
   | { ok: false; reason: "has-site" }
   | { ok: false; reason: "denied" };
 
+/** The API's codes for a change that a draft refuses. */
+export const REVIEW_REFUSALS = [
+  "shapes-are-fixed",
+  "too-few-points",
+  "cannot-be-that",
+  "not-an-obstacle",
+  "no-such-defect",
+  "no-such-match",
+] as const;
+export type ReviewRefusal = (typeof REVIEW_REFUSALS)[number];
+
 /** How a change to a draft ended. */
 export type ReviewOutcome =
   | { ok: true; import: SiteImport }
   | { ok: false; reason: "stale" }
   | { ok: false; reason: "closed" }
-  | { ok: false; reason: "refused"; problem: string }
+  | { ok: false; reason: "refused"; problem: ReviewRefusal }
   | { ok: false; reason: "denied" };
 
 /** How confirming a draft ended. "not-ready" names what stops it. */

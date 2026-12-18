@@ -17,3 +17,84 @@ export const landImportSchema = z.object({
   fileName: z.string().min(1).max(255),
   idempotencyKey: idempotencyKeySchema,
 });
+
+/** A draft, at the version the page read, and its project, for where to go when it closes. */
+export const draftSchema = z.object({
+  projectId: projectIdSchema,
+  importId: z.string().regex(/^simp_[0-9a-z]{26}$/),
+  version: z.number().int().min(0),
+});
+
+const placeSchema = z.number().int().min(0);
+const placesSchema = z.array(placeSchema).min(1).max(100_000);
+
+export const markSchema = draftSchema.extend({
+  places: placesSchema,
+  mark: z.enum(["plot", "obstacle", "left-out"]),
+});
+
+export const joinSchema = draftSchema.extend({ places: placesSchema });
+
+export const resolveSchema = draftSchema.extend({
+  place: placeSchema,
+  how: z.union([
+    z.object({ closeWithStraightLine: z.literal(true) }),
+    z.object({ keepPart: z.number().int().min(0) }),
+  ]),
+});
+
+export const undoSchema = draftSchema.extend({
+  place: placeSchema,
+  defect: z.enum(["gap", "self-crossing", "crossing-hole"]),
+});
+
+export const matchSchema = draftSchema.extend({
+  place: placeSchema,
+  id: z.string().regex(/^(plot|obs)_[0-9a-z]{26}$/),
+});
+
+export const shapeSchema = draftSchema.extend({ place: placeSchema });
+
+const length = z.object({ value: z.number().min(0), unit: z.literal("m") });
+
+export const describeSchema = draftSchema.extend({
+  place: placeSchema,
+  name: z.string().max(255),
+  obstacle: z
+    .object({
+      type: z
+        .enum([
+          "tree",
+          "building",
+          "water-body",
+          "stream",
+          "canal",
+          "road",
+          "transmission-line",
+          "other",
+        ])
+        .optional(),
+      height: length.optional(),
+      width: length.optional(),
+      lineVoltage: z
+        .object({ value: z.number().positive(), unit: z.literal("V") })
+        .optional(),
+      lineCurrent: z.enum(["ac", "dc"]).optional(),
+    })
+    .optional(),
+});
+
+/** A filter of the import summary, for the shapes behind it. */
+export const listedSchema = z.object({
+  importId: draftSchema.shape.importId,
+  filter: z.enum([
+    "to-resolve",
+    "open-defect",
+    "unanswered-match",
+    "no-type",
+    "no-height",
+    "split-plot",
+    "line-to-check",
+    "joined-plot",
+  ]),
+});

@@ -483,6 +483,38 @@
       "perimeter": "Outer edge",
       "plots": "Plots",
       "obstacles": "Obstacles"
+    },
+    "review": {
+      "title": "Review import",
+      "fromFile": "{file} · {shapes}",
+      "fromRevision": "Names and facts of revision {revision} · {shapes}",
+      "shapesOne": "1 shape",
+      "shapesMany": "{count} shapes",
+      "shapesTab": "Shapes",
+      "panels": "Panels",
+      "discard": "Discard",
+      "discardMenu": "Discard import",
+      "confirm": "Confirm import",
+      "confirmShort": "Confirm",
+      "discardDialog": {
+        "title": "Discard this import?",
+        "body": "The changes made in this review are lost. The site stays as it is.",
+        "cancel": "Cancel",
+        "action": "Discard import"
+      },
+      "failed": "Change not made",
+      "stale": "Someone changed this draft after you opened it. The page now shows their changes: check them, then try again.",
+      "denied": "Your role cannot review imports. An admin of your organisation can give you the member role.",
+      "refusal": {
+        "shapes-are-fixed": "This draft changes names and facts only, so its shapes stay as they are.",
+        "too-few-points": "A plot needs at least 3 points in different places. Select more points, then join them again.",
+        "cannot-be-that": "A point cannot be a plot, and a plot joined from points cannot be an obstacle.",
+        "not-an-obstacle": "Only an obstacle has a type, a height and a width. Mark the shape as an obstacle first.",
+        "no-such-defect": "This problem was already dealt with. The page now shows the shape as it is.",
+        "no-such-match": "This match is no longer offered. The page now shows the shape as it is."
+      },
+      "notFound": "Import not found",
+      "notFoundDetail": "The address may be mistyped, or the import may belong to another project."
     }
   }
 }

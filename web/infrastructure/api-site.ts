@@ -1,9 +1,9 @@
 import type { ApiClient } from "@solarlayout/api-client";
 import {
   LAND_FILE_PROBLEMS,
+  REVIEW_REFUSALS,
   type ConfirmOutcome,
   type DraftRef,
-  type LandFileProblem,
   type ReviewOutcome,
   type ShapeFilter,
   type SiteBackend,
@@ -266,7 +266,7 @@ function startOutcome(
 ): StartOutcome {
   if (data !== undefined) return { ok: true, import: data };
   const code = problemCode(error);
-  if (response.status === 422 && isLandFileProblem(code))
+  if (response.status === 422 && isOneOf(LAND_FILE_PROBLEMS, code))
     return {
       ok: false,
       reason: "file",
@@ -290,7 +290,10 @@ function reviewOutcome(answer: {
   if (response.status === 412) return { ok: false, reason: "stale" };
   if (response.status === 409 && code === "site-import-closed")
     return { ok: false, reason: "closed" };
-  if ((response.status === 409 || response.status === 422) && code)
+  if (
+    (response.status === 409 || response.status === 422) &&
+    isOneOf(REVIEW_REFUSALS, code)
+  )
     return { ok: false, reason: "refused", problem: code };
   if (response.status === 403) return { ok: false, reason: "denied" };
   throw new ApiError(response.status, error);
@@ -316,8 +319,12 @@ function problemCode(error: unknown): string | undefined {
     : undefined;
 }
 
-function isLandFileProblem(code: string | undefined): code is LandFileProblem {
-  return (LAND_FILE_PROBLEMS as readonly string[]).includes(code ?? "");
+/** Whether a code is 1 of these: a code the app has no words for is an error. */
+function isOneOf<T extends string>(
+  codes: readonly T[],
+  code: string | undefined,
+): code is T {
+  return (codes as readonly string[]).includes(code ?? "");
 }
 
 function problemLimit(error: unknown): number | undefined {

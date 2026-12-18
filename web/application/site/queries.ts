@@ -1,7 +1,10 @@
 import type { SiteShape } from "@rensaar/ui/map";
 import type {
+  BlockerKind,
   BuildableAreaPreview,
   Download,
+  DraftShape,
+  NoticeKind,
   Site,
   SiteImport,
   SiteImportOverview,
@@ -16,28 +19,63 @@ import { latestDrafts } from "./view";
 export interface Review {
   import: SiteImport;
   shapes: SiteShape[];
-  /** The places a filter of the readiness is about, when one is chosen. */
-  filtered?: string[];
+  /** Each shape's facts, by its id on the map: its defects, its match, its points. */
+  facts: Record<string, DraftShape>;
 }
 
 /** The draft, with every shape, or null when the caller's organisation has no such import. */
 export async function review(
   site: SiteBackend,
   importId: string,
-  filter?: ShapeFilter,
 ): Promise<Review | null> {
   const found = await site.findImport(importId);
   if (found === null) return null;
-  const [map, facts, only] = await Promise.all([
+  const [map, facts] = await Promise.all([
     site.map(importId),
     site.shapes(importId),
-    filter?.blocker || filter?.notice ? site.map(importId, filter) : undefined,
   ]);
   return {
     import: found,
     shapes: draftShapes(map.features, facts, found.overlaps),
-    filtered: only?.features.map((it) => String(it.properties.place)),
+    facts: Object.fromEntries(facts.map((it) => [String(it.place), it])),
   };
+}
+
+/** What a list of a draft's shapes can be narrowed to: to resolve, or 1 blocker or notice that is about shapes. */
+export type ListFilter =
+  | "to-resolve"
+  | Exclude<BlockerKind, "out-of-date" | "no-plot">
+  | Exclude<NoticeKind, "unmarked">;
+
+const BLOCKERS: readonly string[] = [
+  "open-defect",
+  "unanswered-match",
+  "no-type",
+  "no-height",
+] satisfies BlockerKind[];
+
+/**
+ * The places, as ids, of the shapes behind a filter, as the backend finds
+ * them. To resolve is every blocker the draft has that is about a shape.
+ */
+export async function listed(
+  site: SiteBackend,
+  draft: SiteImport,
+  filter: ListFilter,
+): Promise<string[]> {
+  const filters: ShapeFilter[] =
+    filter === "to-resolve"
+      ? draft.readiness.blockers
+          .filter((it) => BLOCKERS.includes(it.kind))
+          .map((it) => ({ blocker: it.kind }))
+      : BLOCKERS.includes(filter)
+        ? [{ blocker: filter as BlockerKind }]
+        : [{ notice: filter as NoticeKind }];
+  const maps = await Promise.all(filters.map((it) => site.map(draft.id, it)));
+  const places = new Set(
+    maps.flatMap((map) => map.features.map((it) => it.properties.place)),
+  );
+  return [...places].map(String);
 }
 
 /** The largest land file accepted, in bytes, or null for a role that may not upload. */

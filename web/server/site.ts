@@ -1,6 +1,7 @@
 import "server-only";
 import * as commands from "@/application/site/commands";
-import type { DraftRef, ShapeFilter } from "@/application/site/ports";
+import type { DraftRef } from "@/application/site/ports";
+import type { ListFilter } from "@/application/site/queries";
 import * as queries from "@/application/site/queries";
 import type { Mark, ObstacleDescription, Selection } from "@/domain/site";
 import { apiSite } from "@/infrastructure/api-site";
@@ -11,8 +12,15 @@ import { signedInClient } from "./session";
 
 const site = async () => apiSite(await signedInClient());
 
-export async function getReview(importId: string, filter?: ShapeFilter) {
-  return queries.review(await site(), importId, filter);
+export async function getReview(importId: string) {
+  return queries.review(await site(), importId);
+}
+
+/** The ids of the shapes behind a filter, or null when there is no such import. */
+export async function getListed(importId: string, filter: ListFilter) {
+  const backend = await site();
+  const draft = await backend.findImport(importId);
+  return draft === null ? null : queries.listed(backend, draft, filter);
 }
 
 export async function getLand(projectId: string) {
