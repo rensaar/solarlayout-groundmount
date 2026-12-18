@@ -80,7 +80,7 @@ export async function review(
 export type ListFilter =
   | "to-resolve"
   | Exclude<BlockerKind, "out-of-date" | "no-plot">
-  | Exclude<NoticeKind, "unmarked">;
+  | Exclude<NoticeKind, "unmarked" | "removed">;
 
 const BLOCKERS: readonly string[] = [
   "open-defect",

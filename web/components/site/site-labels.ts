@@ -16,7 +16,7 @@ const lists = new Intl.ListFormat("en-IN", {
   type: "conjunction",
 });
 
-function plural(n: number, { one, many }: Plural): string {
+export function plural(n: number, { one, many }: Plural): string {
   return (n === 1 ? one : many).replace("#", counts.format(n));
 }
 

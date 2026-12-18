@@ -60,7 +60,7 @@ import { siteImagery } from "@/lib/imagery";
 import { messages } from "@/lib/messages";
 import { projectPath } from "@/lib/routes";
 import { hasProblems, ShapeProblems } from "./shape-problems";
-import { siteLabels } from "./site-labels";
+import { plural, siteLabels } from "./site-labels";
 
 const r = messages.site.review;
 const labels = siteLabels();
@@ -132,6 +132,17 @@ export function ImportReview({
   // Against a current site, the map's Changes view shows what confirming
   // does, removed plots and obstacles included.
   const againstSite = draft.startedFrom !== undefined;
+  // The plots and obstacles that confirming removes have no shape to list, and
+  // the summary knows only its own kinds: the confirm dialog counts them.
+  // TODO(rensaar-ui#77): give them to the summary's Good to know.
+  const removed =
+    draft.readiness.notices.find((it) => it.kind === "removed")?.count ?? 0;
+  const shownReadiness = {
+    ...draft.readiness,
+    notices: draft.readiness.notices.flatMap((it) =>
+      it.kind === "removed" ? [] : [{ ...it, kind: it.kind }],
+    ),
+  };
   const mapShapes = useMemo(
     () => (view === "changes" ? withChanges(shapes, changes, land) : shapes),
     [view, shapes, changes, land],
@@ -310,7 +321,7 @@ export function ImportReview({
       onFilterChange={narrow}
       pick={pickOnMap}
       filteredIds={filteredIds}
-      readiness={draft.readiness}
+      readiness={shownReadiness}
       title={r.shapesTab}
       summary={
         <ImportSummary
@@ -318,7 +329,7 @@ export function ImportReview({
           ref={summaryRef}
           tabIndex={-1}
           shapes={shapes}
-          readiness={draft.readiness}
+          readiness={shownReadiness}
           onFilter={narrow}
           compact
           blocked={blocked}
@@ -442,6 +453,7 @@ export function ImportReview({
                 file: file ?? "",
               })}
             </DialogDescription>
+            {removed > 0 ? <p>{plural(removed, words.removed)}</p> : null}
             <p>{words.revisionNote}</p>
           </DialogBody>
           <DialogActions>

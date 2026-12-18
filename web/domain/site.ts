@@ -62,7 +62,7 @@ export type BlockerKind =
 
 /** What is good to know before confirming. It never stops it. */
 export type NoticeKind =
-  "unmarked" | "split-plot" | "line-to-check" | "joined-plot";
+  "unmarked" | "split-plot" | "line-to-check" | "joined-plot" | "removed";
 
 /** The backend's answer to "can this draft be confirmed?", with a count of each kind. */
 export interface Readiness {
