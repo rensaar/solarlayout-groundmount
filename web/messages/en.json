@@ -869,7 +869,8 @@
       "revisionNote": "A revision never changes. Importing a file, or editing names and facts, makes the next one.",
       "cancel": "Cancel",
       "confirm": "Confirm import",
-      "body": "Confirming makes revision {revision} of the site from {file}."
+      "body": "Confirming makes revision {revision} of the site from {file}.",
+      "close": "Close"
     },
     "map": {
       "imagery": {
