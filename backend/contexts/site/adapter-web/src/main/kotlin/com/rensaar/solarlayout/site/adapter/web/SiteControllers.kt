@@ -9,6 +9,8 @@ import com.rensaar.solarlayout.site.adapter.web.api.LandUploadsApi
 import com.rensaar.solarlayout.site.adapter.web.api.MatchCandidate
 import com.rensaar.solarlayout.site.adapter.web.api.MatchCandidateDistance
 import com.rensaar.solarlayout.site.adapter.web.api.MatchCandidates
+import com.rensaar.solarlayout.site.adapter.web.api.NotCandidate
+import com.rensaar.solarlayout.site.adapter.web.api.NotCandidateLimit
 import com.rensaar.solarlayout.site.adapter.web.api.SiteChangePage
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImportPage
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImportsApi
@@ -44,6 +46,7 @@ import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.util.UriComponentsBuilder
 import java.net.URI
 import com.rensaar.solarlayout.site.adapter.web.api.ChangeKind as ApiChangeKind
+import com.rensaar.solarlayout.site.adapter.web.api.NotCandidateCause as ApiNotCandidateCause
 import com.rensaar.solarlayout.site.adapter.web.api.NoticeKind as ApiNoticeKind
 import com.rensaar.solarlayout.site.adapter.web.api.ProblemKind as ApiProblemKind
 import com.rensaar.solarlayout.site.adapter.web.api.Site as ApiSite
@@ -180,16 +183,24 @@ class SiteImportsController(
         landId: String,
     ): ResponseEntity<MatchCandidates> {
         val query = ListMatchCandidates.Query(SiteImportId.parse(importId), landIdOf(landId))
-        val candidates = site.listCandidates(CurrentActor.get(), query)
+        val choices = site.listCandidates(CurrentActor.get(), query)
         val items =
-            candidates.map { candidate ->
+            choices.candidates.map { candidate ->
                 MatchCandidate(
                     candidate.place,
                     candidate.overlap,
                     candidate.distance?.let { MatchCandidateDistance(it.metres, MatchCandidateDistance.Unit.M) },
                 )
             }
-        return ResponseEntity.ok(MatchCandidates(landId, items))
+        val others =
+            choices.notCandidates.map { other ->
+                NotCandidate(
+                    other.place,
+                    ApiNotCandidateCause.valueOf(other.cause.name),
+                    other.limit?.let { NotCandidateLimit(it.metres, NotCandidateLimit.Unit.M) },
+                )
+            }
+        return ResponseEntity.ok(MatchCandidates(landId, items, others))
     }
 
     private companion object {

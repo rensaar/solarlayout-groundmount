@@ -178,6 +178,8 @@ class SiteControllersTest {
             jsonPath("$.id") { value(plot) }
             jsonPath("$.items[*].place") { value(contains(1)) }
             jsonPath("$.items[0].overlap") { value(closeTo(0.9, 0.001)) }
+            jsonPath("$.notCandidates[0].place") { value(2) }
+            jsonPath("$.notCandidates[0].cause") { value("no-overlap") }
         }
         review(import, 0, "shapes/2/confirm-match", """{"id": "$plot"}""")
         review(import, 1, "shapes/1/confirm-match", """{"id": "$plot"}""")
@@ -223,6 +225,8 @@ class SiteControllersTest {
             jsonPath("$.items[*].place") { value(contains(2)) }
             jsonPath("$.items[0].distance.unit") { value("m") }
             jsonPath("$.items[0].overlap") { doesNotExist() }
+            jsonPath("$.notCandidates[0].place") { value(1) }
+            jsonPath("$.notCandidates[0].cause") { value("kind") }
         }
     }
 

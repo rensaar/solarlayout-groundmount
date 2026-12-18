@@ -603,7 +603,7 @@ paths:
         - site-imports
       summary: List the shapes that may be a plot or obstacle
       description: >-
-        The draft's shapes that may be a plot or obstacle of the revision that the import started from, as for a proposal. For an area, the shapes that share more than 1 m² of land with it, each with how much of it they cover, largest first. For an obstacle that is a line or a point, the shapes of the same kind within 10 m, each with its distance, nearest first; between 2 lines, the largest distance counts (Q39). The user chooses 1 of them with confirm-match. Only shapes that can be what the plot or obstacle is are listed. A plot or obstacle that the revision does not have is not found. Needs site:read.
+        The draft's shapes that may be a plot or obstacle of the revision that the import started from, as for a proposal. For an area, the shapes that share more than 1 m² of land with it, each with how much of it they cover, largest first. For an obstacle that is a line or a point, the shapes of the same kind within 10 m, each with its distance, nearest first; between 2 lines, the largest distance counts (Q39). The user chooses 1 of them with confirm-match. Every other shape of the draft is listed apart, with why it cannot be chosen (A38). A plot or obstacle that the revision does not have is not found. Needs site:read.
       responses:
         "200":
           description: The shapes to choose from.
@@ -618,6 +618,9 @@ paths:
                     overlap: 0.94
                   - place: 7
                     overlap: 0.06
+                notCandidates:
+                  - place: 4
+                    cause: point-not-plot
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"
         "403":
@@ -2371,11 +2374,12 @@ components:
     MatchCandidates:
       type: object
       description: >-
-        The shapes that the user can choose as a plot or obstacle: largest overlap first for an area, nearest first for a line or a point.
+        Every shape of the draft, for choosing a plot or obstacle: the shapes that the user can choose, and the others, each with why it cannot be chosen (A38).
       additionalProperties: false
       required:
         - id
         - items
+        - notCandidates
       properties:
         id:
           $ref: "#/components/schemas/LandId"
@@ -2384,6 +2388,48 @@ components:
           description: The shapes, largest overlap first for an area, nearest first for a line or a point. Empty when no shape shares land with the area, or lies within 10 m of the line or point.
           items:
             $ref: "#/components/schemas/MatchCandidate"
+        notCandidates:
+          type: array
+          description: The other shapes of the draft, in the file's order, each with why it cannot be chosen.
+          items:
+            $ref: "#/components/schemas/NotCandidate"
+    NotCandidate:
+      type: object
+      description: >-
+        1 shape of the draft that cannot be chosen as the plot or obstacle, with why (A38).
+      additionalProperties: false
+      required:
+        - place
+        - cause
+      properties:
+        place:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The shape's place in the file's order.
+        cause:
+          $ref: "#/components/schemas/NotCandidateCause"
+        limit:
+          description: For too-far, how far a shape may lie from an obstacle that is a line or a point, in metres (Q39).
+          $ref: "./shared.yaml#/components/schemas/Length"
+      examples:
+        - place: 4
+          cause: point-not-plot
+        - place: 6
+          cause: too-far
+          limit:
+            value: 10
+            unit: m
+    NotCandidateCause:
+      type: string
+      description: >-
+        Why a shape cannot be chosen. kind: an obstacle drawn as a line or a point takes only a shape of the same kind, and 1 drawn as an area only an area. point-not-plot: a point is not a plot. joined-not-obstacle: joined points make plots only. no-overlap: it shares no land with the area. too-far: it lies further than the limit from the line or point.
+      enum:
+        - kind
+        - point-not-plot
+        - joined-not-obstacle
+        - no-overlap
+        - too-far
     ConfirmMatch:
       type: object
       description: >-
