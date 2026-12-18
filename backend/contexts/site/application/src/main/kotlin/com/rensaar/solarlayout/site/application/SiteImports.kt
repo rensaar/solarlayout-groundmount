@@ -14,6 +14,8 @@ import com.rensaar.solarlayout.sharedkernel.ViolationCode
 import com.rensaar.solarlayout.sharedkernel.Violations
 import com.rensaar.solarlayout.site.domain.Change
 import com.rensaar.solarlayout.site.domain.DraftShape
+import com.rensaar.solarlayout.site.domain.LandId
+import com.rensaar.solarlayout.site.domain.MatchCandidate
 import com.rensaar.solarlayout.site.domain.NewImports
 import com.rensaar.solarlayout.site.domain.NoticeKind
 import com.rensaar.solarlayout.site.domain.Overlap
@@ -27,6 +29,9 @@ import com.rensaar.solarlayout.site.domain.Source
 import com.rensaar.solarlayout.site.domain.SplitPlot
 import com.rensaar.solarlayout.site.domain.UploadedLand
 import com.rensaar.solarlayout.site.domain.flaggedLines
+import com.rensaar.solarlayout.site.domain.matchCandidates
+import com.rensaar.solarlayout.site.domain.matchDistances
+import com.rensaar.solarlayout.site.domain.matchOverlaps
 import com.rensaar.solarlayout.site.domain.overlaps
 import com.rensaar.solarlayout.site.domain.readiness
 import com.rensaar.solarlayout.site.domain.splitPlots
@@ -79,7 +84,8 @@ data class ShapeFilter(
 internal fun SiteStores.placesPassing(
     import: SiteImport,
     filter: ShapeFilter,
-): Set<Int>? = if (filter.isNone) null else readinessOf(import).shapesWith(filter.blocker, filter.notice)
+    startedFrom: SiteRevision? = startOf(import),
+): Set<Int>? = if (filter.isNone) null else readinessOf(import, startedFrom).shapesWith(filter.blocker, filter.notice)
 
 /** Starts a draft from an uploaded land file, for a project with or without a site. */
 class StartImportFromFile(
@@ -211,9 +217,16 @@ class ListDraftShapes(
         val filter: ShapeFilter = ShapeFilter(),
     )
 
+    /**
+     * The [page], with the places of its [linesToCheck], and by place the
+     * [overlaps] of its matches with areas and the [distances] of those with
+     * lines and points.
+     */
     data class Result(
         val page: Page<DraftShape>,
         val linesToCheck: Set<Int>,
+        val overlaps: Map<Int, Double>,
+        val distances: Map<Int, Length>,
     )
 
     override fun execute(
@@ -221,27 +234,32 @@ class ListDraftShapes(
         command: Query,
     ): Result =
         ports.transactions.read {
-            val page = if (command.filter.isNone) unfiltered(command) else filtered(command)
+            val (page, startedFrom) = if (command.filter.isNone) unfiltered(command) else filtered(command)
             Result(
                 page,
                 page.items
                     .flaggedLines(stores.setbackRules())
                     .map { it.place }
                     .toSet(),
+                startedFrom?.let(page.items::matchOverlaps).orEmpty(),
+                startedFrom?.let(page.items::matchDistances).orEmpty(),
             )
         }
 
-    private fun unfiltered(query: Query): Page<DraftShape> {
-        stores.imports.overview(query.importId) ?: throw NotFound("site import ${query.importId}")
-        return stores.imports.shapes(query.importId, query.after, query.limit)
+    /** The page, and the revision that the import started from when a shape on it has a match. */
+    private fun unfiltered(query: Query): Pair<Page<DraftShape>, SiteRevision?> {
+        val overview = stores.imports.overview(query.importId) ?: throw NotFound("site import ${query.importId}")
+        val page = stores.imports.shapes(query.importId, query.after, query.limit)
+        return page to if (page.items.any { it.match != null }) stores.startOf(overview) else null
     }
 
     /** Reads the whole import, as its readiness needs every shape. */
-    private fun filtered(query: Query): Page<DraftShape> {
+    private fun filtered(query: Query): Pair<Page<DraftShape>, SiteRevision?> {
         val import = stores.imports.find(query.importId) ?: throw NotFound("site import ${query.importId}")
-        val places = checkNotNull(stores.placesPassing(import, query.filter))
+        val startedFrom = stores.startOf(import)
+        val places = checkNotNull(stores.placesPassing(import, query.filter, startedFrom))
         val after = query.after ?: 0
-        return Page.of(import.shapes.filter { it.place > after && it.place in places }, query.limit)
+        return Page.of(import.shapes.filter { it.place > after && it.place in places }, query.limit) to startedFrom
     }
 }
 
@@ -283,10 +301,16 @@ class GetDraftMap(
         val filter: ShapeFilter = ShapeFilter(),
     )
 
-    /** The [import], with the [shapes] to show. */
+    /**
+     * The [import], with the [shapes] to show, and by place the [overlaps] of
+     * their matches with areas and the [distances] of those with lines and
+     * points.
+     */
     data class Result(
         val import: SiteImport,
         val shapes: List<DraftShape>,
+        val overlaps: Map<Int, Double>,
+        val distances: Map<Int, Length>,
     )
 
     override fun execute(
@@ -295,7 +319,40 @@ class GetDraftMap(
     ): Result =
         ports.transactions.read {
             val import = stores.imports.find(command.importId) ?: throw NotFound("site import ${command.importId}")
-            val places = stores.placesPassing(import, command.filter)
-            Result(import, if (places == null) import.shapes else import.shapes.filter { it.place in places })
+            val startedFrom = stores.startOf(import)
+            val places = stores.placesPassing(import, command.filter, startedFrom)
+            val shapes = if (places == null) import.shapes else import.shapes.filter { it.place in places }
+            Result(
+                import,
+                shapes,
+                startedFrom?.let(shapes::matchOverlaps).orEmpty(),
+                startedFrom?.let(shapes::matchDistances).orEmpty(),
+            )
+        }
+}
+
+/**
+ * The shapes of a draft that the user can choose as a plot or obstacle of
+ * the revision it started from, each with how much of it they cover or how
+ * far they lie from it. A plot
+ * or obstacle that the revision does not have is not found.
+ */
+class ListMatchCandidates(
+    private val stores: SiteStores,
+    private val ports: CommonPorts,
+) : UseCase<ListMatchCandidates.Query, List<MatchCandidate>>(Access.Requires(Permission.SITE_READ)) {
+    data class Query(
+        val importId: SiteImportId,
+        val id: LandId,
+    )
+
+    override fun execute(
+        actor: Actor,
+        command: Query,
+    ): List<MatchCandidate> =
+        ports.transactions.read {
+            val import = stores.imports.find(command.importId) ?: throw NotFound("site import ${command.importId}")
+            stores.startOf(import)?.let { import.matchCandidates(command.id, it) }
+                ?: throw NotFound("plot or obstacle ${command.id}")
         }
 }

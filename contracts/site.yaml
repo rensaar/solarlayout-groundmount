@@ -184,6 +184,9 @@ paths:
                     loop:
                       value: 0.29
                       unit: m2
+                    loopLimit:
+                      value: 1
+                      unit: m2
                   - place: 5
                     name: P5
                     kind: other
@@ -278,6 +281,9 @@ paths:
                         loop:
                           value: 0.29
                           unit: m2
+                        loopLimit:
+                          value: 1
+                          unit: m2
                       - place: 5
                         name: P5
                         kind: other
@@ -331,6 +337,9 @@ paths:
                         state: repaired
                         loop:
                           value: 0.29
+                          unit: m2
+                        loopLimit:
+                          value: 1
                           unit: m2
                       - place: 5
                         name: P5
@@ -568,6 +577,51 @@ paths:
           $ref: "./shared.yaml#/components/responses/ValidationProblem"
         default:
           $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/match-candidates/{landId}:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+      - name: landId
+        in: path
+        required: true
+        description: The ID of a plot or obstacle of the revision that the import started from.
+        schema:
+          $ref: "#/components/schemas/LandId"
+    get:
+      operationId: listMatchCandidates
+      tags:
+        - site-imports
+      summary: List the shapes that may be a plot or obstacle
+      description: >-
+        The draft's shapes that may be a plot or obstacle of the revision that the import started from, as for a proposal. For an area, the shapes that share more than 1 m² of land with it, each with how much of it they cover, largest first. For an obstacle that is a line or a point, the shapes of the same kind within 10 m, each with its distance, nearest first; between 2 lines, the largest distance counts (Q39). The user chooses 1 of them with confirm-match. Only shapes that can be what the plot or obstacle is are listed. A plot or obstacle that the revision does not have is not found. Needs site:read.
+      responses:
+        "200":
+          description: The shapes to choose from.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatchCandidates"
+              example:
+                id: plot_01kc7v2m3n4p5q6r7s8t9v0w1z
+                items:
+                  - place: 3
+                    overlap: 0.94
+                  - place: 7
+                    overlap: 0.06
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
   /v1/site-imports/{importId}/mark:
     parameters:
       - name: importId
@@ -635,6 +689,9 @@ paths:
                     state: repaired
                     loop:
                       value: 0.29
+                      unit: m2
+                    loopLimit:
+                      value: 1
                       unit: m2
                   - place: 5
                     name: P5
@@ -746,6 +803,9 @@ paths:
                     state: repaired
                     loop:
                       value: 0.29
+                      unit: m2
+                    loopLimit:
+                      value: 1
                       unit: m2
                   - place: 5
                     name: P5
@@ -868,6 +928,9 @@ paths:
                     loop:
                       value: 0.29
                       unit: m2
+                    loopLimit:
+                      value: 1
+                      unit: m2
                   - place: 5
                     name: P5
                     kind: other
@@ -988,6 +1051,9 @@ paths:
                     state: repaired
                     loop:
                       value: 0.29
+                      unit: m2
+                    loopLimit:
+                      value: 1
                       unit: m2
                   - place: 5
                     name: P5
@@ -1110,6 +1176,9 @@ paths:
                     loop:
                       value: 0.29
                       unit: m2
+                    loopLimit:
+                      value: 1
+                      unit: m2
                   - place: 5
                     name: P5
                     kind: other
@@ -1222,6 +1291,9 @@ paths:
                     state: repaired
                     loop:
                       value: 0.29
+                      unit: m2
+                    loopLimit:
+                      value: 1
                       unit: m2
                   - place: 5
                     name: P5
@@ -1352,6 +1424,9 @@ paths:
                     state: repaired
                     loop:
                       value: 0.29
+                      unit: m2
+                    loopLimit:
+                      value: 1
                       unit: m2
                   - place: 5
                     name: P5
@@ -1530,6 +1605,9 @@ paths:
                     state: repaired
                     loop:
                       value: 0.29
+                      unit: m2
+                    loopLimit:
+                      value: 1
                       unit: m2
                   - place: 5
                     name: P5
@@ -2192,7 +2270,7 @@ components:
     Defect:
       type: object
       description: >-
-        1 thing wrong with a shape in the file, with its size: the width of a gap, the area of the largest loop, or the area of the holes outside the outer edge. An other defect has its reason, and no other kind has one.
+        1 thing wrong with a shape in the file, with its size: the width of a gap, the area of the largest loop, or the area of the holes outside the outer edge, and the limit up to which it is repaired without asking. An other defect has its reason, and no other kind has one. For a loop in a hole, the loop is the hole's largest loop, when that is the cause.
       additionalProperties: false
       required:
         - kind
@@ -2207,6 +2285,13 @@ components:
         loop:
           $ref: "./shared.yaml#/components/schemas/Area"
         outside:
+          $ref: "./shared.yaml#/components/schemas/Area"
+        gapLimit:
+          description: The largest gap that is closed without asking, 100 m. A larger one waits for the user. Only a gap has it.
+          $ref: "./shared.yaml#/components/schemas/Length"
+        loopLimit:
+          description: >-
+            The largest loop that is removed without asking, 1 m². A larger one waits for the user, or, in a hole, leaves the shape to be left out. A self-crossing has it. An other defect for a loop in a hole has it only when the cause is a loop over 1 m²; when a ring of the hole has no part with an area, it has none.
           $ref: "./shared.yaml#/components/schemas/Area"
         reason:
           $ref: "#/components/schemas/OtherReason"
@@ -2227,7 +2312,7 @@ components:
     Match:
       type: object
       description: >-
-        The plot or obstacle of the current revision that a shape is the same land as.
+        The plot or obstacle of the current revision that a shape is the same land as, with how alike they are: the overlap for an area, the distance for a line or a point.
       additionalProperties: false
       required:
         - id
@@ -2237,6 +2322,62 @@ components:
           $ref: "#/components/schemas/LandId"
         state:
           $ref: "#/components/schemas/MatchState"
+        overlap:
+          $ref: "#/components/schemas/OverlapFraction"
+        distance:
+          description: >-
+            For an obstacle that is a line or a point, how far the shape lies from it, in metres: between 2 lines, the largest distance (Q39). Absent for a plot or obstacle that is an area, which has the overlap instead.
+          $ref: "./shared.yaml#/components/schemas/Length"
+    OverlapFraction:
+      type: number
+      format: double
+      minimum: 0
+      maximum: 1
+      description: >-
+        How much of a plot or obstacle of the revision that the import started from a shape covers, as a fraction of its area, from 0 to 1. It is known only for a plot or obstacle that is an area, and a shape with an area as it is: not a point, not a line for an obstacle, and not a boundary with an open defect.
+      examples:
+        - 0.94
+    MatchCandidate:
+      type: object
+      description: >-
+        1 shape of the draft that may be a plot or obstacle, with exactly 1 of the overlap, for an area, or the distance, for a line or a point.
+      additionalProperties: false
+      required:
+        - place
+      properties:
+        place:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The shape's place in the file's order.
+        overlap:
+          $ref: "#/components/schemas/OverlapFraction"
+        distance:
+          description: How far the shape lies from an obstacle that is a line or a point, in metres. Between 2 lines, the largest distance.
+          $ref: "./shared.yaml#/components/schemas/Length"
+      examples:
+        - place: 3
+          overlap: 0.94
+        - place: 2
+          distance:
+            value: 3.2
+            unit: m
+    MatchCandidates:
+      type: object
+      description: >-
+        The shapes that the user can choose as a plot or obstacle: largest overlap first for an area, nearest first for a line or a point.
+      additionalProperties: false
+      required:
+        - id
+        - items
+      properties:
+        id:
+          $ref: "#/components/schemas/LandId"
+        items:
+          type: array
+          description: The shapes, largest overlap first for an area, nearest first for a line or a point. Empty when no shape shares land with the area, or lies within 10 m of the line or point.
+          items:
+            $ref: "#/components/schemas/MatchCandidate"
     ConfirmMatch:
       type: object
       description: >-
@@ -2367,6 +2508,13 @@ components:
         loop:
           $ref: "./shared.yaml#/components/schemas/Area"
         outside:
+          $ref: "./shared.yaml#/components/schemas/Area"
+        gapLimit:
+          description: The largest gap that is closed without asking, 100 m. A larger one waits for the user. Only a gap has it.
+          $ref: "./shared.yaml#/components/schemas/Length"
+        loopLimit:
+          description: >-
+            The largest loop that is removed without asking, 1 m². A larger one waits for the user, or, in a hole, leaves the shape to be left out. A self-crossing has it. An other defect for a loop in a hole has it only when the cause is a loop over 1 m²; when a ring of the hole has no part with an area, it has none.
           $ref: "./shared.yaml#/components/schemas/Area"
         reason:
           $ref: "#/components/schemas/OtherReason"
@@ -2679,6 +2827,9 @@ components:
             type: integer
             format: int32
             minimum: 1
+        closingLength:
+          description: For a joined plot, the distance from its last point back to its first, where it is closed at any distance.
+          $ref: "./shared.yaml#/components/schemas/Length"
         areaInFile:
           type: string
           description: The area as the file states it. Information only.
@@ -2797,6 +2948,9 @@ components:
           $ref: "#/components/schemas/ObstacleType"
         match:
           $ref: "#/components/schemas/Match"
+        closingLength:
+          description: For a joined plot, the distance from its last point back to its first, where it is closed at any distance.
+          $ref: "./shared.yaml#/components/schemas/Length"
         defects:
           type: array
           description: What was wrong with it in the file.
@@ -2809,7 +2963,20 @@ components:
           type: array
           description: For a boundary that crosses itself, the parts to choose from, largest first.
           items:
-            $ref: "#/components/schemas/Geometry"
+            $ref: "#/components/schemas/Part"
+    Part:
+      type: object
+      description: >-
+        1 of the parts that a boundary crossing itself falls into, which the user may keep, with the area it would have as a plot.
+      additionalProperties: false
+      required:
+        - geometry
+        - area
+      properties:
+        geometry:
+          $ref: "#/components/schemas/Geometry"
+        area:
+          $ref: "./shared.yaml#/components/schemas/Area"
     MapArea:
       type: object
       description: >-

@@ -5,7 +5,6 @@ import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.sharedkernel.Violation
 import com.rensaar.solarlayout.sharedkernel.ViolationCode
 import com.rensaar.solarlayout.sharedkernel.Voltage
-import com.rensaar.solarlayout.site.adapter.web.api.ConfirmMatch
 import com.rensaar.solarlayout.site.adapter.web.api.ResolveDefect
 import com.rensaar.solarlayout.site.application.DraftRef
 import com.rensaar.solarlayout.site.domain.LandId
@@ -34,8 +33,8 @@ internal fun draftRef(
     ifMatch: String,
 ) = DraftRef(SiteImportId.parse(importId), ETags.versionIn(ifMatch))
 
-/** The plot or obstacle with this ID, which its prefix tells apart. */
-internal fun ConfirmMatch.toLandId(): LandId =
+/** The plot or obstacle with this [id], which its prefix tells apart. */
+internal fun landIdOf(id: String): LandId =
     if (id.startsWith("${PlotId.prefix}_")) PlotId.parse(id) else ObstacleId.parse(id)
 
 /** The 1 way that a request selects shapes. */

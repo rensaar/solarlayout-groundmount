@@ -45,6 +45,15 @@ data class ObstacleDescription(
     }
 }
 
+/** 1 of the parts that a boundary crossing itself falls into, with the [area] it has once the user keeps it. */
+data class Part(
+    val shape: AreaShape,
+    val area: Area,
+)
+
+/** The area of [this], measured on a plane centred on it. */
+private fun AreaShape.measured() = Area(LocalPlane.centredOn(listOf(this)).polygonOf(this).area)
+
 /** 1 point, line or area in a draft, as uploaded and as repaired, with what the user said about it. */
 data class DraftShape(
     /** Its place in the file's order, from 1. A joined plot comes after the file's shapes. */
@@ -81,8 +90,20 @@ data class DraftShape(
     internal val plotShape: AreaShape? get() = (repaired ?: drawnArea)?.takeUnless { hasOpenDefect }
 
     /** The parts to choose from when the boundary crosses itself, largest first. */
-    val parts: List<AreaShape>
-        get() = checkedParts.map { it.area }
+    val parts: List<Part>
+        get() = checkedParts.map { Part(it.area, it.area.measured()) }
+
+    /**
+     * For a joined plot, the distance from its last point back to its first,
+     * where it is closed at any distance (A18).
+     */
+    val closingLength: Length?
+        get() {
+            if (joinedFrom.isEmpty()) return null
+            val corners = (uploaded as AreaShape).outer
+            val plane = LocalPlane.centredOn(listOf(uploaded))
+            return Length(plane.pointOf(corners[corners.size - 2]).distance(plane.pointOf(corners.first())))
+        }
 
     private val checkedParts: List<BoundaryCheck.Part>
         get() = if (stateOf(DefectKind.SELF_CROSSING) == null) emptyList() else check(gapClosed = true)?.parts.orEmpty()
@@ -91,7 +112,7 @@ data class DraftShape(
     val measuredArea: Area?
         get() {
             val area = plotShape.takeIf { uploaded is AreaShape || mark == Mark.PLOT } ?: return null
-            return Area(LocalPlane.centredOn(listOf(area)).polygonOf(area).area)
+            return area.measured()
         }
 
     /** Whether it may be marked as [mark]. A point is no boundary, and joining points makes plots only. */

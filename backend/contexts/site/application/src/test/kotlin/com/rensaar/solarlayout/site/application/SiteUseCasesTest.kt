@@ -36,6 +36,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
@@ -239,6 +240,40 @@ class SiteUseCasesTest {
     }
 
     @Test
+    fun `a match in the list and on the map, and each shape to choose instead, give how much of the plot they cover`() {
+        val plot = confirmedLand().plots.single()
+        val draft = start(upload(CORRECTED_PLOT)).import
+
+        val listed = site.listShapes(member, ListDraftShapes.Query(draft.id, after = null, limit = 10))
+        val mapped = site.getMap(member, GetDraftMap.Query(draft.id))
+        val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, plot.id))
+
+        // The corrected triangle is 2 thirds of the plot's.
+        listed.overlaps.keys shouldBe setOf(1)
+        listed.overlaps.getValue(1) shouldBe (2.0 / 3 plusOrMinus 0.001)
+        mapped.overlaps shouldBe listed.overlaps
+        candidates.map { it.place to it.overlap } shouldContainExactly listOf(1 to listed.overlaps.getValue(1))
+        shouldThrow<NotFound> { site.listCandidates(member, ListMatchCandidates.Query(draft.id, PlotId.next(ids))) }
+    }
+
+    @Test
+    fun `a match with a line, in the list and on the map, and each line to choose instead, give how far it lies`() {
+        val line = confirmedLand().obstacles.single()
+        val draft = start(upload("line TL 74.99,25.00102 75.01,25.00102")).import
+
+        val listed = site.listShapes(member, ListDraftShapes.Query(draft.id, after = null, limit = 10))
+        val mapped = site.getMap(member, GetDraftMap.Query(draft.id))
+        val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, line.id))
+
+        // 0.00002° of latitude is about 2.2 m.
+        listed.distances.keys shouldBe setOf(1)
+        listed.distances.getValue(1).metres shouldBe (2.2 plusOrMinus 0.05)
+        listed.overlaps.keys.shouldBeEmpty()
+        mapped.distances shouldBe listed.distances
+        candidates.map { it.place to it.distance } shouldContainExactly listOf(1 to listed.distances.getValue(1))
+    }
+
+    @Test
     fun `a proposed match marked as new removes the old plot, and the changes come in pages`() {
         val land = confirmedLand()
         val (plot, line) = land.plots.single() to land.obstacles.single()
@@ -262,6 +297,9 @@ class SiteUseCasesTest {
 
         draft.changes shouldBe null
         site.listChanges(member, ListSiteChanges.Query(draft.import.id, 0, 10)).items.shouldBeEmpty()
+        shouldThrow<NotFound> {
+            site.listCandidates(member, ListMatchCandidates.Query(draft.import.id, PlotId.next(ids)))
+        }
     }
 
     @Test
@@ -380,6 +418,8 @@ class SiteUseCasesTest {
         shouldThrow<AccessDenied> { site.getImport(nobody, draft.id) }
         shouldThrow<AccessDenied> { site.getSite(nobody, project) }
         shouldThrow<AccessDenied> { site.listChanges(nobody, ListSiteChanges.Query(draft.id, 0, 10)) }
+        val candidates = ListMatchCandidates.Query(draft.id, PlotId.next(ids))
+        shouldThrow<AccessDenied> { site.listCandidates(nobody, candidates) }
         shouldThrow<AccessDenied> { site.getPreview(nobody, GetBuildableAreaPreview.Query(SiteId.next(ids), 1)) }
         events.shouldBeEmpty()
     }

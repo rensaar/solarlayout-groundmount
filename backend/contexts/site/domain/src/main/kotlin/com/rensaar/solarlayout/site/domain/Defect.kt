@@ -47,7 +47,8 @@ enum class OtherReason {
 /**
  * Something wrong with a shape as uploaded: a gap of this [gap], a crossing
  * whose largest loop has this [loop], holes that lie [outside] the outer
- * edge with this much of their area, or an other defect for its [reason].
+ * edge with this much of their area, or an other defect for its [reason],
+ * with the [loop] of a hole when that is its cause.
  */
 data class Defect(
     val kind: DefectKind,
@@ -63,8 +64,27 @@ data class Defect(
         ) { "Only an other defect has a reason, and it always has 1." }
     }
 
+    /** The largest gap that is closed without asking (Q18). Only a gap has it. */
+    val gapLimit: Length? get() = if (kind == DefectKind.GAP) Length(BoundaryCheck.LARGEST_GAP) else null
+
+    /**
+     * The largest loop that is removed without asking (Q33, Q51). A
+     * self-crossing has it, and a loop in a hole when a loop over it is the
+     * cause, not a ring without an area.
+     */
+    val loopLimit: Area?
+        get() =
+            if (kind == DefectKind.SELF_CROSSING || (reason == OtherReason.LOOP_IN_A_HOLE && loop != null)) {
+                Area(BoundaryCheck.LARGEST_LOOP)
+            } else {
+                null
+            }
+
     internal companion object {
-        fun other(reason: OtherReason) = Defect(DefectKind.OTHER, DefectState.OPEN, reason = reason)
+        fun other(
+            reason: OtherReason,
+            loop: Area? = null,
+        ) = Defect(DefectKind.OTHER, DefectState.OPEN, loop = loop, reason = reason)
     }
 }
 

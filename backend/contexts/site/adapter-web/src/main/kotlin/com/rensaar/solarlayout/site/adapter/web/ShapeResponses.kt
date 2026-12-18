@@ -1,13 +1,16 @@
 package com.rensaar.solarlayout.site.adapter.web
 
+import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.sharedkernel.Voltage
 import com.rensaar.solarlayout.site.adapter.web.api.DraftFeature
 import com.rensaar.solarlayout.site.adapter.web.api.DraftMap
 import com.rensaar.solarlayout.site.adapter.web.api.DraftProperties
+import com.rensaar.solarlayout.site.adapter.web.api.DraftShapeClosingLength
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShapeMeasuredArea
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionHeight
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionLineVoltage
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionWidth
+import com.rensaar.solarlayout.site.adapter.web.api.Part
 import com.rensaar.solarlayout.site.adapter.web.api.ShapeKind
 import com.rensaar.solarlayout.site.domain.AreaShape
 import com.rensaar.solarlayout.site.domain.Defect
@@ -26,21 +29,28 @@ import com.rensaar.solarlayout.site.adapter.web.api.ObstacleType as ApiObstacleT
 // The contract's shapes of a draft's points, lines and areas, in a list and
 // on a map (contracts/site.yaml).
 
-internal fun DraftShape.toResponse(voltageToCheck: Boolean) =
-    ApiDraftShape(
-        place = place,
-        folder = folder,
-        kind = kind(),
-        joinedFrom = joinedFrom,
-        voltageToCheck = voltageToCheck,
-        defects = defects.map(Defect::toResponse),
-        name = name,
-        mark = mark?.toResponse(),
-        areaInFile = areaInFile,
-        measuredArea = measuredArea?.let { DraftShapeMeasuredArea(it.squareMetres, DraftShapeMeasuredArea.Unit.M2) },
-        obstacle = if (mark == Mark.OBSTACLE) facts() else null,
-        match = match?.toResponse(),
-    )
+/** The shape for a list, with the [overlap] or the [distance] of its match when that is known. */
+internal fun DraftShape.toResponse(
+    voltageToCheck: Boolean,
+    overlap: Double?,
+    distance: Length?,
+) = ApiDraftShape(
+    place = place,
+    folder = folder,
+    kind = kind(),
+    joinedFrom = joinedFrom,
+    closingLength = closingLength?.toClosingLength(),
+    voltageToCheck = voltageToCheck,
+    defects = defects.map(Defect::toResponse),
+    name = name,
+    mark = mark?.toResponse(),
+    areaInFile = areaInFile,
+    measuredArea = measuredArea?.let { DraftShapeMeasuredArea(it.squareMetres, DraftShapeMeasuredArea.Unit.M2) },
+    obstacle = if (mark == Mark.OBSTACLE) facts() else null,
+    match = match?.toResponse(overlap, distance),
+)
+
+private fun Length.toClosingLength() = DraftShapeClosingLength(metres, DraftShapeClosingLength.Unit.M)
 
 private fun DraftShape.facts() =
     ApiObstacleDescription(
@@ -64,25 +74,38 @@ private fun DraftShape.kind() =
         is AreaShape -> ShapeKind.AREA
     }
 
-/** The [shapes] of the import, as GeoJSON, with the import's version. */
-internal fun SiteImport.toMap(shapes: List<DraftShape>) =
-    DraftMap(DraftMap.Type.FEATURE_COLLECTION, version, shapes.map { it.toFeature() })
+/**
+ * The [shapes] of the import, as GeoJSON, with the import's version, and by
+ * place the [overlaps] and [distances] of their matches.
+ */
+internal fun SiteImport.toMap(
+    shapes: List<DraftShape>,
+    overlaps: Map<Int, Double>,
+    distances: Map<Int, Length>,
+) = DraftMap(
+    DraftMap.Type.FEATURE_COLLECTION,
+    version,
+    shapes.map { it.toFeature(overlaps[it.place], distances[it.place]) },
+)
 
-private fun DraftShape.toFeature() =
-    DraftFeature(
-        DraftFeature.Type.FEATURE,
-        place,
-        uploaded.toGeometry(),
-        DraftProperties(
-            place = place,
-            folder = folder,
-            kind = kind(),
-            defects = defects.map(Defect::toResponse),
-            name = name,
-            mark = mark?.toResponse(),
-            obstacleType = type?.toResponse(),
-            match = match?.toResponse(),
-            repaired = repaired?.toGeometry(),
-            parts = parts.map { it.toGeometry() }.ifEmpty { null },
-        ),
-    )
+private fun DraftShape.toFeature(
+    overlap: Double?,
+    distance: Length?,
+) = DraftFeature(
+    DraftFeature.Type.FEATURE,
+    place,
+    uploaded.toGeometry(),
+    DraftProperties(
+        place = place,
+        folder = folder,
+        kind = kind(),
+        defects = defects.map(Defect::toResponse),
+        name = name,
+        mark = mark?.toResponse(),
+        obstacleType = type?.toResponse(),
+        match = match?.toResponse(overlap, distance),
+        closingLength = closingLength?.toClosingLength(),
+        repaired = repaired?.toGeometry(),
+        parts = parts.map { Part(it.shape.toGeometry(), it.area.toDefectArea()) }.ifEmpty { null },
+    ),
+)

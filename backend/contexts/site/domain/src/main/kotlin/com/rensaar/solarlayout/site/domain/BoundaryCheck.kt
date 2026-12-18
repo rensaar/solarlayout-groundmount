@@ -89,9 +89,15 @@ internal class BoundaryCheck(
         val rings = area.boundaries.map { CrossedRing(it.map(plane::pointOf)) }
         val loop = Area(rings.maxOf { it.largestLoop })
         val without = withoutLoops(rings)
+        val holeLoop = rings.drop(1).maxOfOrNull { it.largestLoop } ?: 0.0
         return when {
-            // A large loop in a hole leaves no part to choose.
-            without == null || rings.drop(1).any { it.largestLoop > LARGEST_LOOP } -> {
+            // A large loop in a hole leaves no part to choose. The defect keeps the loop, which is its cause.
+            holeLoop > LARGEST_LOOP -> {
+                listOf(Defect.other(OtherReason.LOOP_IN_A_HOLE, Area(holeLoop))) to null
+            }
+
+            // So does a ring without a part with an area.
+            without == null -> {
                 listOf(Defect.other(OtherReason.LOOP_IN_A_HOLE)) to null
             }
 
@@ -154,20 +160,20 @@ internal class BoundaryCheck(
     private fun asUploaded(corners: List<Coordinate>): List<Position> =
         corners.map { drawn[it] ?: plane.positionOf(it) }.let { it.dropLast(1) + it.first() }
 
-    private companion object {
+    companion object {
         /** The smallest number of different corners of a boundary. */
-        const val CORNERS = 3
+        private const val CORNERS = 3
 
         /**
          * Corners in a strip this narrow lie on 1 line, in metres: far above
          * rounding, far below the land data (A37).
          */
-        const val FLAT = 0.001
+        private const val FLAT = 0.001
 
-        /** The largest gap that is closed without asking, in metres. */
+        /** The largest gap that is closed without asking, in metres (Q18). */
         const val LARGEST_GAP = 100.0
 
-        /** The largest loop that is removed without asking, in square metres. */
+        /** The largest loop that is removed without asking, in square metres (Q33). */
         const val LARGEST_LOOP = 1.0
     }
 }

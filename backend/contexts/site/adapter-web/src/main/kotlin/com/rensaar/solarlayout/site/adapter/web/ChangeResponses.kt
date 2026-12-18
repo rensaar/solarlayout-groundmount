@@ -1,6 +1,8 @@
 package com.rensaar.solarlayout.site.adapter.web
 
+import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.site.adapter.web.api.ChangeCounts
+import com.rensaar.solarlayout.site.adapter.web.api.MatchDistance
 import com.rensaar.solarlayout.site.adapter.web.api.SiteChange
 import com.rensaar.solarlayout.site.domain.Change
 import com.rensaar.solarlayout.site.domain.ChangeKind
@@ -15,7 +17,19 @@ import com.rensaar.solarlayout.site.adapter.web.api.SplitPlot as ApiSplitPlot
 // The contract's shapes of what an import changes against the revision it
 // started from (contracts/site.yaml).
 
-internal fun Match.toResponse() = ApiMatch(id.toString(), ApiMatchState.valueOf(state.name))
+/**
+ * The match, with how much of its plot or obstacle the shape covers, or for
+ * a line or a point how far the shape lies from it, when that is known.
+ */
+internal fun Match.toResponse(
+    overlap: Double?,
+    distance: Length?,
+) = ApiMatch(
+    id.toString(),
+    ApiMatchState.valueOf(state.name),
+    overlap,
+    distance?.let { MatchDistance(it.metres, MatchDistance.Unit.M) },
+)
 
 internal fun List<Change>.counts(): ChangeCounts {
     val byKind = groupingBy { it.kind }.eachCount()
