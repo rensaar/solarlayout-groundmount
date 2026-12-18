@@ -1,0 +1,284 @@
+// A project's site and the imports it comes from, as the backend reports them
+// (contracts/site.yaml). Types only: the backend reads the files, finds the
+// defects, matches the shapes and decides whether a draft can be confirmed
+// (web/CLAUDE.md).
+
+/** A length in metres, the unit the API speaks (SI). */
+export interface Length {
+  value: number;
+  unit: "m";
+}
+
+/** A horizontal area in square metres (SI). */
+export interface Area {
+  value: number;
+  unit: "m2";
+}
+
+/** A voltage in volts (SI). */
+export interface Voltage {
+  value: number;
+  unit: "V";
+}
+
+/** Longitude, then latitude, in degrees, in WGS 84. */
+export type Position = [number, number];
+
+/** A GeoJSON geometry, of the kinds a land file holds. */
+export type Geometry =
+  | { type: "Point"; coordinates: Position }
+  | { type: "LineString"; coordinates: Position[] }
+  | { type: "MultiLineString"; coordinates: Position[][] }
+  | { type: "Polygon"; coordinates: Position[][] };
+
+export type ShapeKind = "point" | "line" | "area";
+export type Mark = "plot" | "obstacle" | "left-out";
+export type ObstacleType =
+  | "tree"
+  | "building"
+  | "water-body"
+  | "stream"
+  | "canal"
+  | "road"
+  | "transmission-line"
+  | "other";
+export type LineCurrent = "ac" | "dc";
+export type DefectKind = "gap" | "self-crossing" | "crossing-hole" | "other";
+export type OtherReason =
+  "too-few-corners" | "hole-cannot-be-cut" | "loop-in-a-hole";
+export type DefectState = "open" | "repaired" | "resolved";
+export type ImportState = "draft" | "confirmed" | "discarded";
+export type MatchState = "identical" | "proposed" | "confirmed";
+export type ChangeKind = "added" | "removed" | "corrected" | "unchanged";
+
+/** What stops a draft from being confirmed. The backend decides. */
+export type BlockerKind =
+  | "open-defect"
+  | "no-type"
+  | "no-height"
+  | "unanswered-match"
+  | "no-plot"
+  | "out-of-date";
+
+/** What is good to know before confirming. It never stops it. */
+export type NoticeKind =
+  "unmarked" | "split-plot" | "line-to-check" | "joined-plot";
+
+/** The backend's answer to "can this draft be confirmed?", with a count of each kind. */
+export interface Readiness {
+  blockers: { kind: BlockerKind; count: number }[];
+  notices: { kind: NoticeKind; count: number }[];
+}
+
+export interface Defect {
+  kind: DefectKind;
+  state: DefectState;
+  gap?: Length;
+  loop?: Area;
+  outside?: Area;
+  reason?: OtherReason;
+}
+
+/** A defect, with the place of the shape it is in. */
+export interface ShapeDefect extends Defect {
+  place: number;
+  name?: string;
+}
+
+export interface OriginalFile {
+  name: string;
+  sizeBytes: number;
+  sha256: string;
+  type: "kml" | "kmz";
+}
+
+/** Where a draft or a revision came from. */
+export interface Source {
+  date: string;
+  addedBy: string;
+  file?: OriginalFile;
+  editedFrom?: number;
+  coordinateSystem?: string;
+  accuracy?: Length;
+  surveyDate?: string;
+}
+
+export interface ObstacleDescription {
+  type?: ObstacleType;
+  lineVoltage?: Voltage;
+  lineCurrent?: LineCurrent;
+  height?: Length;
+  width?: Length;
+}
+
+/** A match with a plot or an obstacle of the current site. */
+export interface Match {
+  id: string;
+  state: MatchState;
+}
+
+/** An import: a draft from a land file or from the current revision. */
+export interface SiteImport {
+  id: string;
+  projectId: string;
+  siteId?: string;
+  startedFrom?: number;
+  state: ImportState;
+  source: Source;
+  shapes: {
+    points: number;
+    lines: number;
+    areas: number;
+    joinedPlots: number;
+  };
+  marked: { plots: number; obstacles: number; leftOut: number };
+  changes?: {
+    added: number;
+    removed: number;
+    corrected: number;
+    unchanged: number;
+  };
+  defects: ShapeDefect[];
+  notShown: {
+    kind: "image-overlay" | "model" | "track" | "link";
+    name?: string;
+  }[];
+  overlaps: { places: number[]; area: Area }[];
+  splitPlots: { id: string; name: string; unmarked: number[] }[];
+  /** The places of the transmission lines whose voltage is not known. */
+  linesToCheck: number[];
+  readiness: Readiness;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** An import in a list of a project's imports. */
+export interface SiteImportOverview {
+  id: string;
+  startedFrom?: number;
+  state: ImportState;
+  source: Source;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** 1 shape of a draft, with its facts, as the list read gives it. */
+export interface DraftShape {
+  place: number;
+  name?: string;
+  folder: string[];
+  kind: ShapeKind;
+  mark?: Mark;
+  joinedFrom: number[];
+  areaInFile?: string;
+  measuredArea?: Area;
+  obstacle?: ObstacleDescription;
+  match?: Match;
+  voltageToCheck: boolean;
+  defects: Defect[];
+}
+
+/** 1 shape of a draft on the map: the shape as uploaded, and a repair beside it. */
+export interface DraftFeature {
+  id: number;
+  geometry: Geometry;
+  properties: {
+    place: number;
+    name?: string;
+    folder: string[];
+    kind: ShapeKind;
+    mark?: Mark;
+    obstacleType?: ObstacleType;
+    match?: Match;
+    defects: Defect[];
+    repaired?: Geometry;
+    parts?: Geometry[];
+  };
+}
+
+/** Every shape of a draft, at the version the map shows. */
+export interface DraftMap {
+  version: number;
+  features: DraftFeature[];
+}
+
+/** Which shapes a change is for. */
+export type Selection =
+  | { places: number[] }
+  | { folder: string[] }
+  | { mapArea: { west: number; south: number; east: number; north: number } };
+
+export interface Plot {
+  id: string;
+  name: string;
+  area: Area;
+  perimeter: Length;
+  geometry: Geometry;
+}
+
+export interface Obstacle {
+  id: string;
+  name: string;
+  type: ObstacleType;
+  lineVoltage?: Voltage;
+  lineCurrent?: LineCurrent;
+  height: Length;
+  width?: Length;
+  voltageToCheck: boolean;
+  geometry: Geometry;
+}
+
+/** A revision's figures, without its shapes. */
+export interface SiteRevisionSummary {
+  number: number;
+  createdAt: string;
+  area: Area;
+  perimeter: Length;
+  centroid: Geometry;
+  timeZone: string;
+  source: Source;
+}
+
+/** A revision, with its plots and obstacles. It never changes. */
+export interface SiteRevision extends SiteRevisionSummary {
+  siteId: string;
+  plots: Plot[];
+  obstacles: Obstacle[];
+}
+
+/** A project's site: its current revision. */
+export interface Site {
+  id: string;
+  projectId: string;
+  currentRevision: SiteRevisionSummary;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** The land left to build on once the default setbacks are kept. */
+export interface BuildableAreaPreview {
+  siteId: string;
+  number: number;
+  area: Area;
+  shapes: Geometry[];
+  /** The transmission lines whose voltage is not known. */
+  linesToCheck: string[];
+}
+
+/** Where and how the browser sends a land file: 1 PUT to url, with headers. */
+export interface LandFileUpload {
+  key: string;
+  url: string;
+  headers: Record<string, string>;
+  expiresAt: string;
+}
+
+/** A short-lived address of a file to download. */
+export interface Download {
+  url: string;
+  fileName: string;
+  expiresAt: string;
+}

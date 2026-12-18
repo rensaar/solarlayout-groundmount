@@ -1,0 +1,109 @@
+import "server-only";
+import * as commands from "@/application/site/commands";
+import type { DraftRef, ShapeFilter } from "@/application/site/ports";
+import * as queries from "@/application/site/queries";
+import type { Mark, ObstacleDescription, Selection } from "@/domain/site";
+import { apiSite } from "@/infrastructure/api-site";
+import { signedInClient } from "./session";
+
+// The composition root for the site context. Every call reads the caller's
+// session token afresh.
+
+const site = async () => apiSite(await signedInClient());
+
+export async function getReview(importId: string, filter?: ShapeFilter) {
+  return queries.review(await site(), importId, filter);
+}
+
+export async function getLandFileLimit() {
+  return queries.landFileLimit(await site());
+}
+
+export async function getImports(projectId: string) {
+  return queries.imports(await site(), projectId);
+}
+
+export async function getProjectSite(projectId: string) {
+  return queries.projectSite(await site(), projectId);
+}
+
+export async function getRevisions(siteId: string) {
+  return queries.revisions(await site(), siteId);
+}
+
+export async function getRevision(siteId: string, number: number) {
+  return queries.revision(await site(), siteId, number);
+}
+
+export async function getPreview(siteId: string, number: number) {
+  return queries.preview(await site(), siteId, number);
+}
+
+export async function getOriginalFile(siteId: string, number: number) {
+  return queries.originalFile(await site(), siteId, number);
+}
+
+export async function startUpload(fileName: string, sizeBytes: number) {
+  return commands.startUpload(await site(), fileName, sizeBytes);
+}
+
+export async function startImport(
+  projectId: string,
+  file: { key: string; fileName: string },
+  idempotencyKey: string,
+) {
+  return commands.startImport(await site(), projectId, file, idempotencyKey);
+}
+
+export async function markShapes(
+  draft: DraftRef,
+  selection: Selection,
+  as: Mark,
+) {
+  return commands.mark(await site(), draft, selection, as);
+}
+
+export async function joinPoints(draft: DraftRef, selection: Selection) {
+  return commands.joinPoints(await site(), draft, selection);
+}
+
+export async function resolveDefect(
+  draft: DraftRef,
+  place: number,
+  how: { closeWithStraightLine: true } | { keepPart: number },
+) {
+  return commands.resolveDefect(await site(), draft, place, how);
+}
+
+export async function undoRepair(
+  draft: DraftRef,
+  place: number,
+  defect: "gap" | "self-crossing" | "crossing-hole",
+) {
+  return commands.undoRepair(await site(), draft, place, defect);
+}
+
+export async function confirmMatch(draft: DraftRef, place: number, id: string) {
+  return commands.confirmMatch(await site(), draft, place, id);
+}
+
+export async function markAsNew(draft: DraftRef, place: number) {
+  return commands.markAsNew(await site(), draft, place);
+}
+
+export async function describeShape(
+  draft: DraftRef,
+  place: number,
+  name: string,
+  obstacle?: ObstacleDescription,
+) {
+  return commands.describe(await site(), draft, place, name, obstacle);
+}
+
+export async function confirmImport(draft: DraftRef) {
+  return commands.confirm(await site(), draft);
+}
+
+export async function discardImport(draft: DraftRef) {
+  return commands.discard(await site(), draft);
+}

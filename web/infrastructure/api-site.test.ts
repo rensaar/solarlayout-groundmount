@@ -1,0 +1,151 @@
+import { createApiClient } from "@solarlayout/api-client";
+import { describe, expect, it } from "vitest";
+import { ApiError } from "./api-error";
+import { apiSite } from "./api-site";
+
+type Answer = { status: number; body: unknown };
+
+/** A client whose requests get these answers, in order. */
+const answering = (...answers: Answer[]) => {
+  const sent: Request[] = [];
+  const client = createApiClient({
+    baseUrl: "http://api.test",
+    sessionToken: "session-token",
+    fetch: (input) => {
+      sent.push(input as Request);
+      const { status, body } = answers[sent.length - 1] ?? answers[0]!;
+      return Promise.resolve(
+        new Response(JSON.stringify(body), {
+          status,
+          headers: {
+            "content-type":
+              status < 300 ? "application/json" : "application/problem+json",
+          },
+        }),
+      );
+    },
+  });
+  return { site: apiSite(client), sent };
+};
+
+const problem = (status: number, code: string, extra: object = {}) => ({
+  type: `urn:solarlayout:problem:${code}`,
+  title: "x",
+  status,
+  detail: "x",
+  ...extra,
+});
+
+const draft = { importId: "simp_01", version: 4 };
+const file = { key: "tenants/t/sites/1/land.kmz", fileName: "land.kmz" };
+
+describe("apiSite", () => {
+  it("gives a refused file's code and the land file limit it carries", async () => {
+    const { site } = answering({
+      status: 422,
+      body: problem(422, "land-file-too-large", { limit: 26_214_400 }),
+    });
+
+    await expect(site.startImport("prj_01", file, "key-1")).resolves.toEqual({
+      ok: false,
+      reason: "file",
+      problem: "land-file-too-large",
+      limit: 26_214_400,
+    });
+  });
+
+  it("treats a code it does not know as an error, not as a file problem", async () => {
+    const { site } = answering({
+      status: 422,
+      body: problem(422, "something-new"),
+    });
+
+    await expect(
+      site.startImport("prj_01", file, "key-1"),
+    ).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it("gives the limit an upload is over", async () => {
+    const { site } = answering({
+      status: 422,
+      body: problem(422, "validation-failed", {
+        errors: [
+          { field: "sizeBytes", code: "too-large", detail: "x", limit: 1_000 },
+        ],
+      }),
+    });
+
+    await expect(site.startUpload("land.kmz", 1_001)).resolves.toEqual({
+      ok: false,
+      reason: "too-large",
+      limit: 1_000,
+    });
+  });
+
+  it("sends a change with the version it was made from, and reports a newer one", async () => {
+    const { site, sent } = answering({ status: 412, body: problem(412, "x") });
+
+    await expect(site.mark(draft, { places: [3] }, "plot")).resolves.toEqual({
+      ok: false,
+      reason: "stale",
+    });
+    expect(sent[0]?.headers.get("If-Match")).toBe('"4"');
+  });
+
+  it("tells a closed draft from a change the draft refuses", async () => {
+    const { site } = answering(
+      { status: 409, body: problem(409, "site-import-closed") },
+      { status: 422, body: problem(422, "cannot-be-that") },
+    );
+
+    await expect(site.markAsNew(draft, 3)).resolves.toEqual({
+      ok: false,
+      reason: "closed",
+    });
+    await expect(site.mark(draft, { places: [3] }, "plot")).resolves.toEqual({
+      ok: false,
+      reason: "refused",
+      problem: "cannot-be-that",
+    });
+  });
+
+  it("names what stops a confirmation, as the backend counts it", async () => {
+    const blockers = [{ kind: "open-defect", count: 1 }];
+    const { site } = answering({
+      status: 409,
+      body: problem(409, "site-import-not-ready", { problems: blockers }),
+    });
+
+    await expect(site.confirm(draft)).resolves.toEqual({
+      ok: false,
+      reason: "not-ready",
+      blockers,
+    });
+  });
+
+  it("reads every page of a draft's shapes", async () => {
+    const shape = (place: number) => ({
+      place,
+      folder: [],
+      kind: "area",
+      joinedFrom: [],
+      voltageToCheck: false,
+      defects: [],
+    });
+    const { site, sent } = answering(
+      {
+        status: 200,
+        body: {
+          items: [shape(1)],
+          next: "/v1/site-imports/simp_01/shapes?cursor=abc&limit=200",
+        },
+      },
+      { status: 200, body: { items: [shape(2)] } },
+    );
+
+    const shapes = await site.shapes("simp_01");
+
+    expect(shapes.map((it) => it.place)).toEqual([1, 2]);
+    expect(new URL(sent[1]!.url).searchParams.get("cursor")).toBe("abc");
+  });
+});

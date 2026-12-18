@@ -1,0 +1,93 @@
+import type { Mark, ObstacleDescription, Selection } from "@/domain/site";
+import type { DraftRef, SiteBackend } from "./ports";
+
+// Each change is the backend's: these only pass on what the person did,
+// with the version of the draft they saw.
+
+export async function startUpload(
+  site: SiteBackend,
+  fileName: string,
+  sizeBytes: number,
+) {
+  return site.startUpload(fileName, sizeBytes);
+}
+
+/** Starts a draft from an uploaded file; a retry with the same key starts nothing more. */
+export async function startImport(
+  site: SiteBackend,
+  projectId: string,
+  file: { key: string; fileName: string },
+  idempotencyKey: string,
+) {
+  return site.startImport(projectId, file, idempotencyKey);
+}
+
+export async function mark(
+  site: SiteBackend,
+  draft: DraftRef,
+  selection: Selection,
+  as: Mark,
+) {
+  return site.mark(draft, selection, as);
+}
+
+export async function joinPoints(
+  site: SiteBackend,
+  draft: DraftRef,
+  selection: Selection,
+) {
+  return site.joinPoints(draft, selection);
+}
+
+export async function resolveDefect(
+  site: SiteBackend,
+  draft: DraftRef,
+  place: number,
+  how: { closeWithStraightLine: true } | { keepPart: number },
+) {
+  return site.resolveDefect(draft, place, how);
+}
+
+export async function undoRepair(
+  site: SiteBackend,
+  draft: DraftRef,
+  place: number,
+  defect: "gap" | "self-crossing" | "crossing-hole",
+) {
+  return site.undoRepair(draft, place, defect);
+}
+
+export async function confirmMatch(
+  site: SiteBackend,
+  draft: DraftRef,
+  place: number,
+  id: string,
+) {
+  return site.confirmMatch(draft, place, id);
+}
+
+export async function markAsNew(
+  site: SiteBackend,
+  draft: DraftRef,
+  place: number,
+) {
+  return site.markAsNew(draft, place);
+}
+
+export async function describe(
+  site: SiteBackend,
+  draft: DraftRef,
+  place: number,
+  name: string,
+  obstacle?: ObstacleDescription,
+) {
+  return site.describe(draft, place, name, obstacle);
+}
+
+export async function confirm(site: SiteBackend, draft: DraftRef) {
+  return site.confirm(draft);
+}
+
+export async function discard(site: SiteBackend, draft: DraftRef) {
+  return site.discard(draft);
+}

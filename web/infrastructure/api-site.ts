@@ -1,0 +1,349 @@
+import type { ApiClient } from "@solarlayout/api-client";
+import {
+  LAND_FILE_PROBLEMS,
+  type ConfirmOutcome,
+  type DraftRef,
+  type LandFileProblem,
+  type ReviewOutcome,
+  type ShapeFilter,
+  type SiteBackend,
+  type StartOutcome,
+} from "@/application/site/ports";
+import type {
+  BlockerKind,
+  BuildableAreaPreview,
+  DraftMap,
+  DraftShape,
+  Site,
+  SiteImport,
+  SiteImportOverview,
+  SiteRevision,
+  SiteRevisionSummary,
+} from "@/domain/site";
+import { ApiError } from "./api-error";
+
+const TYPE_PREFIX = "urn:solarlayout:problem:";
+
+/** The largest page the API serves (ADR 031): the fewest requests for a long list. */
+const PAGE = 200;
+
+/** A project's site and its imports through the client generated from contracts/site.yaml. */
+export function apiSite(client: ApiClient): SiteBackend {
+  const api = client.site;
+  const ifMatch = (draft: DraftRef) => ({
+    path: { importId: draft.importId },
+    header: { "If-Match": `"${String(draft.version)}"` },
+  });
+  const atPlace = (draft: DraftRef, place: number) => ({
+    path: { importId: draft.importId, place },
+    header: { "If-Match": `"${String(draft.version)}"` },
+  });
+
+  return {
+    async landFileLimit() {
+      const { data, error, response } = await api.GET(
+        "/v1/sites/uploads/limits",
+      );
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data.maxSizeBytes;
+    },
+
+    async startUpload(fileName, sizeBytes) {
+      const { data, error, response } = await api.POST("/v1/sites/uploads", {
+        body: { fileName, sizeBytes },
+      });
+      if (data !== undefined) return { ok: true, upload: data };
+      const limit = sizeLimit(error);
+      if (response.status === 422 && limit !== undefined)
+        return { ok: false, reason: "too-large", limit };
+      throw new ApiError(response.status, error);
+    },
+
+    async startImport(projectId, file, idempotencyKey) {
+      const { data, error, response } = await api.POST(
+        "/v1/projects/{projectId}/site-imports",
+        {
+          params: {
+            path: { projectId },
+            header: { "Idempotency-Key": idempotencyKey },
+          },
+          body: { file },
+        },
+      );
+      return startOutcome(data as SiteImport | undefined, error, response);
+    },
+
+    async imports(projectId) {
+      const items: SiteImportOverview[] = [];
+      let cursor: string | undefined;
+      do {
+        const { data, error, response } = await api.GET(
+          "/v1/projects/{projectId}/site-imports",
+          { params: { path: { projectId }, query: { cursor, limit: PAGE } } },
+        );
+        if (data === undefined) throw new ApiError(response.status, error);
+        items.push(...(data.items as SiteImportOverview[]));
+        cursor = cursorOf(data.next);
+      } while (cursor !== undefined);
+      return items;
+    },
+
+    async findImport(importId) {
+      const { data, error, response } = await api.GET(
+        "/v1/site-imports/{importId}",
+        { params: { path: { importId } } },
+      );
+      if (response.status === 404) return null;
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data as SiteImport;
+    },
+
+    async map(importId, filter = {}) {
+      const { data, error, response } = await api.GET(
+        "/v1/site-imports/{importId}/map",
+        { params: { path: { importId }, query: filter } },
+      );
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data as DraftMap;
+    },
+
+    async shapes(importId, filter: ShapeFilter = {}) {
+      const items: DraftShape[] = [];
+      let cursor: string | undefined;
+      do {
+        const { data, error, response } = await api.GET(
+          "/v1/site-imports/{importId}/shapes",
+          {
+            params: {
+              path: { importId },
+              query: { ...filter, cursor, limit: PAGE },
+            },
+          },
+        );
+        if (data === undefined) throw new ApiError(response.status, error);
+        items.push(...(data.items as DraftShape[]));
+        cursor = cursorOf(data.next);
+      } while (cursor !== undefined);
+      return items;
+    },
+
+    async mark(draft, selection, mark) {
+      const answer = await api.POST("/v1/site-imports/{importId}/mark", {
+        params: ifMatch(draft),
+        body: { selection, mark },
+      });
+      return reviewOutcome(answer);
+    },
+
+    async joinPoints(draft, selection) {
+      const answer = await api.POST("/v1/site-imports/{importId}/join-points", {
+        params: ifMatch(draft),
+        body: { selection },
+      });
+      return reviewOutcome(answer);
+    },
+
+    async resolveDefect(draft, place, how) {
+      const answer = await api.POST(
+        "/v1/site-imports/{importId}/shapes/{place}/resolve",
+        { params: atPlace(draft, place), body: how },
+      );
+      return reviewOutcome(answer);
+    },
+
+    async undoRepair(draft, place, defect) {
+      const answer = await api.POST(
+        "/v1/site-imports/{importId}/shapes/{place}/undo-repair",
+        { params: atPlace(draft, place), body: { defect } },
+      );
+      return reviewOutcome(answer);
+    },
+
+    async confirmMatch(draft, place, id) {
+      const answer = await api.POST(
+        "/v1/site-imports/{importId}/shapes/{place}/confirm-match",
+        { params: atPlace(draft, place), body: { id } },
+      );
+      return reviewOutcome(answer);
+    },
+
+    async markAsNew(draft, place) {
+      const answer = await api.POST(
+        "/v1/site-imports/{importId}/shapes/{place}/mark-as-new",
+        { params: atPlace(draft, place) },
+      );
+      return reviewOutcome(answer);
+    },
+
+    async describe(draft, place, name, obstacle) {
+      const answer = await api.POST(
+        "/v1/site-imports/{importId}/shapes/{place}/describe",
+        { params: atPlace(draft, place), body: { name, obstacle } },
+      );
+      return reviewOutcome(answer);
+    },
+
+    async confirm(draft) {
+      const { data, error, response } = await api.POST(
+        "/v1/site-imports/{importId}/confirm",
+        { params: ifMatch(draft) },
+      );
+      if (data !== undefined) return { ok: true, site: data as Site };
+      return confirmOutcome(error, response);
+    },
+
+    async discard(draft) {
+      const answer = await api.POST("/v1/site-imports/{importId}/discard", {
+        params: ifMatch(draft),
+      });
+      return reviewOutcome(answer);
+    },
+
+    async site(projectId) {
+      const { data, error, response } = await api.GET(
+        "/v1/projects/{projectId}/site",
+        { params: { path: { projectId } } },
+      );
+      if (response.status === 404) return null;
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data as Site;
+    },
+
+    async revisions(siteId) {
+      const items: SiteRevisionSummary[] = [];
+      let cursor: string | undefined;
+      do {
+        const { data, error, response } = await api.GET(
+          "/v1/sites/{siteId}/revisions",
+          { params: { path: { siteId }, query: { cursor, limit: PAGE } } },
+        );
+        if (data === undefined) throw new ApiError(response.status, error);
+        items.push(...(data.items as SiteRevisionSummary[]));
+        cursor = cursorOf(data.next);
+      } while (cursor !== undefined);
+      return items;
+    },
+
+    async revision(siteId, number) {
+      const { data, error, response } = await api.GET(
+        "/v1/sites/{siteId}/revisions/{number}",
+        { params: { path: { siteId, number } } },
+      );
+      if (response.status === 404) return null;
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data as SiteRevision;
+    },
+
+    async preview(siteId, number) {
+      const { data, error, response } = await api.GET(
+        "/v1/sites/{siteId}/revisions/{number}/buildable-area-preview",
+        { params: { path: { siteId, number } } },
+      );
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data as BuildableAreaPreview;
+    },
+
+    async originalFile(siteId, number) {
+      const { data, error, response } = await api.GET(
+        "/v1/sites/{siteId}/revisions/{number}/original-file",
+        { params: { path: { siteId, number } } },
+      );
+      if (response.status === 404) return null;
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data;
+    },
+  };
+}
+
+// The answers a person can act on become outcomes; any other is an error.
+
+function startOutcome(
+  data: SiteImport | undefined,
+  error: unknown,
+  response: Response,
+): StartOutcome {
+  if (data !== undefined) return { ok: true, import: data };
+  const code = problemCode(error);
+  if (response.status === 422 && isLandFileProblem(code))
+    return {
+      ok: false,
+      reason: "file",
+      problem: code,
+      limit: problemLimit(error),
+    };
+  if (response.status === 409 && code === "project-has-site")
+    return { ok: false, reason: "has-site" };
+  if (response.status === 403) return { ok: false, reason: "denied" };
+  throw new ApiError(response.status, error);
+}
+
+function reviewOutcome(answer: {
+  data?: unknown;
+  error?: unknown;
+  response: Response;
+}): ReviewOutcome {
+  const { data, error, response } = answer;
+  if (data !== undefined) return { ok: true, import: data as SiteImport };
+  const code = problemCode(error);
+  if (response.status === 412) return { ok: false, reason: "stale" };
+  if (response.status === 409 && code === "site-import-closed")
+    return { ok: false, reason: "closed" };
+  if ((response.status === 409 || response.status === 422) && code)
+    return { ok: false, reason: "refused", problem: code };
+  if (response.status === 403) return { ok: false, reason: "denied" };
+  throw new ApiError(response.status, error);
+}
+
+function confirmOutcome(error: unknown, response: Response): ConfirmOutcome {
+  const code = problemCode(error);
+  if (response.status === 409 && code === "site-import-not-ready")
+    return { ok: false, reason: "not-ready", blockers: blockersOf(error) };
+  if (response.status === 409 && code === "site-import-closed")
+    return { ok: false, reason: "closed" };
+  if (response.status === 412) return { ok: false, reason: "stale" };
+  if (response.status === 403) return { ok: false, reason: "denied" };
+  throw new ApiError(response.status, error);
+}
+
+function problemCode(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null || !("type" in error))
+    return undefined;
+  const type = (error as { type?: unknown }).type;
+  return typeof type === "string" && type.startsWith(TYPE_PREFIX)
+    ? type.slice(TYPE_PREFIX.length)
+    : undefined;
+}
+
+function isLandFileProblem(code: string | undefined): code is LandFileProblem {
+  return (LAND_FILE_PROBLEMS as readonly string[]).includes(code ?? "");
+}
+
+function problemLimit(error: unknown): number | undefined {
+  const limit = (error as { limit?: unknown }).limit;
+  return typeof limit === "number" ? limit : undefined;
+}
+
+function blockersOf(error: unknown) {
+  const problems = (error as { problems?: unknown }).problems;
+  return Array.isArray(problems)
+    ? (problems as { kind: BlockerKind; count: number }[])
+    : [];
+}
+
+// The size rule's limit, when the upload broke it.
+function sizeLimit(error: unknown): number | undefined {
+  const errors = (error as { errors?: unknown } | undefined)?.errors;
+  if (!Array.isArray(errors)) return undefined;
+  const size = (
+    errors as { field?: string; code?: string; limit?: number }[]
+  ).find((it) => it.field === "sizeBytes" && it.code === "too-large");
+  return size?.limit;
+}
+
+// The API's next page is a path; the web app keeps only its cursor.
+function cursorOf(next: string | undefined): string | undefined {
+  if (next === undefined) return undefined;
+  return (
+    new URL(next, "http://api.invalid").searchParams.get("cursor") ?? undefined
+  );
+}
