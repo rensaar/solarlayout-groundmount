@@ -116,7 +116,7 @@ data class DraftShape(
         }
 
     /** The marks it can take (Q56). */
-    val marks: List<Mark> get() = Mark.entries.filter(::canBe)
+    val marks: List<Mark> get() = Mark.entries.filter { cannotBe(it) == null }
 
     /** The marks it cannot take, each with why (A27, Q29, Q56). */
     val marksOff: List<MarkOff>
@@ -125,9 +125,6 @@ data class DraftShape(
     /** An open "other" defect, or a hole cut that was undone, leaves the user only to leave it out (Q41, Q44, Q56). */
     val canOnlyBeLeftOut: Boolean
         get() = defects.any { it.state == DefectState.OPEN && it.kind in ONLY_LEFT_OUT }
-
-    /** Whether it may be marked as [mark] (Q56). */
-    fun canBe(mark: Mark) = cannotBe(mark) == null
 
     /**
      * Why it may not be marked as [mark], or null when it may. A point is no

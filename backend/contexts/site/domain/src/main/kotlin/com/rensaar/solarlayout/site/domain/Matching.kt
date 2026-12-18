@@ -127,7 +127,7 @@ internal class Matching(
         candidate: Candidate,
     ): Proposal? {
         // A shape that cannot be what the land is, such as 1 that can only be left out, is never proposed (Q56).
-        if (!candidate.draft.canBe(id.mark)) return null
+        if (id.mark !in candidate.draft.marks) return null
         val shape = current.shapeOf(id)
         val uploaded = candidate.draft.uploaded
         val likeness =

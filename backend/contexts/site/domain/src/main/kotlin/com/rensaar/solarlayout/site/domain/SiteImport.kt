@@ -83,7 +83,7 @@ data class SiteImport(
         at: Instant,
     ): SiteImport =
         changeShapes(at) {
-            val (marked, passedOver) = selected(selection).partition { it.canBe(mark) }
+            val (marked, passedOver) = selected(selection).partition { mark in it.marks }
             refuseUnless(marked.isNotEmpty() || passedOver.isEmpty(), Refusal.CANNOT_BE_THAT)
             val taken = takenNames().toMutableSet()
             shapes.with(
@@ -143,7 +143,7 @@ data class SiteImport(
         changeShapes(at) {
             refuseUnless(current.number == startedFrom && id in current.landIds, Refusal.NO_SUCH_MATCH)
             val shape = shapeAt(place)
-            refuseUnless(shape.canBe(id.mark), Refusal.CANNOT_BE_THAT)
+            refuseUnless(id.mark in shape.marks, Refusal.CANNOT_BE_THAT)
             shapes.releasing(id).with(shape.matchedAs(Match(id, MatchState.CONFIRMED), current))
         }
 
