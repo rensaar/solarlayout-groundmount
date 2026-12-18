@@ -7,6 +7,9 @@ const MOCK_API_PORT = 3219;
 const baseURL = `http://localhost:${String(PORT)}`;
 const apiURL = `http://localhost:${String(MOCK_API_PORT)}`;
 
+/** The Esri key the test build carries, so a test can see it on tile requests. */
+export const ESRI_TEST_KEY = "e2e-esri-key";
+
 /**
  * Pages against a production build. Key screens run at desktop width in both
  * themes; a test tagged @layout, for a screen whose layout changes with
@@ -65,7 +68,9 @@ export default defineConfig({
     {
       command: `pnpm build && pnpm start --port ${String(PORT)}`,
       url: baseURL,
-      env: { API_BASE_URL: apiURL },
+      // A stand-in key: the real one never reaches a test page, and the
+      // tests answer Esri's tile host with a tile they draw (ADR 042).
+      env: { API_BASE_URL: apiURL, NEXT_PUBLIC_ESRI_API_KEY: ESRI_TEST_KEY },
       timeout: 180_000,
       reuseExistingServer: !process.env.CI,
     },
