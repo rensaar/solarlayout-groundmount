@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   Button,
   ChoosingMatch,
@@ -33,7 +33,7 @@ import {
 import type { ShapeMarkOff } from "@rensaar/ui/shape-details";
 import { fill } from "@/application/projects/view";
 import { pickTagOf, type PickTag } from "@/application/site/fixes";
-import { withChanges } from "@/application/site/shapes";
+import { removedIds, withChanges } from "@/application/site/shapes";
 import {
   descriptionOf,
   formatLength,
@@ -63,7 +63,7 @@ import { siteImagery } from "@/lib/imagery";
 import { messages } from "@/lib/messages";
 import { projectPath } from "@/lib/routes";
 import { hasProblems, ShapeProblems } from "./shape-problems";
-import { plural, siteLabels } from "./site-labels";
+import { siteLabels } from "./site-labels";
 
 const r = messages.site.review;
 const labels = siteLabels();
@@ -149,21 +149,28 @@ export function ImportReview({
   // Against a current site, the map's Changes view shows what confirming
   // does, removed plots and obstacles included.
   const againstSite = draft.startedFrom !== undefined;
-  // The plots and obstacles that confirming removes have no shape to list, and
-  // the summary knows only its own kinds: the confirm dialog counts them.
-  // TODO(rensaar-ui#89): give them to the summary's Good to know.
   const removed =
     draft.readiness.notices.find((it) => it.kind === "removed")?.count ?? 0;
-  const shownReadiness = {
-    ...draft.readiness,
-    notices: draft.readiness.notices.flatMap((it) =>
-      it.kind === "removed" ? [] : [{ ...it, kind: it.kind }],
-    ),
+  // Show on the map for the removed ones: they are drawn only in the Changes
+  // view, so the map fits them once that view has them.
+  const fitRemoved = useRef(false);
+  const showRemoved = () => {
+    if (view === "changes") mapRef.current?.zoomTo(removedIds(changes));
+    else {
+      fitRemoved.current = true;
+      setView("changes");
+    }
   };
   const mapShapes = useMemo(
     () => (view === "changes" ? withChanges(shapes, changes, land) : shapes),
     [view, shapes, changes, land],
   );
+
+  useEffect(() => {
+    if (view !== "changes" || !fitRemoved.current) return;
+    fitRemoved.current = false;
+    mapRef.current?.zoomTo(removedIds(changes));
+  }, [view, mapShapes, changes]);
 
   const byId = useMemo(
     () => new Map(shapes.map((it) => [it.id, it])),
@@ -332,7 +339,7 @@ export function ImportReview({
       onFilterChange={narrow}
       pick={pickOnMap}
       filteredIds={filteredIds}
-      readiness={shownReadiness}
+      readiness={draft.readiness}
       title={r.shapesTab}
       summary={
         <ImportSummary
@@ -340,8 +347,9 @@ export function ImportReview({
           ref={summaryRef}
           tabIndex={-1}
           shapes={shapes}
-          readiness={shownReadiness}
+          readiness={draft.readiness}
           onFilter={narrow}
+          {...(againstSite ? { onShowRemoved: showRemoved } : {})}
           compact
           blocked={blocked}
         />
@@ -463,7 +471,11 @@ export function ImportReview({
                 file: file ?? "",
               })}
             </DialogDescription>
-            {removed > 0 ? <p>{plural(removed, words.removed)}</p> : null}
+            {/* TODO(rensaar-ui#92): say how many shapes are left out, with
+                confirm.leftOut, when the count is above 0 (Q26). */}
+            {removed > 0 ? (
+              <p>{labels["confirm.removed"]?.({ n: removed })}</p>
+            ) : null}
             <p>{words.revisionNote}</p>
           </DialogBody>
           <DialogActions>

@@ -93,6 +93,16 @@ function shown(geometry: Geometry): SiteShape["geometry"] {
  * obstacle has no shape in the file, so it is drawn where the current site
  * has it. Only the map takes these: a removed one is not in the list.
  */
+/** The map's id for a plot or obstacle that confirming removes. */
+const removedId = (id: string) => `removed-${id}`;
+
+/** The map ids of the plots and obstacles that confirming removes, from the API's changes. */
+export function removedIds(changes: readonly SiteChange[]): string[] {
+  return changes.flatMap((it) =>
+    it.kind === "removed" && it.id !== undefined ? [removedId(it.id)] : [],
+  );
+}
+
 export function withChanges(
   shapes: readonly SiteShape[],
   changes: readonly SiteChange[],
@@ -122,7 +132,7 @@ export function withChanges(
       return [];
     return [
       {
-        id: `removed-${change.id}`,
+        id: removedId(change.id),
         name: change.name ?? current.name,
         geometry: current.geometry,
         use: change.mark,
