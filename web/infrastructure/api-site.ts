@@ -17,6 +17,7 @@ import type {
   MatchCandidate,
   Site,
   SiteImport,
+  SiteChange,
   SiteImportOverview,
   SiteRevision,
   SiteRevisionSummary,
@@ -190,6 +191,21 @@ export function apiSite(client: ApiClient): SiteBackend {
         { params: atPlace(draft, place) },
       );
       return reviewOutcome(answer);
+    },
+
+    async changes(importId) {
+      const items: SiteChange[] = [];
+      let cursor: string | undefined;
+      do {
+        const { data, error, response } = await api.GET(
+          "/v1/site-imports/{importId}/changes",
+          { params: { path: { importId }, query: { cursor, limit: PAGE } } },
+        );
+        if (data === undefined) throw new ApiError(response.status, error);
+        items.push(...(data.items as SiteChange[]));
+        cursor = cursorOf(data.next);
+      } while (cursor !== undefined);
+      return items;
     },
 
     async matchCandidates(importId, landId) {

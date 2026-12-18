@@ -44,6 +44,7 @@ async function Review({
       facts={review.facts}
       parts={review.parts}
       land={review.land}
+      changes={review.changes}
       nextRevision={(current?.revision.number ?? 0) + 1}
     />
   );

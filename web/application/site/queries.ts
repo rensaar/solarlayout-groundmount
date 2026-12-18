@@ -13,6 +13,7 @@ import type {
   SiteRevision,
   SiteRevisionSummary,
   ShapeKind,
+  SiteChange,
 } from "@/domain/site";
 import type { ShapeFilter, SiteBackend } from "./ports";
 import { draftShapes } from "./shapes";
@@ -28,6 +29,8 @@ export interface Review {
   parts: Record<string, Part[]>;
   /** The plots and obstacles of the revision the draft started from, by their ID, for its matches. */
   land: Record<string, CurrentLand>;
+  /** What confirming does to each plot and obstacle, for the map's Changes view. Empty without a site. */
+  changes: SiteChange[];
 }
 
 /** The draft, with every shape, or null when the caller's organisation has no such import. */
@@ -37,12 +40,13 @@ export async function review(
 ): Promise<Review | null> {
   const found = await site.findImport(importId);
   if (found === null) return null;
-  const [map, facts, from] = await Promise.all([
+  const { siteId, startedFrom } = found;
+  const fromSite = siteId !== undefined && startedFrom !== undefined;
+  const [map, facts, from, changes] = await Promise.all([
     site.map(importId),
     site.shapes(importId),
-    found.siteId === undefined || found.startedFrom === undefined
-      ? null
-      : site.revision(found.siteId, found.startedFrom),
+    fromSite ? site.revision(siteId, startedFrom) : null,
+    fromSite ? site.changes(importId) : [],
   ]);
   return {
     import: found,
@@ -68,6 +72,7 @@ export async function review(
         },
       ]),
     ]) as Record<string, CurrentLand>,
+    changes,
   };
 }
 

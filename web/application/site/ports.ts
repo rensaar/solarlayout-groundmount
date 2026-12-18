@@ -12,6 +12,7 @@ import type {
   Selection,
   Site,
   SiteImport,
+  SiteChange,
   SiteImportOverview,
   SiteRevision,
   SiteRevisionSummary,
@@ -134,6 +135,8 @@ export interface SiteBackend {
     id: string,
   ): Promise<ReviewOutcome>;
   markAsNew(draft: DraftRef, place: number): Promise<ReviewOutcome>;
+  /** What confirming the import does to each plot and obstacle; empty for a project with no site. */
+  changes(importId: string): Promise<SiteChange[]>;
   /** The draft's shapes that may be this plot or obstacle, the likeliest first. */
   matchCandidates(importId: string, landId: string): Promise<MatchCandidate[]>;
   describe(

@@ -523,6 +523,7 @@
         "keptPart": "Repaired: 1 part of the boundary was kept.",
         "current": "{name} now",
         "candidate": "{name} · {figure}",
+        "candidateMatched": "{name} · {figure} · matched to {other}",
         "pointNotPlot": "{name} · a point cannot be a plot",
         "otherKind": "{name} · {kind}, and {current} is {wanted}",
         "kinds": {

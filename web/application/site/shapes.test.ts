@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DraftFeature, DraftShape } from "@/domain/site";
-import { draftShapes } from "./shapes";
+import { draftShapes, withChanges } from "./shapes";
 
 const square = {
   type: "Polygon" as const,
@@ -178,5 +178,68 @@ describe("a draft's shapes on the map", () => {
 
     expect(joined?.change).toBe("match");
     expect(joined?.joinedFrom).toEqual(["2", "3"]);
+  });
+});
+
+describe("the shapes the Changes view draws", () => {
+  const shapes = draftShapes(
+    [
+      feature(1),
+      feature(2, { match: { id: "plot_2", state: "proposed", overlap: 0.9 } }),
+      feature(3),
+    ],
+    [],
+    [],
+  );
+  const land = {
+    plot_1: { name: "Plot 1", geometry: closed, use: "plot", kind: "area" },
+    plot_2: { name: "Plot 2", geometry: closed, use: "plot", kind: "area" },
+    obs_1: { name: "TL", geometry: line, use: "obstacle", kind: "line" },
+  } as const;
+  const changed = withChanges(
+    shapes,
+    [
+      {
+        kind: "unchanged",
+        mark: "plot",
+        id: "plot_1",
+        place: 1,
+        corrected: [],
+      },
+      {
+        kind: "corrected",
+        mark: "plot",
+        id: "plot_2",
+        place: 2,
+        corrected: ["shape"],
+      },
+      {
+        kind: "removed",
+        mark: "obstacle",
+        id: "obs_1",
+        name: "TL",
+        corrected: [],
+      },
+      { kind: "added", mark: "plot", place: 3, corrected: [] },
+    ],
+    land,
+  );
+
+  it("marks each shape with its change, and keeps a proposed match as a match", () => {
+    expect(changed.map((it) => [it.id, it.change])).toEqual([
+      ["1", "unchanged"],
+      ["2", "match"],
+      ["3", "added"],
+      ["removed-obs_1", "removed"],
+    ]);
+    expect(changed[1]?.previous).toEqual(closed);
+  });
+
+  it("draws a removed plot or obstacle where the current site has it", () => {
+    expect(changed[3]).toMatchObject({
+      name: "TL",
+      use: "obstacle",
+      geometry: line,
+    });
   });
 });

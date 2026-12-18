@@ -1,5 +1,12 @@
 import type { ShapeStatus, SiteShape } from "@rensaar/ui/map";
-import type { Area, DraftFeature, DraftShape, Geometry } from "@/domain/site";
+import type {
+  Area,
+  DraftFeature,
+  DraftShape,
+  Geometry,
+  SiteChange,
+} from "@/domain/site";
+import type { CurrentLand } from "./view";
 
 const VOLTS_IN_A_KILOVOLT = 1000;
 
@@ -77,4 +84,51 @@ function statusesOf(defects: DraftFeature["properties"]["defects"]) {
 // The domain's geometry, as the library's read-only type takes it.
 function shown(geometry: Geometry): SiteShape["geometry"] {
   return geometry;
+}
+
+/**
+ * The shapes as the map's Changes view draws them, from what confirming the
+ * import does (the API's change list). A proposed match stays a match until
+ * it is answered, with the current shape behind it. A removed plot or
+ * obstacle has no shape in the file, so it is drawn where the current site
+ * has it. Only the map takes these: a removed one is not in the list.
+ */
+export function withChanges(
+  shapes: readonly SiteShape[],
+  changes: readonly SiteChange[],
+  land: Readonly<Record<string, CurrentLand>>,
+): SiteShape[] {
+  const byPlace = new Map(
+    changes.flatMap((it) =>
+      it.place === undefined ? [] : [[String(it.place), it] as const],
+    ),
+  );
+  const changed = shapes.map((shape): SiteShape => {
+    const change = byPlace.get(shape.id);
+    if (change === undefined) return shape;
+    const previous =
+      change.id === undefined ? undefined : land[change.id]?.geometry;
+    return {
+      ...shape,
+      change: shape.change === "match" ? "match" : change.kind,
+      ...(previous !== undefined && change.kind !== "unchanged"
+        ? { previous }
+        : {}),
+    };
+  });
+  const removed = changes.flatMap((change): SiteShape[] => {
+    const current = change.id === undefined ? undefined : land[change.id];
+    if (change.kind !== "removed" || change.id === undefined || !current)
+      return [];
+    return [
+      {
+        id: `removed-${change.id}`,
+        name: change.name ?? current.name,
+        geometry: current.geometry,
+        use: change.mark,
+        change: "removed",
+      },
+    ];
+  });
+  return [...changed, ...removed];
 }

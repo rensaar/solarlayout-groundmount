@@ -163,22 +163,27 @@ export interface LandKind {
  * or a point lies within 10 m of a shape of its own kind.
  */
 export type PickTag =
-  | { cause: "overlap"; overlap: number }
-  | { cause: "distance"; distance: number }
+  | { cause: "overlap"; overlap: number; movesFrom?: string }
+  | { cause: "distance"; distance: number; movesFrom?: string }
   | { cause: "kind"; kind: ShapeKind; wanted: "plot" | ShapeKind }
   | { cause: "joined" }
   | { cause: "no-overlap" }
   | { cause: "too-far" };
 
 export function pickTagOf(
-  shape: Pick<DraftShape, "kind" | "joinedFrom">,
-  land: LandKind,
+  shape: Pick<DraftShape, "kind" | "joinedFrom" | "match">,
+  land: LandKind & { id?: string },
   candidate?: MatchCandidate,
 ): PickTag {
+  // Choosing a shape matched to another plot or obstacle moves the match:
+  // that one is then removed, unless another shape is chosen for it.
+  const other = shape.match?.id;
+  const moves =
+    other !== undefined && other !== land.id ? { movesFrom: other } : {};
   if (candidate?.overlap !== undefined)
-    return { cause: "overlap", overlap: candidate.overlap };
+    return { cause: "overlap", overlap: candidate.overlap, ...moves };
   if (candidate?.distance !== undefined)
-    return { cause: "distance", distance: candidate.distance.value };
+    return { cause: "distance", distance: candidate.distance.value, ...moves };
   if (land.use === "plot")
     return shape.kind === "point"
       ? { cause: "kind", kind: shape.kind, wanted: "plot" }

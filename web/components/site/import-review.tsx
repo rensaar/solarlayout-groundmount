@@ -26,11 +26,13 @@ import {
   SiteMap,
   type MapPick,
   type MapPreview,
+  type MapView,
   type SiteMapHandle,
   type SiteShape,
 } from "@rensaar/ui/map";
 import { fill } from "@/application/projects/view";
 import { pickTagOf, type PickTag } from "@/application/site/fixes";
+import { withChanges } from "@/application/site/shapes";
 import {
   descriptionOf,
   formatLength,
@@ -38,6 +40,7 @@ import {
 } from "@/application/site/view";
 import type {
   DraftShape,
+  SiteChange,
   MatchCandidate,
   Part,
   SiteImport,
@@ -94,6 +97,7 @@ export function ImportReview({
   facts,
   parts,
   land,
+  changes,
   nextRevision,
 }: {
   projectId: string;
@@ -105,6 +109,8 @@ export function ImportReview({
   parts: Record<string, Part[]>;
   /** The plots and obstacles of the revision the draft started from, by ID. */
   land: Record<string, CurrentLand>;
+  /** What confirming does to each plot and obstacle. Empty for a project with no site. */
+  changes: SiteChange[];
   /** The revision that confirming makes. */
   nextRevision: number;
 }) {
@@ -122,6 +128,14 @@ export function ImportReview({
   const [failure, setFailure] = useState<string>();
   const [preview, setPreview] = useState<MapPreview>();
   const [choosing, setChoosing] = useState<Choosing>();
+  const [view, setView] = useState<MapView>("use");
+  // Against a current site, the map's Changes view shows what confirming
+  // does, removed plots and obstacles included.
+  const againstSite = draft.startedFrom !== undefined;
+  const mapShapes = useMemo(
+    () => (view === "changes" ? withChanges(shapes, changes, land) : shapes),
+    [view, shapes, changes, land],
+  );
 
   const byId = useMemo(
     () => new Map(shapes.map((it) => [it.id, it])),
@@ -177,10 +191,10 @@ export function ImportReview({
     );
   }
 
-  /** A new selection ends a preview. */
+  /** A new selection ends a preview. A removed plot or obstacle has no shape in the file to select. */
   function select(ids: string[]) {
     setPreview(undefined);
-    setSelectedIds(ids);
+    setSelectedIds(ids.filter((id) => byId.has(id)));
   }
 
   function chooseMatch(landId: string) {
@@ -215,7 +229,12 @@ export function ImportReview({
       );
       const shown = facts[shape.id];
       return current && shown
-        ? tagWords(pickTagOf(shown, current, found), shape.name, current.name)
+        ? tagWords(
+            pickTagOf(shown, { ...current, id: choosing.land }, found),
+            shape.name,
+            current.name,
+            land,
+          )
         : shape.name;
     },
     onPick: (id) => pick(choosing.land, id),
@@ -361,9 +380,10 @@ export function ImportReview({
             labels={labels}
             className="h-full"
             mapRef={mapRef}
-            shapes={shapes}
+            shapes={mapShapes}
             selectedIds={selectedIds}
             onSelectedIdsChange={select}
+            {...(againstSite ? { view, onViewChange: setView } : {})}
             onMark={(use) => mark(selectedIds, use)}
             imagery={siteImagery}
             preview={preview}
@@ -482,18 +502,25 @@ export function ImportReview({
 }
 
 // A shape's tag while another is chosen: its figure, or why it cannot be chosen.
-function tagWords(tag: PickTag, name: string, current: string): string {
+function tagWords(
+  tag: PickTag,
+  name: string,
+  current: string,
+  land: Record<string, CurrentLand>,
+): string {
   switch (tag.cause) {
     case "overlap":
-      return fill(fixWords.candidate, {
-        name,
-        figure: percent.format(tag.overlap),
-      });
-    case "distance":
-      return fill(fixWords.candidate, {
-        name,
-        figure: formatLength({ value: tag.distance, unit: "m" }),
-      });
+    case "distance": {
+      const figure =
+        tag.cause === "overlap"
+          ? percent.format(tag.overlap)
+          : formatLength({ value: tag.distance, unit: "m" });
+      // Choosing it moves its match: say from which plot or obstacle.
+      const other = tag.movesFrom && land[tag.movesFrom]?.name;
+      return other
+        ? fill(fixWords.candidateMatched, { name, figure, other })
+        : fill(fixWords.candidate, { name, figure });
+    }
     case "kind":
       return tag.wanted === "plot"
         ? fill(fixWords.pointNotPlot, { name })

@@ -132,6 +132,18 @@ export interface MatchCandidate {
   distance?: Length;
 }
 
+/** What confirming an import does to 1 plot or obstacle of the revision it started from, or 1 that it adds. */
+export interface SiteChange {
+  kind: "added" | "removed" | "corrected" | "unchanged";
+  mark: "plot" | "obstacle";
+  name?: string;
+  /** Absent for an added one. */
+  id?: string;
+  /** Absent for a removed one. */
+  place?: number;
+  corrected: ("shape" | "name" | "facts")[];
+}
+
 /** 1 of the parts a boundary that crosses itself falls into, with its area as a plot. */
 export interface Part {
   geometry: Geometry;

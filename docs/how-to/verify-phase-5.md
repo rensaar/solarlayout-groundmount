@@ -110,6 +110,14 @@ docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "sel
 
 TL has the same ID, `TRANSMISSION_LINE` and a height of `30` in both revisions. Its start moves from `75.00594353` to `75.00599306`.
 
+### A match moved from another plot
+
+In a new project, import `synthetic-moved-match-before.kml`: 2 plots that share half their land. Mark both as plots and confirm. Then import `synthetic-moved-match-after.kml`. **Plot 1** is identical and starts matched; **Plot 2** shows **Match to answer**, with 95%.
+
+Select **Plot 2** and press **Choose another**. Plot 1's row says **Plot 1 · 50% · matched to Plot 1**: choosing it moves its match. Pick it. The shape that was Plot 1 becomes **Plot 2**, and the other shape is not marked. **Nothing stops the confirmation**.
+
+Above the map, switch **Use** to **Changes**. The legend says **Corrected 1** and **Removed 1**: Plot 1 has no shape now, and confirming would remove it. Its outline lies under Plot 2's, so the map shows Plot 2's label over it. The legend also counts the shape not marked as **Unchanged** (library finding 17). Discard the import.
+
 ## 12. On a phone
 
 Narrow the window to 360 px. The review and the site page keep the map on top, with the shapes and details in a sheet below it. Nothing scrolls sideways.
@@ -140,7 +148,7 @@ It passes. Phase 5 added:
 
 ## What is not here yet
 
-- **The library is frozen at design system 3.40** ([rensaar-ui#77](https://github.com/rensaar/rensaar-ui/issues/77)). Until it moves, a few words show in English from the library, not from the catalog, and 1 panel waits ([library findings](../library-findings.md) 9 to 15). A corrected line or point obstacle has its panel built in the app from the library's parts, until the library's own panel takes a distance (finding 14). A loop in a hole with no area shows its panel without a reason (finding 13).
+- **The library is frozen at design system 3.40** ([rensaar-ui#77](https://github.com/rensaar/rensaar-ui/issues/77)). Until it moves, a few words show in English from the library, not from the catalog, and 1 panel waits ([library findings](../library-findings.md) 9 to 17). A corrected line or point obstacle has its panel built in the app from the library's parts, until the library's own panel takes a distance (finding 14). A loop in a hole with no area shows its panel without a reason (finding 13).
 - No DXF, DWG or drawing by hand: backlog (ADR 038).
 - No moving corners in review (Q19).
 - No setbacks per design, no impact report, no pinning: phase 7, Detailed Design.

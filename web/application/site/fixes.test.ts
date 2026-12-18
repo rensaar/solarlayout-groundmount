@@ -122,6 +122,17 @@ describe("why a shape can or cannot replace a plot or obstacle", () => {
     ).toEqual({ cause: "distance", distance: 4.8 });
   });
 
+  it("says when choosing a candidate moves its match from another", () => {
+    const matched = shape({ match: { id: "plot_2", state: "confirmed" } });
+    expect(
+      pickTagOf(matched, { ...plot, id: "plot_1" }, { place: 4, overlap: 0.4 }),
+    ).toEqual({ cause: "overlap", overlap: 0.4, movesFrom: "plot_2" });
+    // Already this land's own match: nothing moves.
+    expect(
+      pickTagOf(matched, { ...plot, id: "plot_2" }, { place: 4, overlap: 0.9 }),
+    ).toEqual({ cause: "overlap", overlap: 0.9 });
+  });
+
   it("names a kind that cannot be what the land is", () => {
     expect(pickTagOf(shape({ kind: "point" }), plot)).toEqual({
       cause: "kind",
