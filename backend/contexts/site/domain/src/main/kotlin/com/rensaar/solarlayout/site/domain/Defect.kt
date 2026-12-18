@@ -29,10 +29,25 @@ enum class DefectState {
     RESOLVED,
 }
 
+/** Why a shape has an [DefectKind.OTHER] defect, which leaves the user only to leave it out (Q50). */
+enum class OtherReason {
+    /** A boundary has fewer than 3 different corners. */
+    TOO_FEW_CORNERS,
+
+    /**
+     * A hole crosses the outer edge, and cutting it would divide the land,
+     * leave the hole outside or remove the area (A32).
+     */
+    HOLE_CANNOT_BE_CUT,
+
+    /** A hole's boundary crosses itself with a loop over 1 m², or a ring has no part with an area. */
+    LOOP_IN_A_HOLE,
+}
+
 /**
  * Something wrong with a shape as uploaded: a gap of this [gap], a crossing
- * whose largest loop has this [loop], or holes that lie [outside] the outer
- * edge with this much of their area.
+ * whose largest loop has this [loop], holes that lie [outside] the outer
+ * edge with this much of their area, or an other defect for its [reason].
  */
 data class Defect(
     val kind: DefectKind,
@@ -40,7 +55,18 @@ data class Defect(
     val gap: Length? = null,
     val loop: Area? = null,
     val outside: Area? = null,
-)
+    val reason: OtherReason? = null,
+) {
+    init {
+        require(
+            (kind == DefectKind.OTHER) == (reason != null),
+        ) { "Only an other defect has a reason, and it always has 1." }
+    }
+
+    internal companion object {
+        fun other(reason: OtherReason) = Defect(DefectKind.OTHER, DefectState.OPEN, reason = reason)
+    }
+}
 
 /** How the user resolves an open defect. Leaving the shape out is the other way: [SiteImport.mark]. */
 sealed interface Resolution {

@@ -289,6 +289,19 @@ class SiteControllersTest {
     }
 
     @Test
+    fun `an other defect gives its reason, on the summary and on the map`() {
+        val import = start(FLAT)
+
+        read("/v1/site-imports/$import").andExpect {
+            jsonPath("$.defects[0].kind") { value("other") }
+            jsonPath("$.defects[0].reason") { value("too-few-corners") }
+        }
+        read("/v1/site-imports/$import/map").andExpect {
+            jsonPath("$.features[0].properties.defects[0].reason") { value("too-few-corners") }
+        }
+    }
+
+    @Test
     fun `an open defect is resolved, and the repair undone`() {
         val import = start("$OPEN_SQUARE\n$BOW_TIE")
 
@@ -549,6 +562,7 @@ class SiteControllersTest {
         const val OPEN_SQUARE = "area o 75,25 75.01,25 75.01,25.01 75,25.01"
         const val BOW_TIE = "area b 75,25 75.01,25.01 75.01,25 75,25.01 75,25"
         const val LINE = "line l 75,25.005 75.01,25.005"
+        const val FLAT = "area f 75,25 75.01,25 75,25"
 
         val project = ProjectId.next(ids)
         val member = actor(permissions = setOf(Permission.SITE_READ, Permission.SITE_MANAGE))

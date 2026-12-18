@@ -1910,6 +1910,14 @@ components:
         - self-crossing
         - crossing-hole
         - other
+    OtherReason:
+      type: string
+      description: >-
+        Why a shape has an other defect. Too few corners: a boundary has fewer than 3 different corners. Hole cannot be cut: a hole crosses the outer edge, and cutting it would divide the land, leave the hole wholly outside or remove the whole area. Loop in a hole: a hole's boundary crosses itself with a loop over 1 m², or a ring has no part with an area.
+      enum:
+        - too-few-corners
+        - hole-cannot-be-cut
+        - loop-in-a-hole
     DefectState:
       type: string
       description: Open needs the user. Repaired was fixed by the system, and can be undone. Resolved was fixed by the user.
@@ -1991,7 +1999,7 @@ components:
     Defect:
       type: object
       description: >-
-        1 thing wrong with a shape in the file, with its size: the width of a gap, the area of the largest loop, or the area of the holes outside the outer edge.
+        1 thing wrong with a shape in the file, with its size: the width of a gap, the area of the largest loop, or the area of the holes outside the outer edge. An other defect has its reason, and no other kind has one.
       additionalProperties: false
       required:
         - kind
@@ -2007,6 +2015,8 @@ components:
           $ref: "./shared.yaml#/components/schemas/Area"
         outside:
           $ref: "./shared.yaml#/components/schemas/Area"
+        reason:
+          $ref: "#/components/schemas/OtherReason"
     LandId:
       type: string
       description: The ID of a plot or of an obstacle.
@@ -2165,6 +2175,8 @@ components:
           $ref: "./shared.yaml#/components/schemas/Area"
         outside:
           $ref: "./shared.yaml#/components/schemas/Area"
+        reason:
+          $ref: "#/components/schemas/OtherReason"
     ShapeCounts:
       type: object
       description: >-

@@ -27,6 +27,7 @@ import com.rensaar.solarlayout.site.domain.NotShownKind
 import com.rensaar.solarlayout.site.domain.ObstacleDescription
 import com.rensaar.solarlayout.site.domain.ObstacleKind
 import com.rensaar.solarlayout.site.domain.OriginalFile
+import com.rensaar.solarlayout.site.domain.OtherReason
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.RevisedSite
 import com.rensaar.solarlayout.site.domain.Selection
@@ -120,8 +121,13 @@ class SitePersistenceTest {
             ?.shapes
             .orEmpty()
             .flatMap { it.defects }
-            .map { it.kind } shouldContainExactlyInAnyOrder
-            listOf(DefectKind.GAP, DefectKind.SELF_CROSSING, DefectKind.GAP)
+            .map { it.kind to it.reason } shouldContainExactlyInAnyOrder
+            listOf(
+                DefectKind.GAP to null,
+                DefectKind.SELF_CROSSING to null,
+                DefectKind.GAP to null,
+                DefectKind.OTHER to OtherReason.TOO_FEW_CORNERS,
+            )
         read(tenant) { imports.originalFile("a".repeat(SHA_256_LENGTH)) } shouldBe key
     }
 
@@ -316,6 +322,7 @@ class SitePersistenceTest {
                 UploadedShape("P1", emptyList(), Drawn.point(0, 500)),
                 UploadedShape("P2", emptyList(), Drawn.point(50, 500)),
                 UploadedShape("P3", emptyList(), Drawn.point(50, 550)),
+                UploadedShape("Flat", emptyList(), AreaShape(Drawn.path(0 to 600, 50 to 600, 0 to 600))),
             )
         val line = ObstacleDescription(ObstacleKind.TRANSMISSION_LINE, Voltage(220_000.0), LineCurrent.DC, Length(25.0))
         return draft(tenant, ProjectId.next(ids), shapes)

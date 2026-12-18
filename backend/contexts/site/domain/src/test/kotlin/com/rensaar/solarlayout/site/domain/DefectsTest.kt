@@ -200,6 +200,23 @@ class DefectsTest {
     }
 
     @Test
+    fun `an other defect says why, with too few corners, a hole that cannot be cut or a loop in a hole`() {
+        val loopedHole = path(40 to 40, 60 to 60, 60 to 40, 40 to 60, 40 to 40)
+        val reasons =
+            mapOf(
+                AreaShape(path(0 to 0, 100 to 0, 0 to 0)) to OtherReason.TOO_FEW_CORNERS,
+                rectangle(0, 0, 100, 100, corners(40, -10, 20, 120)) to OtherReason.HOLE_CANNOT_BE_CUT,
+                rectangle(0, 0, 100, 100, corners(200, 200, 10, 10)) to OtherReason.HOLE_CANNOT_BE_CUT,
+                rectangle(0, 0, 100, 100, loopedHole) to OtherReason.LOOP_IN_A_HOLE,
+            )
+
+        for ((shape, reason) in reasons) {
+            draft(shape)[1].defects.map { it.kind to it.reason } shouldContainExactly listOf(OTHER to reason)
+        }
+        draft(rectangle(0, 0, 100, 100))[1].defects.shouldBeEmpty()
+    }
+
+    @Test
     fun `any other defect can only be left out`() {
         val flat = draft(AreaShape(path(0 to 0, 100 to 0, 0 to 0)))
         val strayHole = draft(rectangle(0, 0, 100, 100, corners(200, 200, 10, 10)))

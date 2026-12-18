@@ -32,7 +32,7 @@ internal class BoundaryCheck(
         val gap = gap()
         when {
             uploaded.boundaries.any { it.toSet().size < CORNERS } -> {
-                defects = listOf(OTHER)
+                defects = listOf(Defect.other(OtherReason.TOO_FEW_CORNERS))
                 repaired = null
             }
 
@@ -82,7 +82,7 @@ internal class BoundaryCheck(
         return when {
             // A large loop in a hole leaves no part to choose.
             without == null || rings.drop(1).any { it.largestLoop > LARGEST_LOOP } -> {
-                listOf(OTHER) to null
+                listOf(Defect.other(OtherReason.LOOP_IN_A_HOLE)) to null
             }
 
             isLooped && (loopsKept || loop.squareMetres > LARGEST_LOOP) -> {
@@ -92,7 +92,13 @@ internal class BoundaryCheck(
             else -> {
                 val cut = withHolesCut(without)
                 val loops = crossing(DefectState.REPAIRED, loop).takeIf { isLooped }
-                if (cut.defect == OTHER) listOf(OTHER) to null else listOfNotNull(loops, cut.defect) to cut.area
+                if (cut.defect?.kind ==
+                    DefectKind.OTHER
+                ) {
+                    listOf(cut.defect) to null
+                } else {
+                    listOfNotNull(loops, cut.defect) to cut.area
+                }
             }
         }
     }
@@ -107,7 +113,7 @@ internal class BoundaryCheck(
                 ?.let { AreaShape(asUploaded(it.exteriorRing.coordinates.asList()), inside) }
                 ?.takeIf { plane.polygonOf(it).isValid }
         return if (cut == null) {
-            Part(area, OTHER)
+            Part(area, Defect.other(OtherReason.HOLE_CANNOT_BE_CUT))
         } else {
             Part(cut, Defect(DefectKind.CROSSING_HOLE, DefectState.REPAIRED, outside = holes.outside))
         }
@@ -147,7 +153,5 @@ internal class BoundaryCheck(
 
         /** The largest loop that is removed without asking, in square metres. */
         const val LARGEST_LOOP = 1.0
-
-        val OTHER = Defect(DefectKind.OTHER, DefectState.OPEN)
     }
 }
