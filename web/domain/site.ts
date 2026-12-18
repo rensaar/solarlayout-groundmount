@@ -132,6 +132,23 @@ export interface MatchCandidate {
   distance?: Length;
 }
 
+/** Why a shape cannot be chosen as a plot or obstacle: the API's cause (A38). */
+export type NotCandidateCause =
+  "kind" | "point-not-plot" | "joined-not-obstacle" | "no-overlap" | "too-far";
+
+/** A shape that cannot be a plot or obstacle, with why; too-far carries the limit. */
+export interface NotCandidate {
+  place: number;
+  cause: NotCandidateCause;
+  limit?: Length;
+}
+
+/** Every shape of the draft, for choosing a plot or obstacle: the candidates, and the others with why not. */
+export interface MatchCandidates {
+  candidates: MatchCandidate[];
+  notCandidates: NotCandidate[];
+}
+
 /** What confirming an import does to 1 plot or obstacle of the revision it started from, or 1 that it adds. */
 export interface SiteChange {
   kind: "added" | "removed" | "corrected" | "unchanged";

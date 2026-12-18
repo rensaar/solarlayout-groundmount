@@ -6,7 +6,7 @@ import type {
   DraftShape,
   LandFileUpload,
   Mark,
-  MatchCandidate,
+  MatchCandidates,
   NoticeKind,
   ObstacleDescription,
   Selection,
@@ -138,7 +138,7 @@ export interface SiteBackend {
   /** What confirming the import does to each plot and obstacle; empty for a project with no site. */
   changes(importId: string): Promise<SiteChange[]>;
   /** The draft's shapes that may be this plot or obstacle, the likeliest first. */
-  matchCandidates(importId: string, landId: string): Promise<MatchCandidate[]>;
+  matchCandidates(importId: string, landId: string): Promise<MatchCandidates>;
   describe(
     draft: DraftRef,
     place: number,

@@ -1,7 +1,9 @@
 import type {
   Defect,
   DraftShape,
-  MatchCandidate,
+  Length,
+  MatchCandidates,
+  NotCandidateCause,
   OtherReason,
   Part,
   ShapeKind,
@@ -149,47 +151,38 @@ function doneFix(defect: Defect, kind: Exclude<Defect["kind"], "other">): Fix {
   return { kind: "repair-done", defect: kind };
 }
 
-/** What a plot or obstacle of the current site is, for choosing its match. */
+/** What a plot or obstacle of the current site is, for the words of choosing its match. */
 export interface LandKind {
   use: "plot" | "obstacle";
   kind: ShapeKind;
 }
 
 /**
- * What a shape's tag says while another shape is chosen for [land]: a
- * candidate's overlap or distance, or why it is not one. The API lists the
- * candidates; the causes follow its rule (glossary, "Match candidate"): an
- * area shares land with the shapes that can be a plot or an area, and a line
- * or a point lies within 10 m of a shape of its own kind.
+ * What a shape's tag says while another shape is chosen for a plot or
+ * obstacle: a candidate's overlap or distance, or the API's cause for why it
+ * is not one (A38).
  */
 export type PickTag =
   | { cause: "overlap"; overlap: number; movesFrom?: string }
   | { cause: "distance"; distance: number; movesFrom?: string }
-  | { cause: "kind"; kind: ShapeKind; wanted: "plot" | ShapeKind }
-  | { cause: "joined" }
-  | { cause: "no-overlap" }
-  | { cause: "too-far" };
+  | { cause: NotCandidateCause; limit?: Length };
 
+/** The tag of [shape] while it may be chosen for [landId]; undefined when the API did not list it. */
 export function pickTagOf(
-  shape: Pick<DraftShape, "kind" | "joinedFrom" | "match">,
-  land: LandKind & { id?: string },
-  candidate?: MatchCandidate,
-): PickTag {
+  shape: Pick<DraftShape, "place" | "match">,
+  landId: string,
+  choices: MatchCandidates,
+): PickTag | undefined {
   // Choosing a shape matched to another plot or obstacle moves the match:
   // that one is then removed, unless another shape is chosen for it.
   const other = shape.match?.id;
   const moves =
-    other !== undefined && other !== land.id ? { movesFrom: other } : {};
+    other !== undefined && other !== landId ? { movesFrom: other } : {};
+  const candidate = choices.candidates.find((it) => it.place === shape.place);
   if (candidate?.overlap !== undefined)
     return { cause: "overlap", overlap: candidate.overlap, ...moves };
   if (candidate?.distance !== undefined)
     return { cause: "distance", distance: candidate.distance.value, ...moves };
-  if (land.use === "plot")
-    return shape.kind === "point"
-      ? { cause: "kind", kind: shape.kind, wanted: "plot" }
-      : { cause: "no-overlap" };
-  if (shape.kind !== land.kind)
-    return { cause: "kind", kind: shape.kind, wanted: land.kind };
-  if (shape.joinedFrom.length > 0) return { cause: "joined" };
-  return land.kind === "area" ? { cause: "no-overlap" } : { cause: "too-far" };
+  const not = choices.notCandidates.find((it) => it.place === shape.place);
+  return not && { cause: not.cause, ...(not.limit && { limit: not.limit }) };
 }

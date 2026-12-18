@@ -6,7 +6,7 @@ import {
   type UploadFailure,
 } from "@/application/site/file-problems";
 import type { ReviewOutcome } from "@/application/site/ports";
-import type { LandFileUpload, MatchCandidate, Readiness } from "@/domain/site";
+import type { LandFileUpload, MatchCandidates, Readiness } from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { projectPath, reviewPath, sitePath } from "@/lib/routes";
 import {
@@ -198,10 +198,10 @@ export async function listedShapes(request: unknown): Promise<string[]> {
   return (await site.getListed(importId, filter)) ?? [];
 }
 
-/** The shapes that may be a plot or obstacle of the current site, the likeliest first. */
+/** The shapes that may be a plot or obstacle of the current site, the likeliest first, and why each other shape may not. */
 export async function matchCandidates(
   request: unknown,
-): Promise<MatchCandidate[]> {
+): Promise<MatchCandidates> {
   const { importId, landId } = candidatesSchema.parse(request);
   return site.getMatchCandidates(importId, landId);
 }

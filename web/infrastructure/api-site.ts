@@ -15,6 +15,7 @@ import type {
   DraftMap,
   DraftShape,
   MatchCandidate,
+  NotCandidate,
   Site,
   SiteImport,
   SiteChange,
@@ -214,7 +215,10 @@ export function apiSite(client: ApiClient): SiteBackend {
         { params: { path: { importId, landId } } },
       );
       if (data === undefined) throw new ApiError(response.status, error);
-      return data.items as MatchCandidate[];
+      return {
+        candidates: data.items as MatchCandidate[],
+        notCandidates: data.notCandidates as NotCandidate[],
+      };
     },
 
     async describe(draft, place, name, obstacle) {

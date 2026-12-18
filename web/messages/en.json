@@ -533,7 +533,7 @@
         },
         "joinedNotObstacle": "{name} · a joined plot cannot be an obstacle",
         "noOverlap": "{name} · shares no land with {current}",
-        "tooFar": "{name} · more than 10 m from {current}",
+        "tooFar": "{name} · more than {limit} from {current}",
         "proposedNear": "It lies within {distance} of the current {name}. Confirm, choose another, or mark it as new.",
         "choosingNear": "Click or tap a shape on the map, or pick a row in the list. Each shows how far it lies from {name} now.",
         "confirmMatch": "Confirm match",

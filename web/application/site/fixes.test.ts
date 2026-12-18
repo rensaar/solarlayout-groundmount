@@ -107,63 +107,45 @@ describe("the fix a shape's problem gets", () => {
 });
 
 describe("why a shape can or cannot replace a plot or obstacle", () => {
-  const plot = { use: "plot", kind: "area" } as const;
-  const pond = { use: "obstacle", kind: "area" } as const;
-  const line = { use: "obstacle", kind: "line" } as const;
   const area = shape({});
+  const choices = {
+    candidates: [
+      { place: 4, overlap: 0.93 },
+      { place: 5, distance: m(4.8) },
+    ],
+    notCandidates: [{ place: 6, cause: "too-far" as const, limit: m(10) }],
+  };
 
   it("gives a candidate's overlap, or its distance", () => {
-    expect(pickTagOf(area, plot, { place: 4, overlap: 0.93 })).toEqual({
+    expect(pickTagOf(area, "plot_1", choices)).toEqual({
       cause: "overlap",
       overlap: 0.93,
     });
-    expect(
-      pickTagOf(shape({ kind: "line" }), line, { place: 4, distance: m(4.8) }),
-    ).toEqual({ cause: "distance", distance: 4.8 });
+    expect(pickTagOf(shape({ place: 5 }), "road_1", choices)).toEqual({
+      cause: "distance",
+      distance: 4.8,
+    });
   });
 
   it("says when choosing a candidate moves its match from another", () => {
     const matched = shape({ match: { id: "plot_2", state: "confirmed" } });
-    expect(
-      pickTagOf(matched, { ...plot, id: "plot_1" }, { place: 4, overlap: 0.4 }),
-    ).toEqual({ cause: "overlap", overlap: 0.4, movesFrom: "plot_2" });
+    expect(pickTagOf(matched, "plot_1", choices)).toEqual({
+      cause: "overlap",
+      overlap: 0.93,
+      movesFrom: "plot_2",
+    });
     // Already this land's own match: nothing moves.
-    expect(
-      pickTagOf(matched, { ...plot, id: "plot_2" }, { place: 4, overlap: 0.9 }),
-    ).toEqual({ cause: "overlap", overlap: 0.9 });
-  });
-
-  it("names a kind that cannot be what the land is", () => {
-    expect(pickTagOf(shape({ kind: "point" }), plot)).toEqual({
-      cause: "kind",
-      kind: "point",
-      wanted: "plot",
-    });
-    expect(pickTagOf(shape({ kind: "line" }), pond)).toEqual({
-      cause: "kind",
-      kind: "line",
-      wanted: "area",
-    });
-    expect(pickTagOf(area, line)).toEqual({
-      cause: "kind",
-      kind: "area",
-      wanted: "line",
+    expect(pickTagOf(matched, "plot_2", choices)).toEqual({
+      cause: "overlap",
+      overlap: 0.93,
     });
   });
 
-  it("keeps a joined plot from being an obstacle", () => {
-    expect(pickTagOf(shape({ joinedFrom: [1, 2, 3] }), pond)).toEqual({
-      cause: "joined",
-    });
-  });
-
-  it("says that a shape of the right kind lies elsewhere", () => {
-    expect(pickTagOf(shape({ kind: "line" }), plot)).toEqual({
-      cause: "no-overlap",
-    });
-    expect(pickTagOf(area, pond)).toEqual({ cause: "no-overlap" });
-    expect(pickTagOf(shape({ kind: "line" }), line)).toEqual({
+  it("gives the API's cause for any other shape, with its limit", () => {
+    expect(pickTagOf(shape({ place: 6 }), "road_1", choices)).toEqual({
       cause: "too-far",
+      limit: m(10),
     });
+    expect(pickTagOf(shape({ place: 9 }), "road_1", choices)).toBeUndefined();
   });
 });

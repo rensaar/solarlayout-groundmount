@@ -41,7 +41,8 @@ import {
 import type {
   DraftShape,
   SiteChange,
-  MatchCandidate,
+  MatchCandidates,
+  ShapeKind,
   Part,
   SiteImport,
 } from "@/domain/site";
@@ -70,7 +71,7 @@ const fixWords = messages.site.review.fix;
 /** Choosing the shape that is a plot or obstacle of the current site. */
 interface Choosing {
   land: string;
-  candidates: MatchCandidate[];
+  choices: MatchCandidates;
 }
 
 const percent = new Intl.NumberFormat("en-IN", { style: "percent" });
@@ -210,8 +211,8 @@ export function ImportReview({
 
   function chooseMatch(landId: string) {
     setPreview(undefined);
-    void matchCandidates({ importId: draft.id, landId }).then((candidates) =>
-      setChoosing({ land: landId, candidates }),
+    void matchCandidates({ importId: draft.id, landId }).then((choices) =>
+      setChoosing({ land: landId, choices }),
     );
   }
 
@@ -233,19 +234,12 @@ export function ImportReview({
       label: fill(fixWords.current, { name: current.name }),
     },
     canPick: (shape) =>
-      choosing.candidates.some((it) => String(it.place) === shape.id),
+      choosing.choices.candidates.some((it) => String(it.place) === shape.id),
     tagOf: (shape) => {
-      const found = choosing.candidates.find(
-        (it) => String(it.place) === shape.id,
-      );
       const shown = facts[shape.id];
-      return current && shown
-        ? tagWords(
-            pickTagOf(shown, { ...current, id: choosing.land }, found),
-            shape.name,
-            current.name,
-            land,
-          )
+      const tag = shown && pickTagOf(shown, choosing.land, choosing.choices);
+      return current && shown && tag
+        ? tagWords(tag, shape.name, shown.kind, current, land)
         : shape.name;
     },
     onPick: (id) => pick(choosing.land, id),
@@ -517,9 +511,11 @@ export function ImportReview({
 function tagWords(
   tag: PickTag,
   name: string,
-  current: string,
+  kind: ShapeKind,
+  currentLand: CurrentLand,
   land: Record<string, CurrentLand>,
 ): string {
+  const current = currentLand.name;
   switch (tag.cause) {
     case "overlap":
     case "distance": {
@@ -534,19 +530,26 @@ function tagWords(
         : fill(fixWords.candidate, { name, figure });
     }
     case "kind":
-      return tag.wanted === "plot"
-        ? fill(fixWords.pointNotPlot, { name })
-        : fill(fixWords.otherKind, {
-            name,
-            kind: fixWords.kinds[tag.kind],
-            current,
-            wanted: fixWords.kinds[tag.wanted],
-          });
-    case "joined":
+      return fill(fixWords.otherKind, {
+        name,
+        kind: fixWords.kinds[kind],
+        current,
+        wanted: fixWords.kinds[currentLand.kind],
+      });
+    case "point-not-plot":
+      return fill(fixWords.pointNotPlot, { name });
+    case "joined-not-obstacle":
       return fill(fixWords.joinedNotObstacle, { name });
     case "no-overlap":
       return fill(fixWords.noOverlap, { name, current });
     case "too-far":
-      return fill(fixWords.tooFar, { name, current });
+      // The API sends the limit with too-far (Q39).
+      return tag.limit
+        ? fill(fixWords.tooFar, {
+            name,
+            current,
+            limit: formatLength(tag.limit),
+          })
+        : name;
   }
 }
