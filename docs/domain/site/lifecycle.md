@@ -10,7 +10,7 @@ How a site import and a site move from state to state, what moves them, and what
 
 ## Site import
 
-Status: Agreed, 17 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 stateDiagram-v2
@@ -21,6 +21,10 @@ stateDiagram-v2
   Draft --> Discarded : discard
   Confirmed --> [*]
   Discarded --> [*]
+  note left of Draft
+    Starts only when the project
+    has no other open draft.
+  end note
   note right of Confirmed
     Makes 1 site revision.
   end note
@@ -33,6 +37,8 @@ stateDiagram-v2
 | Discarded | Read                                                                                                 | Any change                                                                                                                                                                                         |
 
 A file that cannot be read, or that holds no usable shape, is rejected when it arrives and makes no draft (Q10). A file with survey points only does make a draft (Q29).
+
+A project has at most 1 draft open, however it was started (Q58, [ADR 043](../../adr/043-one-change-in-progress-per-project.md)). Confirming or discarding it lets the next one start. Until then the screens offer only Continue and Discard (Q59), and a second draft is refused (Q60).
 
 A draft from the current revision allows less: change a name or an obstacle's facts, confirm, or discard. Its shapes cannot change (Q36).
 

@@ -568,6 +568,21 @@ Arun Patra answered on 18 Dec 2026, in the DDD review of pull request 50.
 | --- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Q57 | 18 Dec 2026 | "A plot joined automatically from a file of only points is named when it is joined, by the A20 rule, and keeps that name when the user accepts it." |
 
+### 1 change in progress
+
+In the hand test of the import ([issue 49](https://github.com/rensaar/solarlayout-groundmount/issues/49)), a project had 2 drafts open from the same revision. Confirming 1 would have stopped the other from being confirmed, and nothing said so. Arun Patra answered on 19 Dec 2026, through the DDD session, in [issue 61](https://github.com/rensaar/solarlayout-groundmount/issues/61).
+
+| ID  | Date        | Answer                                                                                                                                                                           |
+| --- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q58 | 19 Dec 2026 | "A project has at most 1 change in progress: 1 open draft, however it was started, by importing a file or by editing names and facts."                                           |
+| Q59 | 19 Dec 2026 | "While a change is in progress, the screens offer only Continue and Discard. Import a file and Edit names and facts are not offered until the change is confirmed or discarded." |
+| Q60 | 19 Dec 2026 | "The backend refuses a second draft anyway, as a safety net for a double click, 2 tabs or 2 requests at the same moment. The user does not normally see this."                   |
+| Q61 | 19 Dec 2026 | "A draft that started from an older revision than the current one still cannot be confirmed. It stays as a safeguard."                                                           |
+| Q62 | 19 Dec 2026 | "Projects that already have more than 1 open draft keep the most recently changed one. The others are discarded, not deleted."                                                   |
+| Q63 | 19 Dec 2026 | "The rule holds for every context with a draft. It is written once, as an ADR, and each context's model cites it."                                                               |
+
+The reason: more than 1 open draft is confusing and invites trouble. For now the product has a single licence and a single user. Drafts for several people are looked at again when full B2B teams arrive, by a new ADR. Q63 is [ADR 043](../../adr/043-one-change-in-progress-per-project.md).
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.

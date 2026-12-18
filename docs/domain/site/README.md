@@ -1,6 +1,7 @@
 # Site
 
 - **State:** Agreed, 17 Dec 2026, Arun Patra. The Site and Site import diagrams, with `ObstacleFacts`, `Change` and `SplitPlot` drawn, were agreed again on 18 Dec 2026 in [pull request 50](https://github.com/rensaar/solarlayout-groundmount/pull/50). The 4 diagrams that changed for Q38 to Q44 were agreed again in [pull request 29](https://github.com/rensaar/solarlayout-groundmount/pull/29). The Site import diagram, where "use" became "mark", was agreed again on 18 Dec 2026 in [pull request 30](https://github.com/rensaar/solarlayout-groundmount/pull/30).
+- **Being agreed again:** the Site import diagram in [lifecycle.md](lifecycle.md#site-import), which now says that a draft starts only when the project has no other open draft (Q58, [issue 61](https://github.com/rensaar/solarlayout-groundmount/issues/61)).
 - **Subdomain:** Supporting (B1), because the design work is where the product wins. Site must be correct for it, and need not be rich.
 - **Domain expert:** Arun Patra
 - **Issues:** [Issue 17](https://github.com/rensaar/solarlayout-groundmount/issues/17) for the model, [issue 28](https://github.com/rensaar/solarlayout-groundmount/issues/28) for building it in phase 5
@@ -26,6 +27,7 @@ Site records the land available to a project: its plots and the obstacles on the
 | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
 | [039](../../adr/039-immutable-site-revisions-pinned-by-designs.md)       | Immutable site revisions, pinned by designs, with stable plot and obstacle IDs, and the 1 exception to 1 aggregate per transaction |
 | [040](../../adr/040-site-has-its-own-identity.md)                        | A site has its own ID, and a project has at most 1 site                                                                            |
+| [043](../../adr/043-one-change-in-progress-per-project.md)               | A project has at most 1 change in progress, in Site and in each context with a draft                                               |
 | [041](../../adr/041-site-geometry-in-wgs84-measured-on-a-local-plane.md) | How shapes are stored and measured                                                                                                 |
 | [037](../../adr/037-detailed-design-before-pre-bid-estimation.md)        | Detailed Design before Pre-bid Estimation                                                                                          |
 | [038](../../adr/038-site-import-takes-kml-and-kmz-first.md)              | KML and KMZ first                                                                                                                  |
