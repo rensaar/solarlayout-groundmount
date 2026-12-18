@@ -43,10 +43,10 @@ sealed class UnreadableLandFile(
     /** The file declares its own document type or entities, which can point outside it. */
     class HasEntities : UnreadableLandFile("land-file-has-entities", "The file has a document type declaration")
 
-    /** The upload is over the largest land file accepted. */
+    /** The upload is over [limit], the largest land file accepted. */
     class TooLarge(
-        limit: String,
-    ) : UnreadableLandFile("land-file-too-large", "Over the limit: $limit")
+        val limit: LandFileLimit,
+    ) : UnreadableLandFile("land-file-too-large", "Over the limit: ${limit.bytes} bytes")
 
     /**
      * A KMZ file within the size limit breaks [limit] once unpacked: too many

@@ -178,5 +178,7 @@ the number of items that are not shown.
 | `public/kml/synthetic-two-points.kml`           | 2 survey points, too few to make a plot                                        |
 | `public/kml/synthetic-corrected-before.kml`     | 2 plots, with a transmission line across 1 of them                             |
 | `public/kml/synthetic-corrected-after.kml`      | The same land: 1 plot is corrected, 1 is the same and the line moves 5 m       |
+| `public/kml/synthetic-moved-match-before.kml`   | 2 plots that share half their land                                             |
+| `public/kml/synthetic-moved-match-after.kml`    | The same 2 plots: 1 is the same and the other moves 10 m east                  |
 | `public/kml/synthetic-one-plot.kml`             | 1 plot, which the next file splits                                             |
 | `public/kml/synthetic-split-plot.kml`           | The same land as 2 plots; imported before `synthetic-one-plot.kml`, they merge |

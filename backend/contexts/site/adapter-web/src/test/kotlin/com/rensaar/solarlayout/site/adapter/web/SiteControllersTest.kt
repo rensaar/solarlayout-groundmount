@@ -11,8 +11,9 @@ import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.site.application.FakeLandFileReader
 import com.rensaar.solarlayout.site.application.FakeSiteImports
 import com.rensaar.solarlayout.site.application.FakeSites
+import com.rensaar.solarlayout.site.application.GetLandFileLimits
+import com.rensaar.solarlayout.site.application.LandFileLimit
 import com.rensaar.solarlayout.site.application.LandFiles
-import com.rensaar.solarlayout.site.application.MAX_LAND_FILE_BYTES
 import com.rensaar.solarlayout.site.application.SiteRules
 import com.rensaar.solarlayout.site.application.SiteStores
 import com.rensaar.solarlayout.site.application.SiteUseCases
@@ -555,14 +556,31 @@ class SiteControllersTest {
     }
 
     @Test
-    fun `an upload over 25 MB is 422 on its size, with the limit in bytes`() {
-        val body = """{"fileName": "land.kml", "sizeBytes": ${MAX_LAND_FILE_BYTES + 1}}"""
+    fun `an upload over the land file limit is 422 on its size, with the limit in bytes`() {
+        mvc.get("/v1/sites/uploads/limits") { with(signedIn(member)) }.andExpect {
+            status { isOk() }
+            match(contract.matches())
+            jsonPath("$.maxSizeBytes") { value(LIMIT.bytes) }
+        }
+        val body = """{"fileName": "land.kml", "sizeBytes": ${LIMIT.bytes + 1}}"""
 
         mvc.post("/v1/sites/uploads") { json(body) }.andExpect {
             status { isUnprocessableContent() }
             match(contract.matches())
             jsonPath("$.errors[0].field") { value("sizeBytes") }
-            jsonPath("$.errors[0].limit") { value(MAX_LAND_FILE_BYTES) }
+            jsonPath("$.errors[0].limit") { value(LIMIT.bytes) }
+        }
+    }
+
+    @Test
+    fun `a file over the land file limit is 422 with the limit in bytes`() {
+        val key = upload(FakeLandFileReader.TOO_LARGE)
+
+        mvc.post("/v1/projects/$project/site-imports") { json(startBody(key)) }.andExpect {
+            status { isUnprocessableContent() }
+            match(contract.matches())
+            jsonPath("$.type") { value("urn:solarlayout:problem:land-file-too-large") }
+            jsonPath("$.limit") { value(FakeLandFileReader.TOO_LARGE_LIMIT.bytes) }
         }
     }
 
@@ -647,6 +665,7 @@ class SiteControllersTest {
         RequestPostProcessor { it.also { request -> CurrentActor.bind(request, actor) } }
 
     private companion object {
+        val LIMIT = LandFileLimit(5_000)
         const val SQUARE = "area a 75,25 75.01,25 75.01,25.01 75,25.01 75,25"
         const val CORRECTED_SQUARE = "area a 75,25 75.01,25 75.01,25.009 75,25.009 75,25"
         const val SPLIT_SQUARE =
@@ -678,7 +697,10 @@ class SiteControllersTest {
         fun storage() = FakeStorage()
 
         @Bean
-        fun startLandFileUpload(storage: FakeStorage) = StartLandFileUpload(storage, ports)
+        fun startLandFileUpload(storage: FakeStorage) = StartLandFileUpload(storage, ports, LIMIT)
+
+        @Bean
+        fun getLandFileLimits() = GetLandFileLimits(LIMIT)
 
         @Bean
         fun siteUseCases(

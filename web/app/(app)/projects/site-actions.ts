@@ -1,0 +1,224 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import {
+  fileProblemKey,
+  type UploadFailure,
+} from "@/application/site/file-problems";
+import type { ReviewOutcome } from "@/application/site/ports";
+import type { LandFileUpload, MatchCandidates, Readiness } from "@/domain/site";
+import { messages } from "@/lib/messages";
+import { projectPath, reviewPath, sitePath } from "@/lib/routes";
+import {
+  candidatesSchema,
+  describeSchema,
+  draftSchema,
+  editSchema,
+  joinSchema,
+  landImportSchema,
+  landUploadSchema,
+  listedSchema,
+  markSchema,
+  matchSchema,
+  originalFileSchema,
+  resolveSchema,
+  shapeSchema,
+  undoSchema,
+} from "@/lib/validation/site";
+import * as site from "@/server/site";
+
+// A project's land file, in 2 steps around the browser's PUT to storage.
+// Server Actions are public endpoints: each checks the shape of its input
+// with Zod, then hands it to the backend, which reads the file, decides
+// whether it gives a draft and checks the caller's permission again.
+
+export type LandStep<T> =
+  { ok: true; value: T } | { ok: false; failure: UploadFailure };
+
+/** Signs a PUT of the land file to storage, for the browser to send it. */
+export async function startLandUpload(
+  request: unknown,
+): Promise<LandStep<Pick<LandFileUpload, "key" | "url" | "headers">>> {
+  const { fileName, sizeBytes } = landUploadSchema.parse(request);
+  const outcome = await site.startUpload(fileName, sizeBytes);
+  if (outcome.ok) {
+    const { key, url, headers } = outcome.upload;
+    return { ok: true, value: { key, url, headers } };
+  }
+  if (outcome.reason === "denied")
+    return { ok: false, failure: { problem: "denied" } };
+  return {
+    ok: false,
+    failure: { problem: "tooLarge", limit: outcome.limit },
+  };
+}
+
+/** Starts a draft from the uploaded file, then opens its review. */
+export async function startLandImport(
+  request: unknown,
+): Promise<LandStep<never>> {
+  const { projectId, key, fileName, idempotencyKey } =
+    landImportSchema.parse(request);
+  const outcome = await site.startImport(
+    projectId,
+    { key, fileName },
+    idempotencyKey,
+  );
+  if (outcome.ok) redirect(reviewPath(projectId, outcome.import.id));
+  if (outcome.reason === "denied")
+    return { ok: false, failure: { problem: "denied" } };
+  if (outcome.reason === "file") {
+    const key = fileProblemKey(outcome.problem);
+    return {
+      ok: false,
+      failure: key
+        ? { problem: key, limit: outcome.limit }
+        : { problem: "notFound" },
+    };
+  }
+  // A file never conflicts with the project's site: its shapes are matched
+  // with it. Any other answer is the error page's.
+  throw new Error(`Unexpected answer to a land import: ${outcome.reason}`);
+}
+
+// The review of a draft. Each change names the version the page read; the
+// backend refuses one made from an older version, and the page then shows
+// the draft as it is now. A draft that was confirmed or discarded meanwhile
+// sends the person back to the project.
+
+const r = messages.site.review;
+
+/** How a change to a draft ended, in the words the page shows. */
+export type ReviewStep =
+  | { ok: true; version: number }
+  | { ok: false; message: string }
+  | { ok: false; blockers: Readiness["blockers"] };
+
+function stepOf(
+  draft: { projectId: string },
+  outcome: ReviewOutcome,
+): ReviewStep {
+  if (outcome.ok) return { ok: true, version: outcome.import.version };
+  switch (outcome.reason) {
+    case "closed":
+      return redirect(projectPath(draft.projectId));
+    case "stale":
+      return { ok: false, message: r.stale };
+    case "denied":
+      return { ok: false, message: r.denied };
+    case "refused":
+      return { ok: false, message: r.refusal[outcome.problem] };
+  }
+}
+
+const refOf = (draft: { importId: string; version: number }) => ({
+  importId: draft.importId,
+  version: draft.version,
+});
+
+export async function markShapes(request: unknown): Promise<ReviewStep> {
+  const input = markSchema.parse(request);
+  return stepOf(
+    input,
+    await site.markShapes(refOf(input), { places: input.places }, input.mark),
+  );
+}
+
+export async function joinPoints(request: unknown): Promise<ReviewStep> {
+  const input = joinSchema.parse(request);
+  return stepOf(
+    input,
+    await site.joinPoints(refOf(input), { places: input.places }),
+  );
+}
+
+export async function resolveDefect(request: unknown): Promise<ReviewStep> {
+  const input = resolveSchema.parse(request);
+  return stepOf(
+    input,
+    await site.resolveDefect(refOf(input), input.place, input.how),
+  );
+}
+
+export async function undoRepair(request: unknown): Promise<ReviewStep> {
+  const input = undoSchema.parse(request);
+  return stepOf(
+    input,
+    await site.undoRepair(refOf(input), input.place, input.defect),
+  );
+}
+
+export async function confirmMatch(request: unknown): Promise<ReviewStep> {
+  const input = matchSchema.parse(request);
+  return stepOf(
+    input,
+    await site.confirmMatch(refOf(input), input.place, input.id),
+  );
+}
+
+export async function markAsNew(request: unknown): Promise<ReviewStep> {
+  const input = shapeSchema.parse(request);
+  return stepOf(input, await site.markAsNew(refOf(input), input.place));
+}
+
+export async function describeShape(request: unknown): Promise<ReviewStep> {
+  const input = describeSchema.parse(request);
+  return stepOf(
+    input,
+    await site.describeShape(
+      refOf(input),
+      input.place,
+      input.name,
+      input.obstacle,
+    ),
+  );
+}
+
+/** Discards the draft, then goes back to the project. */
+export async function discardImport(request: unknown): Promise<ReviewStep> {
+  const input = draftSchema.parse(request);
+  const step = stepOf(input, await site.discardImport(refOf(input)));
+  if (step.ok) redirect(projectPath(input.projectId));
+  return step;
+}
+
+/** Confirms the draft as the site's next revision, then opens the site. */
+export async function confirmImport(request: unknown): Promise<ReviewStep> {
+  const input = draftSchema.parse(request);
+  const outcome = await site.confirmImport(refOf(input));
+  if (outcome.ok) redirect(sitePath(input.projectId));
+  if (outcome.reason === "not-ready")
+    return { ok: false, blockers: outcome.blockers };
+  return stepOf(input, outcome);
+}
+
+/** The ids of the shapes behind a filter of the import summary. */
+export async function listedShapes(request: unknown): Promise<string[]> {
+  const { importId, filter } = listedSchema.parse(request);
+  return (await site.getListed(importId, filter)) ?? [];
+}
+
+/** The shapes that may be a plot or obstacle of the current site, the likeliest first, and why each other shape may not. */
+export async function matchCandidates(
+  request: unknown,
+): Promise<MatchCandidates> {
+  const { importId, landId } = candidatesSchema.parse(request);
+  return site.getMatchCandidates(importId, landId);
+}
+
+/**
+ * Opens a draft of the site's current revision, in which only names and
+ * obstacle facts change. A retry with the same key opens the same draft.
+ */
+export async function startSiteEdit(request: unknown): Promise<void> {
+  const { projectId, idempotencyKey } = editSchema.parse(request);
+  const outcome = await site.startEdit(projectId, idempotencyKey);
+  if (outcome.ok) redirect(reviewPath(projectId, outcome.import.id));
+  throw new Error(`The site of ${projectId} gave no draft to edit.`);
+}
+
+/** A short-lived address of the file a revision came from, or null when it came from none. */
+export async function originalFileOf(request: unknown): Promise<string | null> {
+  const { siteId, number } = originalFileSchema.parse(request);
+  return (await site.getOriginalFile(siteId, number))?.url ?? null;
+}

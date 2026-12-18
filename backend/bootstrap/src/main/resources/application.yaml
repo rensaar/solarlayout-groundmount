@@ -46,6 +46,10 @@ solarlayout:
     region: ${AWS_REGION}
     endpoint: ${S3_ENDPOINT:}
     path-style: ${S3_PATH_STYLE:false}
+  site:
+    # The largest land file accepted (Q52): a setting, so it can be raised
+    # if a real file is bigger. The API gives it at /v1/sites/uploads/limits.
+    land-file-max-size: 25MB
   features:
     # Inviting members to a tenant: in the model, off until its screens ship.
     invitations: false

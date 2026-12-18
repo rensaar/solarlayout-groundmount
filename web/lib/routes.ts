@@ -41,3 +41,15 @@ export const catalogRoutes: Record<Scope, CatalogRoutes> = {
     import: (kind) => `/admin/equipment/${kind}/import` as Route,
   },
 };
+
+/** A project's page: /projects/[projectId]. */
+export const projectPath = (projectId: string) =>
+  `/projects/${projectId}` as Route;
+
+/** The review of an import: /projects/[projectId]/imports/[importId]. */
+export const reviewPath = (projectId: string, importId: string) =>
+  `/projects/${projectId}/imports/${importId}` as Route;
+
+/** A project's site page: /projects/[projectId]/site. */
+export const sitePath = (projectId: string) =>
+  `/projects/${projectId}/site` as Route;

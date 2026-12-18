@@ -45,3 +45,4 @@ An architecture decision record (ADR) states 1 settled decision: its context, th
 | 039 | [Immutable site revisions, pinned by designs, with stable plot and obstacle IDs](039-immutable-site-revisions-pinned-by-designs.md)       | Accepted |
 | 040 | [A site has its own identity, and a project has at most 1 site](040-site-has-its-own-identity.md)                                         | Accepted |
 | 041 | [Site geometry in WGS 84, measured on a plane centred on the site](041-site-geometry-in-wgs84-measured-on-a-local-plane.md)               | Accepted |
+| 042 | [The site map over Esri World Imagery, with a key in the browser for now](042-site-map-over-esri-imagery.md)                              | Accepted |

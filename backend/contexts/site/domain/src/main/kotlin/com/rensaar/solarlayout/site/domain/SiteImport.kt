@@ -276,7 +276,13 @@ class NewImports(
                 val shape = DraftShape(i + 1, nameOf(read), read.folder, read.shape, read.areaInFile)
                 if (read.shape is AreaShape) shape.checked(shape.check()) else shape
             }
-        val joined = if (shapes.all { it.uploaded is PointShape }) joinedPlot(shapes, shapes.size + 1) else null
+        // A joined plot is named now, so its row has a name before it is accepted (A39).
+        val joined =
+            if (shapes.all { it.uploaded is PointShape }) {
+                joinedPlot(shapes, shapes.size + 1)?.named(names, shapes.mapNotNull { it.name }.toSet(), Mark.PLOT)
+            } else {
+                null
+            }
         val draft = (shapes + listOfNotNull(joined)).let { if (current == null) it else Matching(current).match(it) }
         return emptyDraft(tenantId, projectId, current, uploaded.source, at)
             .copy(shapes = draft, notShown = uploaded.notShown)

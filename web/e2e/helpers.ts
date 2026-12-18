@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
+import { ESRI_TEST_KEY } from "../playwright.config";
 import { THEME_STORAGE_KEY } from "@rensaar/ui/theme-provider";
 
 /** WCAG 2.2 A and AA, the level the design system holds every screen to. */
@@ -39,3 +40,31 @@ export function valueOf(scope: Page | Locator, term: string): Locator {
     .filter({ hasText: new RegExp(`^${term}$`) })
     .locator("xpath=following-sibling::dd[1]");
 }
+
+const IMAGERY = "https://ibasemaps-api.arcgis.com/**";
+
+/**
+ * Answers Esri's imagery with a drawn tile, so a test never reaches Esri,
+ * and records each tile address the map asked for.
+ */
+export function imageryRequests(page: Page): string[] {
+  const asked: string[] = [];
+  void page.route(IMAGERY, (route) => {
+    asked.push(route.request().url());
+    return route.fulfill({ status: 200, contentType: "image/png", body: TILE });
+  });
+  return asked;
+}
+
+/** The map asked for tiles, and each carried the test key: no key, no imagery. */
+export async function expectImagery(asked: string[]) {
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  for (const url of asked)
+    expect(new URL(url).searchParams.get("token")).toBe(ESRI_TEST_KEY);
+}
+
+// A 1-pixel PNG.
+const TILE = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);

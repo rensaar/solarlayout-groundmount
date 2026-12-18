@@ -533,6 +533,30 @@
       "sha256": "4bca020ea13d1ff64ce7c5e288c1ba435b1b4cda359b8fbe341671a34249f1bc"
     },
     {
+      "file": "synthetic-moved-match-before.kml",
+      "variation": "2 plots that share half their land",
+      "placemarks": 2,
+      "points": 0,
+      "lines": 0,
+      "areas": 2,
+      "holes": 0,
+      "folders": 0,
+      "source": "Synthetic, made for the Site import tests, 18 Dec 2026",
+      "sha256": "0f3fa0076d865d184366ad8a0930cc3b1adc3558e3f5a60995c7dcd19aa55124"
+    },
+    {
+      "file": "synthetic-moved-match-after.kml",
+      "variation": "the same 2 plots: 1 is the same and the other moves 10 m east",
+      "placemarks": 2,
+      "points": 0,
+      "lines": 0,
+      "areas": 2,
+      "holes": 0,
+      "folders": 0,
+      "source": "Synthetic, made for the Site import tests, 18 Dec 2026",
+      "sha256": "35c55b1bbb93939f01b38312b19f501572d4cd555e3212737b938e546497e025"
+    },
+    {
       "file": "synthetic-one-plot.kml",
       "variation": "1 plot, which the next file splits",
       "placemarks": 1,

@@ -5,6 +5,8 @@ import com.rensaar.solarlayout.application.NotFound
 import com.rensaar.solarlayout.application.ObjectStorage
 import com.rensaar.solarlayout.project.application.GetProject
 import com.rensaar.solarlayout.site.application.DefaultSetbacks
+import com.rensaar.solarlayout.site.application.GetLandFileLimits
+import com.rensaar.solarlayout.site.application.LandFileLimit
 import com.rensaar.solarlayout.site.application.LandFileReader
 import com.rensaar.solarlayout.site.application.LandFiles
 import com.rensaar.solarlayout.site.application.Projects
@@ -17,18 +19,36 @@ import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.application.StartLandFileUpload
 import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.TimeZones
+import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.util.unit.DataSize
 import com.rensaar.solarlayout.project.domain.ProjectId as ProjectContextId
+
+/** The site context's settings. [landFileMaxSize] is the largest land file accepted (Q52). */
+@ConfigurationProperties("solarlayout.site")
+data class SiteProperties(
+    val landFileMaxSize: DataSize = DataSize.ofMegabytes(DEFAULT_LAND_FILE_MEGABYTES),
+)
+
+private const val DEFAULT_LAND_FILE_MEGABYTES = 25L
 
 /** The site context's use cases as beans (ADR 023), with its question to the project context. */
 @Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(SiteProperties::class)
 class SiteWiring(
     private val storage: ObjectStorage,
     private val ports: CommonPorts,
 ) {
     @Bean
-    fun startLandFileUpload() = StartLandFileUpload(storage, ports)
+    fun landFileLimit(properties: SiteProperties) = LandFileLimit(properties.landFileMaxSize.toBytes())
+
+    @Bean
+    fun startLandFileUpload(limit: LandFileLimit) = StartLandFileUpload(storage, ports, limit)
+
+    @Bean
+    fun getLandFileLimits(limit: LandFileLimit) = GetLandFileLimits(limit)
 
     /** A site asks for a project through the project context's own use case, so its access rules hold. */
     @Bean

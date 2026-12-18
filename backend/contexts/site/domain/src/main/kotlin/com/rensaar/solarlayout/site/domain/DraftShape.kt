@@ -201,13 +201,14 @@ data class DraftShape(
 
     val isUsed get() = mark == Mark.PLOT || mark == Mark.OBSTACLE
 
-    /** The shape with a name: its own, or the first default name that is not [taken]. */
+    /** The shape with a name: its own, or the first default name for [use] that is not [taken]. */
     internal fun named(
         names: DefaultNames,
         taken: Set<String>,
+        use: Mark? = mark,
     ): DraftShape {
-        if (name != null || mark == null || mark == Mark.LEFT_OUT) return this
-        return copy(name = generateSequence(1) { it + 1 }.map { names.nameOf(mark, it) }.first { it !in taken })
+        if (name != null || use == null || use == Mark.LEFT_OUT) return this
+        return copy(name = generateSequence(1) { it + 1 }.map { names.nameOf(use, it) }.first { it !in taken })
     }
 
     internal fun described(

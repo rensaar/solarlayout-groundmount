@@ -3,7 +3,9 @@ import { expect, test } from "@playwright/test";
 import { messages, pageTitle } from "../lib/messages";
 import {
   expectAccessible,
+  expectImagery,
   expectNoSidewaysScroll,
+  imageryRequests,
   useTheme,
   valueOf,
 } from "./helpers";
@@ -104,6 +106,46 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByRole("textbox", { name: f.notes })).toHaveValue(
         "Land survey due in January.",
       );
+      await expectAccessible(page);
+    });
+
+    test("/projects/{id}/site shows the site from the API", async ({
+      page,
+    }) => {
+      await signInAsTestUser(page);
+      const tiles = imageryRequests(page);
+      await page.goto("/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w1z/site");
+      const p = messages.site.page;
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(p.title);
+      await expect(page).toHaveTitle(pageTitle(p.title));
+      // The contract's examples: revision 1, with plot P1 and line TL.
+      // Scoped to main: while the page streams, Next.js holds a hidden copy
+      // outside it for a moment, and strict mode counts hidden elements.
+      await expect(
+        page.getByRole("main").getByText("Bhadla Phase 2 · revision 1"),
+      ).toBeVisible();
+      await expect(page.getByText("P1", { exact: true }).first()).toBeVisible();
+      // TL's voltage is not known, so the summary flags it to show on the map.
+      await expect(page.getByRole("button", { name: /\bTL$/ })).toBeVisible();
+      await expectImagery(tiles);
+      await expectAccessible(page);
+    });
+
+    test("/projects/{id}/imports/{id} shows the draft from the API", async ({
+      page,
+    }) => {
+      await signInAsTestUser(page);
+      const tiles = imageryRequests(page);
+      await page.goto(
+        "/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w1z/imports/simp_01kc7v2m3n4p5q6r7s8t9v0w1z",
+      );
+      const r = messages.site.review;
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(r.title);
+      await expect(page).toHaveTitle(pageTitle(r.title));
+      // The contract's "inReview" example: from Solapur.kmz.
+      await expect(page.getByText(/Solapur\.kmz/).first()).toBeVisible();
+      await expect(page.getByRole("button", { name: r.confirm })).toBeVisible();
+      await expectImagery(tiles);
       await expectAccessible(page);
     });
 
@@ -292,13 +334,16 @@ test("a mistyped project ID is not found", async ({ page }) => {
 });
 
 // The screens whose layout changes with width: the project list (a record
-// list on phones, a table from tablet up), the project form, and the
-// equipment list and item, whose tables become record lists on phones.
+// list on phones, a table from tablet up), the project form, the equipment
+// list and item, whose tables become record lists on phones, and the 2 map
+// pages: 3 columns, 2, or the map over a sheet.
 for (const path of [
   "/projects",
   "/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w1z",
   "/equipment/pv-modules",
   "/equipment/pv-modules/modl_01kc7v2m3n4p5q6r7s8t9v0w1z",
+  "/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w1z/site",
+  "/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w1z/imports/simp_01kc7v2m3n4p5q6r7s8t9v0w1z",
 ]) {
   test(`${path} fits the width @layout`, async ({ page }) => {
     await setupClerkTestingToken({ page });
@@ -312,6 +357,8 @@ for (const path of [
         .or(
           page.getByRole("heading", { name: "144HC-585 M10 NTYP SL Bifacial" }),
         )
+        .or(page.getByRole("heading", { name: messages.site.page.title }))
+        .or(page.getByRole("heading", { name: messages.site.review.title }))
         .filter({ visible: true })
         .first(),
     ).toBeVisible();

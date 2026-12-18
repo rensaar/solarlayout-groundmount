@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Page, type Crumb } from "@/components/page";
 import { ProjectForm } from "@/components/projects/project-form";
-import { FormSkeleton } from "@/components/skeletons";
+import { SiteSection } from "@/components/site/site-section";
+import { DetailsSkeleton, FormSkeleton } from "@/components/skeletons";
 import { messages } from "@/lib/messages";
 import { getProject } from "@/server/projects";
 
@@ -37,6 +38,10 @@ async function ProjectEditor({
   if (!project) notFound();
   return (
     <Page title={project.name} trail={trail}>
+      {/* The site streams in on its own: the form needs none of it. */}
+      <Suspense fallback={<DetailsSkeleton count={4} />}>
+        <SiteSection projectId={project.id} />
+      </Suspense>
       <ProjectForm mode={{ kind: "edit", project }} />
     </Page>
   );

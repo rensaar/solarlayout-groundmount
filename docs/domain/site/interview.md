@@ -554,6 +554,14 @@ The model said that a shape with an open "other" defect, or a hole cut that was 
 | --- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Q56 | 18 Dec 2026 | "A shape that can only be left out (Q41, Q44) cannot be marked as a plot or obstacle. The mark is refused. A corrected plot drawn with such a defect is not proposed as the match, so the old plot shows as removed (Q55) unless the user fixes the file and imports it again." |
 
+### The name of a joined plot
+
+Checking the web app, the repository session found that a plot joined from a file of only points (Q29) had no name until the user accepted it, so its row in the shape list was empty. The DDD session answered on 18 Dec 2026 that the user needs to know which row it is before accepting it.
+
+| ID  | Assumption                                                                                                                                                                                                                                   | What would prove it wrong                                                                 |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| A39 | A plot joined from a file of only points is named when it is joined, by the rule for a plot without a name in the file, such as "Plot 1" (A20). Accepting it keeps that name, and confirming a match still gives it the current plot's name. | Arun Patra wants a joined plot named only when it is accepted, or named after its points. |
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.

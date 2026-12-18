@@ -25,7 +25,10 @@ enum class Refusal {
     /** A plot needs at least 3 points in different places. */
     TOO_FEW_POINTS,
 
-    /** A point cannot be a plot, and a joined plot cannot be an obstacle. */
+    /**
+     * A point cannot be a plot, a joined plot cannot be an obstacle, and a
+     * shape that can only be left out takes no other mark (Q56).
+     */
     CANNOT_BE_THAT,
 
     /** Only an obstacle has a type, a height and a width. */

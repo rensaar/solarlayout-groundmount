@@ -1,6 +1,7 @@
 package com.rensaar.solarlayout.site.adapter.kml
 
 import com.rensaar.solarlayout.site.application.LandFileContents
+import com.rensaar.solarlayout.site.application.LandFileLimit
 import com.rensaar.solarlayout.site.application.LandFileType
 import com.rensaar.solarlayout.site.application.UnreadableLandFile
 import com.rensaar.solarlayout.site.domain.AreaShape
@@ -33,7 +34,7 @@ import kotlin.random.Random
  * (fixtures/README.md), and crafted files that the reader must refuse.
  */
 class KmlLandFileReaderTest {
-    private val reader = KmlLandFileReader()
+    private val reader = KmlLandFileReader(LandFileLimit(25L * 1024 * 1024))
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("samples")
@@ -165,8 +166,11 @@ class KmlLandFileReaderTest {
     }
 
     @Test
-    fun `an upload over 25 MB is refused before it is read`() {
-        shouldThrow<UnreadableLandFile.TooLarge> { reader.read(ByteArray(25 * 1024 * 1024 + 1)) }
+    fun `an upload over the land file limit is refused before it is read, with the limit`() {
+        val small = KmlLandFileReader(LandFileLimit(1_000))
+
+        shouldThrow<UnreadableLandFile.TooLarge> { small.read(ByteArray(1_001)) }.limit shouldBe LandFileLimit(1_000)
+        small.read(kml(POINT)).shapes.size shouldBe 1
     }
 
     private fun read(file: String): LandFileContents = reader.read(sampleBytes(file))

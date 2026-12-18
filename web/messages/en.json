@@ -422,5 +422,457 @@
     },
     "backToConsole": "Go to the admin console",
     "noAccessCode": "No access"
+  },
+  "site": {
+    "title": "Site",
+    "noSite": {
+      "title": "No site yet",
+      "body": "The site is the land this project can use: its plots and the obstacles on them. Import a land file to check its shapes on a map before you confirm them."
+    },
+    "upload": {
+      "action": "Upload a file",
+      "drag": "or drag and drop",
+      "help": "KML or KMZ land file, up to {limit}",
+      "over": "Drop to upload",
+      "wrongType": "KML or KMZ only",
+      "files": "Land file",
+      "uploading": "Uploading…",
+      "reading": "Reading file…",
+      "failed": "File not imported",
+      "notSent": "The file could not be sent. Check the connection, then choose the file again.",
+      "notFound": "The upload did not arrive. Choose the file again.",
+      "denied": "Your role cannot import land files. An admin of your organisation can give you the member role."
+    },
+    "fileProblem": {
+      "unreadable": {
+        "title": "This file cannot be read",
+        "body": "It may be damaged, or it may not be a KML or KMZ file. Export the land file again as KML or KMZ, then upload it."
+      },
+      "noShapes": {
+        "title": "No shapes found in this file",
+        "body": "A land file needs at least 1 area, line or point. Export the land file again with its shapes, then upload it."
+      },
+      "tooLarge": {
+        "title": "This file is over {limit}",
+        "body": "Choose a KML or KMZ file of {limit} or less."
+      },
+      "tooLargeUnpacked": {
+        "title": "This file holds too much once unpacked",
+        "body": "A KMZ file is unpacked before it is read, and this one holds too many entries or too much data. Remove what is not part of the land, or split it into smaller files, then upload them."
+      },
+      "hasEntities": {
+        "title": "This KML file holds a document type declaration",
+        "body": "It is not accepted, because it can refer to other files. Export the land file again as KML without it, then upload it."
+      },
+      "wrongPositions": {
+        "title": "The positions in this file are not longitude and latitude",
+        "body": "Land files need positions in degrees of longitude and latitude, in WGS 84. Export the land file again as KML or KMZ in WGS 84, then upload it."
+      }
+    },
+    "inReview": {
+      "title": "Import in review",
+      "body": "{file}, started {date}. The draft is kept until you confirm or discard it.",
+      "bodyEdit": "Names and facts of revision {revision}, started {date}. The draft is kept until you confirm or discard it.",
+      "action": "Continue review"
+    },
+    "open": "Open site",
+    "revision": "Revision {revision}, from {file} on {date}",
+    "revisionEdited": "Revision {revision}, made on {date}",
+    "figures": {
+      "area": "Site area",
+      "perimeter": "Outer edge",
+      "plots": "Plots",
+      "obstacles": "Obstacles"
+    },
+    "review": {
+      "title": "Review import",
+      "fromFile": "{file} · {shapes}",
+      "fromRevision": "Names and facts of revision {revision} · {shapes}",
+      "shapesOne": "1 shape",
+      "shapesMany": "{count} shapes",
+      "shapesTab": "Shapes",
+      "panels": "Panels",
+      "discard": "Discard",
+      "discardMenu": "Discard import",
+      "confirm": "Confirm import",
+      "confirmShort": "Confirm",
+      "discardDialog": {
+        "title": "Discard this import?",
+        "body": "The changes made in this review are lost. The site stays as it is.",
+        "cancel": "Cancel",
+        "action": "Discard import"
+      },
+      "failed": "Change not made",
+      "stale": "Someone changed this draft after you opened it. The page now shows their changes: check them, then try again.",
+      "denied": "Your role cannot review imports. An admin of your organisation can give you the member role.",
+      "refusal": {
+        "shapes-are-fixed": "This draft changes names and facts only, so its shapes stay as they are.",
+        "too-few-points": "A plot needs at least 3 points in different places. Select more points, then join them again.",
+        "cannot-be-that": "A point cannot be a plot, and joined points cannot be an obstacle. Some shapes with a problem can only be left out. Mark these shapes as something else, or join points into a plot.",
+        "not-an-obstacle": "Only an obstacle has a type, a height and a width. Mark the shape as an obstacle first.",
+        "no-such-defect": "This problem was already dealt with. The page now shows the shape as it is.",
+        "no-such-match": "This match is no longer offered. The page now shows the shape as it is."
+      },
+      "notFound": "Import not found",
+      "notFoundDetail": "The address may be mistyped, or the import may belong to another project.",
+      "back": "Back to the project. The draft is kept",
+      "fix": {
+        "closingPreview": "{gap}, closes as a straight line",
+        "keepPreview": "Part {part}, kept",
+        "dropPreview": "Part {part}, removed",
+        "keptPart": "Repaired: 1 part of the boundary was kept.",
+        "current": "{name} now",
+        "candidate": "{name} · {figure}",
+        "candidateMatched": "{name} · {figure} · matched to {other}",
+        "pointNotPlot": "{name} · a point cannot be a plot",
+        "otherKind": "{name} · {kind}, and {current} is {wanted}",
+        "kinds": {
+          "area": "an area",
+          "line": "a line",
+          "point": "a point"
+        },
+        "joinedNotObstacle": "{name} · a joined plot cannot be an obstacle",
+        "noOverlap": "{name} · shares no land with {current}",
+        "onlyLeftOut": "{name} · can only be left out",
+        "tooFar": "{name} · more than {limit} from {current}",
+        "proposedNear": "It lies within {distance} of the current {name}. Confirm, choose another, or mark it as new.",
+        "choosingNear": "Click or tap a shape on the map, or pick a row in the list. Each shows how far it lies from {name} now.",
+        "confirmMatch": "Confirm match",
+        "chooseAnother": "Choose another",
+        "markAsNew": "Mark as new"
+      }
+    },
+    "page": {
+      "title": "Site",
+      "description": "{project} · revision {revision} · {area}",
+      "back": "Back to the project",
+      "edit": "Edit names and facts",
+      "import": "Import a new file",
+      "importShort": "Import",
+      "importDialog": {
+        "title": "Import a new file",
+        "body": "The file's shapes are matched with the site's plots and obstacles. The site changes only when you confirm the import.",
+        "cancel": "Cancel"
+      },
+      "panels": {
+        "site": "Site",
+        "revisions": "Revisions"
+      },
+      "otherMember": "Another member"
+    },
+    "summary": {
+      "blocker": {
+        "outOfDate": "The site changed after this import began",
+        "noPlot": "No plot marked yet",
+        "openDefect": {
+          "one": "# open defect",
+          "many": "# open defects"
+        },
+        "unansweredMatch": {
+          "one": "# match to answer",
+          "many": "# matches to answer"
+        },
+        "noType": {
+          "one": "# obstacle without a type",
+          "many": "# obstacles without a type"
+        },
+        "noHeight": {
+          "one": "# obstacle without a height",
+          "many": "# obstacles without a height"
+        }
+      },
+      "blockers": {
+        "none": "Nothing stops the confirmation"
+      },
+      "notice": {
+        "splitPlot": {
+          "one": "# piece of a split plot is not marked",
+          "many": "# pieces of split plots are not marked"
+        },
+        "lineToCheck": {
+          "one": "# transmission line to check",
+          "many": "# transmission lines to check"
+        },
+        "joinedPlot": {
+          "one": "# joined plot not accepted, so left out",
+          "many": "# joined plots not accepted, so left out"
+        },
+        "unmarked": {
+          "one": "# shape not marked, so left out",
+          "many": "# shapes not marked, so left out"
+        }
+      },
+      "head": {
+        "blockers": "Before you confirm",
+        "notices": "Good to know"
+      },
+      "hidden": {
+        "one": "# item in the file is not shown",
+        "many": "# items in the file are not shown"
+      }
+    },
+    "confirm": {
+      "blocked": {
+        "title": {
+          "one": "Resolve # thing before you confirm",
+          "many": "Resolve # things before you confirm"
+        },
+        "body": {
+          "text": "{list}. When you confirm, {unmarked} will be left out.",
+          "unmarked": {
+            "one": "# shape not marked",
+            "many": "# shapes not marked"
+          }
+        }
+      },
+      "outOfDate": {
+        "title": "This import cannot be confirmed",
+        "body": "The site changed after it began. Import the file again to review it against the current site.",
+        "action": "Import again"
+      }
+    },
+    "filter": {
+      "all": {
+        "chip": "All",
+        "found": {
+          "one": "# shape",
+          "many": "# shapes"
+        },
+        "empty": "No shapes in this file",
+        "match": "shapes"
+      },
+      "notMarked": {
+        "chip": "Not marked",
+        "found": {
+          "one": "# shape not marked",
+          "many": "# shapes not marked"
+        },
+        "empty": "Every shape is marked",
+        "match": "shapes not marked"
+      },
+      "plots": {
+        "chip": "Plots",
+        "found": {
+          "one": "# plot",
+          "many": "# plots"
+        },
+        "empty": "No plots yet",
+        "match": "plots"
+      },
+      "obstacles": {
+        "chip": "Obstacles",
+        "found": {
+          "one": "# obstacle",
+          "many": "# obstacles"
+        },
+        "empty": "No obstacles yet",
+        "match": "obstacles"
+      },
+      "leftOut": {
+        "chip": "Left out",
+        "found": {
+          "one": "# shape left out",
+          "many": "# shapes left out"
+        },
+        "empty": "Nothing left out",
+        "match": "shapes left out"
+      },
+      "toResolve": {
+        "chip": "To resolve",
+        "found": {
+          "one": "# shape to resolve",
+          "many": "# shapes to resolve"
+        },
+        "empty": "Nothing left to resolve",
+        "match": "shapes to resolve"
+      },
+      "openDefect": {
+        "chip": "Open defects",
+        "found": {
+          "one": "# shape with an open defect",
+          "many": "# shapes with an open defect"
+        },
+        "empty": "No open defects",
+        "match": "shapes with an open defect"
+      },
+      "unansweredMatch": {
+        "chip": "Matches to answer",
+        "found": {
+          "one": "# match to answer",
+          "many": "# matches to answer"
+        },
+        "empty": "No matches to answer",
+        "match": "matches to answer"
+      },
+      "noType": {
+        "chip": "No type",
+        "found": {
+          "one": "# obstacle without a type",
+          "many": "# obstacles without a type"
+        },
+        "empty": "Every obstacle has a type",
+        "match": "obstacles without a type"
+      },
+      "noHeight": {
+        "chip": "No height",
+        "found": {
+          "one": "# obstacle without a height",
+          "many": "# obstacles without a height"
+        },
+        "empty": "Every obstacle has a height",
+        "match": "obstacles without a height"
+      },
+      "splitPlot": {
+        "chip": "Split plots",
+        "found": {
+          "one": "# piece of a split plot not marked",
+          "many": "# pieces of split plots not marked"
+        },
+        "empty": "No pieces of split plots left to mark",
+        "match": "pieces of split plots"
+      },
+      "lineToCheck": {
+        "chip": "Lines to check",
+        "found": {
+          "one": "# transmission line to check",
+          "many": "# transmission lines to check"
+        },
+        "empty": "No lines to check",
+        "match": "lines to check"
+      },
+      "joinedPlot": {
+        "chip": "Joined plots",
+        "found": {
+          "one": "# joined plot not accepted",
+          "many": "# joined plots not accepted"
+        },
+        "empty": "No joined plots to check",
+        "match": "joined plots"
+      }
+    },
+    "details": {
+      "none": {
+        "title": "Nothing selected",
+        "body": "Select a shape on the map or in the list to see its details."
+      },
+      "use": "Use",
+      "plot": "Plot",
+      "obstacle": "Obstacle",
+      "leaveOut": "Leave out",
+      "notMarked": "Not marked: it is left out when you confirm.",
+      "onlyLeaveOut": "Only Leave out is possible while this defect is open.",
+      "areaInFile": "Area in the file",
+      "forInformation": "for information",
+      "overlaps": "Overlaps",
+      "noStop": "does not stop confirming",
+      "lineParts": {
+        "one": "line · {length}",
+        "many": "line in # parts · {length}"
+      },
+      "typeCleared": {
+        "text": "Changed from {from}. {cleared} no longer {apply}, so {were} cleared.",
+        "apply": {
+          "one": "applies",
+          "many": "apply"
+        },
+        "were": {
+          "one": "it was",
+          "many": "they were"
+        }
+      }
+    },
+    "fix": {
+      "openBoundary": {
+        "title": "The boundary is open.",
+        "action": "Close with a straight line",
+        "body": "Its ends are {gap} apart, more than the {limit} that closes by itself."
+      },
+      "crossing": {
+        "title": "The boundary crosses itself.",
+        "body": "The loop is {area}, more than the {limit} that is removed by itself.",
+        "keep": "Keep part {part} · {area}"
+      },
+      "repairDone": {
+        "hole": "Repaired: a hole that crossed the outer edge was cut at the edge.",
+        "undo": "Undo repair",
+        "gap": "Repaired: a {gap} gap was closed.",
+        "loop": "Repaired: a {area} loop was removed where the boundary crossed itself."
+      },
+      "joinedPlot": {
+        "title": "Check this plot.",
+        "body": "It joins {first} to {last} in file order, and closes from {last} back to {first} ({closing}). The points stay in the draft as uploaded."
+      },
+      "other": {
+        "tooFewCorners": {
+          "title": "Too few corners.",
+          "body": "Its boundary has fewer than 3 corners that are not on 1 line, so it encloses no area. Leave the shape out, or fix it in the file and import it again."
+        },
+        "holeCannotBeCut": {
+          "title": "A hole cannot be cut.",
+          "body": "A hole crosses the outer edge. Cutting it would divide the land into parts, leave the hole wholly outside the land, or remove the whole area. Leave the shape out, or fix it in the file and import it again."
+        },
+        "loopInAHole": {
+          "title": "A hole cannot be repaired.",
+          "body": "Its edge crosses itself with a loop over {limit}, or one of its rings has no area. Leave the shape out, or fix it in the file and import it again."
+        },
+        "unknown": {
+          "title": "This shape cannot be used.",
+          "body": "It has a defect that cannot be fixed here. Leave it out, or fix it in the file and import it again."
+        }
+      },
+      "voltageNotKnown": {
+        "body": "It takes the largest AC setback in the table until you give the voltage.",
+        "title": "{name}: voltage not known."
+      },
+      "proposedMatch": {
+        "title": "Proposed: {name}, corrected.",
+        "body": "It overlaps the current {name} by {overlap}. Confirm, choose another, or mark it as new."
+      },
+      "choosingMatch": {
+        "status": "Choose the shape that replaces {name}",
+        "body": "Click or tap a shape on the map, or pick a row in the list. Each shows how much it overlaps {name} now."
+      }
+    },
+    "confirmImport": {
+      "title": "Confirm this import?",
+      "revisionNote": "A revision never changes. Importing a file, or editing names and facts, makes the next one.",
+      "cancel": "Cancel",
+      "confirm": "Confirm import",
+      "body": "Confirming makes revision {revision} of the site from {file}.",
+      "removed": {
+        "one": "Confirming removes # plot or obstacle of the current revision. The map's Changes view shows which.",
+        "many": "Confirming removes # plots and obstacles of the current revision. The map's Changes view shows which."
+      }
+    },
+    "map": {
+      "imagery": {
+        "loading": "Loading imagery…",
+        "failed": "The imagery did not load. Shapes are on a plain ground.",
+        "retry": "Try again",
+        "dismiss": "Dismiss"
+      },
+      "noMap": {
+        "title": "This browser cannot show the map",
+        "body": "Every shape is in the list. You can mark, fix and confirm from there."
+      },
+      "label": {
+        "one": "Site map, # shape",
+        "many": "Site map, # shapes",
+        "selected": "{label}, {selected} selected"
+      },
+      "scale": "{scale}, choose a scale",
+      "inView": "{shown} of {total} shapes in view"
+    },
+    "sheet": {
+      "taller": "Make the panel taller",
+      "shorter": "Make the panel shorter"
+    },
+    "announce": {
+      "marked": {
+        "one": "{name} marked as {use}.",
+        "many": "# shapes marked as {use}.",
+        "left": "# not marked."
+      }
+    }
   }
 }

@@ -34,16 +34,20 @@ class ProblemFactory(
             setFallbackToSystemLocale(false)
         }
 
-    /** The problem [code], answered with [status], for the request to [path]. */
+    /**
+     * The problem [code], answered with [status], for the request to [path].
+     * [values] fill the detail's `{0}`, `{1}` and so on.
+     */
     fun create(
         code: String,
         status: HttpStatusCode,
         path: String?,
+        values: List<Any> = emptyList(),
     ): ProblemDetail =
         ProblemDetail.forStatus(status).apply {
             type = URI.create("$TYPE_PREFIX$code")
             title = text(code, "title")
-            detail = text(code, "detail")
+            detail = text(code, "detail", values)
             instance = path?.let(URI::create)
         }
 
@@ -78,7 +82,13 @@ class ProblemFactory(
     private fun text(
         code: String,
         part: String,
-    ) = messages.getMessage("problem.$code.$part", null, LocaleContextHolder.getLocale())
+        values: List<Any> = emptyList(),
+    ) = messages.getMessage(
+        "problem.$code.$part",
+        // Without values the text is not a message format, so an apostrophe in it stays as written.
+        values.takeIf { it.isNotEmpty() }?.toTypedArray(),
+        LocaleContextHolder.getLocale(),
+    )
 
     private fun ruleText(violation: Violation) =
         messages.getMessage(
