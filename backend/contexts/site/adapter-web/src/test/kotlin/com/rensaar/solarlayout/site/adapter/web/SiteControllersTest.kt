@@ -263,6 +263,11 @@ class SiteControllersTest {
         review(import, 0, "shapes/1/mark-as-new").andExpect {
             jsonPath("$.changes.removed") { value(1) }
             jsonPath("$.changes.added") { value(1) }
+            jsonPath("$.readiness.notices[?(@.kind == 'removed')].count") { value(contains(1)) }
+        }
+        read("/v1/site-imports/$import/changes?kind=removed").andExpect {
+            jsonPath("$.items.length()") { value(1) }
+            jsonPath("$.items[0].kind") { value("removed") }
         }
         val unknown = """{"id": "${ObstacleId.next(ids)}"}"""
         mvc.post("/v1/site-imports/$import/shapes/1/confirm-match") { change(unknown, 1) }.andExpect {

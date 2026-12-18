@@ -13,6 +13,7 @@ import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.sharedkernel.ViolationCode
 import com.rensaar.solarlayout.sharedkernel.Violations
 import com.rensaar.solarlayout.site.domain.Change
+import com.rensaar.solarlayout.site.domain.ChangeKind
 import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.LandId
 import com.rensaar.solarlayout.site.domain.MatchCandidate
@@ -271,11 +272,12 @@ class ListSiteChanges(
     private val stores: SiteStores,
     private val ports: CommonPorts,
 ) : UseCase<ListSiteChanges.Query, Page<Change>>(Access.Requires(Permission.SITE_READ)) {
-    /** The page after the first [after] changes. */
+    /** The page after the first [after] changes, of the [kind] only when it is given. */
     data class Query(
         val importId: SiteImportId,
         val after: Int,
         val limit: Int,
+        val kind: ChangeKind? = null,
     )
 
     override fun execute(
@@ -287,7 +289,8 @@ class ListSiteChanges(
                 val import = stores.imports.find(command.importId) ?: throw NotFound("site import ${command.importId}")
                 import to stores.startOf(import)
             }
-        return Page.of(startedFrom?.let(import::changesAgainst).orEmpty().drop(command.after), command.limit)
+        val changes = startedFrom?.let(import::changesAgainst).orEmpty().filter { command.kind in setOf(null, it.kind) }
+        return Page.of(changes.drop(command.after), command.limit)
     }
 }
 
