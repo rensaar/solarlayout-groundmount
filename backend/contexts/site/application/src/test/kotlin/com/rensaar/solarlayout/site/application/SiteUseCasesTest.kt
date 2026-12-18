@@ -257,6 +257,23 @@ class SiteUseCasesTest {
     }
 
     @Test
+    fun `a match with a line, in the list and on the map, and each line to choose instead, give how far it lies`() {
+        val line = confirmedLand().obstacles.single()
+        val draft = start(upload("line TL 74.99,25.00102 75.01,25.00102")).import
+
+        val listed = site.listShapes(member, ListDraftShapes.Query(draft.id, after = null, limit = 10))
+        val mapped = site.getMap(member, GetDraftMap.Query(draft.id))
+        val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, line.id))
+
+        // 0.00002° of latitude is about 2.2 m.
+        listed.distances.keys shouldBe setOf(1)
+        listed.distances.getValue(1).metres shouldBe (2.2 plusOrMinus 0.05)
+        listed.overlaps.keys.shouldBeEmpty()
+        mapped.distances shouldBe listed.distances
+        candidates.map { it.place to it.distance } shouldContainExactly listOf(1 to listed.distances.getValue(1))
+    }
+
+    @Test
     fun `a proposed match marked as new removes the old plot, and the changes come in pages`() {
         val land = confirmedLand()
         val (plot, line) = land.plots.single() to land.obstacles.single()

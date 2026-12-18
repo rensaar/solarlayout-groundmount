@@ -30,6 +30,7 @@ import com.rensaar.solarlayout.site.domain.SplitPlot
 import com.rensaar.solarlayout.site.domain.UploadedLand
 import com.rensaar.solarlayout.site.domain.flaggedLines
 import com.rensaar.solarlayout.site.domain.matchCandidates
+import com.rensaar.solarlayout.site.domain.matchDistances
 import com.rensaar.solarlayout.site.domain.matchOverlaps
 import com.rensaar.solarlayout.site.domain.overlaps
 import com.rensaar.solarlayout.site.domain.readiness
@@ -216,11 +217,16 @@ class ListDraftShapes(
         val filter: ShapeFilter = ShapeFilter(),
     )
 
-    /** The [page], with the places of its [linesToCheck], and the [overlaps] of its matches by place. */
+    /**
+     * The [page], with the places of its [linesToCheck], and by place the
+     * [overlaps] of its matches with areas and the [distances] of those with
+     * lines and points.
+     */
     data class Result(
         val page: Page<DraftShape>,
         val linesToCheck: Set<Int>,
         val overlaps: Map<Int, Double>,
+        val distances: Map<Int, Length>,
     )
 
     override fun execute(
@@ -236,6 +242,7 @@ class ListDraftShapes(
                     .map { it.place }
                     .toSet(),
                 startedFrom?.let(page.items::matchOverlaps).orEmpty(),
+                startedFrom?.let(page.items::matchDistances).orEmpty(),
             )
         }
 
@@ -294,11 +301,16 @@ class GetDraftMap(
         val filter: ShapeFilter = ShapeFilter(),
     )
 
-    /** The [import], with the [shapes] to show and the [overlaps] of their matches by place. */
+    /**
+     * The [import], with the [shapes] to show, and by place the [overlaps] of
+     * their matches with areas and the [distances] of those with lines and
+     * points.
+     */
     data class Result(
         val import: SiteImport,
         val shapes: List<DraftShape>,
         val overlaps: Map<Int, Double>,
+        val distances: Map<Int, Length>,
     )
 
     override fun execute(
@@ -310,13 +322,19 @@ class GetDraftMap(
             val startedFrom = stores.startOf(import)
             val places = stores.placesPassing(import, command.filter, startedFrom)
             val shapes = if (places == null) import.shapes else import.shapes.filter { it.place in places }
-            Result(import, shapes, startedFrom?.let(shapes::matchOverlaps).orEmpty())
+            Result(
+                import,
+                shapes,
+                startedFrom?.let(shapes::matchOverlaps).orEmpty(),
+                startedFrom?.let(shapes::matchDistances).orEmpty(),
+            )
         }
 }
 
 /**
  * The shapes of a draft that the user can choose as a plot or obstacle of
- * the revision it started from, each with how much of it they cover. A plot
+ * the revision it started from, each with how much of it they cover or how
+ * far they lie from it. A plot
  * or obstacle that the revision does not have is not found.
  */
 class ListMatchCandidates(
