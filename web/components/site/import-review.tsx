@@ -471,6 +471,8 @@ export function ImportReview({
                 file: file ?? "",
               })}
             </DialogDescription>
+            {/* TODO(rensaar-ui#92): say how many shapes are left out, with
+                confirm.leftOut, when the count is above 0 (Q26). */}
             {removed > 0 ? (
               <p>{labels["confirm.removed"]?.({ n: removed })}</p>
             ) : null}
