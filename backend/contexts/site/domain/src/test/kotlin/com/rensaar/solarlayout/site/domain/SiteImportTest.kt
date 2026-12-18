@@ -92,6 +92,14 @@ class SiteImportTest {
     }
 
     @Test
+    fun `a joined plot is named when it is joined, and keeps the name when accepted (A39)`() {
+        val draft = draft(point(0, 0), point(300, 0), point(300, 300))
+
+        draft[4].name shouldBe "Plot 1"
+        draft.mark(4, Mark.PLOT)[4].name shouldBe "Plot 1"
+    }
+
+    @Test
     fun `a file with only points makes 1 draft plot, which the user must accept`() {
         val draft = draft(point(0, 0), point(300, 0), point(300, 300), point(0, 300))
         val joined = draft[5]
