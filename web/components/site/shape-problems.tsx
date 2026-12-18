@@ -1,92 +1,252 @@
 "use client";
 
-import { OtherDefect, RepairDone, type SiteShape } from "@rensaar/ui";
-import type { Defect, DraftShape } from "@/domain/site";
+import {
+  CrossingBoundary,
+  JoinedPlot,
+  OpenBoundary,
+  OtherDefect,
+  ProposedMatch,
+  RepairDone,
+} from "@rensaar/ui";
+import type { MapPreview, SiteShape } from "@rensaar/ui/map";
+import { fill } from "@/application/projects/view";
+import { fixesOf, type Fix } from "@/application/site/fixes";
+import { formatLength, type CurrentLand } from "@/application/site/view";
+import type { DraftShape, Part } from "@/domain/site";
+import {
+  confirmMatch,
+  markAsNew,
+  resolveDefect,
+  undoRepair,
+  type ReviewStep,
+} from "@/app/(app)/projects/site-actions";
+import { messages } from "@/lib/messages";
 import { siteLabels } from "./site-labels";
-import { undoRepair, type ReviewStep } from "@/app/(app)/projects/site-actions";
 
 type Change = (...steps: ((version: number) => Promise<ReviewStep>)[]) => void;
 
-/**
- * What needs attention on 1 shape: each repair, which can be undone, and each
- * defect that can only be left out. The backend says which there are.
- */
 const labels = siteLabels();
+const f = messages.site.review.fix;
 
+/**
+ * What needs attention on 1 shape, and its answers: each defect, repair,
+ * proposed match and joined plot the backend reports, with the commands that
+ * answer them. The backend decides each answer; the page then reads the draft
+ * again.
+ */
 export function ShapeProblems({
   shape,
   facts,
+  parts,
+  land,
+  nameOf,
   draft,
   onShow,
   onLeaveOut,
+  onMark,
+  onPreview,
+  onChooseMatch,
+  onChangePoints,
   change,
 }: {
   shape: SiteShape;
   facts: DraftShape;
+  parts: readonly Part[];
+  /** The plots and obstacles of the revision the draft started from, by ID. */
+  land: Record<string, CurrentLand>;
+  /** A shape's name, by its id on the map. */
+  nameOf: (id: string) => string;
   draft: { projectId: string; importId: string };
   onShow: () => void;
   onLeaveOut: () => void;
+  onMark: (use: "plot") => void;
+  /** What a fix would do, drawn on the map, or nothing. */
+  onPreview: (preview?: MapPreview) => void;
+  /** Choose another shape for this plot or obstacle. */
+  onChooseMatch: (land: string) => void;
+  /** Choose again the points that make this joined plot. */
+  onChangePoints: (points: string[]) => void;
   change: Change;
 }) {
   const place = Number(shape.id);
-  return shown(facts).map((defect) => {
-    const key = `${defect.kind}-${defect.state}`;
-    if (defect.kind === "other")
-      return (
-        <OtherDefect
-          labels={labels}
-          key={key}
-          // TODO(DDD, review gaps): a loop in a hole names its limit, which
-          // the API does not send yet; until then it reads as a defect that
-          // cannot be fixed here.
-          reason={
-            defect.reason === "loop-in-a-hole" ? undefined : defect.reason
-          }
-          onShow={onShow}
-          onLeaveOut={onLeaveOut}
-        />
-      );
-    const kind = defect.kind;
-    return (
-      <RepairDone
-        labels={labels}
-        key={key}
-        repair={repairOf(defect)}
-        onShow={onShow}
-        onUndo={() =>
-          change((version) =>
-            undoRepair({ ...draft, version, place, defect: kind }),
-          )
-        }
-      />
-    );
-  });
-}
+  const at = { ...draft, place };
 
-/**
- * The defects this panel shows: each repair, and each open defect that can
- * only be left out.
- * TODO(DDD, review gaps): an open gap and a boundary that crosses itself
- * need the limits that repair by themselves and the parts' areas, which the
- * API does not send yet.
- */
-export function shown(facts: DraftShape): Defect[] {
-  return facts.defects.filter((it) =>
-    it.kind === "other" ? it.state === "open" : it.state === "repaired",
+  function render(fix: Fix, key: string) {
+    switch (fix.kind) {
+      case "open-boundary":
+        return (
+          <OpenBoundary
+            key={key}
+            labels={labels}
+            gap={fix.gap}
+            limit={fix.limit}
+            onShow={onShow}
+            onPreview={(on) =>
+              onPreview(on ? closingOf(shape, fix.gap) : undefined)
+            }
+            onClose={() =>
+              change((version) =>
+                resolveDefect({
+                  ...at,
+                  version,
+                  how: { closeWithStraightLine: true },
+                }),
+              )
+            }
+            onLeaveOut={onLeaveOut}
+          />
+        );
+      case "crossing":
+        return (
+          <CrossingBoundary
+            key={key}
+            labels={labels}
+            parts={[
+              { id: String(fix.parts[0].index), ...fix.parts[0] },
+              { id: String(fix.parts[1].index), ...fix.parts[1] },
+            ]}
+            limit={fix.limit}
+            onChoose={(id) => onPreview(keepingOf(shape, fix, parts, id))}
+            onShow={onShow}
+            onKeep={(id) =>
+              change((version) =>
+                resolveDefect({
+                  ...at,
+                  version,
+                  how: { keepPart: Number(id) },
+                }),
+              )
+            }
+            onLeaveOut={onLeaveOut}
+          />
+        );
+      case "repair-done":
+        return (
+          <RepairDone
+            key={key}
+            labels={labels}
+            repair={
+              fix.repair ??
+              (fix.defect === "crossing-hole" ? { kind: "hole" } : undefined)
+            }
+            onShow={onShow}
+            onUndo={() =>
+              change((version) =>
+                undoRepair({ ...at, version, defect: fix.defect }),
+              )
+            }
+          >
+            {fix.repair === undefined && fix.defect === "self-crossing"
+              ? f.keptPart
+              : undefined}
+          </RepairDone>
+        );
+      case "other":
+        return fix.reason === "loop-in-a-hole" ? (
+          <OtherDefect
+            key={key}
+            labels={labels}
+            reason={fix.reason}
+            limit={fix.limit}
+            onShow={onShow}
+            onLeaveOut={onLeaveOut}
+          />
+        ) : (
+          <OtherDefect
+            key={key}
+            labels={labels}
+            reason={fix.reason}
+            onShow={onShow}
+            onLeaveOut={onLeaveOut}
+          />
+        );
+      case "proposed-match": {
+        // TODO(rensaar-ui#77): a match with a line or point obstacle has a
+        // distance, which the library's panel cannot show (finding 14).
+        if (fix.overlap === undefined) return null;
+        const landId = fix.land;
+        return (
+          <ProposedMatch
+            key={key}
+            labels={labels}
+            current={land[landId]?.name ?? ""}
+            overlap={fix.overlap}
+            onConfirm={() =>
+              change((version) => confirmMatch({ ...at, version, id: landId }))
+            }
+            onChooseAnother={() => onChooseMatch(landId)}
+            onMarkAsNew={() =>
+              change((version) => markAsNew({ ...at, version }))
+            }
+          />
+        );
+      }
+      case "joined-plot":
+        return (
+          <JoinedPlot
+            key={key}
+            labels={labels}
+            first={nameOf(String(fix.first))}
+            last={nameOf(String(fix.last))}
+            closing={fix.closing}
+            onAccept={() => onMark("plot")}
+            onChangePoints={() => onChangePoints(facts.joinedFrom.map(String))}
+            onLeaveOut={onLeaveOut}
+          />
+        );
+    }
+  }
+
+  return fixesOf(facts, parts).map((fix, index) =>
+    render(fix, `${fix.kind}-${String(index)}`),
   );
 }
 
-function repairOf(defect: Defect) {
-  switch (defect.kind) {
-    case "gap":
-      return defect.gap
-        ? { kind: "gap" as const, gap: defect.gap.value }
-        : undefined;
-    case "self-crossing":
-      return defect.loop
-        ? { kind: "loop" as const, area: defect.loop.value }
-        : undefined;
-    default:
-      return { kind: "hole" as const };
-  }
+/** Whether a shape has anything for the panel to show. */
+export function hasProblems(facts: DraftShape, parts: readonly Part[]) {
+  return fixesOf(facts, parts).some(
+    (it) => it.kind !== "proposed-match" || it.overlap !== undefined,
+  );
+}
+
+// The straight line that would close an open boundary: from its last point
+// back to its first.
+function closingOf(shape: SiteShape, gap: number): MapPreview | undefined {
+  const { geometry } = shape;
+  if (geometry.type !== "LineString") return undefined;
+  const first = geometry.coordinates[0];
+  const last = geometry.coordinates.at(-1);
+  if (first === undefined || last === undefined) return undefined;
+  return {
+    shape: shape.id,
+    closing: { type: "LineString", coordinates: [last, first] },
+    label: fill(f.closingPreview, {
+      gap: formatLength({ value: gap, unit: "m" }),
+    }),
+  };
+}
+
+// The part that would be kept, and the part that would be removed.
+function keepingOf(
+  shape: SiteShape,
+  fix: Extract<Fix, { kind: "crossing" }>,
+  parts: readonly Part[],
+  id: string,
+): MapPreview | undefined {
+  const kept = fix.parts.find((it) => String(it.index) === id);
+  const dropped = fix.parts.find((it) => String(it.index) !== id);
+  const keep = kept && parts[kept.index];
+  const drop = dropped && parts[dropped.index];
+  if (!kept || !dropped || !keep || !drop) return undefined;
+  return {
+    shape: shape.id,
+    keep: {
+      geometry: keep.geometry,
+      label: fill(f.keepPreview, { part: kept.letter }),
+    },
+    drop: {
+      geometry: drop.geometry,
+      label: fill(f.dropPreview, { part: dropped.letter }),
+    },
+  };
 }

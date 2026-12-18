@@ -6,6 +6,7 @@ import type {
   DraftShape,
   LandFileUpload,
   Mark,
+  MatchCandidate,
   NoticeKind,
   ObstacleDescription,
   Selection,
@@ -133,6 +134,8 @@ export interface SiteBackend {
     id: string,
   ): Promise<ReviewOutcome>;
   markAsNew(draft: DraftRef, place: number): Promise<ReviewOutcome>;
+  /** The draft's shapes that may be this plot or obstacle, the likeliest first. */
+  matchCandidates(importId: string, landId: string): Promise<MatchCandidate[]>;
   describe(
     draft: DraftRef,
     place: number,

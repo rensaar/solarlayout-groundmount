@@ -5,6 +5,7 @@ import type {
   Download,
   DraftShape,
   NoticeKind,
+  Part,
   Site,
   SiteImport,
   SiteImportOverview,
@@ -13,7 +14,7 @@ import type {
 } from "@/domain/site";
 import type { ShapeFilter, SiteBackend } from "./ports";
 import { draftShapes } from "./shapes";
-import { latestDrafts } from "./view";
+import { latestDrafts, type CurrentLand } from "./view";
 
 /** A draft under review: the import, and its shapes as the map and list show them. */
 export interface Review {
@@ -21,6 +22,10 @@ export interface Review {
   shapes: SiteShape[];
   /** Each shape's facts, by its id on the map: its defects, its match, its points. */
   facts: Record<string, DraftShape>;
+  /** The parts of each boundary that crosses itself, by its id on the map. */
+  parts: Record<string, Part[]>;
+  /** The plots and obstacles of the revision the draft started from, by their ID, for its matches. */
+  land: Record<string, CurrentLand>;
 }
 
 /** The draft, with every shape, or null when the caller's organisation has no such import. */
@@ -30,14 +35,28 @@ export async function review(
 ): Promise<Review | null> {
   const found = await site.findImport(importId);
   if (found === null) return null;
-  const [map, facts] = await Promise.all([
+  const [map, facts, from] = await Promise.all([
     site.map(importId),
     site.shapes(importId),
+    found.siteId === undefined || found.startedFrom === undefined
+      ? null
+      : site.revision(found.siteId, found.startedFrom),
   ]);
   return {
     import: found,
     shapes: draftShapes(map.features, facts, found.overlaps),
     facts: Object.fromEntries(facts.map((it) => [String(it.place), it])),
+    parts: Object.fromEntries(
+      map.features.flatMap(({ properties }) =>
+        properties.parts ? [[String(properties.place), properties.parts]] : [],
+      ),
+    ),
+    land: Object.fromEntries(
+      [...(from?.plots ?? []), ...(from?.obstacles ?? [])].map((it) => [
+        it.id,
+        { name: it.name, geometry: it.geometry },
+      ]),
+    ),
   };
 }
 

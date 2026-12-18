@@ -55,6 +55,12 @@ export const matchSchema = draftSchema.extend({
 
 export const shapeSchema = draftSchema.extend({ place: placeSchema });
 
+/** A plot or obstacle of the draft's starting revision, for the shapes that may be it. */
+export const candidatesSchema = z.object({
+  importId: draftSchema.shape.importId,
+  landId: matchSchema.shape.id,
+});
+
 const length = z.object({ value: z.number().min(0), unit: z.literal("m") });
 
 export const describeSchema = draftSchema.extend({

@@ -23,6 +23,11 @@ export async function getListed(importId: string, filter: ListFilter) {
   return draft === null ? null : queries.listed(backend, draft, filter);
 }
 
+/** The draft's shapes that may be this plot or obstacle, the likeliest first. */
+export async function getMatchCandidates(importId: string, landId: string) {
+  return (await site()).matchCandidates(importId, landId);
+}
+
 export async function getLand(projectId: string) {
   return queries.land(await site(), projectId);
 }

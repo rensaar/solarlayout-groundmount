@@ -1,0 +1,143 @@
+import type { Defect, DraftShape, OtherReason, Part } from "@/domain/site";
+
+/**
+ * What a shape's review panel offers for each of its problems, worked out
+ * from the backend's facts only: the backend found the defect, measured it,
+ * proposed the match and decides each answer. Lengths are in metres and
+ * areas in square metres, as the library's fix panels take them.
+ */
+export type Fix =
+  | { kind: "open-boundary"; gap: number; limit: number }
+  | {
+      kind: "crossing";
+      limit: number;
+      parts: [CrossingPart, CrossingPart];
+    }
+  | {
+      kind: "repair-done";
+      defect: Exclude<Defect["kind"], "other">;
+      /** What was done; absent when the user kept a part of a boundary. */
+      repair?: { kind: "gap"; gap: number } | { kind: "loop"; area: number };
+    }
+  | { kind: "other"; reason?: Exclude<OtherReason, "loop-in-a-hole"> }
+  | { kind: "other"; reason: "loop-in-a-hole"; limit: number }
+  | {
+      kind: "proposed-match";
+      /** The plot or obstacle of the current revision. */
+      land: string;
+      overlap?: number;
+      distance?: number;
+    }
+  | {
+      kind: "joined-plot";
+      /** The places of the first and the last point, in file order. */
+      first: number;
+      last: number;
+      closing: number;
+    };
+
+export interface CrossingPart {
+  /** Its index in the map's parts, which keeping it sends. */
+  index: number;
+  /** "A", as the map labels it. */
+  letter: string;
+  area: number;
+}
+
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+/** The fixes for 1 shape: its defects, then its match, then a joined plot to check. */
+export function fixesOf(facts: DraftShape, parts: readonly Part[] = []): Fix[] {
+  const fixes = facts.defects.flatMap((it) => defectFix(it, parts));
+  const match = facts.match;
+  if (match?.state === "proposed")
+    fixes.push({
+      kind: "proposed-match",
+      land: match.id,
+      ...(match.overlap === undefined ? {} : { overlap: match.overlap }),
+      ...(match.distance === undefined
+        ? {}
+        : { distance: match.distance.value }),
+    });
+  const [first] = facts.joinedFrom;
+  const last = facts.joinedFrom.at(-1);
+  // Accepting a joined plot is marking it as a plot (Q29, Q47).
+  if (
+    first !== undefined &&
+    last !== undefined &&
+    facts.mark === undefined &&
+    facts.closingLength
+  )
+    fixes.push({
+      kind: "joined-plot",
+      first,
+      last,
+      closing: facts.closingLength.value,
+    });
+  return fixes;
+}
+
+function defectFix(defect: Defect, parts: readonly Part[]): Fix[] {
+  if (defect.kind === "other") {
+    if (defect.state !== "open") return [];
+    if (defect.reason !== "loop-in-a-hole")
+      return [
+        { kind: "other", ...(defect.reason && { reason: defect.reason }) },
+      ];
+    // TODO(rensaar-ui#77): without a loop over the limit, a ring has no
+    // area, and the library's panel for this reason needs a limit (finding
+    // 13), so it says only that the defect cannot be fixed here.
+    return defect.loopLimit
+      ? [
+          {
+            kind: "other",
+            reason: defect.reason,
+            limit: defect.loopLimit.value,
+          },
+        ]
+      : [{ kind: "other" }];
+  }
+  if (defect.state !== "open") return [doneFix(defect, defect.kind)];
+  switch (defect.kind) {
+    case "gap":
+      return defect.gap && defect.gapLimit
+        ? [
+            {
+              kind: "open-boundary",
+              gap: defect.gap.value,
+              limit: defect.gapLimit.value,
+            },
+          ]
+        : [{ kind: "other" }];
+    case "self-crossing": {
+      const [a, b] = parts.map((part, index) => ({
+        index,
+        letter: LETTERS[index] ?? String(index + 1),
+        area: part.area.value,
+      }));
+      return a && b && parts.length === 2 && defect.loopLimit
+        ? [{ kind: "crossing", limit: defect.loopLimit.value, parts: [a, b] }]
+        : [{ kind: "other" }];
+    }
+    case "crossing-hole":
+      // After its cut is undone, the shape can only be left out (Q44).
+      return [{ kind: "other", reason: "hole-cannot-be-cut" }];
+  }
+}
+
+function doneFix(defect: Defect, kind: Exclude<Defect["kind"], "other">): Fix {
+  if (kind === "gap" && defect.gap)
+    return {
+      kind: "repair-done",
+      defect: "gap",
+      repair: { kind: "gap", gap: defect.gap.value },
+    };
+  // A loop the import removed has its area; a part the user kept has none to show.
+  if (kind === "self-crossing" && defect.state === "repaired" && defect.loop)
+    return {
+      kind: "repair-done",
+      defect: "self-crossing",
+      repair: { kind: "loop", area: defect.loop.value },
+    };
+  return { kind: "repair-done", defect: kind };
+}

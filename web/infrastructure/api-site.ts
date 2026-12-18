@@ -14,6 +14,7 @@ import type {
   BuildableAreaPreview,
   DraftMap,
   DraftShape,
+  MatchCandidate,
   Site,
   SiteImport,
   SiteImportOverview,
@@ -189,6 +190,15 @@ export function apiSite(client: ApiClient): SiteBackend {
         { params: atPlace(draft, place) },
       );
       return reviewOutcome(answer);
+    },
+
+    async matchCandidates(importId, landId) {
+      const { data, error, response } = await api.GET(
+        "/v1/site-imports/{importId}/match-candidates/{landId}",
+        { params: { path: { importId, landId } } },
+      );
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data.items as MatchCandidate[];
     },
 
     async describe(draft, place, name, obstacle) {

@@ -77,6 +77,10 @@ export interface Defect {
   loop?: Area;
   outside?: Area;
   reason?: OtherReason;
+  /** The widest gap closed without asking. Only a gap has it. */
+  gapLimit?: Length;
+  /** The largest loop removed without asking: for a self-crossing, or a loop in a hole when a loop is the cause. */
+  loopLimit?: Area;
 }
 
 /** A defect, with the place of the shape it is in. */
@@ -115,6 +119,23 @@ export interface ObstacleDescription {
 export interface Match {
   id: string;
   state: MatchState;
+  /** For a plot or obstacle that is an area: how much of it the shape covers, from 0 to 1. */
+  overlap?: number;
+  /** For an obstacle that is a line or a point: how far the shape lies from it. */
+  distance?: Length;
+}
+
+/** A shape that may be a plot or obstacle, with exactly 1 of its overlap or its distance. */
+export interface MatchCandidate {
+  place: number;
+  overlap?: number;
+  distance?: Length;
+}
+
+/** 1 of the parts a boundary that crosses itself falls into, with its area as a plot. */
+export interface Part {
+  geometry: Geometry;
+  area: Area;
 }
 
 /** An import: a draft from a land file or from the current revision. */
@@ -176,6 +197,8 @@ export interface DraftShape {
   measuredArea?: Area;
   obstacle?: ObstacleDescription;
   match?: Match;
+  /** For a joined plot: from its last point back to its first. */
+  closingLength?: Length;
   voltageToCheck: boolean;
   defects: Defect[];
 }
@@ -194,7 +217,8 @@ export interface DraftFeature {
     match?: Match;
     defects: Defect[];
     repaired?: Geometry;
-    parts?: Geometry[];
+    parts?: Part[];
+    closingLength?: Length;
   };
 }
 

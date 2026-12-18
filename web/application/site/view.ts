@@ -2,9 +2,10 @@ import type { ShapeFacts, SiteRevision as RevisionShown } from "@rensaar/ui";
 import type { SiteShape } from "@rensaar/ui/map";
 import type {
   Area,
+  BuildableAreaPreview,
+  Geometry,
   Length,
   ObstacleDescription,
-  BuildableAreaPreview,
   SiteImportOverview,
   SiteRevision,
   SiteRevisionSummary,
@@ -188,4 +189,10 @@ export function buildableShown(preview: BuildableAreaPreview) {
     area: preview.area.value,
     total: formatArea(preview.area),
   };
+}
+
+/** A plot or obstacle of the current site, as a match names and draws it. */
+export interface CurrentLand {
+  name: string;
+  geometry: Geometry;
 }

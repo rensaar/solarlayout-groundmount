@@ -42,6 +42,8 @@ async function Review({
       draft={review.import}
       shapes={review.shapes}
       facts={review.facts}
+      parts={review.parts}
+      land={review.land}
       nextRevision={(current?.revision.number ?? 0) + 1}
     />
   );

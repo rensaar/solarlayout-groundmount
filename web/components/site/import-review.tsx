@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
 import {
   Button,
+  ChoosingMatch,
   Dialog,
   DialogActions,
   DialogBody,
@@ -21,10 +22,21 @@ import {
   type ShapeFacts,
   type ShapeFilter,
 } from "@rensaar/ui";
-import { SiteMap, type SiteMapHandle, type SiteShape } from "@rensaar/ui/map";
+import {
+  SiteMap,
+  type MapPick,
+  type MapPreview,
+  type SiteMapHandle,
+  type SiteShape,
+} from "@rensaar/ui/map";
 import { fill } from "@/application/projects/view";
-import { descriptionOf } from "@/application/site/view";
-import type { DraftShape, SiteImport } from "@/domain/site";
+import { descriptionOf, type CurrentLand } from "@/application/site/view";
+import type {
+  DraftShape,
+  MatchCandidate,
+  Part,
+  SiteImport,
+} from "@/domain/site";
 import {
   confirmImport,
   describeShape,
@@ -32,17 +44,28 @@ import {
   joinPoints,
   listedShapes,
   markShapes,
+  confirmMatch,
+  matchCandidates,
   type ReviewStep,
 } from "@/app/(app)/projects/site-actions";
 import { siteImagery } from "@/lib/imagery";
 import { messages } from "@/lib/messages";
 import { projectPath } from "@/lib/routes";
-import { ShapeProblems, shown } from "./shape-problems";
+import { hasProblems, ShapeProblems } from "./shape-problems";
 import { siteLabels } from "./site-labels";
 
 const r = messages.site.review;
 const labels = siteLabels();
 const words = messages.site.confirmImport;
+const fixWords = messages.site.review.fix;
+
+/** Choosing the shape that is a plot or obstacle of the current site. */
+interface Choosing {
+  land: string;
+  candidates: MatchCandidate[];
+}
+
+const percent = new Intl.NumberFormat("en-IN", { style: "percent" });
 
 /** The filters the list works out from the shapes' use; the rest are the backend's to find. */
 const USE_FILTERS: readonly ShapeFilter[] = [
@@ -64,6 +87,8 @@ export function ImportReview({
   draft,
   shapes,
   facts,
+  parts,
+  land,
   nextRevision,
 }: {
   projectId: string;
@@ -71,6 +96,10 @@ export function ImportReview({
   shapes: SiteShape[];
   /** Each shape's facts, by its id. */
   facts: Record<string, DraftShape>;
+  /** The parts of each boundary that crosses itself, by its id. */
+  parts: Record<string, Part[]>;
+  /** The plots and obstacles of the revision the draft started from, by ID. */
+  land: Record<string, CurrentLand>;
   /** The revision that confirming makes. */
   nextRevision: number;
 }) {
@@ -86,6 +115,8 @@ export function ImportReview({
   const [confirming, setConfirming] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const [failure, setFailure] = useState<string>();
+  const [preview, setPreview] = useState<MapPreview>();
+  const [choosing, setChoosing] = useState<Choosing>();
 
   const byId = useMemo(
     () => new Map(shapes.map((it) => [it.id, it])),
@@ -140,6 +171,56 @@ export function ImportReview({
       ),
     );
   }
+
+  /** A new selection ends a preview. */
+  function select(ids: string[]) {
+    setPreview(undefined);
+    setSelectedIds(ids);
+  }
+
+  function chooseMatch(landId: string) {
+    setPreview(undefined);
+    void matchCandidates({ importId: draft.id, landId }).then((candidates) =>
+      setChoosing({ land: landId, candidates }),
+    );
+  }
+
+  function pick(landId: string, id: string) {
+    setChoosing(undefined);
+    setSelectedIds([id]);
+    change((version) =>
+      confirmMatch({ ...ref, version, place: Number(id), id: landId }),
+    );
+  }
+
+  const nameOf = (id: string) => byId.get(id)?.name ?? "";
+  const current = choosing ? land[choosing.land] : undefined;
+  const pickOnMap: MapPick | undefined = choosing && {
+    prompt:
+      labels["fix.choosingMatch.status"]?.({ name: current?.name ?? "" }) ?? "",
+    current: current && {
+      geometry: current.geometry,
+      label: fill(fixWords.current, { name: current.name }),
+    },
+    canPick: (shape) =>
+      choosing.candidates.some((it) => String(it.place) === shape.id),
+    tagOf: (shape) => {
+      const found = choosing.candidates.find(
+        (it) => String(it.place) === shape.id,
+      );
+      return found?.overlap === undefined
+        ? fill(fixWords.notCandidate, {
+            name: shape.name,
+            current: current?.name ?? "",
+          })
+        : fill(fixWords.candidate, {
+            name: shape.name,
+            overlap: percent.format(found.overlap),
+          });
+    },
+    onPick: (id) => pick(choosing.land, id),
+    onCancel: () => setChoosing(undefined),
+  };
 
   function narrow(next: ShapeFilter) {
     setFilter(next);
@@ -196,7 +277,7 @@ export function ImportReview({
       shapes={shapes}
       selectedIds={selectedIds}
       onSelectedIdsChange={(ids, many) => {
-        setSelectedIds(ids);
+        select(ids);
         if (many) mapRef.current?.startSelecting();
       }}
       onShow={(id) => mapRef.current?.zoomTo([id])}
@@ -208,6 +289,7 @@ export function ImportReview({
       }
       filter={filter}
       onFilterChange={narrow}
+      pick={pickOnMap}
       filteredIds={filteredIds}
       readiness={draft.readiness}
       title={r.shapesTab}
@@ -229,17 +311,35 @@ export function ImportReview({
 
   const one = selected.length === 1 ? selected[0] : undefined;
   const shapeFacts = one ? facts[one.id] : undefined;
-  const problems =
-    one && shapeFacts && shown(shapeFacts).length > 0 ? (
-      <ShapeProblems
-        shape={one}
-        facts={shapeFacts}
-        draft={ref}
-        onShow={() => mapRef.current?.zoomTo([one.id])}
-        onLeaveOut={() => mark([one.id], "left-out")}
-        change={change}
-      />
-    ) : undefined;
+  const shapeParts = (one && parts[one.id]) ?? [];
+  const problems = choosing ? (
+    <ChoosingMatch
+      labels={labels}
+      current={current?.name ?? ""}
+      onCancel={() => setChoosing(undefined)}
+    />
+  ) : one && shapeFacts && hasProblems(shapeFacts, shapeParts) ? (
+    <ShapeProblems
+      shape={one}
+      facts={shapeFacts}
+      parts={shapeParts}
+      land={land}
+      nameOf={nameOf}
+      draft={ref}
+      onShow={() => mapRef.current?.zoomTo([one.id])}
+      onLeaveOut={() => mark([one.id], "left-out")}
+      onMark={(use) => mark([one.id], use)}
+      onPreview={setPreview}
+      onChooseMatch={chooseMatch}
+      onChangePoints={(points) => {
+        // The joined plot is left out, and its points are selected to choose again.
+        mark([one.id], "left-out");
+        setSelectedIds(points);
+        mapRef.current?.startSelecting();
+      }}
+      change={change}
+    />
+  ) : undefined;
 
   return (
     <>
@@ -255,9 +355,11 @@ export function ImportReview({
             mapRef={mapRef}
             shapes={shapes}
             selectedIds={selectedIds}
-            onSelectedIdsChange={setSelectedIds}
+            onSelectedIdsChange={select}
             onMark={(use) => mark(selectedIds, use)}
             imagery={siteImagery}
+            preview={preview}
+            pick={pickOnMap}
             toasts={<ToastViewport within="map" />}
           />
         }

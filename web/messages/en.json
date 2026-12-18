@@ -515,7 +515,16 @@
       },
       "notFound": "Import not found",
       "notFoundDetail": "The address may be mistyped, or the import may belong to another project.",
-      "back": "Back to the project. The draft is kept"
+      "back": "Back to the project. The draft is kept",
+      "fix": {
+        "closingPreview": "{gap}, closes as a straight line",
+        "keepPreview": "Part {part}, kept",
+        "dropPreview": "Part {part}, removed",
+        "keptPart": "Repaired: 1 part of the boundary was kept.",
+        "current": "{name} now",
+        "candidate": "{name} · {overlap}",
+        "notCandidate": "{name} · cannot replace {current}"
+      }
     },
     "page": {
       "title": "Site",
