@@ -78,8 +78,10 @@ describe("the fix a shape's problem gets", () => {
     expect(
       fixesOf(withDefect({ ...loopInAHole, loop: m2(40), loopLimit: m2(1) })),
     ).toEqual([{ kind: "other", reason: "loop-in-a-hole", limit: 1 }]);
-    // A ring with no area: the library cannot say why without a limit (finding 13).
-    expect(fixesOf(withDefect(loopInAHole))).toEqual([{ kind: "other" }]);
+    // An edge that encloses no area has no limit (Q51).
+    expect(fixesOf(withDefect(loopInAHole))).toEqual([
+      { kind: "other", reason: "loop-in-a-hole" },
+    ]);
   });
 });
 

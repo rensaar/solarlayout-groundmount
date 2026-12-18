@@ -29,7 +29,7 @@ export type Fix =
       repair?: { kind: "gap"; gap: number } | { kind: "loop"; area: number };
     }
   | { kind: "other"; reason?: Exclude<OtherReason, "loop-in-a-hole"> }
-  | { kind: "other"; reason: "loop-in-a-hole"; limit: number }
+  | { kind: "other"; reason: "loop-in-a-hole"; limit?: number }
   | {
       kind: "proposed-match";
       /** The plot or obstacle of the current revision. */
@@ -93,18 +93,15 @@ function defectFix(defect: Defect, parts: readonly Part[]): Fix[] {
       return [
         { kind: "other", ...(defect.reason && { reason: defect.reason }) },
       ];
-    // TODO(rensaar-ui#77): without a loop over the limit, a ring has no
-    // area, and the library's panel for this reason needs a limit (finding
-    // 13), so it says only that the defect cannot be fixed here.
-    return defect.loopLimit
-      ? [
-          {
-            kind: "other",
-            reason: defect.reason,
-            limit: defect.loopLimit.value,
-          },
-        ]
-      : [{ kind: "other" }];
+    // The API sends a loop limit only when a loop is the cause; without one,
+    // the hole's edge encloses no area, and the panel says so (Q51).
+    return [
+      {
+        kind: "other",
+        reason: defect.reason,
+        ...(defect.loopLimit && { limit: defect.loopLimit.value }),
+      },
+    ];
   }
   if (defect.state !== "open") return [doneFix(defect, defect.kind)];
   switch (defect.kind) {
