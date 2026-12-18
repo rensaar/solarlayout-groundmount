@@ -288,6 +288,9 @@ class SiteUseCasesTest {
         val rest = site.listChanges(member, ListSiteChanges.Query(draft.id, after = 2, limit = 2))
         rest.items.map { it.kind to it.place } shouldContainExactly listOf(ChangeKind.ADDED to 1)
         rest.hasMore shouldBe false
+        val added = site.listChanges(member, ListSiteChanges.Query(draft.id, after = 0, limit = 2, ChangeKind.ADDED))
+        added.items.map { it.kind to it.place } shouldContainExactly listOf(ChangeKind.ADDED to 1)
+        added.hasMore shouldBe false
         events.last().action shouldBe "site-import.marked-as-new"
     }
 

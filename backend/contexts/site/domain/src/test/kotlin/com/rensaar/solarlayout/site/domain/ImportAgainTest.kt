@@ -236,6 +236,25 @@ class ImportAgainTest {
     }
 
     @Test
+    fun `a plot that the confirmation removes is a notice, whether its shape is left out or picked for another`() {
+        val current = revision(rectangle(0, 0, 100, 100), rectangle(100, 0, 100, 100))
+        val (first, second) = current.plots
+        val draft = draft(rectangle(0, 0, 100, 100), rectangle(110, 0, 100, 100), current = current)
+
+        fun SiteImport.removed() =
+            readiness(current.number, current, SetbackRules(Setbacks.table)).notices.filter {
+                it.kind == NoticeKind.REMOVED
+            }
+
+        // The second plot's corrected shape counts as it until the match is answered.
+        draft.removed().shouldBeEmpty()
+        draft.mark(2, Mark.LEFT_OUT).removed() shouldContainExactly listOf(Notice(NoticeKind.REMOVED))
+        // Picking the first plot's shape for the second leaves the first with none.
+        draft.confirmMatch(1, second.id, current).removed() shouldContainExactly listOf(Notice(NoticeKind.REMOVED))
+        draft.confirmMatch(1, second.id, current).changes(current) shouldContain Triple(REMOVED, first.id, null)
+    }
+
+    @Test
     fun `on a merge the plot with the larger part keeps its ID and the other is removed`() {
         val current = revision(rectangle(0, 0, 100, 40), rectangle(0, 40, 100, 60))
         val (small, large) = current.plots

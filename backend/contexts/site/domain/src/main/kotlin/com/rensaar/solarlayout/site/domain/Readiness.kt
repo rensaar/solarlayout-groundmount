@@ -11,22 +11,26 @@ data class Readiness(
 ) {
     /**
      * The places of the shapes that have the [blocker] and the [notice], or
-     * either one when the other is null. No shape has no plot or is out of date.
+     * either one when the other is null. No shape has no plot or is out of
+     * date, and no shape is removed.
      */
     fun shapesWith(
         blocker: ProblemKind?,
         notice: NoticeKind?,
     ): Set<Int> {
         val blocked = blocker?.let { kind -> blockers.filter { it.kind == kind }.mapNotNull { it.place }.toSet() }
-        val noticed = notice?.let { kind -> notices.filter { it.kind == kind }.map { it.place }.toSet() }
+        val noticed = notice?.let { kind -> notices.filter { it.kind == kind }.mapNotNull { it.place }.toSet() }
         return listOfNotNull(blocked, noticed).reduceOrNull(Set<Int>::intersect).orEmpty()
     }
 }
 
-/** 1 thing about the shape at [place] that the user should know before confirming. */
+/**
+ * 1 thing that the user should know before confirming, about the shape at
+ * [place], or about a plot or obstacle that has no shape in the draft.
+ */
 data class Notice(
     val kind: NoticeKind,
-    val place: Int,
+    val place: Int? = null,
 )
 
 enum class NoticeKind {
@@ -41,6 +45,9 @@ enum class NoticeKind {
 
     /** A plot joined from points that the user has not accepted, which is left out. */
     JOINED_PLOT,
+
+    /** A plot or obstacle of the current revision that the confirmation removes (Q55). */
+    REMOVED,
 }
 
 /**
@@ -60,7 +67,10 @@ fun SiteImport.readiness(
             flaggedLines(rules).map { Notice(NoticeKind.LINE_TO_CHECK, it.place) } +
             shapes
                 .filter { it.joinedFrom.isNotEmpty() && it.mark == null }
-                .map { Notice(NoticeKind.JOINED_PLOT, it.place) }
+                .map { Notice(NoticeKind.JOINED_PLOT, it.place) } +
+            startedFrom?.let(::changesAgainst).orEmpty().filter { it.kind == ChangeKind.REMOVED }.map {
+                Notice(NoticeKind.REMOVED)
+            }
     return Readiness(blockers(currentRevision), notices)
 }
 

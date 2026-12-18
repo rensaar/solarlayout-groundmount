@@ -30,6 +30,7 @@ import com.rensaar.solarlayout.site.application.ListSiteRevisions
 import com.rensaar.solarlayout.site.application.SiteOverview
 import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.application.StartLandFileUpload
+import com.rensaar.solarlayout.site.domain.ChangeKind
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.SiteId
 import com.rensaar.solarlayout.site.domain.SiteImportId
@@ -42,6 +43,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.util.UriComponentsBuilder
 import java.net.URI
+import com.rensaar.solarlayout.site.adapter.web.api.ChangeKind as ApiChangeKind
 import com.rensaar.solarlayout.site.adapter.web.api.NoticeKind as ApiNoticeKind
 import com.rensaar.solarlayout.site.adapter.web.api.ProblemKind as ApiProblemKind
 import com.rensaar.solarlayout.site.adapter.web.api.Site as ApiSite
@@ -131,16 +133,34 @@ class SiteImportsController(
         importId: String,
         cursor: String?,
         limit: Int,
+        kind: ApiChangeKind?,
     ): ResponseEntity<SiteChangePage> {
-        // The cursor is how many changes came before. Those of the revision never move, and added ones follow them.
+        // The cursor is how many changes came before, of the kind asked for.
+        // Those of the revision never move, and added ones follow them.
         val before = cursor?.let(::numberIn) ?: 0
-        val query = ListSiteChanges.Query(SiteImportId.parse(importId), before, limit)
+        val query =
+            ListSiteChanges.Query(
+                SiteImportId.parse(importId),
+                before,
+                limit,
+                kind?.let {
+                    ChangeKind.valueOf(it.name)
+                },
+            )
         val page = site.listChanges(CurrentActor.get(), query)
         val next = cursorOf(before + page.items.size).takeIf { page.hasMore }
         return ResponseEntity.ok(
             SiteChangePage(
                 page.items.map { it.toResponse() },
-                next?.let { nextPage(SiteImportsApi.PATH_LIST_SITE_CHANGES, importId, it, limit) },
+                next?.let {
+                    nextPage(
+                        SiteImportsApi.PATH_LIST_SITE_CHANGES,
+                        importId,
+                        it,
+                        limit,
+                        mapOf("kind" to kind?.value),
+                    )
+                },
             ),
         )
     }

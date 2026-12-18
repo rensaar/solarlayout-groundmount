@@ -530,6 +530,14 @@ Building Q53 needed a figure that no answer gives: how narrow an outer boundary 
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | A37 | An outer boundary whose corners all lie in a strip up to 1 mm wide encloses no area (Q53), so the shape can only be left out. 1 mm is far above rounding and far below the land data, as for edges that touch. | A real land file holds a plot narrower than 1 mm that is meant to be land. |
 
+### Plots and obstacles that the confirmation removes
+
+Testing the review of a new file, the repository session picked the shape that matched Plot 1 for Plot 2. Plot 1 was then left with no shape, and nothing before the confirmation said that it would be removed, except the map's Changes view. The DDD session took this to Arun Patra, who answered on 18 Dec 2026, through the DDD session. It applies whether the shape was picked for another plot or obstacle, or the new file does not have it.
+
+| ID  | Date        | Answer                                                                                                                                                                                     |
+| --- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Q55 | 18 Dec 2026 | "A plot or obstacle of the current revision that the confirmation removes is a notice: shown with a count before confirming and in the confirm dialog. It does not stop the confirmation." |
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.

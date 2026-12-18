@@ -542,10 +542,16 @@ paths:
         - site-imports
       summary: List what an import changes
       description: >-
-        What confirming the import does to each plot and obstacle of the revision it started from, 1 page at a time: first those of that revision, then the added ones in the file's order. A proposed match counts as a correction until it is answered. Empty for a project that had no site. Needs site:read.
+        What confirming the import does to each plot and obstacle of the revision it started from, 1 page at a time: first those of that revision, then the added ones in the file's order. A proposed match counts as a correction until it is answered. Empty for a project that had no site. A kind limits it to the changes of that kind, such as the plots and obstacles that the readiness's removed notice counts. Needs site:read.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/Cursor"
         - $ref: "./shared.yaml#/components/parameters/Limit"
+        - name: kind
+          in: query
+          required: false
+          description: Only the changes of this kind.
+          schema:
+            $ref: "#/components/schemas/ChangeKind"
       responses:
         "200":
           description: 1 page of changes.
@@ -3374,15 +3380,17 @@ components:
         split-plot: an unmarked piece of a plot that the new file splits; its land is lost unless the user marks it.
         line-to-check: a transmission line whose voltage is not known, or is above the highest in the default setbacks.
         joined-plot: a plot joined from points that the user has not accepted, which is left out.
+        removed: a plot or obstacle of the current revision that the confirmation removes, as the new file has no shape for it or its shape was picked for another. It has no shape in the draft: the changes list takes kind=removed to show them.
       enum:
         - unmarked
         - split-plot
         - line-to-check
         - joined-plot
+        - removed
     Notice:
       type: object
       description: >-
-        1 kind of thing that the user should know before confirming, with how many shapes it is about. The shapes list and the map take the kind as a filter, to show those shapes.
+        1 kind of thing that the user should know before confirming, with how many shapes, or plots and obstacles removed, it is about. The shapes list and the map take the kind as a filter, to show those shapes; the changes list shows those removed.
       additionalProperties: false
       required:
         - kind

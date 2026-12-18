@@ -8,6 +8,8 @@ import com.rensaar.solarlayout.site.domain.Change
 import com.rensaar.solarlayout.site.domain.ChangeKind
 import com.rensaar.solarlayout.site.domain.Match
 import com.rensaar.solarlayout.site.domain.SplitPlot
+import org.springframework.core.convert.converter.Converter
+import org.springframework.stereotype.Component
 import com.rensaar.solarlayout.site.adapter.web.api.ChangeKind as ApiChangeKind
 import com.rensaar.solarlayout.site.adapter.web.api.Correction as ApiCorrection
 import com.rensaar.solarlayout.site.adapter.web.api.Match as ApiMatch
@@ -52,3 +54,9 @@ internal fun Change.toResponse() =
         id = id?.toString(),
         place = place,
     )
+
+/** Reads the `kind` query parameter of the changes list in the contract's form, such as `removed`. */
+@Component
+class ChangeKindConverter : Converter<String, ApiChangeKind> {
+    override fun convert(source: String): ApiChangeKind = ApiChangeKind.forValue(source)
+}
