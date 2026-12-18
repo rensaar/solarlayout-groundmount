@@ -558,9 +558,15 @@ The model said that a shape with an open "other" defect, or a hole cut that was 
 
 Checking the web app, the repository session found that a plot joined from a file of only points (Q29) had no name until the user accepted it, so its row in the shape list was empty. The DDD session answered on 18 Dec 2026 that the user needs to know which row it is before accepting it.
 
-| ID  | Assumption                                                                                                                                                                                                                                   | What would prove it wrong                                                                 |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| A39 | A plot joined from a file of only points is named when it is joined, by the rule for a plot without a name in the file, such as "Plot 1" (A20). Accepting it keeps that name, and confirming a match still gives it the current plot's name. | Arun Patra wants a joined plot named only when it is accepted, or named after its points. |
+| ID  | Assumption                                                                                                                                                                                                                                                    | What would prove it wrong                                                                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| A39 | A plot joined from a file of only points is named when it is joined, by the rule for a plot without a name in the file, such as "Plot 1" (A20). Accepting it keeps that name, and confirming a match still gives it the current plot's name. Answered by Q57. | Arun Patra wants a joined plot named only when it is accepted, or named after its points. |
+
+Arun Patra answered on 18 Dec 2026, in the DDD review of pull request 50.
+
+| ID  | Date        | Answer                                                                                                                                              |
+| --- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q57 | 18 Dec 2026 | "A plot joined automatically from a file of only points is named when it is joined, by the A20 rule, and keeps that name when the user accepts it." |
 
 ## Open questions
 
@@ -639,3 +645,4 @@ Arun Patra owns every question here. "When" says which phase needs the answer.
 | 18 Dec 2026 | The Site import diagram in model.md, at commit 4798a95, where "use" became "mark": "I agree the diagram". [Pull request 30](https://github.com/rensaar/solarlayout-groundmount/pull/30).                                                                                                                                                                | Arun Patra |
 | 18 Dec 2026 | The Site import diagram in model.md and its 4 new rules on readiness (Q46 to Q48, A36), at commit 4ff3fcd, with the fix that gives each kind with its count: "Arun Patra agrees the Site import diagram and its 4 new rules", in the DDD review. [Pull request 34](https://github.com/rensaar/solarlayout-groundmount/pull/34#issuecomment-7824768940). |
 | 18 Dec 2026 | The Site import diagram in model.md again, with the reason on an "other" defect (Q50), after the fix that cites Q50 as the rule's source: "Arun Patra agrees the Site import diagram again, 18 Dec 2026, with the reason on the defect", in the DDD review. [Pull request 35](https://github.com/rensaar/solarlayout-groundmount/pull/35).              |
+| 18 Dec 2026 | The Site and Site import diagrams in model.md, at commit 7242dd6, with `ObstacleFacts`, `Change` and `SplitPlot` drawn: "Arun Patra agrees the Site and Site import diagrams again, 18 Dec 2026, with ObstacleFacts, Change and SplitPlot drawn", in the DDD review. [Pull request 50](https://github.com/rensaar/solarlayout-groundmount/pull/50).     | Arun Patra |

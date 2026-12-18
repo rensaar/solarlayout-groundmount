@@ -42,7 +42,12 @@ you use a Next.js API.
   person reads still come from the message catalog.
 - Business rules live in the backend only. `application/` holds view logic,
   `infrastructure/` is the API client generated from `contracts/`, and no
-  domain rule is repeated in TypeScript.
+  domain rule is repeated in TypeScript. If a screen needs a reason, a
+  limit, a count or a yes/no that the API does not send, that is a gap in
+  the contract. Stop, and ask for the field. Signs you are about to break
+  this:
+  - a domain number in TypeScript or the catalog (10 m, 100 m, 25 MB);
+  - a branch on a shape's kind or mark that decides what is allowed.
 - The backend is reached only through the generated client
   (`@solarlayout/api-client`), from `infrastructure/`, wired in `server/`. The session token
   comes from `getToken()` per request and is never cached.

@@ -4,7 +4,7 @@ The aggregates of the Site context, what they hold and the rules they keep. The 
 
 ## Site
 
-Status: Agreed, 17 Dec 2026, Arun Patra
+Status: Agreed, 18 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram
@@ -39,6 +39,9 @@ classDiagram
       ObstacleId id
       name
       shape
+    }
+    class ObstacleFacts {
+      <<value object>>
       height in m
       width in m [0..1]
     }
@@ -77,7 +80,8 @@ classDiagram
   SiteRevision "1" *-- "0..*" Obstacle : contains
   SiteRevision --> "1" Source : came from
   Source --> "0..1" OriginalFile : keeps
-  Obstacle --> "1" ObstacleType : is of
+  Obstacle --> "1" ObstacleFacts : has
+  ObstacleFacts --> "1" ObstacleType : is of
 ```
 
 | Rule (invariant)                                                                                                                                                                              | Comes from                     |
@@ -171,6 +175,21 @@ classDiagram
       blockers: kind and count
       notices: kind and count
     }
+    class Change {
+      <<value object>>
+      kind: added, removed, corrected or unchanged
+      plot or obstacle
+      name [0..1]
+      plot or obstacle ID [0..1]
+      place in the file [0..1]
+      corrected: shape, name or facts [0..*]
+    }
+    class SplitPlot {
+      <<value object>>
+      PlotId id
+      name
+      unmarked pieces by place [1..*]
+    }
     class ObstacleType {
       <<value object>>
     }
@@ -197,6 +216,8 @@ classDiagram
   DraftShape --> "0..1" ObstacleType : is of, when an obstacle
   SiteImport --> "1" Source : came from
   SiteImport ..> Readiness : works out
+  SiteImport ..> Change : works out against a revision
+  SiteImport ..> SplitPlot : finds against a revision
 ```
 
 | Rule (invariant)                                                                                                                                                                                                                      | Comes from                                                   |
@@ -239,7 +260,7 @@ classDiagram
 | The import states its readiness: the blockers that stop the confirmation and the notices that do not. The domain works it out again after every change, and confirming refuses with the same blockers.                                | Domain expert (Q46)                                          |
 | The notices are: shapes not marked, which are left out; the unmarked pieces of a split plot; lines to check; joined plots not accepted; and plots and obstacles removed.                                                              | Domain expert (Q46, Q48, Q55)                                |
 | A joined plot that is not accepted does not stop the confirmation. It is left out like any unmarked shape, and shown as a notice.                                                                                                     | Domain expert (Q47)                                          |
-| A plot joined from a file of only points is named when it is joined, as a plot without a name in the file is, so its name stays when the user accepts it.                                                                             | Assumption (A39)                                             |
+| A plot joined from a file of only points is named when it is joined, as a plot without a name in the file is, so its name stays when the user accepts it.                                                                             | Domain expert (Q57)                                          |
 | A draft from an older revision is a blocker too.                                                                                                                                                                                      | DDD review (A36)                                             |
 | When the project has a site, the review shows which plots and obstacles are added, removed, corrected or unchanged against the current revision.                                                                                      | DDD review; domain expert (Q24)                              |
 | A changed name or fact also counts as corrected.                                                                                                                                                                                      | Assumption (A26)                                             |

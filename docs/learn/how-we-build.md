@@ -93,7 +93,7 @@ A stage ends at its gate. Nothing in the next stage starts until the gate is pas
 
 4. **Use real data early.** The expert's 14 sample files raised 10 questions in 1 afternoon that no amount of asking had found: holes that cross an edge, 15,672 shapes in 1 file, points that are not corners. Ask for real files, records or examples at the start.
 
-5. **Rules live in the domain only.** A screen shows what the API says; it works nothing out. When the UI library listed what stops a confirmation, its copy of the rule had already drifted from the model. The fix was a domain answer, readiness, that the screen only shows.
+5. **Rules live in the domain only.** A screen shows what the API says; it works nothing out. When the UI library listed what stops a confirmation, its copy of the rule had already drifted from the model. The fix was a domain answer, readiness, that the screen only shows. Before asking a screen to show something, check that the API sends it. If it does not, ask for the contract change first.
 
 6. **The glossary names everything:** classes, fields, API properties, catalog keys and the words on screen. "Obstacle kind" in the contract, where the glossary says "obstacle type", was caught before any screen was built on it.
 
