@@ -19,16 +19,16 @@ A context can let the user prepare a change as a draft, and confirm it later. In
 
 ## Considered options
 
-1. At most 1 change in progress, and the screens offer only Continue and Discard while there is one.
+1. At most 1 change in progress. While there is one, the pages outside its review offer only Continue.
 2. At most 1 change in progress, and the user who starts a second one is refused, or is asked whether to discard the first.
 3. Several drafts, with a warning that confirming 1 ends the others.
 
 ## Decision outcome
 
-Chosen option: "at most 1, and the screens offer only Continue and Discard", because the user then does not normally meet a refusal or a choice, and confirming 1 change cannot end another. Option 2 lets the user start something and stops them afterwards. Option 3 keeps the confusion, and the work in each other draft is still lost.
+Chosen option: "at most 1, and the pages outside its review offer only Continue", because the user then does not normally meet a refusal or a choice, and confirming 1 change cannot end another. Option 2 lets the user start something and stops them afterwards. Option 3 keeps the confusion, and the work in each other draft is still lost.
 
 - A project has at most 1 change in progress in a context: 1 open draft, however it was started.
-- While a change is in progress, the screens offer only Continue and Discard. The ways to start a change come back when it is confirmed or discarded.
+- While a change is in progress, the pages outside its review offer only Continue, which opens it. Discard is offered only inside the review, where the user sees the work. The ways to start a change come back when it is confirmed or discarded.
 - The backend refuses a second draft anyway, as a safety net for a double click, 2 tabs or 2 requests at the same moment. 1 domain policy states the rule, and a guard in the database holds it for 2 requests at the same moment.
 - The API says whether a change is in progress, so the screens work nothing out.
 - The rule is written here once, and the model of each context with a draft cites it.
