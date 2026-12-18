@@ -825,7 +825,11 @@
         },
         "loopInAHole": {
           "title": "A hole cannot be repaired.",
-          "body": "Its edge crosses itself with a loop over {limit}, or one of its rings has no area. Leave the shape out, or fix it in the file and import it again."
+          "body": "Its edge crosses itself with a loop over {limit}. Leave the shape out, or fix it in the file and import it again.",
+          "noArea": {
+            "title": "A hole cannot be repaired.",
+            "body": "Its edge encloses no area, so it cannot be cut out of the land. Leave the shape out, or fix it in the file and import it again."
+          }
         },
         "unknown": {
           "title": "This shape cannot be used.",
