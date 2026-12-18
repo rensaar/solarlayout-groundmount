@@ -173,9 +173,9 @@ paths:
                   areas: 23
                   joinedPlots: 0
                 marked:
-                  plots: 6
+                  plots: 0
                   obstacles: 0
-                  leftOut: 19
+                  leftOut: 25
                 defects:
                   - place: 3
                     name: P3_A
@@ -184,15 +184,22 @@ paths:
                     loop:
                       value: 0.29
                       unit: m2
+                  - place: 5
+                    name: P5
+                    kind: other
+                    state: open
+                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
                 splitPlots: []
                 linesToCheck: []
                 readiness:
-                  blockers: []
+                  blockers:
+                    - kind: no-plot
+                      count: 1
                   notices:
                     - kind: unmarked
-                      count: 19
+                      count: 25
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -238,46 +245,113 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SiteImport"
-              example:
-                id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
-                projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
-                state: draft
-                source:
-                  date: "2026-12-17T09:30:00Z"
-                  addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
-                  coordinateSystem: WGS 84
-                  file:
-                    name: Solapur.kmz
-                    sizeBytes: 21874
-                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
-                    type: kmz
-                shapes:
-                  points: 0
-                  lines: 2
-                  areas: 23
-                  joinedPlots: 0
-                marked:
-                  plots: 6
-                  obstacles: 0
-                  leftOut: 19
-                defects:
-                  - place: 3
-                    name: P3_A
-                    kind: self-crossing
-                    state: repaired
-                    loop:
-                      value: 0.29
-                      unit: m2
-                notShown: []
-                overlaps: []
-                splitPlots: []
-                linesToCheck: []
-                readiness:
-                  blockers: []
-                  notices: []
-                version: 1
-                createdAt: "2026-12-17T09:30:00Z"
-                updatedAt: "2026-12-17T09:31:00Z"
+              examples:
+                inReview:
+                  summary: In review, with a blocker and notices
+                  value:
+                    id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
+                    projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                    state: draft
+                    source:
+                      date: "2026-12-17T09:30:00Z"
+                      addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+                      coordinateSystem: WGS 84
+                      file:
+                        name: Solapur.kmz
+                        sizeBytes: 21874
+                        sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                        type: kmz
+                    shapes:
+                      points: 0
+                      lines: 2
+                      areas: 23
+                      joinedPlots: 0
+                    marked:
+                      plots: 6
+                      obstacles: 1
+                      leftOut: 18
+                    defects:
+                      - place: 3
+                        name: P3_A
+                        kind: self-crossing
+                        state: repaired
+                        loop:
+                          value: 0.29
+                          unit: m2
+                      - place: 5
+                        name: P5
+                        kind: other
+                        state: open
+                        reason: hole-cannot-be-cut
+                    notShown: []
+                    overlaps: []
+                    splitPlots: []
+                    linesToCheck:
+                      - 1
+                    readiness:
+                      blockers:
+                        - kind: open-defect
+                          count: 1
+                      notices:
+                        - kind: unmarked
+                          count: 18
+                        - kind: line-to-check
+                          count: 1
+                    version: 3
+                    createdAt: "2026-12-17T09:30:00Z"
+                    updatedAt: "2026-12-17T09:36:00Z"
+                ready:
+                  summary: Ready to confirm
+                  value:
+                    id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
+                    projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                    state: draft
+                    source:
+                      date: "2026-12-17T09:30:00Z"
+                      addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+                      coordinateSystem: WGS 84
+                      file:
+                        name: Solapur.kmz
+                        sizeBytes: 21874
+                        sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                        type: kmz
+                    shapes:
+                      points: 0
+                      lines: 2
+                      areas: 23
+                      joinedPlots: 0
+                    marked:
+                      plots: 5
+                      obstacles: 1
+                      leftOut: 19
+                    defects:
+                      - place: 3
+                        name: P3_A
+                        kind: self-crossing
+                        state: repaired
+                        loop:
+                          value: 0.29
+                          unit: m2
+                      - place: 5
+                        name: P5
+                        kind: other
+                        state: open
+                        reason: hole-cannot-be-cut
+                    notShown: []
+                    overlaps: []
+                    splitPlots: []
+                    linesToCheck:
+                      - 1
+                    readiness:
+                      blockers: []
+                      notices:
+                        - kind: unmarked
+                          count: 18
+                        - kind: line-to-check
+                          count: 1
+                    version: 4
+                    createdAt: "2026-12-17T09:30:00Z"
+                    updatedAt: "2026-12-17T09:40:00Z"
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"
         "403":
@@ -327,6 +401,20 @@ paths:
                 $ref: "#/components/schemas/DraftShapePage"
               example:
                 items:
+                  - place: 1
+                    name: TL
+                    folder: []
+                    kind: line
+                    mark: obstacle
+                    joinedFrom: []
+                    obstacle:
+                      type: transmission-line
+                      lineCurrent: ac
+                      height:
+                        value: 25
+                        unit: m
+                    voltageToCheck: true
+                    defects: []
                   - place: 3
                     name: P3_A
                     folder:
@@ -344,6 +432,21 @@ paths:
                         loop:
                           value: 0.29
                           unit: m2
+                  - place: 5
+                    name: P5
+                    folder:
+                      - Plots
+                    kind: area
+                    mark: plot
+                    joinedFrom: []
+                    voltageToCheck: false
+                    measuredArea:
+                      value: 52000
+                      unit: m2
+                    defects:
+                      - kind: other
+                        state: open
+                        reason: hole-cannot-be-cut
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"
         "403":
@@ -533,13 +636,22 @@ paths:
                     loop:
                       value: 0.29
                       unit: m2
+                  - place: 5
+                    name: P5
+                    kind: other
+                    state: open
+                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
                 splitPlots: []
                 linesToCheck: []
                 readiness:
-                  blockers: []
-                  notices: []
+                  blockers:
+                    - kind: open-defect
+                      count: 1
+                  notices:
+                    - kind: unmarked
+                      count: 19
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -625,8 +737,8 @@ paths:
                   joinedPlots: 0
                 marked:
                   plots: 6
-                  obstacles: 0
-                  leftOut: 19
+                  obstacles: 1
+                  leftOut: 18
                 defects:
                   - place: 3
                     name: P3_A
@@ -635,13 +747,25 @@ paths:
                     loop:
                       value: 0.29
                       unit: m2
+                  - place: 5
+                    name: P5
+                    kind: other
+                    state: open
+                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
                 splitPlots: []
-                linesToCheck: []
+                linesToCheck:
+                  - 1
                 readiness:
-                  blockers: []
-                  notices: []
+                  blockers:
+                    - kind: open-defect
+                      count: 1
+                  notices:
+                    - kind: unmarked
+                      count: 18
+                    - kind: line-to-check
+                      count: 1
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -734,8 +858,8 @@ paths:
                   joinedPlots: 0
                 marked:
                   plots: 6
-                  obstacles: 0
-                  leftOut: 19
+                  obstacles: 1
+                  leftOut: 18
                 defects:
                   - place: 3
                     name: P3_A
@@ -744,13 +868,25 @@ paths:
                     loop:
                       value: 0.29
                       unit: m2
+                  - place: 5
+                    name: P5
+                    kind: other
+                    state: open
+                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
                 splitPlots: []
-                linesToCheck: []
+                linesToCheck:
+                  - 1
                 readiness:
-                  blockers: []
-                  notices: []
+                  blockers:
+                    - kind: open-defect
+                      count: 1
+                  notices:
+                    - kind: unmarked
+                      count: 18
+                    - kind: line-to-check
+                      count: 1
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -843,8 +979,8 @@ paths:
                   joinedPlots: 0
                 marked:
                   plots: 6
-                  obstacles: 0
-                  leftOut: 19
+                  obstacles: 1
+                  leftOut: 18
                 defects:
                   - place: 3
                     name: P3_A
@@ -853,13 +989,25 @@ paths:
                     loop:
                       value: 0.29
                       unit: m2
+                  - place: 5
+                    name: P5
+                    kind: other
+                    state: open
+                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
                 splitPlots: []
-                linesToCheck: []
+                linesToCheck:
+                  - 1
                 readiness:
-                  blockers: []
-                  notices: []
+                  blockers:
+                    - kind: open-defect
+                      count: 1
+                  notices:
+                    - kind: unmarked
+                      count: 18
+                    - kind: line-to-check
+                      count: 1
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -952,8 +1100,8 @@ paths:
                   joinedPlots: 0
                 marked:
                   plots: 6
-                  obstacles: 0
-                  leftOut: 19
+                  obstacles: 1
+                  leftOut: 18
                 defects:
                   - place: 3
                     name: P3_A
@@ -962,13 +1110,25 @@ paths:
                     loop:
                       value: 0.29
                       unit: m2
+                  - place: 5
+                    name: P5
+                    kind: other
+                    state: open
+                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
                 splitPlots: []
-                linesToCheck: []
+                linesToCheck:
+                  - 1
                 readiness:
-                  blockers: []
-                  notices: []
+                  blockers:
+                    - kind: open-defect
+                      count: 1
+                  notices:
+                    - kind: unmarked
+                      count: 18
+                    - kind: line-to-check
+                      count: 1
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -1053,8 +1213,8 @@ paths:
                   joinedPlots: 0
                 marked:
                   plots: 6
-                  obstacles: 0
-                  leftOut: 19
+                  obstacles: 1
+                  leftOut: 18
                 defects:
                   - place: 3
                     name: P3_A
@@ -1063,13 +1223,25 @@ paths:
                     loop:
                       value: 0.29
                       unit: m2
+                  - place: 5
+                    name: P5
+                    kind: other
+                    state: open
+                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
                 splitPlots: []
-                linesToCheck: []
+                linesToCheck:
+                  - 1
                 readiness:
-                  blockers: []
-                  notices: []
+                  blockers:
+                    - kind: open-defect
+                      count: 1
+                  notices:
+                    - kind: unmarked
+                      count: 18
+                    - kind: line-to-check
+                      count: 1
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -1171,8 +1343,8 @@ paths:
                   joinedPlots: 0
                 marked:
                   plots: 6
-                  obstacles: 0
-                  leftOut: 19
+                  obstacles: 1
+                  leftOut: 18
                 defects:
                   - place: 3
                     name: P3_A
@@ -1181,13 +1353,22 @@ paths:
                     loop:
                       value: 0.29
                       unit: m2
+                  - place: 5
+                    name: P5
+                    kind: other
+                    state: open
+                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
                 splitPlots: []
                 linesToCheck: []
                 readiness:
-                  blockers: []
-                  notices: []
+                  blockers:
+                    - kind: open-defect
+                      count: 1
+                  notices:
+                    - kind: unmarked
+                      count: 18
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -1340,8 +1521,8 @@ paths:
                   joinedPlots: 0
                 marked:
                   plots: 6
-                  obstacles: 0
-                  leftOut: 19
+                  obstacles: 1
+                  leftOut: 18
                 defects:
                   - place: 3
                     name: P3_A
@@ -1350,13 +1531,25 @@ paths:
                     loop:
                       value: 0.29
                       unit: m2
+                  - place: 5
+                    name: P5
+                    kind: other
+                    state: open
+                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
                 splitPlots: []
-                linesToCheck: []
+                linesToCheck:
+                  - 1
                 readiness:
-                  blockers: []
-                  notices: []
+                  blockers:
+                    - kind: open-defect
+                      count: 1
+                  notices:
+                    - kind: unmarked
+                      count: 18
+                    - kind: line-to-check
+                      count: 1
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
