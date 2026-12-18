@@ -154,20 +154,20 @@ internal class BoundaryCheck(
     private fun asUploaded(corners: List<Coordinate>): List<Position> =
         corners.map { drawn[it] ?: plane.positionOf(it) }.let { it.dropLast(1) + it.first() }
 
-    private companion object {
+    companion object {
         /** The smallest number of different corners of a boundary. */
-        const val CORNERS = 3
+        private const val CORNERS = 3
 
         /**
          * Corners in a strip this narrow lie on 1 line, in metres: far above
          * rounding, far below the land data (A37).
          */
-        const val FLAT = 0.001
+        private const val FLAT = 0.001
 
-        /** The largest gap that is closed without asking, in metres. */
+        /** The largest gap that is closed without asking, in metres (Q18). */
         const val LARGEST_GAP = 100.0
 
-        /** The largest loop that is removed without asking, in square metres. */
+        /** The largest loop that is removed without asking, in square metres (Q33). */
         const val LARGEST_LOOP = 1.0
     }
 }

@@ -284,7 +284,7 @@ class SiteControllersTest {
             jsonPath("$.features[0].properties.defects[0].kind") { value("gap") }
             jsonPath("$.features[1].id") { value(2) }
             jsonPath("$.features[1].properties.parts.length()") { value(2) }
-            jsonPath("$.features[1].properties.parts[0].type") { value("Polygon") }
+            jsonPath("$.features[1].properties.parts[0].geometry.type") { value("Polygon") }
         }
     }
 

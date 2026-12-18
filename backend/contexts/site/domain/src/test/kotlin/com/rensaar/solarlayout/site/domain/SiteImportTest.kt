@@ -99,6 +99,8 @@ class SiteImportTest {
         joined.joinedFrom shouldContainExactly listOf(1, 2, 3, 4)
         joined.mark.shouldBeNull()
         // The last point joins the first at any distance: here 300 m.
+        joined.closingLength.shouldNotBeNull().metres shouldBe (300.0 plusOrMinus 0.01)
+        draft[4].closingLength.shouldBeNull()
         joined.defects.shouldBeEmpty()
         joined.measuredArea.shouldNotBeNull().squareMetres shouldBe (90_000.0 plusOrMinus 5.0)
         problemsOf(draft) shouldContainExactly listOf(Problem(ProblemKind.NO_PLOT))

@@ -1,5 +1,6 @@
 package com.rensaar.solarlayout.site.domain
 
+import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.site.domain.DefectKind.CROSSING_HOLE
 import com.rensaar.solarlayout.site.domain.DefectKind.GAP
 import com.rensaar.solarlayout.site.domain.DefectKind.OTHER
@@ -98,7 +99,7 @@ class DefectsTest {
     }
 
     @Test
-    fun `for a larger loop the user chooses which part to keep`() {
+    fun `for a larger loop the user chooses which part to keep, knowing the area of each`() {
         val draft = draft(crossed(40.0))
 
         draft[1].states() shouldContainExactly listOf(SELF_CROSSING to OPEN)
@@ -106,8 +107,28 @@ class DefectsTest {
 
         val small = draft.resolve(Resolution.KeepPart(1))[1]
         small.states() shouldContainExactly listOf(SELF_CROSSING to RESOLVED)
-        small.repaired shouldBe draft[1].parts[1]
+        small.repaired shouldBe draft[1].parts[1].shape
         small.measuredArea.shouldNotBeNull().squareMetres shouldBe (800.0 plusOrMinus 1.0)
+        // Each part's area is the one it has once kept.
+        draft[1].parts.map { it.area } shouldBe
+            listOf(draft.resolve(Resolution.KeepPart(0))[1].measuredArea, small.measuredArea)
+    }
+
+    @Test
+    fun `a gap or a loop gives the limit up to which it is repaired without asking`() {
+        val gaps = listOf(draft(openBy(60.0)), draft(openBy(101.0))).map { it.mark(1, Mark.PLOT)[1].defects.single() }
+        val loops = listOf(draft(crossed(1.0)), draft(crossed(40.0))).map { it[1].defects.single() }
+        val loopedHole = path(40 to 40, 60 to 60, 60 to 40, 40 to 60, 40 to 40)
+
+        gaps.map { it.state to it.gapLimit } shouldContainExactly
+            listOf(REPAIRED to Length(100.0), OPEN to Length(100.0))
+        gaps.map { it.loopLimit } shouldContainExactly listOf(null, null)
+        loops.map { it.state to it.loopLimit } shouldContainExactly listOf(REPAIRED to Area(1.0), OPEN to Area(1.0))
+        loops.map { it.gapLimit } shouldContainExactly listOf(null, null)
+        draft(rectangle(0, 0, 100, 100, loopedHole))[1].defects.single().loopLimit shouldBe Area(1.0)
+        // Nothing else is repaired by its size.
+        val flat = draft(AreaShape(path(0 to 0, 100 to 0, 0 to 0)))[1].defects.single()
+        listOf(flat.gapLimit, flat.loopLimit) shouldContainExactly listOf(null, null)
     }
 
     @Test

@@ -31,9 +31,17 @@ internal fun sharedLand(
     one: Geometry,
     other: Geometry,
 ): Area? {
-    if (!one.envelopeInternal.intersects(other.envelopeInternal)) return null
-    val shared = OverlayNGRobust.overlay(one, other, OverlayNG.INTERSECTION).area
+    val shared = sharedSquareMetres(one, other)
     return if (shared > DRAWING_ERROR) Area(shared) else null
+}
+
+/** The land that 2 areas share, in square metres, however little. */
+internal fun sharedSquareMetres(
+    one: Geometry,
+    other: Geometry,
+): Double {
+    if (!one.envelopeInternal.intersects(other.envelopeInternal)) return 0.0
+    return OverlayNGRobust.overlay(one, other, OverlayNG.INTERSECTION).area
 }
 
 /** The [land] that [other] does not cover. */

@@ -63,6 +63,18 @@ data class Defect(
         ) { "Only an other defect has a reason, and it always has 1." }
     }
 
+    /** The largest gap that is closed without asking (Q18). Only a gap has it. */
+    val gapLimit: Length? get() = if (kind == DefectKind.GAP) Length(BoundaryCheck.LARGEST_GAP) else null
+
+    /** The largest loop that is removed without asking (Q33, Q51). A self-crossing and a loop in a hole have it. */
+    val loopLimit: Area?
+        get() =
+            if (kind == DefectKind.SELF_CROSSING || reason == OtherReason.LOOP_IN_A_HOLE) {
+                Area(BoundaryCheck.LARGEST_LOOP)
+            } else {
+                null
+            }
+
     internal companion object {
         fun other(reason: OtherReason) = Defect(DefectKind.OTHER, DefectState.OPEN, reason = reason)
     }

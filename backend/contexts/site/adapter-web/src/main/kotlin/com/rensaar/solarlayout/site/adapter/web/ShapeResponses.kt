@@ -1,6 +1,7 @@
 package com.rensaar.solarlayout.site.adapter.web
 
 import com.rensaar.solarlayout.sharedkernel.Voltage
+import com.rensaar.solarlayout.site.adapter.web.api.DefectLoop
 import com.rensaar.solarlayout.site.adapter.web.api.DraftFeature
 import com.rensaar.solarlayout.site.adapter.web.api.DraftMap
 import com.rensaar.solarlayout.site.adapter.web.api.DraftProperties
@@ -8,7 +9,9 @@ import com.rensaar.solarlayout.site.adapter.web.api.DraftShapeMeasuredArea
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionHeight
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionLineVoltage
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionWidth
+import com.rensaar.solarlayout.site.adapter.web.api.Part
 import com.rensaar.solarlayout.site.adapter.web.api.ShapeKind
+import com.rensaar.solarlayout.site.domain.Area
 import com.rensaar.solarlayout.site.domain.AreaShape
 import com.rensaar.solarlayout.site.domain.Defect
 import com.rensaar.solarlayout.site.domain.DraftShape
@@ -83,6 +86,8 @@ private fun DraftShape.toFeature() =
             obstacleType = type?.toResponse(),
             match = match?.toResponse(),
             repaired = repaired?.toGeometry(),
-            parts = parts.map { it.toGeometry() }.ifEmpty { null },
+            parts = parts.map { Part(it.shape.toGeometry(), it.area.toPartArea()) }.ifEmpty { null },
         ),
     )
+
+private fun Area.toPartArea() = DefectLoop(squareMetres, DefectLoop.Unit.M2)

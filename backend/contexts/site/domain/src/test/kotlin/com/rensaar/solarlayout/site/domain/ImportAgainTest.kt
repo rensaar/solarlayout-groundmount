@@ -20,7 +20,9 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -152,6 +154,36 @@ class ImportAgainTest {
         draft[2].match shouldBe Match(plot.id, PROPOSED)
         other[1].match shouldBe Match(plot.id, CONFIRMED)
         other[2].match.shouldBeNull()
+    }
+
+    @Test
+    fun `a match gives how much of the plot it covers, and so does each shape the user can choose instead`() {
+        val current = revision(field, obstacles = listOf(obstacle(roadLine)))
+        val (plot, road) = current.plots.single() to current.obstacles.single()
+
+        val draft = draft(rectangle(0, 0, 100, 40), rectangle(0, 40, 100, 60), point(10, 10), current = current)
+
+        val overlaps = draft.shapes.matchOverlaps(current)
+        val candidates = draft.matchCandidates(plot.id, current).shouldNotBeNull()
+
+        overlaps.keys shouldBe setOf(2)
+        overlaps.getValue(2) shouldBe (0.6 plusOrMinus 1e-6)
+        // The point lies on the plot, but cannot be it.
+        candidates.map { it.place } shouldContainExactly listOf(2, 1)
+        candidates.map { it.overlap }.last() shouldBe (0.4 plusOrMinus 1e-6)
+        // A line shares no land, and a revision without the plot or obstacle has no candidates for it.
+        draft.matchCandidates(road.id, current).shouldNotBeNull().shouldBeEmpty()
+        draft.matchCandidates(revision(field).plots.single().id, current).shouldBeNull()
+    }
+
+    @Test
+    fun `an identical shape covers all of its plot, and a matched line has no overlap`() {
+        val current = revision(field, obstacles = listOf(obstacle(roadLine)))
+
+        val draft = draft(roadLine, field, current = current)
+
+        draft.shapes.matchOverlaps(current).keys shouldBe setOf(2)
+        draft.shapes.matchOverlaps(current).getValue(2) shouldBe (1.0 plusOrMinus 1e-9)
     }
 
     @Test
