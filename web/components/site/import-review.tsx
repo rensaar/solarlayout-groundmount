@@ -30,6 +30,7 @@ import {
   type SiteMapHandle,
   type SiteShape,
 } from "@rensaar/ui/map";
+import { ConfirmImportDialog } from "@rensaar/ui/import-summary";
 import type { ShapeMarkOff } from "@rensaar/ui/shape-details";
 import { fill } from "@/application/projects/view";
 import { pickTagOf, type PickTag } from "@/application/site/fixes";
@@ -67,7 +68,6 @@ import { siteLabels } from "./site-labels";
 
 const r = messages.site.review;
 const labels = siteLabels();
-const words = messages.site.confirmImport;
 const fixWords = messages.site.review.fix;
 
 /**
@@ -149,8 +149,6 @@ export function ImportReview({
   // Against a current site, the map's Changes view shows what confirming
   // does, removed plots and obstacles included.
   const againstSite = draft.startedFrom !== undefined;
-  const removed =
-    draft.readiness.notices.find((it) => it.kind === "removed")?.count ?? 0;
   // Show on the map for the removed ones: they are drawn only in the Changes
   // view, so the map fits them once that view has them.
   const fitRemoved = useRef(false);
@@ -459,47 +457,24 @@ export function ImportReview({
         {r.failed}
       </Toast>
 
-      <Dialog open={confirming} onOpenChange={setConfirming}>
-        <DialogContent>
-          <DialogHeader closeLabel={messages.states.close}>
-            <DialogTitle>{words.title}</DialogTitle>
-          </DialogHeader>
-          <DialogBody>
-            <DialogDescription>
-              {labels["confirmImport.body"]?.({
-                revision: nextRevision,
-                file: file ?? "",
-              })}
-            </DialogDescription>
-            {/* TODO(rensaar-ui#92): say how many shapes are left out, with
-                confirm.leftOut, when the count is above 0 (Q26). */}
-            {removed > 0 ? (
-              <p>{labels["confirm.removed"]?.({ n: removed })}</p>
-            ) : null}
-            <p>{words.revisionNote}</p>
-          </DialogBody>
-          <DialogActions>
-            <Button onClick={() => setConfirming(false)}>{words.cancel}</Button>
-            <Button
-              variant="primary"
-              disabled={pending}
-              onClick={() =>
-                startTransition(async () => {
-                  const result = await confirmImport(ref);
-                  // A confirmed draft opens the site; only a refusal comes back.
-                  setConfirming(false);
-                  if (result.ok) return;
-                  if ("blockers" in result) setBlocked(true);
-                  else setFailure(result.message);
-                  router.refresh();
-                })
-              }
-            >
-              {words.confirm}
-            </Button>
-          </DialogActions>
-        </DialogContent>
-      </Dialog>
+      <ConfirmImportDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        revision={nextRevision}
+        file={file ?? ""}
+        readiness={draft.readiness}
+        labels={labels}
+        onConfirm={() =>
+          startTransition(async () => {
+            const result = await confirmImport(ref);
+            // A confirmed draft opens the site; only a refusal comes back.
+            if (result.ok) return;
+            if ("blockers" in result) setBlocked(true);
+            else setFailure(result.message);
+            router.refresh();
+          })
+        }
+      />
 
       <Dialog open={discarding} onOpenChange={setDiscarding}>
         <DialogContent>
