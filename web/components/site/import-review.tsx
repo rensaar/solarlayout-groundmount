@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
+  Alert,
   Button,
   ChoosingMatch,
   Dialog,
@@ -179,6 +180,9 @@ export function ImportReview({
     (sum, it) => sum + it.count,
     0,
   );
+  const outOfDate = draft.readiness.blockers.some(
+    (it) => it.kind === "out-of-date",
+  );
   const ref = { projectId, importId: draft.id, version: draft.version };
   const file = draft.source.file?.name;
   const count =
@@ -340,17 +344,40 @@ export function ImportReview({
       readiness={draft.readiness}
       title={r.shapesTab}
       summary={
-        <ImportSummary
-          labels={labels}
-          ref={summaryRef}
-          tabIndex={-1}
-          shapes={shapes}
-          readiness={draft.readiness}
-          onFilter={narrow}
-          {...(againstSite ? { onShowRemoved: showRemoved } : {})}
-          compact
-          blocked={blocked}
-        />
+        <>
+          {/* The library's own alert offers a new import, which starts only once this one is discarded (Q59). */}
+          {blocked && outOfDate ? (
+            <div className="px-4 pt-3">
+              <Alert
+                tone="danger"
+                role="alert"
+                title={labels["confirm.outOfDate.title"]}
+                actions={
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setDiscarding(true)}
+                  >
+                    {labels["confirm.outOfDate.action"]}
+                  </Button>
+                }
+              >
+                {labels["confirm.outOfDate.body"]}
+              </Alert>
+            </div>
+          ) : null}
+          <ImportSummary
+            labels={labels}
+            ref={summaryRef}
+            tabIndex={-1}
+            shapes={shapes}
+            readiness={draft.readiness}
+            onFilter={narrow}
+            {...(againstSite ? { onShowRemoved: showRemoved } : {})}
+            compact
+            blocked={blocked && !outOfDate}
+          />
+        </>
       }
       className="h-full"
     />

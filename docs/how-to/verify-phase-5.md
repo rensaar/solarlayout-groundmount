@@ -110,6 +110,10 @@ docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "sel
 
 TL has the same ID, `TRANSMISSION_LINE` and a height of `30` in both revisions. Its start moves from `75.00594353` to `75.00599306`.
 
+### 1 change in progress
+
+On the site page, press **Edit names and facts**, then go back in the browser. The page says **Import in review**, with the revision it started from and the date, and its 1 action is **Continue review**. **Import a new file** and **Edit names and facts** are gone, and the project page offers **Continue review** too ([ADR 043](../adr/043-one-change-in-progress-per-project.md)). Press it, then **Discard** and **Discard import**: the project page opens, and the site page offers both again.
+
 ### A match moved from another plot
 
 In a new project, import `synthetic-moved-match-before.kml`: 2 plots that share half their land. Mark both as plots and confirm. Then import `synthetic-moved-match-after.kml`. **Plot 1** is identical and starts matched; **Plot 2** shows **Match to answer**, with 95%.

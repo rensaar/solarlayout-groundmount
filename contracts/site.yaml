@@ -92,6 +92,13 @@ paths:
         description: The project's ID.
         schema:
           $ref: "#/components/schemas/ProjectId"
+        examples:
+          changeInProgress:
+            summary: A project with a change in progress
+            value: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+          noChange:
+            summary: A project with no change in progress
+            value: prj_01kc7v2m3n4p5q6r7s8t9v0w2a
     get:
       operationId: listSiteImports
       tags:
@@ -115,22 +122,29 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SiteImportPage"
-              example:
-                items:
-                  - id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
-                    state: draft
-                    source:
-                      date: "2026-12-17T09:30:00Z"
-                      addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
-                      coordinateSystem: WGS 84
-                      file:
-                        name: Solapur.kmz
-                        sizeBytes: 21874
-                        sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
-                        type: kmz
-                    version: 1
-                    createdAt: "2026-12-17T09:30:00Z"
-                    updatedAt: "2026-12-17T09:31:00Z"
+              examples:
+                changeInProgress:
+                  summary: The draft in review
+                  value:
+                    items:
+                      - id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
+                        state: draft
+                        source:
+                          date: "2026-12-17T09:30:00Z"
+                          addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+                          coordinateSystem: WGS 84
+                          file:
+                            name: Solapur.kmz
+                            sizeBytes: 21874
+                            sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                            type: kmz
+                        version: 1
+                        createdAt: "2026-12-17T09:30:00Z"
+                        updatedAt: "2026-12-17T09:31:00Z"
+                noChange:
+                  summary: With state=draft, a project with no change in progress
+                  value:
+                    items: []
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"
         "403":

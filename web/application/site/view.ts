@@ -7,7 +7,6 @@ import type {
   Geometry,
   Length,
   ObstacleDescription,
-  SiteImportOverview,
   SiteRevision,
   SiteRevisionSummary,
 } from "@/domain/site";
@@ -31,15 +30,6 @@ export function formatArea(area: Area): string {
 /** A length, such as an outer edge: "9,120 m". */
 export function formatLength(length: Length): string {
   return `${metres.format(length.value)} m`;
-}
-
-/** The imports still in review, newest first: each is a draft to come back to. */
-export function latestDrafts(
-  imports: readonly SiteImportOverview[],
-): SiteImportOverview[] {
-  return imports
-    .filter((it) => it.state === "draft")
-    .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 const BYTES_PER_MEGABYTE = 1024 * 1024;

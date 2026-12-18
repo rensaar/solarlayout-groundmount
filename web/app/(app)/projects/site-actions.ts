@@ -1,5 +1,7 @@
 "use server";
 
+import type { Route } from "next";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   fileProblemKey,
@@ -53,6 +55,17 @@ export async function startLandUpload(
   };
 }
 
+/**
+ * Leaves for a page of the project once its change in progress has started or
+ * ended. The browser keeps the pages it visited, and Back would show 1 that
+ * still offers what the project no longer does, so each is read again.
+ */
+function leaveFor(path: Route, projectId: string): never {
+  revalidatePath(projectPath(projectId));
+  revalidatePath(sitePath(projectId));
+  redirect(path);
+}
+
 /** Starts a draft from the uploaded file, then opens its review. */
 export async function startLandImport(
   request: unknown,
@@ -64,7 +77,7 @@ export async function startLandImport(
     { key, fileName },
     idempotencyKey,
   );
-  if (outcome.ok) redirect(reviewPath(projectId, outcome.import.id));
+  if (outcome.ok) leaveFor(reviewPath(projectId, outcome.import.id), projectId);
   if (outcome.reason === "denied")
     return { ok: false, failure: { problem: "denied" } };
   if (outcome.reason === "file") {
@@ -76,6 +89,9 @@ export async function startLandImport(
         : { problem: "notFound" },
     };
   }
+  // Another tab started a change first: the project page shows it.
+  if (outcome.reason === "change-in-progress")
+    leaveFor(projectPath(projectId), projectId);
   // A file never conflicts with the project's site: its shapes are matched
   // with it. Any other answer is the error page's.
   throw new Error(`Unexpected answer to a land import: ${outcome.reason}`);
@@ -101,7 +117,7 @@ function stepOf(
   if (outcome.ok) return { ok: true, version: outcome.import.version };
   switch (outcome.reason) {
     case "closed":
-      return redirect(projectPath(draft.projectId));
+      return leaveFor(projectPath(draft.projectId), draft.projectId);
     case "stale":
       return { ok: false, message: r.stale };
     case "denied":
@@ -178,7 +194,7 @@ export async function describeShape(request: unknown): Promise<ReviewStep> {
 export async function discardImport(request: unknown): Promise<ReviewStep> {
   const input = draftSchema.parse(request);
   const step = stepOf(input, await site.discardImport(refOf(input)));
-  if (step.ok) redirect(projectPath(input.projectId));
+  if (step.ok) leaveFor(projectPath(input.projectId), input.projectId);
   return step;
 }
 
@@ -186,7 +202,7 @@ export async function discardImport(request: unknown): Promise<ReviewStep> {
 export async function confirmImport(request: unknown): Promise<ReviewStep> {
   const input = draftSchema.parse(request);
   const outcome = await site.confirmImport(refOf(input));
-  if (outcome.ok) redirect(sitePath(input.projectId));
+  if (outcome.ok) leaveFor(sitePath(input.projectId), input.projectId);
   if (outcome.reason === "not-ready")
     return { ok: false, blockers: outcome.blockers };
   return stepOf(input, outcome);
@@ -213,7 +229,9 @@ export async function matchCandidates(
 export async function startSiteEdit(request: unknown): Promise<void> {
   const { projectId, idempotencyKey } = editSchema.parse(request);
   const outcome = await site.startEdit(projectId, idempotencyKey);
-  if (outcome.ok) redirect(reviewPath(projectId, outcome.import.id));
+  if (outcome.ok) leaveFor(reviewPath(projectId, outcome.import.id), projectId);
+  if (outcome.reason === "change-in-progress")
+    leaveFor(projectPath(projectId), projectId);
   throw new Error(`The site of ${projectId} gave no draft to edit.`);
 }
 

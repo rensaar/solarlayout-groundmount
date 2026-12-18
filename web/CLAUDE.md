@@ -29,6 +29,12 @@ you use a Next.js API.
   component through `lib/messages.ts`, never as a literal. Library components
   with built-in words (`ThemeSwitch`, `SkipLink`) get them from the catalog
   too.
+- The app owns its words
+  ([ADR 044](../docs/adr/044-the-app-owns-its-words.md)). The library's
+  `SITE_WORDS` are defaults: the catalog may say something else under the same
+  key, and needs no design change or library release for it. Every key must
+  be in the catalog, so the library's English never shows
+  (`site-labels.test.ts`).
 - Before a pull request, run `/rensaar-voice:check` and compare each changed
   screen with the design system's cards in both themes.
 

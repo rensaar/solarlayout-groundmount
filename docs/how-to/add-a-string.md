@@ -44,6 +44,8 @@ import { messages } from "@/lib/messages";
 <Field label={messages.projects.form.name}>
 ```
 
+The map and review components of `@rensaar/ui` take their words from the catalog too, under `site`, through `siteLabels()`. The library's own words are defaults. To change a sentence, change the catalog: it needs no design change and no library release ([ADR 044](../adr/044-the-app-owns-its-words.md)). A key that the library adds must be added to the catalog, or a test fails.
+
 A value goes into a string through a `{placeholder}`, filled with `fill` from `web/application/projects/view.ts`: `"Use at most {limit} characters."`. Never build a sentence from pieces: word order differs between languages.
 
 A field error that the backend reports is worded in the web app, by its code (`required`, `blank`, `too-long`, `not-positive`, `invalid`) in `projects.form.errors`: a new code needs a string there.

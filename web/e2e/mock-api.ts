@@ -7,8 +7,9 @@ import { parse } from "yaml";
 // app alone. Each GET answers with the example, or the first named example,
 // of its 200 response in contracts/*.yaml, so a page is tested against the
 // contract, never against data invented here. A path with a parameter, such as
-// /v1/projects/{projectId}, answers its example for any value. Anything else
-// is a 404 problem. Run by Playwright (playwright.config.ts) with node's type
+// /v1/projects/{projectId}, answers its example for any value. Where the
+// parameter's own example has the name of a response's example, that value gets
+// that response. Anything else is a 404 problem. Run by Playwright (playwright.config.ts) with node's type
 // stripping.
 
 type Content = {
@@ -18,25 +19,29 @@ type Content = {
 type Operation = {
   responses?: Record<string, { content?: Record<string, Content> }>;
 };
+type Parameter = { examples?: Record<string, { value: string }> };
+type Example = { type: string; body: unknown };
 
-// The response's example, or its first named one, of whatever media type
-// (a draft's map is GeoJSON).
-function exampleOf(
-  operation?: Operation,
-): { type: string; body: unknown } | undefined {
+// The response's example, the named one, or its first named one, of whatever
+// media type (a draft's map is GeoJSON).
+function exampleOf(operation?: Operation, name?: string): Example | undefined {
   const [type, content] =
     Object.entries(operation?.responses?.["200"]?.content ?? {})[0] ?? [];
   if (type === undefined || content === undefined) return undefined;
+  const named = content.examples ?? {};
   const body =
-    content.example ?? Object.values(content.examples ?? {})[0]?.value;
+    content.example ??
+    (name === undefined ? Object.values(named)[0] : named[name])?.value;
   return body === undefined ? undefined : { type, body };
 }
-type Contract = { paths?: Record<string, { get?: Operation }> };
+type Contract = {
+  paths?: Record<string, { get?: Operation; parameters?: Parameter[] }>;
+};
 
 const CONTRACTS = join(import.meta.dirname, "..", "..", "contracts");
 const port = Number(process.env.MOCK_API_PORT ?? "3299");
 
-const examples = new Map<RegExp, { type: string; body: unknown }>();
+const examples = new Map<RegExp, Example>();
 const pattern = (path: string) =>
   new RegExp(`^${path.replace(/\{[^}]+\}/g, "[^/]+")}$`);
 for (const file of readdirSync(CONTRACTS).filter((f) => f.endsWith(".yaml"))) {
@@ -44,6 +49,12 @@ for (const file of readdirSync(CONTRACTS).filter((f) => f.endsWith(".yaml"))) {
     readFileSync(join(CONTRACTS, file), "utf8"),
   ) as Contract;
   for (const [path, item] of Object.entries(contract.paths ?? {})) {
+    for (const { examples: values = {} } of item.parameters ?? [])
+      for (const [name, { value }] of Object.entries(values)) {
+        const example = exampleOf(item.get, name);
+        if (example !== undefined)
+          examples.set(pattern(path.replace(/\{[^}]+\}/, value)), example);
+      }
     const example = exampleOf(item.get);
     if (example !== undefined) examples.set(pattern(path), example);
   }

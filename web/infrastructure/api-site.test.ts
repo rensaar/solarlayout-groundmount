@@ -65,6 +65,18 @@ describe("apiSite", () => {
     ).rejects.toBeInstanceOf(ApiError);
   });
 
+  it("tells a start that a change in progress refuses from an error", async () => {
+    const { site } = answering({
+      status: 409,
+      body: problem(409, "change-in-progress", { importId: "simp_01" }),
+    });
+
+    await expect(site.startEdit("prj_01", "key-1")).resolves.toEqual({
+      ok: false,
+      reason: "change-in-progress",
+    });
+  });
+
   it("tells a role that may not upload from an error", async () => {
     const { site } = answering({
       status: 403,

@@ -53,7 +53,7 @@ A role can be held by a person or by a Claude session. One person can hold more 
 | **Domain expert** (Arun Patra) | The knowledge of the domain and the business          | What the domain is, what the product does, what is in a slice. The only one who agrees a model.                             | Write the model or the code                                       |
 | **Design lead**                | DDD and the model's shape                             | How a question is put to the expert, which questions block a slice, whether a model or a pull request fits the agreed model | Decide domain facts, or edit the repository's code                |
 | **Builder**                    | The repository: `docs/domain/`, ADRs, contracts, code | How the model is built, and what it costs. Flags where the model and the code or an ADR clash.                              | Ask the expert domain questions directly, or mark anything Agreed |
-| **Design system owner**        | The Rensaar Web Design System                         | How the product looks and reads                                                                                             | Change the `@rensaar/ui` library                                  |
+| **Design system owner**        | The Rensaar Web Design System                         | How the product looks and behaves                                                                                           | Change the `@rensaar/ui` library                                  |
 | **Library builder**            | `@rensaar/ui` in `rensaar-ui`                         | How a component is built from the design system                                                                             | Add product rules to a component                                  |
 
 The design lead is the expert's main contact. The expert should not have to carry questions between people: they come to the design lead, who batches them with suggested answers.
@@ -95,7 +95,7 @@ A stage ends at its gate. Nothing in the next stage starts until the gate is pas
 
 5. **Rules live in the domain only.** A screen shows what the API says; it works nothing out. When the UI library listed what stops a confirmation, its copy of the rule had already drifted from the model. The fix was a domain answer, readiness, that the screen only shows. Before asking a screen to show something, check that the API sends it. If it does not, ask for the contract change first.
 
-6. **The glossary names everything:** classes, fields, API properties, catalog keys and the words on screen. "Obstacle kind" in the contract, where the glossary says "obstacle type", was caught before any screen was built on it.
+6. **The glossary names everything:** classes, fields, API properties, catalog keys and the words on screen. "Obstacle kind" in the contract, where the glossary says "obstacle type", was caught before any screen was built on it. The app owns the words on screen ([ADR 044](../adr/044-the-app-owns-its-words.md)): a sentence changes in the app's catalog and is reviewed in its pull request. A design brief asks only how something looks or behaves.
 
 7. **Check at real scale.** A response, a list or a map that works for 10 shapes may fail for 15,672. Size every list that grows with the customer's data.
 
