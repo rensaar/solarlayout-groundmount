@@ -11,6 +11,7 @@ import com.rensaar.solarlayout.sharedkernel.UserId
 import com.rensaar.solarlayout.sharedkernel.Voltage
 import com.rensaar.solarlayout.site.domain.AreaShape
 import com.rensaar.solarlayout.site.domain.DefaultSetback
+import com.rensaar.solarlayout.site.domain.ImportState
 import com.rensaar.solarlayout.site.domain.LineCurrent
 import com.rensaar.solarlayout.site.domain.LineShape
 import com.rensaar.solarlayout.site.domain.ObstacleKind
@@ -128,7 +129,10 @@ class FakeSites :
     }
 }
 
-/** Site imports in memory, with the version check of the table. [tenant] stands in for the tenant filter. */
+/**
+ * Site imports in memory, with the checks that the table makes: 1 draft for a
+ * project, and the version. [tenant] stands in for the tenant filter.
+ */
 class FakeSiteImports : SiteImportRepository {
     val rows = mutableMapOf<SiteImportId, SiteImport>()
     private val files = mutableMapOf<String, StorageKey>()
@@ -140,16 +144,23 @@ class FakeSiteImports : SiteImportRepository {
 
     override fun page(
         projectId: ProjectId,
+        state: ImportState?,
         request: PageRequest,
     ): Page<SiteImportOverview> {
         val after = request.after
         val ofProject =
             rows.values
                 .filter { it.projectId == projectId && it.tenantId == tenant }
+                .filter { state == null || it.state == state }
                 .sortedByDescending { it.id.uuid }
                 .filter { after == null || it.id.uuid < after }
         return Page.of(ofProject.map(::overviewOf), request.limit)
     }
+
+    override fun inProgress(projectId: ProjectId) =
+        rows.values
+            .singleOrNull { it.projectId == projectId && it.tenantId == tenant && it.state == ImportState.DRAFT }
+            ?.id
 
     override fun shapes(
         id: SiteImportId,
@@ -162,6 +173,8 @@ class FakeSiteImports : SiteImportRepository {
         file: StorageKey?,
         by: UserId,
     ) {
+        val taken = rows.values.any { it.projectId == import.projectId && it.state == ImportState.DRAFT }
+        if (taken) throw DuplicateKey(IllegalStateException("${import.projectId}"))
         rows[import.id] = import
         val checksum = import.source.file?.checksum
         if (file != null && checksum != null) files[checksum] = file

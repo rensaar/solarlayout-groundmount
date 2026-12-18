@@ -114,32 +114,34 @@ class SiteApiTest {
     }
 
     @Test
-    fun `2 confirmations at the same moment make 1 site`() {
+    fun `2 imports started at the same moment make 1 draft, which the refusal names`() {
         val member = Caller.new("member")
         val project = project(member)
-        val imports = List(2) { start(member, project, fixture("Kanotiya.kmz")) }
-        imports.forEach { mark(member, it) }
+        val bodies = List(2) { startBody(upload(member, fixture("Kanotiya.kmz")), "Kanotiya.kmz") }
 
-        val barrier = CyclicBarrier(imports.size)
+        val barrier = CyclicBarrier(bodies.size)
         val answers =
-            Executors.newFixedThreadPool(imports.size).use { threads ->
+            Executors.newFixedThreadPool(bodies.size).use { threads ->
                 threads
                     .invokeAll(
-                        imports.map {
+                        bodies.map { body ->
                             Callable {
                                 barrier.await()
-                                change(member, it, 1, "confirm")
+                                mvc
+                                    .post("/v1/projects/$project/site-imports") { json(member, body) }
+                                    .andReturn()
+                                    .response
                             }
                         },
                     ).map { it.get() }
             }
 
-        answers.map { it.first } shouldContainExactlyInAnyOrder listOf(OK, CONFLICT)
-        val states = JsonPath.read<List<String>>(get(member, "/v1/projects/$project/site-imports"), "$.items[*].state")
-        states shouldContainExactlyInAnyOrder listOf("confirmed", "draft")
-        val site = id(get(member, "/v1/projects/$project/site"))
-        JsonPath.read<Int>(get(member, "/v1/sites/$site/revisions"), "$.items.length()") shouldBe 1
-        imports.flatMap(::auditOf).count { it == "site-import.confirmed" } shouldBe 1
+        val (started, refused) = answers.partition { it.status == CREATED }
+        refused.single().status shouldBe CONFLICT
+        val draft = id(started.single().contentAsString)
+        JsonPath.read<String>(refused.single().contentAsString, "$.importId") shouldBe draft
+        val drafts = get(member, "/v1/projects/$project/site-imports?state=draft")
+        JsonPath.read<List<String>>(drafts, "$.items[*].id") shouldContainExactly listOf(draft)
     }
 
     @Test
@@ -331,6 +333,7 @@ class SiteApiTest {
 
     companion object {
         private const val OK = 200
+        private const val CREATED = 201
         private const val NOT_FOUND = 404
         private const val CONFLICT = 409
         private const val EDIT = """{"fromCurrentRevision": true}"""

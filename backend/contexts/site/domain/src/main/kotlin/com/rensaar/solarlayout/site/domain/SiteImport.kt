@@ -253,7 +253,19 @@ private fun joinedPlot(
 
 private const val TRIANGLE = 3
 
-/** Starts drafts. */
+/** A project has a change in progress, its draft [importId], so a second is refused (ADR 043). */
+class ChangeInProgress(
+    val importId: SiteImportId,
+) : RuntimeException("The project has a change in progress: $importId")
+
+/** The project that an import starts for, with its change [inProgress], if it has 1. */
+class ProjectToChange(
+    val tenantId: TenantId,
+    val projectId: ProjectId,
+    val inProgress: SiteImportId?,
+)
+
+/** Starts drafts: a project has at most 1 change in progress (ADR 043). */
 class NewImports(
     private val ids: IdGenerator,
     private val names: DefaultNames,
@@ -261,15 +273,16 @@ class NewImports(
     /**
      * A draft of what was read from a file. Areas are checked at once. A file
      * with only points also gets 1 plot joined from them. Shapes are matched
-     * with the [current] revision, if the project has a site.
+     * with the [current] revision, if the project has a site. Refused when the
+     * project has a change in progress.
      */
     fun fromFile(
-        tenantId: TenantId,
-        projectId: ProjectId,
+        project: ProjectToChange,
         uploaded: UploadedLand,
         current: SiteRevision?,
         at: Instant,
     ): SiteImport {
+        refuseSecond(project)
         if (uploaded.shapes.isEmpty()) throw NoUsableShape()
         val shapes =
             uploaded.shapes.mapIndexed { i, read ->
@@ -284,8 +297,12 @@ class NewImports(
                 null
             }
         val draft = (shapes + listOfNotNull(joined)).let { if (current == null) it else Matching(current).match(it) }
-        return emptyDraft(tenantId, projectId, current, uploaded.source, at)
+        return emptyDraft(project, current, uploaded.source, at)
             .copy(shapes = draft, notShown = uploaded.notShown)
+    }
+
+    private fun refuseSecond(project: ProjectToChange) {
+        if (project.inProgress != null) throw ChangeInProgress(project.inProgress)
     }
 
     private fun nameOf(read: UploadedShape) =
@@ -297,33 +314,33 @@ class NewImports(
     /**
      * A draft without a file. Each shape is already what it is in the
      * [current] revision, so that only names and facts are left to change.
+     * Refused when the project has a change in progress.
      */
     fun fromCurrentRevision(
-        tenantId: TenantId,
-        projectId: ProjectId,
+        project: ProjectToChange,
         current: SiteRevision,
         by: UserId,
         at: Instant,
     ): SiteImport {
+        refuseSecond(project)
         val shapes =
             current.landIds.mapIndexed { i, id ->
                 DraftShape(i + 1, current.nameOf(id), emptyList(), current.shapeOf(id))
                     .matchedAs(Match(id, MatchState.IDENTICAL), current)
             }
         val source = Source(at, by, editedFrom = current.number)
-        return emptyDraft(tenantId, projectId, current, source, at).copy(shapes = shapes)
+        return emptyDraft(project, current, source, at).copy(shapes = shapes)
     }
 
     private fun emptyDraft(
-        tenantId: TenantId,
-        projectId: ProjectId,
+        project: ProjectToChange,
         current: SiteRevision?,
         source: Source,
         at: Instant,
     ) = SiteImport(
         id = SiteImportId.next(ids),
-        tenantId = tenantId,
-        projectId = projectId,
+        tenantId = project.tenantId,
+        projectId = project.projectId,
         siteId = current?.siteId,
         startedFrom = current?.number,
         shapes = emptyList(),

@@ -35,6 +35,7 @@ import com.rensaar.solarlayout.site.application.SiteOverview
 import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.application.StartLandFileUpload
 import com.rensaar.solarlayout.site.domain.ChangeKind
+import com.rensaar.solarlayout.site.domain.ImportState
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.SiteId
 import com.rensaar.solarlayout.site.domain.SiteImportId
@@ -48,6 +49,7 @@ import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.util.UriComponentsBuilder
 import java.net.URI
 import com.rensaar.solarlayout.site.adapter.web.api.ChangeKind as ApiChangeKind
+import com.rensaar.solarlayout.site.adapter.web.api.ImportState as ApiImportState
 import com.rensaar.solarlayout.site.adapter.web.api.NotCandidateCause as ApiNotCandidateCause
 import com.rensaar.solarlayout.site.adapter.web.api.NoticeKind as ApiNoticeKind
 import com.rensaar.solarlayout.site.adapter.web.api.ProblemKind as ApiProblemKind
@@ -102,12 +104,16 @@ class SiteImportsController(
         projectId: String,
         cursor: String?,
         limit: Int,
+        state: ApiImportState?,
     ): ResponseEntity<SiteImportPage> {
-        val query = ListSiteImports.Query(ProjectId.parse(projectId), PageRequest(cursor?.let(Cursors::idIn), limit))
+        val request = PageRequest(cursor?.let(Cursors::idIn), limit)
+        val inState = state?.let { ImportState.valueOf(it.name) }
+        val query = ListSiteImports.Query(ProjectId.parse(projectId), request, inState)
         val page = site.listImports(CurrentActor.get(), query)
         val next =
             page.items.lastOrNull()?.takeIf { page.hasMore }?.let {
-                nextPage(SiteImportsApi.PATH_LIST_SITE_IMPORTS, projectId, Cursors.of(it.id.uuid), limit)
+                val more = mapOf("state" to state?.value)
+                nextPage(SiteImportsApi.PATH_LIST_SITE_IMPORTS, projectId, Cursors.of(it.id.uuid), limit, more)
             }
         return ResponseEntity.ok(SiteImportPage(page.items.map { it.toResponse() }, next))
     }

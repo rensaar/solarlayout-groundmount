@@ -199,16 +199,23 @@ class DraftShapeEntity(
 }
 
 interface SiteImportRows : JpaRepository<SiteImportEntity, UUID> {
-    fun findByStartProjectIdOrderByIdDesc(
+    fun findByStartProjectIdAndStateInOrderByIdDesc(
         projectId: UUID,
+        states: Collection<ImportState>,
         limit: Limit,
     ): List<SiteImportEntity>
 
-    fun findByStartProjectIdAndIdLessThanOrderByIdDesc(
+    fun findByStartProjectIdAndStateInAndIdLessThanOrderByIdDesc(
         projectId: UUID,
+        states: Collection<ImportState>,
         id: UUID,
         limit: Limit,
     ): List<SiteImportEntity>
+
+    fun findByStartProjectIdAndState(
+        projectId: UUID,
+        state: ImportState,
+    ): SiteImportEntity?
 
     fun findFirstBySourceFileSha256OrderByIdDesc(sha256: String): SiteImportEntity?
 }
@@ -233,15 +240,22 @@ class JpaSiteImportRepository(
 
     override fun page(
         projectId: ProjectId,
+        state: ImportState?,
         request: PageRequest,
     ): Page<SiteImportOverview> {
         // 1 row more than the page: it only says whether more follow.
         val limit = Limit.of(request.limit + 1)
+        val project = projectId.uuid
+        val states = state?.let(::listOf) ?: ImportState.entries
         val found =
-            request.after?.let { rows.findByStartProjectIdAndIdLessThanOrderByIdDesc(projectId.uuid, it, limit) }
-                ?: rows.findByStartProjectIdOrderByIdDesc(projectId.uuid, limit)
+            request.after
+                ?.let { rows.findByStartProjectIdAndStateInAndIdLessThanOrderByIdDesc(project, states, it, limit) }
+                ?: rows.findByStartProjectIdAndStateInOrderByIdDesc(project, states, limit)
         return Page.of(found.map { it.toOverview() }, request.limit)
     }
+
+    override fun inProgress(projectId: ProjectId) =
+        rows.findByStartProjectIdAndState(projectId.uuid, ImportState.DRAFT)?.let { SiteImportId(it.id) }
 
     override fun shapes(
         id: SiteImportId,

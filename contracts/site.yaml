@@ -98,10 +98,16 @@ paths:
         - site-imports
       summary: List a project's site imports
       description: >-
-        The project's drafts and its confirmed and discarded imports, newest first, 1 page at a time. Needs site:read.
+        The project's draft and its confirmed and discarded imports, newest first, 1 page at a time. With state=draft, the list holds the project's change in progress, or nothing: a project has at most 1 draft (ADR 043). A project without a site has a list too. Needs site:read.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/Cursor"
         - $ref: "./shared.yaml#/components/parameters/Limit"
+        - name: state
+          in: query
+          required: false
+          description: Only the imports in this state. For draft, at most 1 (ADR 043).
+          schema:
+            $ref: "#/components/schemas/ImportState"
       responses:
         "200":
           description: 1 page of site imports.
@@ -141,7 +147,7 @@ paths:
         - site-imports
       summary: Start a site import
       description: >-
-        Starts a draft to review, from 1 of 2 things. From an uploaded KML or KMZ file: the file must be an upload of the tenant's (POST /v1/sites/uploads), and 1 that cannot be read, or that holds no point, line or area, makes no draft. When the project has a site, the file's shapes are matched with its plots and obstacles. From the site's current revision, without a file: only names and obstacle facts can then change, and a project without a site gets 404. The response is a summary; the shapes have their own addresses. Needs site:manage.
+        Starts a draft to review, from 1 of 2 things. From an uploaded KML or KMZ file: the file must be an upload of the tenant's (POST /v1/sites/uploads), and 1 that cannot be read, or that holds no point, line or area, makes no draft. When the project has a site, the file's shapes are matched with its plots and obstacles. From the site's current revision, without a file: only names and obstacle facts can then change, and a project without a site gets 404. A project has at most 1 change in progress (ADR 043), so while it has a draft, a second is refused with 409. The response is a summary; the shapes have their own addresses. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IdempotencyKey"
       requestBody:
@@ -236,7 +242,12 @@ paths:
         "404":
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
-          $ref: "./shared.yaml#/components/responses/Problem"
+          description: >-
+            The project has a change in progress (change-in-progress, with the draft's ID in importId), or a request with the same Idempotency-Key is still running.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ChangeInProgressProblem"
         "422":
           description: >-
             The request breaks a rule (validation-failed), or the file gives no draft: land-file-not-found, land-file-unreadable, land-file-has-entities, land-file-too-large, land-file-too-large-unpacked, land-file-wrong-positions or land-file-no-shape.
@@ -3622,6 +3633,35 @@ components:
           minItems: 1
           items:
             $ref: "./shared.yaml#/components/schemas/FieldError"
+    ChangeInProgressProblem:
+      type: object
+      description: >-
+        A start that is refused because of another.
+      required:
+        - type
+        - title
+        - status
+        - detail
+      properties:
+        type:
+          type: string
+          format: uri
+          description: A stable identifier of the kind of problem.
+        title:
+          type: string
+          description: A short summary of the problem, the same for every occurrence.
+        status:
+          type: integer
+          description: The HTTP status code.
+        detail:
+          type: string
+          description: What happened in this occurrence, and what to do next.
+        instance:
+          type: string
+          description: The path of the request that failed.
+        importId:
+          description: For change-in-progress, the project's draft, to confirm or discard first.
+          $ref: "#/components/schemas/SiteImportId"
     NotReadyProblem:
       type: object
       description: >-

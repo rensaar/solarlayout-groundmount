@@ -72,6 +72,7 @@ import java.time.ZoneId
     SiteProblemsAdvice::class,
     BlockerConverter::class,
     NoticeConverter::class,
+    ImportStateConverter::class,
     SiteProblems::class,
     CatalogNames::class,
     ProblemDetailsAdvice::class,
@@ -306,6 +307,23 @@ class SiteControllersTest {
     }
 
     @Test
+    fun `a second start is a problem that names the change in progress, and the list finds that change`() {
+        val discarded = start(SQUARE)
+        review(discarded, 0, "discard")
+        val draft = start(SQUARE)
+
+        mvc.post("/v1/projects/$project/site-imports") { json(startBody(upload(SQUARE))) }.andExpect {
+            status { isConflict() }
+            match(contract.matches())
+            jsonPath("$.type") { value("urn:solarlayout:problem:change-in-progress") }
+            jsonPath("$.importId") { value(draft) }
+        }
+        read("/v1/projects/$project/site-imports?state=draft").andExpect {
+            jsonPath("$.items[*].id") { value(contains(draft)) }
+        }
+    }
+
+    @Test
     fun `a project without a site has nothing to edit`() {
         mvc.post("/v1/projects/$project/site-imports") { json(EDIT) }.andExpect {
             status { isNotFound() }
@@ -428,6 +446,7 @@ class SiteControllersTest {
     @Test
     fun `shapes page in the file's order, and imports newest first`() {
         val first = start("$SQUARE\n$LINE\npoint p 75,25")
+        review(first, 0, "discard")
         val second = start(SQUARE)
 
         val shapes = body(read("/v1/site-imports/$first/shapes?limit=2"))

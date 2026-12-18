@@ -2,6 +2,7 @@ package com.rensaar.solarlayout.site.adapter.web
 
 import com.rensaar.solarlayout.site.application.LandFileLimit
 import com.rensaar.solarlayout.site.application.UnreadableLandFile
+import com.rensaar.solarlayout.site.domain.ChangeInProgress
 import com.rensaar.solarlayout.site.domain.ChangeRefused
 import com.rensaar.solarlayout.site.domain.ConfirmationRefused
 import com.rensaar.solarlayout.site.domain.ImportClosed
@@ -53,6 +54,17 @@ class SiteProblemsAdvice(
 
     @ExceptionHandler(NoUsableShape::class)
     fun handleNoShape(request: WebRequest) = respond("land-file-no-shape", HttpStatus.UNPROCESSABLE_CONTENT, request)
+
+    /** The problem names the draft, so that the client can open it. */
+    @ExceptionHandler(ChangeInProgress::class)
+    fun handleInProgress(
+        ex: ChangeInProgress,
+        request: WebRequest,
+    ): ResponseEntity<ProblemDetail> {
+        val response = respond("change-in-progress", HttpStatus.CONFLICT, request)
+        response.body?.setProperty("importId", "${ex.importId}")
+        return response
+    }
 
     @ExceptionHandler(ImportClosed::class)
     fun handleClosed(request: WebRequest) = respond("site-import-closed", HttpStatus.CONFLICT, request)

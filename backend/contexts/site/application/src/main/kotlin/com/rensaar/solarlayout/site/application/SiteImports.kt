@@ -3,6 +3,7 @@ package com.rensaar.solarlayout.site.application
 import com.rensaar.solarlayout.application.Access
 import com.rensaar.solarlayout.application.Actor
 import com.rensaar.solarlayout.application.CommonPorts
+import com.rensaar.solarlayout.application.DuplicateKey
 import com.rensaar.solarlayout.application.NotFound
 import com.rensaar.solarlayout.application.Page
 import com.rensaar.solarlayout.application.PageRequest
@@ -13,8 +14,10 @@ import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.sharedkernel.ViolationCode
 import com.rensaar.solarlayout.sharedkernel.Violations
 import com.rensaar.solarlayout.site.domain.Change
+import com.rensaar.solarlayout.site.domain.ChangeInProgress
 import com.rensaar.solarlayout.site.domain.ChangeKind
 import com.rensaar.solarlayout.site.domain.DraftShape
+import com.rensaar.solarlayout.site.domain.ImportState
 import com.rensaar.solarlayout.site.domain.LandId
 import com.rensaar.solarlayout.site.domain.MatchCandidates
 import com.rensaar.solarlayout.site.domain.NewImports
@@ -22,6 +25,7 @@ import com.rensaar.solarlayout.site.domain.NoticeKind
 import com.rensaar.solarlayout.site.domain.Overlap
 import com.rensaar.solarlayout.site.domain.ProblemKind
 import com.rensaar.solarlayout.site.domain.ProjectId
+import com.rensaar.solarlayout.site.domain.ProjectToChange
 import com.rensaar.solarlayout.site.domain.Readiness
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
@@ -88,6 +92,24 @@ internal fun SiteStores.placesPassing(
     startedFrom: SiteRevision? = startOf(import),
 ): Set<Int>? = if (filter.isNone) null else readinessOf(import, startedFrom).shapesWith(filter.blocker, filter.notice)
 
+/**
+ * Starts a draft in 1 transaction. When another request started 1 for the
+ * [project] at the same moment, the refusal names that draft, as it does when
+ * the draft was there before (ADR 043).
+ */
+private fun SiteStores.starting(
+    actor: Actor,
+    project: ProjectId,
+    ports: CommonPorts,
+    start: (ProjectToChange) -> ImportReview,
+): ImportReview =
+    try {
+        ports.transactions.write { start(ProjectToChange(actor.tenantId, project, imports.inProgress(project))) }
+    } catch (e: DuplicateKey) {
+        val first = ports.transactions.read { imports.inProgress(project) }
+        throw first?.let(::ChangeInProgress)?.initCause(e) ?: e
+    }
+
 /** Starts a draft from an uploaded land file, for a project with or without a site. */
 class StartImportFromFile(
     private val stores: SiteStores,
@@ -112,7 +134,7 @@ class StartImportFromFile(
         val (key, name) = checked(command)
         if (!projects.exists(actor, command.projectId)) throw NotFound("project ${command.projectId}")
         val uploaded = files.read(actor, key, name)
-        return ports.transactions.write {
+        return stores.starting(actor, command.projectId, ports) { project ->
             val now = ports.clock.now()
             val source =
                 Source(
@@ -126,7 +148,7 @@ class StartImportFromFile(
             val land = UploadedLand(uploaded.contents.shapes, uploaded.contents.notShown, source)
             val current = stores.currentRevisionOf(command.projectId)
             val import =
-                NewImports(ports.ids, rules.names).fromFile(actor.tenantId, command.projectId, land, current, now)
+                NewImports(ports.ids, rules.names).fromFile(project, land, current, now)
             stores.imports.add(import, key, actor.userId)
             ports.events.record(importEvent("started", actor, import))
             stores.review(import, current)
@@ -159,18 +181,18 @@ class StartImportFromCurrentRevision(
         actor: Actor,
         command: ProjectId,
     ): ImportReview =
-        ports.transactions.write {
+        stores.starting(actor, command, ports) { project ->
             val current = stores.currentRevisionOf(command) ?: throw NotFound("site of project $command")
             val import =
                 NewImports(ports.ids, rules.names)
-                    .fromCurrentRevision(actor.tenantId, command, current, actor.userId, ports.clock.now())
+                    .fromCurrentRevision(project, current, actor.userId, ports.clock.now())
             stores.imports.add(import, file = null, actor.userId)
             ports.events.record(importEvent("started", actor, import))
             stores.review(import, current)
         }
 }
 
-/** 1 page of a project's drafts and its confirmed and discarded imports, newest first. */
+/** 1 page of a project's draft and its confirmed and discarded imports, or only those in 1 state, newest first. */
 class ListSiteImports(
     private val stores: SiteStores,
     private val projects: Projects,
@@ -179,6 +201,7 @@ class ListSiteImports(
     data class Query(
         val projectId: ProjectId,
         val page: PageRequest,
+        val state: ImportState? = null,
     )
 
     override fun execute(
@@ -186,7 +209,7 @@ class ListSiteImports(
         command: Query,
     ): Page<SiteImportOverview> {
         if (!projects.exists(actor, command.projectId)) throw NotFound("project ${command.projectId}")
-        return ports.transactions.read { stores.imports.page(command.projectId, command.page) }
+        return ports.transactions.read { stores.imports.page(command.projectId, command.state, command.page) }
     }
 }
 
