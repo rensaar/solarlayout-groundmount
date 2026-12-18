@@ -597,7 +597,7 @@ paths:
         - site-imports
       summary: List the shapes that may be a plot or obstacle
       description: >-
-        The draft's shapes that share more than 1 m² of land with a plot or obstacle of the revision that the import started from, each with how much of it they cover, largest first. The user chooses 1 of them with confirm-match. Only shapes that can be what the plot or obstacle is are listed. A plot or obstacle that the revision does not have is not found. Needs site:read.
+        The draft's shapes that may be a plot or obstacle of the revision that the import started from, as for a proposal. For an area, the shapes that share more than 1 m² of land with it, each with how much of it they cover, largest first. For an obstacle that is a line or a point, the shapes of the same kind within 10 m, each with its distance, nearest first; between 2 lines, the largest distance counts (Q39). The user chooses 1 of them with confirm-match. Only shapes that can be what the plot or obstacle is are listed. A plot or obstacle that the revision does not have is not found. Needs site:read.
       responses:
         "200":
           description: The shapes to choose from.
@@ -2270,7 +2270,7 @@ components:
     Defect:
       type: object
       description: >-
-        1 thing wrong with a shape in the file, with its size: the width of a gap, the area of the largest loop, or the area of the holes outside the outer edge, and the limit up to which it is repaired without asking. An other defect has its reason, and no other kind has one.
+        1 thing wrong with a shape in the file, with its size: the width of a gap, the area of the largest loop, or the area of the holes outside the outer edge, and the limit up to which it is repaired without asking. An other defect has its reason, and no other kind has one. For a loop in a hole, the loop is the hole's largest loop, when that is the cause.
       additionalProperties: false
       required:
         - kind
@@ -2291,7 +2291,7 @@ components:
           $ref: "./shared.yaml#/components/schemas/Length"
         loopLimit:
           description: >-
-            The largest loop that is removed without asking, 1 m². A larger one waits for the user, or, in a hole, leaves the shape to be left out. A self-crossing has it, and so does an other defect for a loop in a hole.
+            The largest loop that is removed without asking, 1 m². A larger one waits for the user, or, in a hole, leaves the shape to be left out. A self-crossing has it. An other defect for a loop in a hole has it only when the cause is a loop over 1 m²; when a ring of the hole has no part with an area, it has none.
           $ref: "./shared.yaml#/components/schemas/Area"
         reason:
           $ref: "#/components/schemas/OtherReason"
@@ -2312,7 +2312,7 @@ components:
     Match:
       type: object
       description: >-
-        The plot or obstacle of the current revision that a shape is the same land as, with how much of it the shape covers.
+        The plot or obstacle of the current revision that a shape is the same land as, with how alike they are: the overlap for an area, the distance for a line or a point.
       additionalProperties: false
       required:
         - id
@@ -2324,6 +2324,10 @@ components:
           $ref: "#/components/schemas/MatchState"
         overlap:
           $ref: "#/components/schemas/OverlapFraction"
+        distance:
+          description: >-
+            For an obstacle that is a line or a point, how far the shape lies from it, in metres: between 2 lines, the largest distance (Q39). Absent for a plot or obstacle that is an area, which has the overlap instead.
+          $ref: "./shared.yaml#/components/schemas/Length"
     OverlapFraction:
       type: number
       format: double
@@ -2336,11 +2340,10 @@ components:
     MatchCandidate:
       type: object
       description: >-
-        1 shape of the draft that shares land with a plot or obstacle, and so may be it.
+        1 shape of the draft that may be a plot or obstacle, with exactly 1 of the overlap, for an area, or the distance, for a line or a point.
       additionalProperties: false
       required:
         - place
-        - overlap
       properties:
         place:
           type: integer
@@ -2349,10 +2352,20 @@ components:
           description: The shape's place in the file's order.
         overlap:
           $ref: "#/components/schemas/OverlapFraction"
+        distance:
+          description: How far the shape lies from an obstacle that is a line or a point, in metres. Between 2 lines, the largest distance.
+          $ref: "./shared.yaml#/components/schemas/Length"
+      examples:
+        - place: 3
+          overlap: 0.94
+        - place: 2
+          distance:
+            value: 3.2
+            unit: m
     MatchCandidates:
       type: object
       description: >-
-        The shapes that the user can choose as a plot or obstacle, largest overlap first.
+        The shapes that the user can choose as a plot or obstacle: largest overlap first for an area, nearest first for a line or a point.
       additionalProperties: false
       required:
         - id
@@ -2362,7 +2375,7 @@ components:
           $ref: "#/components/schemas/LandId"
         items:
           type: array
-          description: The shapes, largest overlap first. Empty for a plot or obstacle that no shape shares land with, and for an obstacle that is a line or a point.
+          description: The shapes, largest overlap first for an area, nearest first for a line or a point. Empty when no shape shares land with the area, or lies within 10 m of the line or point.
           items:
             $ref: "#/components/schemas/MatchCandidate"
     ConfirmMatch:
@@ -2501,7 +2514,7 @@ components:
           $ref: "./shared.yaml#/components/schemas/Length"
         loopLimit:
           description: >-
-            The largest loop that is removed without asking, 1 m². A larger one waits for the user, or, in a hole, leaves the shape to be left out. A self-crossing has it, and so does an other defect for a loop in a hole.
+            The largest loop that is removed without asking, 1 m². A larger one waits for the user, or, in a hole, leaves the shape to be left out. A self-crossing has it. An other defect for a loop in a hole has it only when the cause is a loop over 1 m²; when a ring of the hole has no part with an area, it has none.
           $ref: "./shared.yaml#/components/schemas/Area"
         reason:
           $ref: "#/components/schemas/OtherReason"
