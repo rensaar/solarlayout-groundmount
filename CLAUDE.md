@@ -38,7 +38,8 @@ the code differs, stop and ask.
 - **Visual design:** the Rensaar Web Design System (brand book > tokens > the
   component's card) > `@rensaar/ui` > this repository's docs > your own
   judgement.
-- **Words:** Rensaar Voice V1.
+- **Words:** Rensaar Voice V1. The app owns its words, not the design system
+  ([ADR 044](docs/adr/044-the-app-owns-its-words.md)).
 - A settled decision is an ADR in `docs/adr/`. Changing one takes a new ADR.
 
 ## Architecture rules
@@ -106,7 +107,9 @@ the code differs, stop and ask.
 - **Voice.** Before writing any product text (UI, API error messages,
   emails, reports), invoke `/rensaar-voice:rensaar-voice`. Every product
   string lives in a message catalog, never inline. The voice linter must
-  report 0 errors.
+  report 0 errors. Change or add a sentence here, in the catalog, and have it
+  reviewed in the pull request: never ask Claude Design or `rensaar-ui` for
+  words, only for how something looks or behaves.
 - **Visual design.** Before building or restyling a screen, read the Rensaar
   Web Design System: the brand book and the component's card in the pinned
   copy, `rensaar-ui/design/web-ds/`, and say its version

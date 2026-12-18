@@ -630,8 +630,8 @@
       },
       "outOfDate": {
         "title": "This import cannot be confirmed",
-        "body": "The site changed after it began. Import the file again to review it against the current site.",
-        "action": "Import again"
+        "body": "The site changed after it began. Discard this import, then start again from the current site.",
+        "action": "Discard import"
       },
       "leftOut": {
         "one": "# shape not marked will be left out.",
