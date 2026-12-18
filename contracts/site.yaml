@@ -423,6 +423,8 @@ paths:
                         value: 25
                         unit: m
                     voltageToCheck: true
+                    marks: [plot, obstacle, left-out]
+                    notices: []
                     defects: []
                   - place: 3
                     name: P3_A
@@ -435,6 +437,8 @@ paths:
                     measuredArea:
                       value: 380000
                       unit: m2
+                    marks: [plot, obstacle, left-out]
+                    notices: []
                     defects:
                       - kind: self-crossing
                         state: repaired
@@ -452,6 +456,8 @@ paths:
                     measuredArea:
                       value: 52000
                       unit: m2
+                    marks: [plot, obstacle, left-out]
+                    notices: []
                     defects:
                       - kind: other
                         state: open
@@ -2423,13 +2429,14 @@ components:
     NotCandidateCause:
       type: string
       description: >-
-        Why a shape cannot be chosen. kind: an obstacle drawn as a line or a point takes only a shape of the same kind, and 1 drawn as an area only an area. point-not-plot: a point is not a plot. joined-not-obstacle: joined points make plots only. no-overlap: it shares no land with the area. too-far: it lies further than the limit from the line or point.
+        Why a shape cannot be chosen. kind: an obstacle drawn as a line or a point takes only a shape of the same kind, and 1 drawn as an area only an area. point-not-plot: a point is not a plot. joined-not-obstacle: joined points make plots only. no-overlap: it shares no land with the area. too-far: it lies further than the limit from the line or point. only-left-out: it can only be left out (Q56).
       enum:
         - kind
         - point-not-plot
         - joined-not-obstacle
         - no-overlap
         - too-far
+        - only-left-out
     ConfirmMatch:
       type: object
       description: >-
@@ -2853,6 +2860,8 @@ components:
         - joinedFrom
         - voltageToCheck
         - defects
+        - marks
+        - notices
       properties:
         place:
           type: integer
@@ -2900,6 +2909,16 @@ components:
           description: What was wrong with it in the file.
           items:
             $ref: "#/components/schemas/Defect"
+        marks:
+          type: array
+          description: The marks it can take. A point is not a plot, joined points make plots only, and a shape that can only be left out takes left-out alone (Q56). Marking it otherwise is refused with cannot-be-that.
+          items:
+            $ref: "#/components/schemas/Mark"
+        notices:
+          type: array
+          description: The notices of the import's readiness that are about this shape, such as joined-plot for joined points not accepted yet (Q29, Q47). Never removed, which has no shape.
+          items:
+            $ref: "#/components/schemas/NoticeKind"
     DraftShapePage:
       type: object
       description: >-

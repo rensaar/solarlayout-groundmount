@@ -115,11 +115,22 @@ data class DraftShape(
             return area.measured()
         }
 
-    /** Whether it may be marked as [mark]. A point is no boundary, and joining points makes plots only. */
+    /** The marks it can take (Q56). */
+    val marks: List<Mark> get() = Mark.entries.filter(::canBe)
+
+    /** An open "other" defect, or a hole cut that was undone, leaves the user only to leave it out (Q41, Q44, Q56). */
+    val canOnlyBeLeftOut: Boolean
+        get() = defects.any { it.state == DefectState.OPEN && it.kind in ONLY_LEFT_OUT }
+
+    /**
+     * Whether it may be marked as [mark]. A point is no boundary, joining
+     * points makes plots only, and a shape that can only be left out is
+     * nothing else (Q56).
+     */
     fun canBe(mark: Mark) =
         when (mark) {
-            Mark.PLOT -> uploaded !is PointShape
-            Mark.OBSTACLE -> joinedFrom.isEmpty()
+            Mark.PLOT -> uploaded !is PointShape && !canOnlyBeLeftOut
+            Mark.OBSTACLE -> joinedFrom.isEmpty() && !canOnlyBeLeftOut
             Mark.LEFT_OUT -> true
         }
 
@@ -218,3 +229,6 @@ data class DraftShape(
         const val NAME_MAX = 120
     }
 }
+
+/** The defects that, while open, leave a shape only to be left out (Q41, Q44). */
+private val ONLY_LEFT_OUT = setOf(DefectKind.OTHER, DefectKind.CROSSING_HOLE)

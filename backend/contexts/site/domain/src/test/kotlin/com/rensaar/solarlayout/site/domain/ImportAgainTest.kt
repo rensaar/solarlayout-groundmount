@@ -5,6 +5,7 @@ import com.rensaar.solarlayout.site.domain.ChangeKind.ADDED
 import com.rensaar.solarlayout.site.domain.ChangeKind.CORRECTED
 import com.rensaar.solarlayout.site.domain.ChangeKind.REMOVED
 import com.rensaar.solarlayout.site.domain.ChangeKind.UNCHANGED
+import com.rensaar.solarlayout.site.domain.Drawn.corners
 import com.rensaar.solarlayout.site.domain.Drawn.draft
 import com.rensaar.solarlayout.site.domain.Drawn.line
 import com.rensaar.solarlayout.site.domain.Drawn.names
@@ -18,6 +19,7 @@ import com.rensaar.solarlayout.site.domain.MatchState.PROPOSED
 import com.rensaar.solarlayout.site.domain.NotCandidateCause.JOINED_NOT_OBSTACLE
 import com.rensaar.solarlayout.site.domain.NotCandidateCause.KIND
 import com.rensaar.solarlayout.site.domain.NotCandidateCause.NO_OVERLAP
+import com.rensaar.solarlayout.site.domain.NotCandidateCause.ONLY_LEFT_OUT
 import com.rensaar.solarlayout.site.domain.NotCandidateCause.POINT_NOT_PLOT
 import com.rensaar.solarlayout.site.domain.NotCandidateCause.TOO_FAR
 import io.kotest.assertions.throwables.shouldThrow
@@ -36,6 +38,7 @@ class ImportAgainTest {
     private val field = rectangle(0, 0, 100, 100)
     private val roadLine = line(50 to -50, 50 to 150)
     private val roadFacts = Drawn.facts(ObstacleKind.ROAD, width = 6.0)
+    private val rules = SetbackRules(Setbacks.table)
 
     private fun obstacle(
         shape: Shape,
@@ -238,6 +241,19 @@ class ImportAgainTest {
             .candidates
             .map { it.place } shouldContainExactly
             listOf(4)
+    }
+
+    @Test
+    fun `a corrected plot that can only be left out is not proposed, so the old plot is removed (Q56)`() {
+        val current = revision(field)
+        val plot = current.plots.single()
+
+        val draft = draft(rectangle(0, 0, 100, 100, corners(40, -10, 20, 120)), current = current)
+
+        draft[1].match.shouldBeNull()
+        draft.readiness(1, current, rules).notices shouldContain Notice(NoticeKind.REMOVED)
+        draft.matchCandidates(plot.id, current).shouldNotBeNull().notCandidates shouldContainExactly
+            listOf(NotCandidate(1, ONLY_LEFT_OUT))
     }
 
     @Test

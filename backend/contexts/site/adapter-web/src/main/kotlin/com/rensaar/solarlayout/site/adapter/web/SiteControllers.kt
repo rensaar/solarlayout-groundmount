@@ -127,7 +127,12 @@ class SiteImportsController(
             }
         val items =
             page.items.map {
-                it.toResponse(it.place in listed.linesToCheck, listed.overlaps[it.place], listed.distances[it.place])
+                it.toResponse(
+                    it.place in listed.linesToCheck,
+                    listed.notices[it.place].orEmpty(),
+                    listed.overlaps[it.place],
+                    listed.distances[it.place],
+                )
             }
         return ResponseEntity.ok(DraftShapePage(items, next))
     }

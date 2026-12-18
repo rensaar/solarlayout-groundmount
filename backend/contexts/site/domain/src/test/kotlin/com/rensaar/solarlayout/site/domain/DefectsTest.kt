@@ -204,6 +204,28 @@ class DefectsTest {
     }
 
     @Test
+    fun `a shape that can only be left out takes no other mark, and once left out it stops nothing (Q56)`() {
+        val undone = draft(rectangle(0, 0, 100, 100, corners(90, 40, 20, 20))).undo(CROSSING_HOLE)
+        val divided = draft(rectangle(0, 0, 100, 100, corners(40, -10, 20, 120)))
+
+        for (draft in listOf(undone, divided)) {
+            draft[1].marks shouldContainExactly listOf(Mark.LEFT_OUT)
+            for (mark in listOf(Mark.PLOT, Mark.OBSTACLE)) {
+                shouldThrow<ChangeRefused> { draft.mark(Selection.Places(setOf(1)), mark, Drawn.names, Drawn.now) }
+                    .reason shouldBe Refusal.CANNOT_BE_THAT
+            }
+            val leftOut = draft.mark(Selection.Places(setOf(1)), Mark.LEFT_OUT, Drawn.names, Drawn.now)
+            leftOut
+                .readiness(null, null, SetbackRules(Setbacks.table))
+                .blockers
+                .filter { it.kind == ProblemKind.OPEN_DEFECT }
+                .shouldBeEmpty()
+        }
+        // A shape whose open defect the user can still fix takes any mark.
+        draft(openBy(150.0))[1].marks shouldContainExactly listOf(Mark.PLOT, Mark.OBSTACLE, Mark.LEFT_OUT)
+    }
+
+    @Test
     fun `a hole that divides the land, or covers it, cannot be cut`() {
         val divided = rectangle(0, 0, 100, 100, corners(40, -10, 20, 120))
         val covered = rectangle(0, 0, 100, 100, corners(-10, -10, 120, 120))
