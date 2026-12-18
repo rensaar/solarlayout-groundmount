@@ -196,6 +196,36 @@ class SiteControllersTest {
         }
     }
 
+    @Test
+    fun `a match with a line gives how far it lies, and so does each line to choose instead`() {
+        val first = start("$SQUARE\n$LINE")
+        review(first, 0, "mark", """{"selection": {"places": [1]}, "mark": "plot"}""")
+        review(first, 1, "mark", """{"selection": {"places": [2]}, "mark": "obstacle"}""")
+        val road = """{"name": "Road", "obstacle": {"type": "road", "height": {"value": 0, "unit": "m"}}}"""
+        review(first, 2, "shapes/2/describe", road)
+        val site = JsonPath.read<String>(body(review(first, 3, "confirm")), "$.id")
+        val line = JsonPath.read<String>(body(read("/v1/sites/$site/revisions/1")), "$.obstacles[0].id")
+
+        // About 2.2 m north of the road.
+        val import = start("$SQUARE\nline l 75,25.00502 75.01,25.00502")
+
+        read("/v1/site-imports/$import/shapes").andExpect {
+            jsonPath("$.items[1].match.id") { value(line) }
+            jsonPath("$.items[1].match.distance.value") { value(closeTo(2.2, 0.05)) }
+            jsonPath("$.items[1].match.overlap") { doesNotExist() }
+            jsonPath("$.items[0].match.overlap") { value(closeTo(1.0, 0.001)) }
+            jsonPath("$.items[0].match.distance") { doesNotExist() }
+        }
+        read("/v1/site-imports/$import/map").andExpect {
+            jsonPath("$.features[1].properties.match.distance.value") { value(closeTo(2.2, 0.05)) }
+        }
+        read("/v1/site-imports/$import/match-candidates/$line").andExpect {
+            jsonPath("$.items[*].place") { value(contains(2)) }
+            jsonPath("$.items[0].distance.unit") { value("m") }
+            jsonPath("$.items[0].overlap") { doesNotExist() }
+        }
+    }
+
     @ParameterizedTest
     @CsvSource("plot_01kc7v2m3n4p5q6r7s8t9v0w1z, 404", "plot_1, 422")
     fun `the shapes to choose are for a plot or obstacle of the revision that the draft started from`(

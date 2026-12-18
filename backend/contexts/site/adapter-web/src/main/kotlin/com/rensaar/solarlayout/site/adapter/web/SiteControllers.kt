@@ -7,6 +7,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.DraftMap
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShapePage
 import com.rensaar.solarlayout.site.adapter.web.api.LandUploadsApi
 import com.rensaar.solarlayout.site.adapter.web.api.MatchCandidate
+import com.rensaar.solarlayout.site.adapter.web.api.MatchCandidateDistance
 import com.rensaar.solarlayout.site.adapter.web.api.MatchCandidates
 import com.rensaar.solarlayout.site.adapter.web.api.SiteChangePage
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImportPage
@@ -112,13 +113,17 @@ class SiteImportsController(
     ): ResponseEntity<DraftShapePage> {
         val filter = filterOf(blocker, notice)
         val query = ListDraftShapes.Query(SiteImportId.parse(importId), cursor?.let(::numberIn), limit, filter)
-        val (page, linesToCheck, overlaps) = site.listShapes(CurrentActor.get(), query)
+        val listed = site.listShapes(CurrentActor.get(), query)
+        val page = listed.page
         val next =
             page.items.lastOrNull()?.takeIf { page.hasMore }?.let {
                 val more = mapOf("blocker" to blocker?.value, "notice" to notice?.value)
                 nextPage(SiteImportsApi.PATH_LIST_DRAFT_SHAPES, importId, cursorOf(it.place), limit, more)
             }
-        val items = page.items.map { it.toResponse(it.place in linesToCheck, overlaps[it.place]) }
+        val items =
+            page.items.map {
+                it.toResponse(it.place in listed.linesToCheck, listed.overlaps[it.place], listed.distances[it.place])
+            }
         return ResponseEntity.ok(DraftShapePage(items, next))
     }
 
@@ -146,8 +151,8 @@ class SiteImportsController(
         notice: ApiNoticeKind?,
     ): ResponseEntity<DraftMap> {
         val query = GetDraftMap.Query(SiteImportId.parse(importId), filterOf(blocker, notice))
-        val (import, shapes, overlaps) = site.getMap(CurrentActor.get(), query)
-        return ResponseEntity.ok().contentType(GEO_JSON).body(import.toMap(shapes, overlaps))
+        val map = site.getMap(CurrentActor.get(), query)
+        return ResponseEntity.ok().contentType(GEO_JSON).body(map.import.toMap(map.shapes, map.overlaps, map.distances))
     }
 
     override fun listMatchCandidates(
@@ -156,7 +161,15 @@ class SiteImportsController(
     ): ResponseEntity<MatchCandidates> {
         val query = ListMatchCandidates.Query(SiteImportId.parse(importId), landIdOf(landId))
         val candidates = site.listCandidates(CurrentActor.get(), query)
-        return ResponseEntity.ok(MatchCandidates(landId, candidates.map { MatchCandidate(it.place, it.overlap) }))
+        val items =
+            candidates.map { candidate ->
+                MatchCandidate(
+                    candidate.place,
+                    candidate.overlap,
+                    candidate.distance?.let { MatchCandidateDistance(it.metres, MatchCandidateDistance.Unit.M) },
+                )
+            }
+        return ResponseEntity.ok(MatchCandidates(landId, items))
     }
 
     private companion object {
