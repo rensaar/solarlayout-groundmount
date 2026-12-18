@@ -30,7 +30,12 @@ import {
   type SiteShape,
 } from "@rensaar/ui/map";
 import { fill } from "@/application/projects/view";
-import { descriptionOf, type CurrentLand } from "@/application/site/view";
+import { pickTagOf, type PickTag } from "@/application/site/fixes";
+import {
+  descriptionOf,
+  formatLength,
+  type CurrentLand,
+} from "@/application/site/view";
 import type {
   DraftShape,
   MatchCandidate,
@@ -208,15 +213,10 @@ export function ImportReview({
       const found = choosing.candidates.find(
         (it) => String(it.place) === shape.id,
       );
-      return found?.overlap === undefined
-        ? fill(fixWords.notCandidate, {
-            name: shape.name,
-            current: current?.name ?? "",
-          })
-        : fill(fixWords.candidate, {
-            name: shape.name,
-            overlap: percent.format(found.overlap),
-          });
+      const shown = facts[shape.id];
+      return current && shown
+        ? tagWords(pickTagOf(shown, current, found), shape.name, current.name)
+        : shape.name;
     },
     onPick: (id) => pick(choosing.land, id),
     onCancel: () => setChoosing(undefined),
@@ -314,7 +314,15 @@ export function ImportReview({
   const shapeParts = (one && parts[one.id]) ?? [];
   const problems = choosing ? (
     <ChoosingMatch
-      labels={labels}
+      labels={
+        current?.kind === "area"
+          ? labels
+          : {
+              ...labels,
+              "fix.choosingMatch.body": ({ name }) =>
+                fill(fixWords.choosingNear, { name }),
+            }
+      }
       current={current?.name ?? ""}
       onCancel={() => setChoosing(undefined)}
     />
@@ -471,4 +479,35 @@ export function ImportReview({
       </Dialog>
     </>
   );
+}
+
+// A shape's tag while another is chosen: its figure, or why it cannot be chosen.
+function tagWords(tag: PickTag, name: string, current: string): string {
+  switch (tag.cause) {
+    case "overlap":
+      return fill(fixWords.candidate, {
+        name,
+        figure: percent.format(tag.overlap),
+      });
+    case "distance":
+      return fill(fixWords.candidate, {
+        name,
+        figure: formatLength({ value: tag.distance, unit: "m" }),
+      });
+    case "kind":
+      return tag.wanted === "plot"
+        ? fill(fixWords.pointNotPlot, { name })
+        : fill(fixWords.otherKind, {
+            name,
+            kind: fixWords.kinds[tag.kind],
+            current,
+            wanted: fixWords.kinds[tag.wanted],
+          });
+    case "joined":
+      return fill(fixWords.joinedNotObstacle, { name });
+    case "no-overlap":
+      return fill(fixWords.noOverlap, { name, current });
+    case "too-far":
+      return fill(fixWords.tooFar, { name, current });
+  }
 }

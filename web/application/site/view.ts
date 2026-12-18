@@ -1,3 +1,4 @@
+import type { LandKind } from "./fixes";
 import type { ShapeFacts, SiteRevision as RevisionShown } from "@rensaar/ui";
 import type { SiteShape } from "@rensaar/ui/map";
 import type {
@@ -192,7 +193,7 @@ export function buildableShown(preview: BuildableAreaPreview) {
 }
 
 /** A plot or obstacle of the current site, as a match names and draws it. */
-export interface CurrentLand {
+export interface CurrentLand extends LandKind {
   name: string;
   geometry: Geometry;
 }

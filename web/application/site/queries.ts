@@ -2,6 +2,7 @@ import type { SiteShape } from "@rensaar/ui/map";
 import type {
   BlockerKind,
   BuildableAreaPreview,
+  Geometry,
   Download,
   DraftShape,
   NoticeKind,
@@ -11,6 +12,7 @@ import type {
   SiteImportOverview,
   SiteRevision,
   SiteRevisionSummary,
+  ShapeKind,
 } from "@/domain/site";
 import type { ShapeFilter, SiteBackend } from "./ports";
 import { draftShapes } from "./shapes";
@@ -51,12 +53,21 @@ export async function review(
         properties.parts ? [[String(properties.place), properties.parts]] : [],
       ),
     ),
-    land: Object.fromEntries(
-      [...(from?.plots ?? []), ...(from?.obstacles ?? [])].map((it) => [
+    land: Object.fromEntries([
+      ...(from?.plots ?? []).map((it) => [
         it.id,
-        { name: it.name, geometry: it.geometry },
+        { name: it.name, geometry: it.geometry, use: "plot", kind: "area" },
       ]),
-    ),
+      ...(from?.obstacles ?? []).map((it) => [
+        it.id,
+        {
+          name: it.name,
+          geometry: it.geometry,
+          use: "obstacle",
+          kind: kindOf(it.geometry),
+        },
+      ]),
+    ]) as Record<string, CurrentLand>,
   };
 }
 
@@ -198,4 +209,17 @@ export async function land(
     site.landFileLimit(),
   ]);
   return { current, drafts: latestDrafts(all), limit };
+}
+
+// How an obstacle is drawn, from its geometry.
+function kindOf(geometry: Geometry): ShapeKind {
+  switch (geometry.type) {
+    case "Point":
+      return "point";
+    case "LineString":
+    case "MultiLineString":
+      return "line";
+    default:
+      return "area";
+  }
 }

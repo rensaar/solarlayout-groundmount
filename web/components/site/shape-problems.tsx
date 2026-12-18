@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Button,
   CrossingBoundary,
   JoinedPlot,
   OpenBoundary,
@@ -9,6 +10,7 @@ import {
   RepairDone,
 } from "@rensaar/ui";
 import type { MapPreview, SiteShape } from "@rensaar/ui/map";
+import { ShapeProblem } from "@rensaar/ui/shape-details";
 import { fill } from "@/application/projects/view";
 import { fixesOf, type Fix } from "@/application/site/fixes";
 import { formatLength, type CurrentLand } from "@/application/site/view";
@@ -161,24 +163,51 @@ export function ShapeProblems({
           />
         );
       case "proposed-match": {
-        // TODO(rensaar-ui#77): a match with a line or point obstacle has a
-        // distance, which the library's panel cannot show (finding 14).
-        if (fix.overlap === undefined) return null;
         const landId = fix.land;
+        const current = land[landId]?.name ?? "";
+        const answers = {
+          onConfirm: () =>
+            change((version) => confirmMatch({ ...at, version, id: landId })),
+          onChooseAnother: () => onChooseMatch(landId),
+          onMarkAsNew: () => change((version) => markAsNew({ ...at, version })),
+        };
+        if (fix.overlap !== undefined)
+          return (
+            <ProposedMatch
+              key={key}
+              labels={labels}
+              current={current}
+              overlap={fix.overlap}
+              {...answers}
+            />
+          );
+        if (fix.distance === undefined) return null;
+        // TODO(rensaar-ui#77): ProposedMatch takes only an overlap, so a line
+        // or point match is composed here, with the catalog's words (finding 14).
         return (
-          <ProposedMatch
+          <ShapeProblem
             key={key}
-            labels={labels}
-            current={land[landId]?.name ?? ""}
-            overlap={fix.overlap}
-            onConfirm={() =>
-              change((version) => confirmMatch({ ...at, version, id: landId }))
+            kind="match"
+            title={labels["fix.proposedMatch.title"]?.({ name: current })}
+            actions={
+              <>
+                <Button variant="primary" size="sm" onClick={answers.onConfirm}>
+                  {f.confirmMatch}
+                </Button>
+                <Button size="sm" onClick={answers.onChooseAnother}>
+                  {f.chooseAnother}
+                </Button>
+                <Button variant="ghost" size="sm" onClick={answers.onMarkAsNew}>
+                  {f.markAsNew}
+                </Button>
+              </>
             }
-            onChooseAnother={() => onChooseMatch(landId)}
-            onMarkAsNew={() =>
-              change((version) => markAsNew({ ...at, version }))
-            }
-          />
+          >
+            {fill(f.proposedNear, {
+              name: current,
+              distance: formatLength({ value: fix.distance, unit: "m" }),
+            })}
+          </ShapeProblem>
         );
       }
       case "joined-plot":
@@ -204,9 +233,7 @@ export function ShapeProblems({
 
 /** Whether a shape has anything for the panel to show. */
 export function hasProblems(facts: DraftShape, parts: readonly Part[]) {
-  return fixesOf(facts, parts).some(
-    (it) => it.kind !== "proposed-match" || it.overlap !== undefined,
-  );
+  return fixesOf(facts, parts).length > 0;
 }
 
 // The straight line that would close an open boundary: from its last point

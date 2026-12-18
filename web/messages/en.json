@@ -522,8 +522,22 @@
         "dropPreview": "Part {part}, removed",
         "keptPart": "Repaired: 1 part of the boundary was kept.",
         "current": "{name} now",
-        "candidate": "{name} · {overlap}",
-        "notCandidate": "{name} · cannot replace {current}"
+        "candidate": "{name} · {figure}",
+        "pointNotPlot": "{name} · a point cannot be a plot",
+        "otherKind": "{name} · {kind}, and {current} is {wanted}",
+        "kinds": {
+          "area": "an area",
+          "line": "a line",
+          "point": "a point"
+        },
+        "joinedNotObstacle": "{name} · a joined plot cannot be an obstacle",
+        "noOverlap": "{name} · shares no land with {current}",
+        "tooFar": "{name} · more than 10 m from {current}",
+        "proposedNear": "It lies within {distance} of the current {name}. Confirm, choose another, or mark it as new.",
+        "choosingNear": "Click or tap a shape on the map, or pick a row in the list. Each shows how far it lies from {name} now.",
+        "confirmMatch": "Confirm match",
+        "chooseAnother": "Choose another",
+        "markAsNew": "Mark as new"
       }
     },
     "page": {

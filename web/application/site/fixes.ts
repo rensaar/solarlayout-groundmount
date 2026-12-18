@@ -1,4 +1,11 @@
-import type { Defect, DraftShape, OtherReason, Part } from "@/domain/site";
+import type {
+  Defect,
+  DraftShape,
+  MatchCandidate,
+  OtherReason,
+  Part,
+  ShapeKind,
+} from "@/domain/site";
 
 /**
  * What a shape's review panel offers for each of its problems, worked out
@@ -140,4 +147,44 @@ function doneFix(defect: Defect, kind: Exclude<Defect["kind"], "other">): Fix {
       repair: { kind: "loop", area: defect.loop.value },
     };
   return { kind: "repair-done", defect: kind };
+}
+
+/** What a plot or obstacle of the current site is, for choosing its match. */
+export interface LandKind {
+  use: "plot" | "obstacle";
+  kind: ShapeKind;
+}
+
+/**
+ * What a shape's tag says while another shape is chosen for [land]: a
+ * candidate's overlap or distance, or why it is not one. The API lists the
+ * candidates; the causes follow its rule (glossary, "Match candidate"): an
+ * area shares land with the shapes that can be a plot or an area, and a line
+ * or a point lies within 10 m of a shape of its own kind.
+ */
+export type PickTag =
+  | { cause: "overlap"; overlap: number }
+  | { cause: "distance"; distance: number }
+  | { cause: "kind"; kind: ShapeKind; wanted: "plot" | ShapeKind }
+  | { cause: "joined" }
+  | { cause: "no-overlap" }
+  | { cause: "too-far" };
+
+export function pickTagOf(
+  shape: Pick<DraftShape, "kind" | "joinedFrom">,
+  land: LandKind,
+  candidate?: MatchCandidate,
+): PickTag {
+  if (candidate?.overlap !== undefined)
+    return { cause: "overlap", overlap: candidate.overlap };
+  if (candidate?.distance !== undefined)
+    return { cause: "distance", distance: candidate.distance.value };
+  if (land.use === "plot")
+    return shape.kind === "point"
+      ? { cause: "kind", kind: shape.kind, wanted: "plot" }
+      : { cause: "no-overlap" };
+  if (shape.kind !== land.kind)
+    return { cause: "kind", kind: shape.kind, wanted: land.kind };
+  if (shape.joinedFrom.length > 0) return { cause: "joined" };
+  return land.kind === "area" ? { cause: "no-overlap" } : { cause: "too-far" };
 }

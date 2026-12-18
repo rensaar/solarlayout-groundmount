@@ -86,11 +86,15 @@ Press **Change points**. The joined plot is left out and its 12 points are selec
 
 ## 11. A corrected file
 
-In a new project, import `synthetic-corrected-before.kml`. Mark **Plot 1** and **Plot 2** as plots, leave **TL** out, and confirm: revision 1.
+In a new project, import `synthetic-corrected-before.kml`. Mark **Plot 1** and **Plot 2** as plots. Mark **TL** as an obstacle, with the type **Transmission line** and a height of 30 m. Confirm: revision 1.
 
-On the site page, press **Import a new file** and drop `synthetic-corrected-after.kml`. **Plot 1** is identical and starts marked as before. **Plot 2** shows **Match to answer**. Select it: **Proposed: Plot 2, corrected.** It overlaps the current Plot 2 by 93%.
+On the site page, press **Import a new file** and drop `synthetic-corrected-after.kml`. **Plot 1** is identical and starts marked as before. **Plot 2** and **TL** show **Match to answer**.
 
-Press **Choose another**. The map's status chip says **Choose the shape that replaces Plot 2**, with **Cancel**. The current Plot 2 shows dash-dot, labelled **Plot 2 now**. Each row in the list carries its tag after the name: **Plot 2 · 93%** for the candidate, and **Plot 1 · cannot replace Plot 2** and **TL · cannot replace Plot 2** for the others. The tag repeats the name, as the map needs it (library finding 15). Pick **Plot 2** in the list: it is marked as a plot, matched.
+Select **TL**: **Proposed: TL, corrected.** It lies within 5 m of the current TL, as the file moves it about 5 m east. Press **Choose another**: the tag on **TL** says **TL · 5 m**, and on each plot **an area, and TL is a line**. Press **Cancel**, then **Confirm match**: TL is marked as an obstacle, with its type and height kept.
+
+Select **Plot 2**: **Proposed: Plot 2, corrected.** It overlaps the current Plot 2 by 93%.
+
+Press **Choose another**. The map's status chip says **Choose the shape that replaces Plot 2**, with **Cancel**. The current Plot 2 shows dash-dot, labelled **Plot 2 now**. Each row in the list carries its tag after the name: **Plot 2 · 93%** for the candidate, and **Plot 1 · shares no land with Plot 2** and **TL · shares no land with Plot 2** for the others. The tag repeats the name, as the map needs it (library finding 15). Pick **Plot 2** in the list: it is marked as a plot, matched.
 
 Confirm the import. The **Revisions** tab lists **Revision 2**, **Current**, with `synthetic-corrected-after.kml`, and **Revision 1** with `synthetic-corrected-before.kml`, each with its date, who added it, and a button to download the original file.
 
@@ -99,6 +103,12 @@ docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "sel
 ```
 
 Each plot has the same ID in both revisions. Plot 2's area changes from `119999` to `111999` m²: the corrected plot keeps its ID. Revision 1 is unchanged.
+
+```bash
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select revision, id, obstacle_kind, height_m, round(ST_X(ST_StartPoint(shape))::numeric, 8) lon from site_obstacle where name = '"'"'TL'"'"' order by site_id, revision"'
+```
+
+TL has the same ID, `TRANSMISSION_LINE` and a height of `30` in both revisions. Its start moves from `75.00594353` to `75.00599306`.
 
 ## 12. On a phone
 
@@ -130,7 +140,7 @@ It passes. Phase 5 added:
 
 ## What is not here yet
 
-- **The library is frozen at design system 3.40** ([rensaar-ui#77](https://github.com/rensaar/rensaar-ui/issues/77)). Until it moves, a few words show in English from the library, not from the catalog, and 2 panels wait ([library findings](../library-findings.md) 9 to 15). A corrected line or point obstacle has its match distance from the API, but no panel shows it yet (finding 14). A loop in a hole with no area shows its panel without a reason (finding 13).
+- **The library is frozen at design system 3.40** ([rensaar-ui#77](https://github.com/rensaar/rensaar-ui/issues/77)). Until it moves, a few words show in English from the library, not from the catalog, and 1 panel waits ([library findings](../library-findings.md) 9 to 15). A corrected line or point obstacle has its panel built in the app from the library's parts, until the library's own panel takes a distance (finding 14). A loop in a hole with no area shows its panel without a reason (finding 13).
 - No DXF, DWG or drawing by hand: backlog (ADR 038).
 - No moving corners in review (Q19).
 - No setbacks per design, no impact report, no pinning: phase 7, Detailed Design.
