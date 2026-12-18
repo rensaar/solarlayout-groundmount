@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import { FileUp } from "lucide-react";
 import {
   Alert,
@@ -87,6 +87,10 @@ export function SiteView({
   const [panel, setPanel] = useState("site");
   const [layers, setLayers] = useState(LAYERS);
   const [importing, setImporting] = useState(false);
+  // Next.js keeps this page's state while it is hidden (Cache Components), and
+  // an import leaves it by a redirect, mid-upload. The window closes as the
+  // page hides, so a person who comes back finds the site, not a stale upload.
+  useLayoutEffect(() => () => setImporting(false), []);
 
   function edit() {
     startTransition(() =>
