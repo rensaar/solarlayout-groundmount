@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Alert, DropZone, FileItem, FileList } from "@rensaar/ui";
+import { DropZone, FileItem, FileList } from "@rensaar/ui";
 import type { UploadFailure } from "@/application/site/file-problems";
 import { fill } from "@/application/projects/view";
 import { formatLimit } from "@/application/site/view";
@@ -101,6 +101,11 @@ export function LandUpload({
         overLabel={u.over}
         wrongTypeLabel={u.wrongType}
         disabled={busy}
+        rejected={
+          step.state === "failed"
+            ? { title: step.title, body: step.body }
+            : undefined
+        }
         onFiles={(files) => {
           const file = files[0];
           if (file) void send(file);
@@ -115,11 +120,6 @@ export function LandUpload({
             uploadingLabel={step.state === "reading" ? u.reading : u.uploading}
           />
         </FileList>
-      ) : null}
-      {step.state === "failed" ? (
-        <Alert tone="danger" title={step.title} role="alert">
-          {step.body}
-        </Alert>
       ) : null}
     </div>
   );

@@ -534,13 +534,10 @@
         "joinedNotObstacle": "{name} · a joined plot cannot be an obstacle",
         "noOverlap": "{name} · shares no land with {current}",
         "onlyLeftOut": "{name} · can only be left out",
-        "tooFar": "{name} · more than {limit} from {current}",
-        "proposedNear": "It lies within {distance} of the current {name}. Confirm, choose another, or mark it as new.",
-        "choosingNear": "Click or tap a shape on the map, or pick a row in the list. Each shows how far it lies from {name} now.",
-        "confirmMatch": "Confirm match",
-        "chooseAnother": "Choose another",
-        "markAsNew": "Mark as new"
-      }
+        "tooFar": "{name} · more than {limit} from {current}"
+      },
+      "toResolve": "{count} to resolve",
+      "more": "More"
     },
     "page": {
       "title": "Site",
@@ -609,7 +606,8 @@
       "hidden": {
         "one": "# item in the file is not shown",
         "many": "# items in the file are not shown"
-      }
+      },
+      "label": "Import summary"
     },
     "confirm": {
       "blocked": {
@@ -779,6 +777,20 @@
           "one": "it was",
           "many": "they were"
         }
+      },
+      "name": "Name",
+      "mixed": "Mixed",
+      "head": {
+        "separator": " · "
+      },
+      "kind": {
+        "area": "area",
+        "line": "line",
+        "point": "point"
+      },
+      "markOff": {
+        "pointNotPlot": "A point cannot be a plot.",
+        "joinedPointsPlotOnly": "Joined points can only be a plot."
       }
     },
     "fix": {
@@ -826,11 +838,13 @@
       },
       "proposedMatch": {
         "title": "Proposed: {name}, corrected.",
-        "body": "It overlaps the current {name} by {overlap}. Confirm, choose another, or mark it as new."
+        "body": "It overlaps the current {name} by {overlap}. Confirm, choose another, or mark it as new.",
+        "bodyDistance": "It lies within {distance} of the current {name}. Confirm, choose another, or mark it as new."
       },
       "choosingMatch": {
         "status": "Choose the shape that replaces {name}",
-        "body": "Click or tap a shape on the map, or pick a row in the list. Each shows how much it overlaps {name} now."
+        "body": "Click or tap a shape on the map, or pick a row in the list. Each shows how much it overlaps {name} now.",
+        "bodyDistance": "Click or tap a shape on the map, or pick a row in the list. Each shows its largest distance from {name} now."
       }
     },
     "confirmImport": {
@@ -861,7 +875,18 @@
         "selected": "{label}, {selected} selected"
       },
       "scale": "{scale}, choose a scale",
-      "inView": "{shown} of {total} shapes in view"
+      "inView": "{shown} of {total} shapes in view",
+      "show": "Show",
+      "view": {
+        "use": "Use",
+        "changes": "Changes"
+      },
+      "change": {
+        "added": "{name}, new",
+        "removed": "{name}, removed",
+        "corrected": "{name}, corrected",
+        "match": "{name}?"
+      }
     },
     "sheet": {
       "taller": "Make the panel taller",
@@ -873,6 +898,90 @@
         "many": "# shapes marked as {use}.",
         "left": "# not marked."
       }
+    },
+    "legend": {
+      "changes": "Changes",
+      "unchanged": "Unchanged",
+      "added": "Added",
+      "corrected": "Corrected",
+      "removed": "Removed",
+      "match": "Match to answer"
+    },
+    "site": {
+      "tab": "Site",
+      "section": {
+        "site": "Site",
+        "plots": "Plots",
+        "obstacles": "Obstacles"
+      },
+      "area": {
+        "text": "Site area",
+        "note": "Shared land counted once; the plots add up to {area}"
+      },
+      "outerEdge": "Outer edge",
+      "plots": "Plots",
+      "obstacles": "Obstacles",
+      "preview": {
+        "title": "Buildable-area preview",
+        "switch": "Show the buildable-area preview on the map",
+        "body": "with the default setbacks. A preview, not a design."
+      },
+      "plot": {
+        "perimeter": "Perimeter {length}",
+        "holes": {
+          "one": "# hole",
+          "many": "# holes"
+        },
+        "overlaps": "Overlaps {name} · {area}"
+      },
+      "obstacle": {
+        "height": "Height {height}"
+      },
+      "voltage": {
+        "title": "{name}: voltage not known.",
+        "body": "It takes the largest {current} setback in the table until you give the voltage."
+      },
+      "show": {
+        "text": "Show",
+        "label": "Show {name}"
+      },
+      "editFacts": "Edit names and facts",
+      "selected": {
+        "plot": "Selected plot",
+        "obstacle": "Selected obstacle",
+        "from": "{kind} · from {folder}",
+        "clear": "Clear selection"
+      },
+      "record": {
+        "area": "Area",
+        "perimeter": "Perimeter",
+        "holes": "Holes",
+        "none": "None",
+        "overlaps": "Overlaps",
+        "type": "Type",
+        "length": "Length",
+        "height": "Height",
+        "width": "Width",
+        "voltage": "Voltage",
+        "notKnown": "Not known",
+        "current": "Current",
+        "setback": "Setback",
+        "setbackDefault": "Default for {what}"
+      }
+    },
+    "revisions": {
+      "tab": "Revisions",
+      "label": "Site revisions",
+      "title": "Revision {number}",
+      "current": "Current",
+      "downloadTip": "Download the original file",
+      "download": "Download {file}, the original file of revision {number}",
+      "accuracy": "Accuracy {accuracy}",
+      "surveyed": "Surveyed {date}",
+      "accuracySurveyed": "Accuracy {accuracy} · surveyed {date}",
+      "edited": "Edited from revision {number}",
+      "noFile": "No file",
+      "note": "A revision never changes. Importing a file, or editing names and facts, makes the next one."
     }
   }
 }

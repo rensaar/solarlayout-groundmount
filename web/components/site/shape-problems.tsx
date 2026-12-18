@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Button,
   CrossingBoundary,
   JoinedPlot,
   OpenBoundary,
@@ -10,7 +9,6 @@ import {
   RepairDone,
 } from "@rensaar/ui";
 import type { MapPreview, SiteShape } from "@rensaar/ui/map";
-import { ShapeProblem } from "@rensaar/ui/shape-details";
 import { fill } from "@/application/projects/view";
 import { fixesOf, type Fix } from "@/application/site/fixes";
 import { formatLength, type CurrentLand } from "@/application/site/view";
@@ -171,43 +169,15 @@ export function ShapeProblems({
           onChooseAnother: () => onChooseMatch(landId),
           onMarkAsNew: () => change((version) => markAsNew({ ...at, version })),
         };
-        if (fix.overlap !== undefined)
-          return (
-            <ProposedMatch
-              key={key}
-              labels={labels}
-              current={current}
-              overlap={fix.overlap}
-              {...answers}
-            />
-          );
-        if (fix.distance === undefined) return null;
-        // TODO(rensaar-ui#77): ProposedMatch takes only an overlap, so a line
-        // or point match is composed here, with the catalog's words (finding 14).
         return (
-          <ShapeProblem
+          <ProposedMatch
             key={key}
-            kind="match"
-            title={labels["fix.proposedMatch.title"]?.({ name: current })}
-            actions={
-              <>
-                <Button variant="primary" size="sm" onClick={answers.onConfirm}>
-                  {f.confirmMatch}
-                </Button>
-                <Button size="sm" onClick={answers.onChooseAnother}>
-                  {f.chooseAnother}
-                </Button>
-                <Button variant="ghost" size="sm" onClick={answers.onMarkAsNew}>
-                  {f.markAsNew}
-                </Button>
-              </>
-            }
-          >
-            {fill(f.proposedNear, {
-              name: current,
-              distance: formatLength({ value: fix.distance, unit: "m" }),
-            })}
-          </ShapeProblem>
+            labels={labels}
+            current={current}
+            overlap={fix.overlap}
+            distance={fix.distance}
+            {...answers}
+          />
         );
       }
       case "joined-plot":

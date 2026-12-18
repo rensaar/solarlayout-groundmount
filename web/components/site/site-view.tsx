@@ -106,6 +106,7 @@ export function SiteView({
         className="h-full"
         bar={
           <ReviewBar
+            labels={labels}
             title={p.title}
             description={description}
             onBack={() => router.push(projectPath(projectId))}
@@ -141,6 +142,7 @@ export function SiteView({
             label: p.panels.site,
             content: (
               <SiteSummary
+                labels={labels}
                 shapes={shapes}
                 area={area}
                 outerEdge={outerEdge}
@@ -164,6 +166,7 @@ export function SiteView({
             count: revisions.length,
             content: (
               <SiteRevisions
+                labels={labels}
                 revisions={revisions}
                 onDownload={(revision) => void download(revision)}
               />
