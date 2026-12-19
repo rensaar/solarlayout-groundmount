@@ -1,4 +1,5 @@
 import { type ComponentProps, useState } from "react";
+import { Button } from "@rensaar/ui";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { formatCount } from "../../../src/lib/count";
@@ -310,6 +311,29 @@ export const NarrowerFilter = meta.story({
       }),
     );
     await expect(c.getByText(plural(4, filters.toResolve.found))).toBeVisible();
+  },
+});
+
+/** The shapes inside 1 plot: the chip names the plot, and 1 button deals with the rest. */
+export const InsideAPlot = meta.story({
+  args: {
+    filter: "inside-plot",
+    filteredIds: ["tree-1", "tree-2"],
+    insidePlot: { name: "Plot 2", count: 2 },
+    filterAction: <Button size="sm">{words.review.leaveOutRest}</Button>,
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(
+      c.getByRole("button", {
+        name: fill(list.removeFilter, {
+          filter: fill(filters.insidePlot.chip, { plot: "Plot 2" }),
+        }),
+      }),
+    ).toBeVisible();
+    await expect(c.getByRole("status")).toHaveTextContent(
+      plural(2, filters.insidePlot.found),
+    );
   },
 });
 

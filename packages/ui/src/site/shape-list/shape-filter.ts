@@ -3,7 +3,12 @@ import type { SiteShape } from "../site-map";
 import type { FilterKey } from "./words";
 
 /** A narrower filter: 1 kind of blocker or notice, from the import summary. */
-export type NarrowFilter = Exclude<ListedKind, "unmarked">;
+export type NarrowFilter =
+  | Exclude<ListedKind, "unmarked">
+  /** The shapes inside 1 plot that nobody has marked. */
+  | "inside-plot"
+  /** The ones nobody has marked that are in no plot. */
+  | "unmarked-outside";
 
 /** The filters the list can work out from the shapes' use. */
 export type UseFilter = "all" | "unmarked" | "plot" | "obstacle" | "left-out";
@@ -56,7 +61,9 @@ export function readinessCount(
 ): number | undefined {
   if (!readiness) return undefined;
   const kinds: readonly string[] =
-    filter === "to-resolve" ? BLOCKERS : [filter];
+    filter === "to-resolve"
+      ? BLOCKERS
+      : [filter === "unmarked-outside" ? "unmarked" : filter];
   return [...readiness.blockers, ...readiness.notices]
     .filter(({ kind }) => kinds.includes(kind))
     .reduce((sum, { count }) => sum + count, 0);
@@ -77,4 +84,6 @@ export const FILTER_KEYS = {
   "split-plot": "splitPlot",
   "line-to-check": "lineToCheck",
   "joined-plot": "joinedPlot",
+  "inside-plot": "insidePlot",
+  "unmarked-outside": "unmarkedOutside",
 } as const satisfies Record<ShapeFilter, FilterKey>;

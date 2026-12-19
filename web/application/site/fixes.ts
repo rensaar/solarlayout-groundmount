@@ -16,11 +16,19 @@ import type {
  * areas in square metres, as the library's fix panels take them.
  */
 export type Fix =
-  | { kind: "open-boundary"; gap: number; limit: number }
+  | {
+      kind: "open-boundary";
+      gap: number;
+      limit: number;
+      /** Its repair was undone, so the gap is not open for being over the limit (Q66). */
+      undone?: true;
+    }
   | {
       kind: "crossing";
       limit: number;
       parts: [CrossingPart, CrossingPart];
+      /** Its repair was undone, so the loop is not there for being over the limit (Q66). */
+      undone?: true;
     }
   | {
       kind: "repair-done";
@@ -28,7 +36,10 @@ export type Fix =
       /** What was done; absent when the user kept a part of a boundary. */
       repair?: { kind: "gap"; gap: number } | { kind: "loop"; area: number };
     }
-  | { kind: "other"; reason?: Exclude<OtherReason, "loop-in-a-hole"> }
+  | {
+      kind: "other";
+      reason?: Exclude<OtherReason, "loop-in-a-hole"> | "hole-cut-undone";
+    }
   | { kind: "other"; reason: "loop-in-a-hole"; limit?: number }
   | {
       kind: "proposed-match";
@@ -103,7 +114,9 @@ function defectFix(defect: Defect, parts: readonly Part[]): Fix[] {
       },
     ];
   }
-  if (defect.state !== "open") return [doneFix(defect, defect.kind)];
+  if (defect.state === "repaired" || defect.state === "resolved")
+    return [doneFix(defect, defect.kind)];
+  const undone = defect.state === "undone" ? ({ undone: true } as const) : {};
   switch (defect.kind) {
     case "gap":
       return defect.gap && defect.gapLimit
@@ -112,6 +125,7 @@ function defectFix(defect: Defect, parts: readonly Part[]): Fix[] {
               kind: "open-boundary",
               gap: defect.gap.value,
               limit: defect.gapLimit.value,
+              ...undone,
             },
           ]
         : [{ kind: "other" }];
@@ -122,12 +136,19 @@ function defectFix(defect: Defect, parts: readonly Part[]): Fix[] {
         area: part.area.value,
       }));
       return a && b && parts.length === 2 && defect.loopLimit
-        ? [{ kind: "crossing", limit: defect.loopLimit.value, parts: [a, b] }]
+        ? [
+            {
+              kind: "crossing",
+              limit: defect.loopLimit.value,
+              parts: [a, b],
+              ...undone,
+            },
+          ]
         : [{ kind: "other" }];
     }
     case "crossing-hole":
       // After its cut is undone, the shape can only be left out (Q44).
-      return [{ kind: "other", reason: "hole-cannot-be-cut" }];
+      return [{ kind: "other", reason: "hole-cut-undone" }];
   }
 }
 

@@ -10,6 +10,7 @@ export {
 } from "./ImportSummary";
 export type {
   BlockerKind,
+  InsidePlot,
   ListedKind,
   NoticeKind,
   Readiness,

@@ -10,8 +10,9 @@ interface Panel {
 export interface FixWords {
   fix: {
     show: string;
-    openBoundary: Panel & { action: string };
+    openBoundary: Panel & { undone: string; action: string };
     crossing: Panel & {
+      undone: string;
       choice: string;
       keep: string;
       larger: string;
@@ -32,6 +33,7 @@ export interface FixWords {
     other: {
       tooFewCorners: Panel;
       holeCannotBeCut: Panel;
+      holeCutUndone: Panel;
       loopInAHole: Panel & { noArea: Panel };
       unknown: Panel;
     };

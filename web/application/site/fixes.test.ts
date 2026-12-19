@@ -71,6 +71,24 @@ describe("the fix a shape's problem gets", () => {
     ]);
   });
 
+  it("offers the fix again after its repair was undone, and says so in place of a limit", () => {
+    const gap = { kind: "gap" as const, gap: m(0.4), gapLimit: m(100) };
+    expect(fixesOf(withDefect({ ...gap, state: "undone" }))).toEqual([
+      { kind: "open-boundary", gap: 0.4, limit: 100, undone: true },
+    ]);
+    const parts = [
+      { geometry: square, area: m2(9600) },
+      { geometry: square, area: m2(0.4) },
+    ];
+    const loop = { kind: "self-crossing" as const, loopLimit: m2(1) };
+    expect(
+      fixesOf(withDefect({ ...loop, state: "undone" }), parts),
+    ).toMatchObject([{ kind: "crossing", undone: true }]);
+    expect(
+      fixesOf(withDefect({ kind: "crossing-hole", state: "undone" })),
+    ).toEqual([{ kind: "other", reason: "hole-cut-undone" }]);
+  });
+
   it("names the limit of a loop in a hole only when a loop is the cause", () => {
     const loopInAHole = {
       kind: "other" as const,

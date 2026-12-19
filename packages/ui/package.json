@@ -14,6 +14,7 @@
     "./site/site-boundary-art": "./src/site/site-boundary-art/index.ts",
     "./site/site-map": "./src/site/site-map/index.ts",
     "./site/site-revisions": "./src/site/site-revisions/index.ts",
+    "./site/suggested-outlines": "./src/site/suggested-outlines/index.ts",
     "./site/site-summary": "./src/site/site-summary/index.ts"
   },
   "scripts": {

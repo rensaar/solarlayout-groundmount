@@ -6,10 +6,12 @@ import { fill, listed, plural } from "../../../src/lib/words";
 import { ImportSummary } from "../../../src/site/import-summary";
 import { words } from "../../words";
 import {
+  INSIDE,
   NOT_READY,
   NOT_SHOWN,
   OUT_OF_DATE,
   READY,
+  WITH_INSIDE,
   WHOLE_FILE,
 } from "./import-demo";
 
@@ -60,6 +62,35 @@ export const NotReady = meta.story({
     await expect(args.onFilter).toHaveBeenLastCalledWith("unmarked");
     await userEvent.click(c.getByRole("button", { name: removed.action }));
     await expect(args.onShowRemoved).toHaveBeenCalledOnce();
+  },
+});
+
+/** Each plot that holds unmarked shapes has a line of its own, and the others are counted apart. */
+export const InsideThePlots = meta.story({
+  args: {
+    readiness: WITH_INSIDE,
+    insidePlots: INSIDE,
+    onShowInside: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const c = within(canvasElement);
+    const { insidePlot, unmarkedOutside } = summary.notice;
+    await userEvent.click(
+      c.getByRole("button", {
+        name: fill(insidePlot.text, {
+          plot: "Plot 1",
+          shapes: listed([
+            plural(375, insidePlot.areas),
+            plural(1, insidePlot.lines),
+          ]),
+        }),
+      }),
+    );
+    await expect(args.onShowInside).toHaveBeenLastCalledWith("plot-1");
+    await userEvent.click(
+      c.getByRole("button", { name: plural(21, unmarkedOutside) }),
+    );
+    await expect(args.onFilter).toHaveBeenLastCalledWith("unmarked-outside");
   },
 });
 

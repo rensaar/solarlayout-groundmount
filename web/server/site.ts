@@ -3,7 +3,12 @@ import * as commands from "@/application/site/commands";
 import type { DraftRef } from "@/application/site/ports";
 import type { ListFilter } from "@/application/site/queries";
 import * as queries from "@/application/site/queries";
-import type { Mark, ObstacleDescription, Selection } from "@/domain/site";
+import type {
+  MapArea,
+  Mark,
+  ObstacleDescription,
+  Selection,
+} from "@/domain/site";
 import { apiSite } from "@/infrastructure/api-site";
 import { signedInClient } from "./session";
 
@@ -17,10 +22,16 @@ export async function getReview(importId: string) {
 }
 
 /** The ids of the shapes behind a filter, or null when there is no such import. */
-export async function getListed(importId: string, filter: ListFilter) {
+export async function getListed(
+  importId: string,
+  filter: ListFilter,
+  insidePlot?: number,
+) {
   const backend = await site();
   const draft = await backend.findImport(importId);
-  return draft === null ? null : queries.listed(backend, draft, filter);
+  return draft === null
+    ? null
+    : queries.listed(backend, draft, filter, insidePlot);
 }
 
 /** The draft's shapes that may be this plot or obstacle, the likeliest first. */
@@ -82,6 +93,19 @@ export async function markShapes(
   as: Mark,
 ) {
   return commands.mark(await site(), draft, selection, as);
+}
+
+/** The places of the shapes that a map area selects, as the backend finds them. */
+export async function getShapesInMapArea(importId: string, area: MapArea) {
+  return (await site()).shapesInMapArea(importId, area);
+}
+
+export async function acceptOutlines(draft: DraftRef, numbers: number[]) {
+  return commands.acceptOutlines(await site(), draft, numbers);
+}
+
+export async function leaveOutRest(draft: DraftRef, plot: number) {
+  return commands.leaveOutRest(await site(), draft, plot);
 }
 
 export async function joinPoints(draft: DraftRef, selection: Selection) {

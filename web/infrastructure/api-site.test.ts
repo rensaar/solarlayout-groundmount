@@ -117,15 +117,17 @@ describe("apiSite", () => {
     expect(sent[0]?.headers.get("If-Match")).toBe('"4"');
   });
 
-  it("gives the import as it is after a mark", async () => {
+  it("gives the import as it is after a mark, and what the mark passed over", async () => {
+    const passedOver = [{ cause: "point-not-plot", count: 2 }];
     const { site } = answering({
       status: 200,
-      body: { import: { id: "simp_01", version: 5 }, passedOver: [] },
+      body: { import: { id: "simp_01", version: 5 }, passedOver },
     });
 
     await expect(site.mark(draft, { places: [3] }, "plot")).resolves.toEqual({
       ok: true,
       import: { id: "simp_01", version: 5 },
+      passedOver,
     });
   });
 

@@ -42,6 +42,7 @@ async function Review({
       parts={review.parts}
       land={review.land}
       changes={review.changes}
+      outlines={review.outlines}
     />
   );
 }

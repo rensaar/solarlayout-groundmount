@@ -19,6 +19,12 @@ export type SiteMapPreview = {
     }
 );
 
+/** An outline drawn over the site, with its name. */
+export interface SiteMapOutline {
+  geometry: ShapeGeometry;
+  label: string;
+}
+
 /** Choosing one shape on the map, as the answer to something. */
 export interface SiteMapPick {
   /** "Choose the shape that replaces Plot 2". */
@@ -96,6 +102,7 @@ export interface OverlayOptions {
   /** The shape reached with the keyboard, or pointed at while picking. */
   named?: SiteShape;
   preview?: SiteMapPreview;
+  outlines?: readonly SiteMapOutline[];
   pick?: SiteMapPick;
   buildable?: Buildable;
 }
@@ -120,6 +127,7 @@ export function overlayOf({
   selected,
   named,
   preview,
+  outlines = [],
   pick,
   buildable,
 }: OverlayOptions): OverlayFeature[] {
@@ -155,6 +163,11 @@ export function overlayOf({
     });
   }
 
+  for (const { geometry, label } of outlines) {
+    add("kept", geometry);
+    add("note", point(anchorOf(geometry)), { text: label, place: "centre" });
+  }
+
   if (pick?.current) {
     add("previous", pick.current.geometry);
     add("note", point(lowest(pick.current.geometry)), {
@@ -166,10 +179,15 @@ export function overlayOf({
   // Points are joined in the file's order, so they show it.
   if (selected.length > 1 && selected.every((s) => s.geometry.type === "Point"))
     list.push(...ordered(selected));
+  // Lines are joined where they meet, so a number on each would say nothing.
   for (const shape of shapes.values())
     if (shape.joinedFrom)
       list.push(
-        ...ordered(shape.joinedFrom.flatMap((id) => shapes.get(id) ?? [])),
+        ...ordered(
+          shape.joinedFrom
+            .flatMap((id) => shapes.get(id) ?? [])
+            .filter((it) => it.geometry.type === "Point"),
+        ),
       );
 
   const tagged = taggedOf({ selected, named, preview });

@@ -20,6 +20,7 @@ import type {
   SiteImportOverview,
   SiteRevision,
   SiteRevisionSummary,
+  SuggestedOutline,
 } from "@/domain/site";
 import { ApiError } from "./api-error";
 
@@ -118,12 +119,55 @@ export function apiSite(client: ApiClient): SiteBackend {
       return data as DraftMap;
     },
 
+    async shapesInMapArea(importId, area) {
+      const { data, error, response } = await api.GET(
+        "/v1/site-imports/{importId}/shapes-in-map-area",
+        { params: { path: { importId }, query: area } },
+      );
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data.places;
+    },
+
+    async suggestedOutlines(importId) {
+      const items: SuggestedOutline[] = [];
+      let cursor: string | undefined;
+      do {
+        const { data, error, response } = await api.GET(
+          "/v1/site-imports/{importId}/suggested-outlines",
+          { params: { path: { importId }, query: { cursor, limit: PAGE } } },
+        );
+        if (data === undefined) throw new ApiError(response.status, error);
+        items.push(...(data.items as SuggestedOutline[]));
+        cursor = cursorOf(data.next);
+      } while (cursor !== undefined);
+      return items;
+    },
+
+    async acceptOutlines(draft, numbers) {
+      const answer = await api.POST(
+        "/v1/site-imports/{importId}/accept-outlines",
+        { params: ifMatch(draft), body: { numbers } },
+      );
+      return reviewOutcome(answer);
+    },
+
+    async leaveOutRest(draft, plot) {
+      const answer = await api.POST(
+        "/v1/site-imports/{importId}/shapes/{place}/leave-out-rest",
+        { params: atPlace(draft, plot) },
+      );
+      return reviewOutcome(answer);
+    },
+
     async mark(draft, selection, mark) {
       const answer = await api.POST("/v1/site-imports/{importId}/mark", {
         params: ifMatch(draft),
         body: { selection, mark },
       });
-      return reviewOutcome({ ...answer, data: answer.data?.import });
+      const outcome = reviewOutcome({ ...answer, data: answer.data?.import });
+      return outcome.ok
+        ? { ...outcome, passedOver: answer.data?.passedOver }
+        : outcome;
     },
 
     async joinPoints(draft, selection) {

@@ -8,14 +8,21 @@ import {
   type UploadFailure,
 } from "@/application/site/file-problems";
 import type { ReviewOutcome } from "@/application/site/ports";
-import type { LandFileUpload, MatchCandidates, Readiness } from "@/domain/site";
+import type {
+  LandFileUpload,
+  MatchCandidates,
+  PassedOver,
+  Readiness,
+} from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { projectPath, reviewPath, sitePath } from "@/lib/routes";
 import {
+  acceptSchema,
   candidatesSchema,
   describeSchema,
   draftSchema,
   editSchema,
+  inMapAreaSchema,
   joinSchema,
   landImportSchema,
   landUploadSchema,
@@ -106,7 +113,12 @@ const r = messages.site.review;
 
 /** How a change to a draft ended, in the words the page shows. */
 export type ReviewStep =
-  | { ok: true; version: number }
+  | {
+      ok: true;
+      version: number;
+      /** After marking: the shapes that could not take the mark, by cause. */
+      passedOver?: PassedOver[];
+    }
   | { ok: false; message: string }
   | { ok: false; blockers: Readiness["blockers"] };
 
@@ -114,7 +126,12 @@ function stepOf(
   draft: { projectId: string },
   outcome: ReviewOutcome,
 ): ReviewStep {
-  if (outcome.ok) return { ok: true, version: outcome.import.version };
+  if (outcome.ok)
+    return {
+      ok: true,
+      version: outcome.import.version,
+      passedOver: outcome.passedOver,
+    };
   switch (outcome.reason) {
     case "closed":
       return leaveFor(projectPath(draft.projectId), draft.projectId);
@@ -136,8 +153,25 @@ export async function markShapes(request: unknown): Promise<ReviewStep> {
   const input = markSchema.parse(request);
   return stepOf(
     input,
-    await site.markShapes(refOf(input), { places: input.places }, input.mark),
+    await site.markShapes(refOf(input), input.selection, input.mark),
   );
+}
+
+/** The ids of the shapes that a map area selects: those wholly inside it. */
+export async function shapesInMapArea(request: unknown): Promise<string[]> {
+  const { importId, area } = inMapAreaSchema.parse(request);
+  return (await site.getShapesInMapArea(importId, area)).map(String);
+}
+
+export async function acceptOutlines(request: unknown): Promise<ReviewStep> {
+  const input = acceptSchema.parse(request);
+  return stepOf(input, await site.acceptOutlines(refOf(input), input.numbers));
+}
+
+/** Leaves out each shape inside a plot that nobody has marked. */
+export async function leaveOutRest(request: unknown): Promise<ReviewStep> {
+  const input = shapeSchema.parse(request);
+  return stepOf(input, await site.leaveOutRest(refOf(input), input.place));
 }
 
 export async function joinPoints(request: unknown): Promise<ReviewStep> {
@@ -210,8 +244,8 @@ export async function confirmImport(request: unknown): Promise<ReviewStep> {
 
 /** The ids of the shapes behind a filter of the import summary. */
 export async function listedShapes(request: unknown): Promise<string[]> {
-  const { importId, filter } = listedSchema.parse(request);
-  return (await site.getListed(importId, filter)) ?? [];
+  const { importId, filter, insidePlot } = listedSchema.parse(request);
+  return (await site.getListed(importId, filter, insidePlot)) ?? [];
 }
 
 /** The shapes that may be a plot or obstacle of the current site, the likeliest first, and why each other shape may not. */

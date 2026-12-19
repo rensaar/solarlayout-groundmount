@@ -511,7 +511,9 @@
         "cannot-be-that": "A point cannot be a plot, and joined points cannot be an obstacle. Some shapes with a problem can only be left out. Mark these shapes as something else, or join points into a plot.",
         "not-an-obstacle": "Only an obstacle has a type, a height and a width. Mark the shape as an obstacle first.",
         "no-such-defect": "This problem was already dealt with. The page now shows the shape as it is.",
-        "no-such-match": "This match is no longer offered. The page now shows the shape as it is."
+        "no-such-match": "This match is no longer offered. The page now shows the shape as it is.",
+        "no-such-outline": "This outline is no longer suggested. The page now shows the draft as it is.",
+        "not-a-plot": "Only a plot has shapes inside it to leave out. Mark the shape as a plot first."
       },
       "notFound": "Import not found",
       "notFoundDetail": "The address may be mistyped, or the import may belong to another project.",
@@ -539,7 +541,29 @@
       "toResolve": "{count} to resolve",
       "more": "More",
       "details": "Details",
-      "allShapes": "All shapes"
+      "allShapes": "All shapes",
+      "passedOver": {
+        "title": {
+          "one": "# shape could not take this mark",
+          "many": "# shapes could not take this mark"
+        },
+        "cause": {
+          "point-not-plot": {
+            "one": "# point cannot be a plot.",
+            "many": "# points cannot be plots."
+          },
+          "joined-not-obstacle": {
+            "one": "# joined plot cannot be an obstacle.",
+            "many": "# joined plots cannot be obstacles."
+          },
+          "only-left-out": {
+            "one": "# shape with a defect can only be left out.",
+            "many": "# shapes with a defect can only be left out."
+          }
+        }
+      },
+      "outlineOnlyLeftOut": "It has an open defect, so it can only be left out.",
+      "leaveOutRest": "Leave out the rest"
     },
     "page": {
       "title": "Site",
@@ -604,6 +628,25 @@
           "one": "# plot or obstacle will be removed from the site",
           "many": "# plots or obstacles will be removed from the site",
           "action": "Show on the map"
+        },
+        "insidePlot": {
+          "text": "Inside {plot}: {shapes} not marked, so left out",
+          "areas": {
+            "one": "# area",
+            "many": "# areas"
+          },
+          "lines": {
+            "one": "# line",
+            "many": "# lines"
+          },
+          "points": {
+            "one": "# point",
+            "many": "# points"
+          }
+        },
+        "unmarkedOutside": {
+          "one": "# shape outside the plots not marked, so left out",
+          "many": "# shapes outside the plots not marked, so left out"
         }
       },
       "head": {
@@ -806,6 +849,24 @@
         },
         "empty": "No joined plots to check",
         "match": "joined plots"
+      },
+      "insidePlot": {
+        "chip": "Inside {plot}",
+        "found": {
+          "one": "# shape inside the plot not marked",
+          "many": "# shapes inside the plot not marked"
+        },
+        "empty": "No shapes inside the plot left to mark",
+        "match": "shapes inside the plot"
+      },
+      "unmarkedOutside": {
+        "chip": "Outside the plots",
+        "found": {
+          "one": "# shape outside the plots not marked",
+          "many": "# shapes outside the plots not marked"
+        },
+        "empty": "No shapes outside the plots left to mark",
+        "match": "shapes outside the plots"
       }
     },
     "details": {
@@ -897,7 +958,8 @@
       "openBoundary": {
         "title": "The boundary is open.",
         "action": "Close with a straight line",
-        "body": "Its ends are {gap} apart, more than the {limit} that closes by itself."
+        "body": "Its ends are {gap} apart, more than the {limit} that closes by itself.",
+        "undone": "Its ends are {gap} apart. They are open again because the repair was undone."
       },
       "crossing": {
         "title": "The boundary crosses itself.",
@@ -905,7 +967,8 @@
         "keep": "Keep part {part} · {area}",
         "choice": "The part to keep",
         "larger": "the larger part",
-        "action": "Keep part {part}"
+        "action": "Keep part {part}",
+        "undone": "The loop is {area}. It is back because the repair was undone."
       },
       "repairDone": {
         "hole": "Repaired: a hole that crossed the outer edge was cut at the edge.",
@@ -940,6 +1003,10 @@
         "unknown": {
           "title": "This shape cannot be used.",
           "body": "It has a defect that cannot be fixed here. Leave it out, or fix it in the file and import it again."
+        },
+        "holeCutUndone": {
+          "title": "A hole crosses the outer edge.",
+          "body": "Its repair was undone. Leave the shape out, or fix it in the file and import it again."
         }
       },
       "voltageNotKnown": {
@@ -1251,6 +1318,23 @@
         "join": "Join into a plot",
         "clear": "Clear selection"
       }
+    },
+    "outlines": {
+      "title": "Suggested outlines",
+      "body": "An outline holds other shapes of the file, so it may be the site boundary. Select the ones to accept as plots.",
+      "unnamed": "Outline {number}",
+      "joined": {
+        "one": "joined from # line",
+        "many": "joined from # lines"
+      },
+      "accepted": "Accepted",
+      "show": "Show {name} on the map",
+      "accept": {
+        "none": "Accept as plots",
+        "one": "Accept # outline as a plot",
+        "many": "Accept # outlines as plots"
+      },
+      "tab": "Outlines"
     }
   }
 }

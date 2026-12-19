@@ -91,6 +91,10 @@ export interface ShapeListProps extends Omit<
   filteredIds?: readonly string[];
   /** What the API says about confirming: the counts of To resolve and the narrower filters. */
   readiness?: Readiness;
+  /** For the "inside-plot" filter: the plot it is about, and the API's count of what is inside. */
+  insidePlot?: { name: string; count: number };
+  /** A button for what a narrower filter lists, beside its count: "Leave out the rest". */
+  filterAction?: ReactNode;
   /** What the flags say: problems, or in Changes what is new. Default "use". */
   view?: SiteMapView;
   /** Choosing a shape as the answer to something, here or on the map. */
@@ -153,6 +157,8 @@ export function ShapeList({
   onFilterChange,
   filteredIds,
   readiness,
+  insidePlot,
+  filterAction,
   view = "use",
   pick,
   summary,
@@ -219,7 +225,11 @@ export function ShapeList({
   );
   const narrow = theirs && filter !== "to-resolve" ? filter : undefined;
   const narrowCount = narrow
-    ? (listed ?? readinessCount(readiness, narrow) ?? 0)
+    ? (listed ??
+      (narrow === "inside-plot"
+        ? insidePlot?.count
+        : readinessCount(readiness, narrow)) ??
+      0)
     : 0;
   const totals = useMemo(() => countByFolder(shapes), [shapes]);
   const top = useMemo(() => treeOf(shown), [shown]);
@@ -496,6 +506,7 @@ export function ShapeList({
     : "shape";
   const starts = shown.every((s) => s.name.toLowerCase().startsWith(q));
   const named = words.filter[FILTER_KEYS[filter]];
+  const chip = fill(named.chip, { plot: insidePlot?.name ?? "" });
   const said = searching
     ? fill(
         plural(shown.length, list.search[starts ? "starts" : "holds"][kind]),
@@ -572,9 +583,9 @@ export function ShapeList({
           {narrow && !searching ? (
             <div className="flex flex-wrap items-center gap-2 px-3 pt-2">
               <span className="inline-flex h-control-sm max-w-full items-center gap-1 overflow-clip rounded-full bg-surface-raised pl-3 text-sm text-default shadow-button-secondary">
-                <span className="truncate">{named.chip}</span>
+                <span className="truncate">{chip}</span>
                 <RemoveButton
-                  aria-label={fill(list.removeFilter, { filter: named.chip })}
+                  aria-label={fill(list.removeFilter, { filter: chip })}
                   onClick={() => {
                     setFilter(buttonOf(filter));
                   }}
@@ -584,6 +595,7 @@ export function ShapeList({
               <span role="status" className="min-w-0 flex-1 text-sm text-muted">
                 {plural(narrowCount, named.found)}
               </span>
+              {narrowCount > 0 ? filterAction : null}
             </div>
           ) : null}
           {narrowed && !narrow && !loading && shown.length > 0 ? (
@@ -612,7 +624,7 @@ export function ShapeList({
           <div
             role="group"
             aria-busy="true"
-            aria-label={named.chip}
+            aria-label={chip}
             className="grid gap-1 px-4 pt-2 pb-2"
           >
             {Array.from({ length: 6 }, (_, i) => (

@@ -39,6 +39,8 @@ export interface OpenBoundaryProps extends Worded {
   gap: number;
   /** The widest gap, in metres, that the import closes by itself. */
   limit: number;
+  /** A repair that closed it was undone: the words say that, not the limit. */
+  undone?: boolean;
   /** Fly the map to the gap. */
   onShow?: () => void;
   /** The button is pointed at or focused: preview the closing edge on the map. */
@@ -52,6 +54,7 @@ export function OpenBoundary({
   words,
   gap,
   limit,
+  undone = false,
   onShow,
   onPreview,
   onClose,
@@ -80,7 +83,7 @@ export function OpenBoundary({
         </>
       }
     >
-      {fill(words.fix.openBoundary.body, {
+      {fill(words.fix.openBoundary[undone ? "undone" : "body"], {
         gap: formatLength(gap),
         limit: formatLength(limit),
       })}
@@ -102,6 +105,8 @@ export interface CrossingBoundaryProps extends Worded {
   parts: readonly [BoundaryPart, BoundaryPart];
   /** The largest loop, in square metres, that the import removes by itself. */
   limit: number;
+  /** A repair that removed the loop was undone: the words say that, not the limit. */
+  undone?: boolean;
   /** The part chosen now, when the page draws it on the map. */
   chosenId?: string;
   onChoose?: (id: string) => void;
@@ -115,6 +120,7 @@ export function CrossingBoundary({
   words,
   parts,
   limit,
+  undone = false,
   chosenId,
   onChoose,
   onShow,
@@ -170,7 +176,7 @@ export function CrossingBoundary({
         </>
       }
     >
-      {fill(words.fix.crossing.body, {
+      {fill(words.fix.crossing[undone ? "undone" : "body"], {
         area: formatArea(smaller.area),
         limit: formatArea(limit),
       })}
@@ -365,11 +371,15 @@ export function JoinedPlot({
 
 /** Why a defect of the kind "other" cannot be fixed here. */
 type OtherDefectReason =
-  "too-few-corners" | "hole-cannot-be-cut" | "loop-in-a-hole";
+  | "too-few-corners"
+  | "hole-cannot-be-cut"
+  | "hole-cut-undone"
+  | "loop-in-a-hole";
 
 const REASON = {
   "too-few-corners": "tooFewCorners",
   "hole-cannot-be-cut": "holeCannotBeCut",
+  "hole-cut-undone": "holeCutUndone",
 } as const;
 
 interface OtherDefectActions extends Worded {

@@ -13,6 +13,7 @@ import {
   OctagonAlert,
   Ruler,
   Shapes,
+  SquareDashed,
   Split,
   Tag,
   TriangleAlert,
@@ -24,6 +25,8 @@ import { fill, listed, type Plural, plural } from "../../lib/words";
 import type { ShapeUse, SiteShape } from "../site-map";
 import {
   type BlockerKind,
+  type InsidePlot,
+  leftOutCount,
   type ListedKind,
   noticeCount,
   type NoticeKind,
@@ -48,7 +51,11 @@ export interface ImportSummaryProps extends Omit<
   /** What stops the confirmation and what is good to know, from the API. */
   readiness: Readiness;
   /** Show the shapes a line is about in the list. */
-  onFilter: (kind: ListedKind) => void;
+  onFilter: (kind: ListedKind | "unmarked-outside") => void;
+  /** Each plot that holds shapes nobody has marked, from the API. Each has a line of its own. */
+  insidePlots?: readonly InsidePlot[];
+  /** Show the shapes that 1 plot holds, by the plot's id. */
+  onShowInside?: (plotId: string) => void;
   /** What the file holds that the map does not show. */
   notShown?: readonly NotShown[];
   /**
@@ -119,7 +126,7 @@ const BLOCKERS: readonly Line<BlockerKind>[] = [
   },
 ];
 
-const NOTICES: readonly Line<NoticeKind>[] = [
+const NOTICES: readonly Line<Exclude<NoticeKind, "inside-plot">>[] = [
   {
     kind: "removed",
     icon: CircleMinus,
@@ -163,7 +170,7 @@ const NOT_SHOWN: readonly NotShownKind[] = [
 /** The lines that the API has a count for, in the design's order. */
 function linesOf<K extends string>(
   lines: readonly Line<K>[],
-  given: readonly { kind: K; count: number }[],
+  given: readonly { kind: string; count: number }[],
 ) {
   return lines.flatMap((line) => {
     const count = given.find(({ kind }) => kind === line.kind)?.count ?? 0;
@@ -181,6 +188,8 @@ export function ImportSummary({
   shapes,
   readiness,
   onFilter,
+  insidePlots = [],
+  onShowInside,
   notShown = [],
   compact = false,
   blocked = false,
@@ -196,10 +205,23 @@ export function ImportSummary({
   const blockers = outOfDate ? [outOfDate] : all;
   const notices = linesOf(NOTICES, readiness.notices);
   const removed = noticeCount(readiness, "removed");
-  const noticesLine = `${summary.head.notices} · ${formatCount(notices.length)}`;
+  const noticesLine = `${summary.head.notices} · ${formatCount(notices.length + insidePlots.length)}`;
 
   const noticeList = (
     <ul className="grid gap-1">
+      {insidePlots.map((plot) => (
+        <Item
+          key={plot.id}
+          icon={SquareDashed}
+          ink="text-muted"
+          strong={false}
+          onClick={() => {
+            onShowInside?.(plot.id);
+          }}
+        >
+          {insideText(summary, plot)}
+        </Item>
+      ))}
       {notices.map(({ kind, count, icon, ink, text }) =>
         kind === "removed" ? (
           // A removed one has no shape in the draft to list: the map shows it.
@@ -225,10 +247,16 @@ export function ImportSummary({
             ink={ink}
             strong={false}
             onClick={() => {
-              onFilter(kind);
+              onFilter(
+                kind === "unmarked" && insidePlots.length > 0
+                  ? "unmarked-outside"
+                  : kind,
+              );
             }}
           >
-            {text(summary, count)}
+            {kind === "unmarked" && insidePlots.length > 0
+              ? plural(count, summary.notice.unmarkedOutside)
+              : text(summary, count)}
           </Item>
         ),
       )}
@@ -273,7 +301,7 @@ export function ImportSummary({
                 blockers.map(({ count, text }) => text(summary, count)),
               ),
               unmarked: plural(
-                noticeCount(readiness, "unmarked"),
+                leftOutCount(readiness),
                 confirm.blocked.body.unmarked,
               ),
             }),
@@ -334,7 +362,7 @@ export function ImportSummary({
           )}
         </ul>
       </Group>
-      {notices.length === 0 ? null : compact ? (
+      {notices.length + insidePlots.length === 0 ? null : compact ? (
         <details className="border-t border-default pt-2">
           <Summary icon={Info}>{noticesLine}</Summary>
           <div className="mt-1">{noticeList}</div>
@@ -375,6 +403,24 @@ export function ImportSummary({
     </section>
   );
 }
+
+/** "Inside Boundary 1: 375 areas and 465 points not marked, so left out". */
+const insideText = (
+  { notice: { insidePlot } }: Words,
+  { name, areas, lines, points }: InsidePlot,
+): string =>
+  fill(insidePlot.text, {
+    plot: name,
+    shapes: listed(
+      (
+        [
+          [areas, insidePlot.areas],
+          [lines, insidePlot.lines],
+          [points, insidePlot.points],
+        ] as const
+      ).flatMap(([n, words]) => (n > 0 ? plural(n, words) : [])),
+    ),
+  });
 
 /** A count in words, "1,284 shapes", with the number set apart. */
 function Counted({ n, words }: { n: number; words: Plural }) {

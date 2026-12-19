@@ -3,6 +3,7 @@ import type { MapPosition, MapTokens } from "../../map-base";
 import { contains } from "../../map-base/geometry";
 import { describeShape, formatArea, formatLength } from "./describe";
 import { extentOf, featuresOf, type SiteMapView, statusesOf } from "./map-data";
+import { overlayOf } from "./map-overlay";
 import { selectionFit } from "./map-shapes";
 import { legendOf } from "./SiteMapChrome";
 import type { ShapeGeometry, SiteShape } from "./types";
@@ -165,6 +166,31 @@ describe("where things sit", () => {
     const at = featureOf(joined, "status")?.geometry.coordinates;
     expect(at?.[0]).toBeCloseTo(1);
     expect(at?.[1]).toBeCloseTo(1);
+  });
+
+  it("numbers the points a plot is joined from, and not lines", () => {
+    const numbersOf = (geometry: ShapeGeometry) => {
+      const source = shape({ id: "1", geometry });
+      const joined = shape({
+        id: "2",
+        geometry: polygon(square(0, 0, 2)),
+        joinedFrom: ["1"],
+      });
+      return overlayOf({
+        shapes: new Map([source, joined].map((s) => [s.id, s])),
+        selected: [],
+      }).map((it) => it.properties.text);
+    };
+    expect(numbersOf({ type: "Point", coordinates: [0, 0] })).toEqual(["1"]);
+    expect(
+      numbersOf({
+        type: "LineString",
+        coordinates: [
+          [0, 0],
+          [0, 2],
+        ],
+      }),
+    ).toEqual([]);
   });
 
   it("keeps a selection, its casing and half its marker clear of the controls", () => {

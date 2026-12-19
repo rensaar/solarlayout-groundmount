@@ -1,6 +1,19 @@
-import { expect, fn, spyOn, userEvent, waitFor, within } from "storybook/test";
+import {
+  expect,
+  fn,
+  mocked,
+  spyOn,
+  userEvent,
+  waitFor,
+  within,
+} from "storybook/test";
 import { space } from "@rensaar/tokens";
-import { MapSwatch, SiteMap } from "../../../src/site/site-map";
+import { boundsOf } from "../../../src/map-base/geometry";
+import {
+  MapSwatch,
+  SiteMap,
+  type SiteMapProps,
+} from "../../../src/site/site-map";
 import { words } from "../../words";
 import preview from "../../../.storybook/preview";
 import { atMobile } from "../../viewports";
@@ -34,6 +47,10 @@ const meta = preview.meta({
     await readMap(canvasElement);
   },
 });
+
+/** Each area the map gave, and what it was for. */
+const sweptOf = (onSweep: SiteMapProps["onSweep"]) =>
+  onSweep ? mocked(onSweep).mock.calls : [];
 
 /** The approved Map card, on the plain ground. */
 export const Card = meta.story({ args: { selectedIds: ["plot-2"] } });
@@ -160,11 +177,12 @@ export const MarkingWithKeys = meta.story({
 export const FitClearOfTheControls = meta.story({
   args: {
     tool: "select",
+    onSweep: fn(),
     // Taller than wide, so that it fills the map from top to bottom.
     shapes: SITE.filter((shape) => /^(Polygon|BP-0[45])/.test(shape.name)),
   },
-  play: async ({ canvasElement }) => {
-    const { c, map, isNamed, isDrawn } = await readMap(canvasElement);
+  play: async ({ args, canvasElement }) => {
+    const { c, map, isDrawn } = await readMap(canvasElement);
     await isDrawn();
     const box = map.getBoundingClientRect();
     const part = (y: number) => (y - box.top) / box.height;
@@ -175,32 +193,61 @@ export const FitClearOfTheControls = meta.story({
     const bottom = part(c.getByText(legend.title).getBoundingClientRect().top);
     map.focus();
     await userEvent.keyboard("f");
-    await drag(map, [0, 0], [1, top]);
-    await isNamed(nameOf(5));
-    await drag(map, [0, bottom], [1, 1]);
-    await isNamed(nameOf(5));
-    await drag(map, [0, top], [1, bottom]);
-    await isNamed(nameOf(5, 5));
+    const [west, south, east, north] =
+      boundsOf(args.shapes.map((shape) => shape.geometry)) ?? [];
+    if (west === undefined) throw new Error("There is nothing to fit.");
+    // What is between the controls holds every shape, once the map is there.
+    await waitFor(async () => {
+      await drag(map, [0, top], [1, bottom]);
+      const [area] = sweptOf(args.onSweep).at(-1) ?? [];
+      await expect(area?.west).toBeLessThan(west);
+      await expect(area?.south).toBeLessThan(south ?? NaN);
+      await expect(area?.east).toBeGreaterThan(east ?? NaN);
+      await expect(area?.north).toBeGreaterThan(north ?? NaN);
+    });
   },
 });
 
-/** Dragging with Select area chooses what it touches; Shift adds, Alt removes. */
+/** Suggested outlines being chosen are drawn over the shapes, with their names. */
+export const WithOutlines = meta.story({
+  tags: ["!test"],
+  args: {
+    outlines: [
+      {
+        geometry: area([
+          [-40, -40],
+          [420, -40],
+          [420, 420],
+          [-40, 420],
+        ]),
+        label: "Outline 1",
+      },
+    ],
+  },
+});
+
+/** Dragging with Select area gives the page the area: which shapes it selects is the page's to find. Shift adds, Alt removes. */
 export const SelectArea = meta.story({
-  args: { tool: "select" },
-  play: async ({ canvasElement }) => {
-    const { map, says, isNamed, isDrawn } = await readMap(canvasElement);
+  args: { tool: "select", onSweep: fn() },
+  play: async ({ args, canvasElement }) => {
+    const { map, isNamed, isDrawn } = await readMap(canvasElement);
     await isDrawn();
-    await drag(map, [0.64, 0.02], [0.98, 0.98]);
-    const counts = SITE.map((_, i) => i + 1);
-    const chosen = () =>
-      counts.find((n) => map.ariaLabel === nameOf(SITE.length, n)) ?? 0;
-    await waitFor(() => expect(chosen()).toBeGreaterThan(0));
-    const some = chosen();
-    await expect(some).toBeLessThan(SITE.length);
-    await drag(map, [0.02, 0.02], [0.98, 0.98], { shiftKey: true });
-    await says(fill(say.say.selected, { count: String(SITE.length) }));
-    await drag(map, [0.64, 0.02], [0.98, 0.98], { altKey: true });
-    await isNamed(nameOf(SITE.length, SITE.length - some));
+    await drag(map, [0.9, 0.9], [0.1, 0.1]);
+    await drag(map, [0.5, 0.1], [0.9, 0.9], { shiftKey: true });
+    await drag(map, [0.5, 0.1], [0.9, 0.9], { altKey: true });
+    const calls = sweptOf(args.onSweep);
+    await expect(calls.map(([, how]) => how)).toEqual([
+      "only",
+      "add",
+      "remove",
+    ]);
+    const [whole, half] = calls.map(([area]) => area);
+    if (!whole || !half) throw new Error("No area was given.");
+    await expect(whole.west).toBeLessThan(half.west);
+    await expect(half.west).toBeLessThan(half.east);
+    await expect(whole.south).toBeLessThan(whole.north);
+    await expect(whole.east).toBeCloseTo(half.east);
+    await isNamed(nameOf(SITE.length));
   },
 });
 

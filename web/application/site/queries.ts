@@ -14,6 +14,7 @@ import type {
   SiteRevisionSummary,
   ShapeKind,
   SiteChange,
+  SuggestedOutline,
 } from "@/domain/site";
 import type { ShapeFilter, SiteBackend } from "./ports";
 import { draftShapes } from "./shapes";
@@ -31,6 +32,8 @@ export interface Review {
   land: Record<string, CurrentLand>;
   /** What confirming does to each plot and obstacle, for the map's Changes view. Empty without a site. */
   changes: SiteChange[];
+  /** The outlines that may be the site's boundary, largest first. */
+  outlines: SuggestedOutline[];
 }
 
 /** The draft, with every shape, or null when the caller's organisation has no such import. */
@@ -42,10 +45,11 @@ export async function review(
   if (found === null) return null;
   const { siteId, startedFrom } = found;
   const fromSite = siteId !== undefined && startedFrom !== undefined;
-  const [map, from, changes] = await Promise.all([
+  const [map, from, changes, outlines] = await Promise.all([
     site.map(importId),
     fromSite ? site.revision(siteId, startedFrom) : null,
     fromSite ? site.changes(importId) : [],
+    found.suggestedOutlines > 0 ? site.suggestedOutlines(importId) : [],
   ]);
   const facts = map.features.map((it) => it.properties.shape);
   return {
@@ -73,6 +77,7 @@ export async function review(
       ]),
     ]) as Record<string, CurrentLand>,
     changes,
+    outlines,
   };
 }
 
@@ -80,7 +85,9 @@ export async function review(
 export type ListFilter =
   | "to-resolve"
   | Exclude<BlockerKind, "out-of-date" | "no-plot">
-  | Exclude<NoticeKind, "unmarked" | "removed">;
+  | Exclude<NoticeKind, "unmarked" | "removed">
+  /** The notice about unmarked shapes, which leaves out the ones inside plots. */
+  | "unmarked-outside";
 
 const BLOCKERS: readonly string[] = [
   "open-defect",
@@ -92,20 +99,31 @@ const BLOCKERS: readonly string[] = [
 /**
  * The places, as ids, of the shapes behind a filter, as the backend finds
  * them. To resolve is every blocker the draft has that is about a shape.
+ * Inside a plot is about 1 plot, by its place.
  */
 export async function listed(
   site: SiteBackend,
   draft: SiteImport,
   filter: ListFilter,
+  insidePlot?: number,
 ): Promise<string[]> {
   const filters: ShapeFilter[] =
-    filter === "to-resolve"
-      ? draft.readiness.blockers
-          .filter((it) => BLOCKERS.includes(it.kind))
-          .map((it) => ({ blocker: it.kind }))
-      : BLOCKERS.includes(filter)
-        ? [{ blocker: filter as BlockerKind }]
-        : [{ notice: filter as NoticeKind }];
+    insidePlot !== undefined
+      ? [{ insidePlot }]
+      : filter === "to-resolve"
+        ? draft.readiness.blockers
+            .filter((it) => BLOCKERS.includes(it.kind))
+            .map((it) => ({ blocker: it.kind }))
+        : BLOCKERS.includes(filter)
+          ? [{ blocker: filter as BlockerKind }]
+          : [
+              {
+                notice:
+                  filter === "unmarked-outside"
+                    ? "unmarked"
+                    : (filter as NoticeKind),
+              },
+            ];
   const maps = await Promise.all(filters.map((it) => site.map(draft.id, it)));
   const places = new Set(
     maps.flatMap((map) => map.features.map((it) => it.id)),

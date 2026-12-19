@@ -198,6 +198,8 @@ export function ShapeDetails({
   return (
     <Inspector {...props}>
       <InspectorHeader
+        // TODO(finding 21): the header does not break a long word itself.
+        className="wrap-anywhere"
         picture={
           use ? <MapSwatch of={{ use, form: form ?? "Polygon" }} /> : undefined
         }

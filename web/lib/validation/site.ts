@@ -28,9 +28,32 @@ export const draftSchema = z.object({
 const placeSchema = z.number().int().min(0);
 const placesSchema = z.array(placeSchema).min(1).max(100_000);
 
+const mapAreaSchema = z.object({
+  west: z.number(),
+  south: z.number(),
+  east: z.number(),
+  north: z.number(),
+});
+
+const selectionSchema = z.union([
+  z.object({ places: placesSchema }),
+  z.object({ folder: z.array(z.string()).min(1) }),
+  z.object({ mapArea: mapAreaSchema }),
+]);
+
 export const markSchema = draftSchema.extend({
-  places: placesSchema,
+  selection: selectionSchema,
   mark: z.enum(["plot", "obstacle", "left-out"]),
+});
+
+export const inMapAreaSchema = z.object({
+  importId: draftSchema.shape.importId,
+  area: mapAreaSchema,
+});
+
+/** The numbers of the suggested outlines to mark as plots. */
+export const acceptSchema = draftSchema.extend({
+  numbers: z.array(z.number().int().positive()).min(1),
 });
 
 export const joinSchema = draftSchema.extend({ places: placesSchema });
@@ -99,10 +122,14 @@ export const listedSchema = z.object({
     "unanswered-match",
     "no-type",
     "no-height",
+    "inside-plot",
+    "unmarked-outside",
     "split-plot",
     "line-to-check",
     "joined-plot",
   ]),
+  /** For inside-plot: the plot's place. */
+  insidePlot: placeSchema.optional(),
 });
 
 /** A draft of the current revision, to change names and obstacle facts. */
