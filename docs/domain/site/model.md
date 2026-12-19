@@ -147,6 +147,7 @@ classDiagram
       resolve(shape, choice)
       undoRepair(shape, defect)
       undo()
+      redo()
       confirmMatch(shape, plot or obstacle)
       markAsNew(shape)
       obstaclesChecked()
@@ -268,9 +269,9 @@ classDiagram
 | The cut is made when the draft starts, in any area. If it leaves more than 1 part of over 1 m², or none, the shape can only be left out.                                                                                                                                                                                                                          | Domain expert (Q45, Q56)                                     |
 | A repair that the user undoes has its own state, undone: the defect is open again because the user undid the repair, and the screen says so. Each rule about an open defect holds for an undone one too.                                                                                                                                                          | Domain expert (Q66)                                          |
 | The user can also undo a defect that the user resolved. It then goes back to the state it had before: undone or open.                                                                                                                                                                                                                                             | Assumption (A29, A40)                                        |
-| The import keeps the user's changes in order. Undo reverses the last one, as often as needed, until the import is confirmed or discarded.                                                                                                                                                                                                                         | DDD review, for Arun Patra to agree                          |
-| 1 action of the user is 1 change, however many shapes it changes. Undo brings back everything as it was before the action: marks, names, facts, repairs, matches, joined plots, suggestions, and whether the obstacles are checked. An undone change is not kept.                                                                                                 | Assumption (A59)                                             |
-| An automatic repair is not a change of the user's, so Undo does not reach it. Undoing a repair, or a defect that the user resolved, is a change like any other, and Undo reverses it too.                                                                                                                                                                         | Assumption (A60)                                             |
+| The import keeps the user's changes in order. Undo reverses the last one, as often as needed. Redo brings back what was undone, until the user makes a new change, which drops what was undone. Both work until the import is confirmed or discarded.                                                                                                             | Domain expert (Q78)                                          |
+| 1 action of the user is 1 change, however many shapes it changes. It keeps only what it touched, before and after: marks, names, facts, repairs, matches, joined plots, suggestions, and whether the obstacles are checked. Undo puts back what was before, and Redo what came after.                                                                             | DDD review; Assumption (A59)                                 |
+| An automatic repair is not a change of the user's, so Undo does not reach it. Undoing a repair, or a defect that the user resolved, is a change like any other, so Undo and Redo work on it too.                                                                                                                                                                  | Assumption (A60)                                             |
 | A gap over 100 m, or a gap whose repair was undone, stays open until the user closes it with a straight line or leaves the shape out.                                                                                                                                                                                                                             | Domain expert (Q10, Q18, Q41)                                |
 | A shape with any other defect, such as fewer than 3 different corners, can only be left out.                                                                                                                                                                                                                                                                      | Domain expert (Q41, Q56)                                     |
 | A shape that can only be left out cannot be marked as a plot or obstacle: the mark is refused.                                                                                                                                                                                                                                                                    | Domain expert (Q56)                                          |
@@ -363,6 +364,7 @@ classDiagram
             <<aggregate root>>
             SiteImportId id
             undo()
+            redo()
             areaOfPlots()
             obstaclesChecked()
             progress()
@@ -370,7 +372,8 @@ classDiagram
         class DraftChange {
             <<value object>>
             what the user did
-            the draft as it was before
+            what it touched, before and after
+            done or undone
         }
         class ImportProgress {
             <<value object>>
@@ -419,9 +422,9 @@ classDiagram
 
 The rules are in the table above. This diagram shows what the review needs to lead the user step by step ([issue 81](https://github.com/rensaar/solarlayout-groundmount/issues/81)).
 
-- **Undo:** the changes live inside the import, so they last when the user closes the page. They are no longer needed once the import is confirmed or discarded.
+- **Undo and Redo:** the changes live inside the import, so they last when the user closes the page. A change never holds a copy of the draft: a file can have more than 15,000 shapes, and 1 change often touches 1 of them. The changes are no longer needed once the import is confirmed or discarded.
 - **Progress:** it holds facts about the draft. Which step to show, and which steps can be opened, follows from them on the screen.
-- **Progress is for a draft from a file.** A draft from the current revision only changes names and facts (Q36). Undo works in both.
+- **Progress is for a draft from a file.** A draft from the current revision only changes names and facts (Q36). Undo and Redo work in both.
 
 ## Default setbacks and the buildable-area preview
 

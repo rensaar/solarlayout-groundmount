@@ -41,9 +41,9 @@ sequenceDiagram
     UC-->>Web: draft
     Web-->>Engineer: the raw file on the map, defects on top
     loop until the engineer is ready
-      Engineer->>Web: accept suggested outlines, mark shapes,<br/>leave out the rest inside a plot, select points to join,<br/>resolve a defect, undo a repair or undo the last change
-      Web->>UC: acceptOutlines, mark, leaveOutRest, joinPoints, resolve or undo
-      UC->>Imp: acceptOutlines, mark, leaveOutRest, joinPoints, resolve or undo
+      Engineer->>Web: accept suggested outlines, mark shapes,<br/>leave out the rest inside a plot, select points to join,<br/>resolve a defect, undo a repair, or undo and redo a change
+      Web->>UC: acceptOutlines, mark, leaveOutRest, joinPoints, resolve, undo or redo
+      UC->>Imp: acceptOutlines, mark, leaveOutRest, joinPoints, resolve, undo or redo
       opt a line is marked as a plot
         Imp->>Imp: close a gap up to 100 m, then check the boundary for loops
       end
