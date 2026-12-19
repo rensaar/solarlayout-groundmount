@@ -42,24 +42,29 @@ class SuggestedOutlinesTest {
     ) = acceptOutlines(numbers.toSet(), names, current, now)
 
     @Test
-    fun `each outline that holds an area or a line is suggested, the largest first (Q69)`() {
+    fun `each area that stands alone is suggested, whatever it holds, the largest first (Q76)`() {
         val draft =
             draft(
                 rectangle(0, 0, 100, 100),
                 pond,
                 rectangle(1000, 0, 300, 300),
-                line(1010 to 10, 1020 to 20),
-                // It holds only its label, and the last holds nothing (A42).
-                rectangle(2000, 0, 900, 900),
-                point(2050, 50),
-                rectangle(4000, 0, 900, 900),
+                point(1050, 50),
+                rectangle(2000, 0, 200, 200),
             )
 
-        draft.places() shouldContainExactly listOf(listOf(3), listOf(1))
-        draft.suggestedOutlines.map { it.name } shouldContainExactly listOf("Shape 3", "Shape 1")
+        draft.places() shouldContainExactly listOf(listOf(3), listOf(5), listOf(1))
+        draft.suggestedOutlines.map { it.name } shouldContainExactly listOf("Shape 3", "Shape 5", "Shape 1")
         draft.suggestedOutlines
             .first()
             .area.squareMetres shouldBe (90_000.0 plusOrMinus 1.0)
+    }
+
+    @Test
+    fun `a closed line is suggested only when it holds an area or a line (Q69, A42)`() {
+        val closed = line(0 to 0, 400 to 0, 400 to 400, 0 to 400, 0 to 0)
+
+        draft(closed, line(10 to 10, 20 to 20)).places() shouldContainExactly listOf(listOf(1))
+        draft(closed, point(50, 50)).places().shouldBeEmpty()
     }
 
     @Test
@@ -81,7 +86,7 @@ class SuggestedOutlinesTest {
             outline.name.shouldBeNull()
             outline.area.squareMetres shouldBe (100.0 * (200 + gap.toDouble()) plusOrMinus 1.0)
         }
-        outlinesWith(1.1).shouldBeEmpty()
+        outlinesWith(1.1).size shouldBe 2
     }
 
     @Test
@@ -122,7 +127,7 @@ class SuggestedOutlinesTest {
     fun `an outline with a defect that the user must resolve is not suggested`() {
         val crossed = AreaShape(path(0 to 0, 100 to 0, 100 to 120, 120 to 100, 0 to 100, 0 to 0))
 
-        draft(crossed, pond).suggestedOutlines.shouldBeEmpty()
+        draft(crossed, pond).places() shouldContainExactly listOf(listOf(2))
     }
 
     @Test
@@ -136,14 +141,15 @@ class SuggestedOutlinesTest {
             outline.folder shouldContainExactly listOf("Boundary")
             outline.area.squareMetres shouldBe (160_000.0 plusOrMinus 1.0)
         }
-        outlinesWith(110).shouldBeEmpty()
+        // Only the pond is left.
+        outlinesWith(110).map { it.places } shouldContainExactly listOf(listOf(4))
     }
 
     @Test
     fun `lines of 2 folders are not joined`() {
         val (south, east, rest) = pieces()
 
-        draft(inFolder("A", south, east) + inFolder("B", rest, pond)).suggestedOutlines.shouldBeEmpty()
+        draft(inFolder("A", south, east) + inFolder("B", rest, pond)).places() shouldContainExactly listOf(listOf(4))
     }
 
     @Test
@@ -246,9 +252,25 @@ class SuggestedOutlinesTest {
                 // Its 4 villages, with the 2 patches drawn across them inside.
                 "Salgar.kmz" to listOf(6730 to 2134),
                 "Budharmora.kmz" to listOf(24 to 0),
-                // Its 2 plots hold only lines and points, which are not read here.
-                "Bellary.kmz" to emptyList(),
+                // The last is Bellary PS. The lines and points inside are not read here.
+                "Bellary.kmz" to listOf(261 to 0, 138 to 0, 38 to 0),
             )
+    }
+
+    @Test
+    fun `real files that draw only boundaries get each of them suggested (Q76)`() {
+        val suggested =
+            mapOf(
+                "Lakhusar_cleaned.kmz" to 2,
+                "Kudlugi.kmz" to 6,
+                "KORETI.kml" to 7,
+                "Kanotiya.kmz" to 1,
+                "Karni-Nagar.kmz" to 1,
+                "Thoombali.kmz" to 1,
+            )
+
+        suggested.mapValues { (file) -> draft(*SampleFiles.areas(file).toTypedArray()).suggestedOutlines.size } shouldBe
+            suggested
     }
 
     @Test

@@ -7,25 +7,20 @@ import org.locationtech.jts.index.strtree.STRtree
 internal object OutlineSuggestions {
     /**
      * The outer boundary of each piece of land that the clean outlines among
-     * the [shapes] draw, the largest first. Outlines that touch, overlap or
-     * lie within 1 m of each other are 1 piece of land (Q72). An outline that
-     * stands alone is suggested when it holds other areas or lines (Q69).
-     * Names are never used to guess.
+     * the [shapes] draw, the largest first, whatever it holds (Q76). Outlines
+     * that touch, overlap or lie within 1 m of each other are 1 piece of land
+     * (Q72). Names are never used to guess.
      */
     fun suggestFrom(shapes: List<DraftShape>): List<SuggestedOutline> {
         val others = ShapesByPlace(shapes.filter { it.uploaded !is PointShape })
-        // A closed line that holds nothing may be an arrow or the frame of a note, so it is no land (A50).
+        // A closed line that holds nothing may be an arrow or the frame of a note, so it is no land (Q69, A50).
         val land = outlinesDrawnBy(shapes).filter { it.isArea || it.holdsAnyOf(others) }
         return piecesOfLand(land)
-            .mapNotNull { outlines ->
-                val alone = outlines.singleOrNull()
-                when {
-                    alone == null -> joined(outlines)
-                    alone.holdsAnyOf(others) -> SuggestedOutline(alone.name, alone.folder, alone.places, alone.area)
-                    else -> null
-                }
-            }.sortedWith(compareByDescending<SuggestedOutline> { it.area.squareMetres }.thenBy { it.places.first() })
+            .map { it.singleOrNull()?.let(::alone) ?: joined(it) }
+            .sortedWith(compareByDescending<SuggestedOutline> { it.area.squareMetres }.thenBy { it.places.first() })
     }
+
+    private fun alone(outline: Outline) = SuggestedOutline(outline.name, outline.folder, outline.places, outline.area)
 
     private fun joined(outlines: List<Outline>) =
         SuggestedOutline(

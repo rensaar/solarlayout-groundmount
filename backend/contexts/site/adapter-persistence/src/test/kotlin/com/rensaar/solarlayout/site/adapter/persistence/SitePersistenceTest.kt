@@ -115,7 +115,7 @@ class SitePersistenceTest {
     private fun now() = clock.now().truncatedTo(ChronoUnit.MICROS)
 
     @Test
-    fun `a draft comes back whole, with every kind of shape, defect and fact, and its suggested outline`() {
+    fun `a draft comes back whole, with every kind of shape, defect and fact, and its suggested outlines`() {
         val tenant = TenantId.next(ids)
         val draft = reviewedDraft(tenant)
 
@@ -135,7 +135,7 @@ class SitePersistenceTest {
                 DefectKind.GAP to null,
                 DefectKind.OTHER to OtherReason.TOO_FEW_CORNERS,
             )
-        found?.suggestedOutlines.orEmpty().map { it.places } shouldContainExactly listOf(listOf(1))
+        found?.suggestedOutlines.orEmpty().map { it.places } shouldContainExactly listOf(listOf(2), listOf(1))
         read(tenant) { imports.originalFile("a".repeat(SHA_256_LENGTH)) } shouldBe key
     }
 
