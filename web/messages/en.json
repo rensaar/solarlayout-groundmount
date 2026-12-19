@@ -917,7 +917,7 @@
       "selected": "{count} shapes selected",
       "zoomTo": "Zoom to {name}",
       "zoomToSelection": "Zoom to the selection",
-      "joinedFrom": "From {count} points",
+      "joinedFrom": "From {count} shapes",
       "notMarkedMany": "Not marked: they are left out when you confirm.",
       "problems": "Problems",
       "plots": {
@@ -1321,11 +1321,11 @@
     },
     "outlines": {
       "title": "Suggested outlines",
-      "body": "An outline holds other shapes of the file, so it may be the site boundary. Select the ones to accept as plots.",
+      "body": "Each outline may be the site boundary. Land that touches is shown as 1 outline. Select the ones to accept as plots.",
       "unnamed": "Outline {number}",
       "joined": {
-        "one": "joined from # line",
-        "many": "joined from # lines"
+        "one": "joined from # shape",
+        "many": "joined from # shapes"
       },
       "accepted": "Accepted",
       "show": "Show {name} on the map",

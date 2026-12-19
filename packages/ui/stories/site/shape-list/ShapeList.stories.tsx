@@ -334,6 +334,12 @@ export const InsideAPlot = meta.story({
     await expect(c.getByRole("status")).toHaveTextContent(
       plural(2, filters.insidePlot.found),
     );
+    // The button stands clear of the count, also in a narrow panel.
+    const count = c.getByRole("status").getBoundingClientRect();
+    const button = c
+      .getByRole("button", { name: words.review.leaveOutRest })
+      .getBoundingClientRect();
+    await expect(count.top).toBeGreaterThanOrEqual(button.bottom);
   },
 });
 

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { flushSync } from "react-dom";
 import {
   Button,
   Dialog,
@@ -40,7 +41,7 @@ import {
   SuggestedOutlines,
 } from "@solarlayout/ui/site/suggested-outlines";
 import { fill, plural } from "@/application/projects/view";
-import { pickTagOf, type PickTag } from "@/application/site/fixes";
+import { pickTagOf, resolvedIn, type PickTag } from "@/application/site/fixes";
 import { selectionOf, type Swept } from "@/application/site/selection";
 import { removedIds, withChanges } from "@/application/site/shapes";
 import {
@@ -343,14 +344,26 @@ export function ImportReview({
     setFilteredIds(undefined);
   }
 
-  function confirm() {
-    if (toResolve > 0) {
+  /** Moves to the summary, which says what stops the confirmation. */
+  function showBlocked() {
+    // The summary takes the focus only once its panel is shown.
+    flushSync(() => {
       setBlocked(true);
       setPanel("shapes");
-      summaryRef.current?.focus();
-      return;
-    }
-    setConfirming(true);
+    });
+    summaryRef.current?.focus();
+  }
+
+  function confirm() {
+    if (toResolve > 0) showBlocked();
+    else setConfirming(true);
+  }
+
+  function showToResolve() {
+    const place = resolvedIn(draft, outlines);
+    if (place === "summary") return showBlocked();
+    setPanel(place);
+    if (place === "shapes") narrow("to-resolve");
   }
 
   const bar = (
@@ -368,10 +381,7 @@ export function ImportReview({
       onBack={() => router.push(projectPath(projectId))}
       backLabel={r.back}
       toResolve={toResolve}
-      onToResolve={() => {
-        setPanel("shapes");
-        narrow("to-resolve");
-      }}
+      onToResolve={showToResolve}
       secondary={{
         label: r.discard,
         menuLabel: r.discardMenu,

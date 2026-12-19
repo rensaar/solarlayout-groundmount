@@ -16,6 +16,7 @@ import type {
   SiteChange,
   SuggestedOutline,
 } from "@/domain/site";
+import { SHAPE_BLOCKERS } from "./fixes";
 import type { ShapeFilter, SiteBackend } from "./ports";
 import { draftShapes } from "./shapes";
 import type { CurrentLand } from "./view";
@@ -89,13 +90,6 @@ export type ListFilter =
   /** The notice about unmarked shapes, which leaves out the ones inside plots. */
   | "unmarked-outside";
 
-const BLOCKERS: readonly string[] = [
-  "open-defect",
-  "unanswered-match",
-  "no-type",
-  "no-height",
-] satisfies BlockerKind[];
-
 /**
  * The places, as ids, of the shapes behind a filter, as the backend finds
  * them. To resolve is every blocker the draft has that is about a shape.
@@ -112,9 +106,9 @@ export async function listed(
       ? [{ insidePlot }]
       : filter === "to-resolve"
         ? draft.readiness.blockers
-            .filter((it) => BLOCKERS.includes(it.kind))
+            .filter((it) => SHAPE_BLOCKERS.includes(it.kind))
             .map((it) => ({ blocker: it.kind }))
-        : BLOCKERS.includes(filter)
+        : SHAPE_BLOCKERS.includes(filter)
           ? [{ blocker: filter as BlockerKind }]
           : [
               {

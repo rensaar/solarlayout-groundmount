@@ -592,10 +592,10 @@ export function ShapeList({
                   className="mr-1 focus-visible:focus-inside"
                 />
               </span>
-              <span role="status" className="min-w-0 flex-1 text-sm text-muted">
+              {narrowCount > 0 ? filterAction : null}
+              <span role="status" className="basis-full text-sm text-muted">
                 {plural(narrowCount, named.found)}
               </span>
-              {narrowCount > 0 ? filterAction : null}
             </div>
           ) : null}
           {narrowed && !narrow && !loading && shown.length > 0 ? (
