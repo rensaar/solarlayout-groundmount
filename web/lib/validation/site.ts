@@ -33,6 +33,7 @@ const mapAreaSchema = z.object({
   south: z.number(),
   east: z.number(),
   north: z.number(),
+  leftOut: z.boolean(),
 });
 
 const selectionSchema = z.union([

@@ -79,6 +79,16 @@ class SiteOutlinesTest : SiteWebTest() {
             jsonPath("$.passedOver[0].count") { value(1) }
         }
 
+        // Shape 2 is left out, and the map hides it: the list and the change agree.
+        review(import, 1, "mark", """{"selection": {"places": [2]}, "mark": "left-out"}""")
+        read("/v1/site-imports/$import/shapes-in-map-area?$area&leftOut=false").andExpect {
+            jsonPath("$.places") { value(contains(1, 3)) }
+        }
+        val shown = selection.replace("}}", """, "leftOut": false}}""")
+        review(import, 2, "mark", """{"selection": $shown, "mark": "obstacle"}""").andExpect {
+            jsonPath("$.import.marked.obstacles") { value(2) }
+        }
+
         val upsideDown = "west=74.99&south=25.02&east=75.02&north=24.99"
         mvc
             .get("/v1/site-imports/$import/shapes-in-map-area?$upsideDown") { with(signedIn(reader)) }

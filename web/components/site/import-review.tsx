@@ -252,7 +252,7 @@ export function ImportReview({
       markShapes({
         ...ref,
         version,
-        selection: selectionOf(ids, shapes, swept.current),
+        selection: selectionOf(ids, shapes, draft.version, swept.current),
         mark: use,
       }),
     );
@@ -289,7 +289,7 @@ export function ImportReview({
       if (turn !== sweeps.current) return;
       const found = new Set(ids);
       setPreview(undefined);
-      if (how === "only") swept.current = { area, ids, of: shapes.length };
+      if (how === "only") swept.current = { area, ids, version: draft.version };
       setSelectedIds((now) => {
         if (how === "only") return ids;
         const others = now.filter((id) => !found.has(id));

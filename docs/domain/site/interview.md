@@ -680,6 +680,8 @@ A read-only test with these rules, on 19 Dec 2026, gave:
 
 The hand test also showed that marking many shapes at once passed over some of them in silence. The DDD session's answer of 19 Dec 2026 is a rule of the review, not Arun Patra's words: the answer to a mark says how many shapes were passed over, by cause. The causes are those of a mark that a shape cannot take: a point is not a plot, joined points are not an obstacle, and a shape can only be left out (A27, Q29, Q56). A27 stands: a map area takes only the shapes that lie wholly inside it.
 
+The DDD session added 1 rule on 19 Dec 2026, also not in Arun Patra's words: a map area takes only shapes on layers that are switched on. A shape marked as left out is not selected while the map hides the shapes left out, because the user cannot see that it would change.
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.

@@ -18,16 +18,17 @@ internal fun ApiSelection.toSelection(): Selection =
     ).singleOrNull() ?: throw invalid("selection")
 
 private fun ApiMapArea.toMapArea() =
-    mapAreaOf(Position(west, south), Position(east, north), field = "selection.mapArea")
+    mapAreaOf(Position(west, south), Position(east, north), leftOut != false, field = "selection.mapArea")
 
 /** The rectangle between 2 corners. 1 whose south edge lies north of its north edge is invalid input in [field]. */
 internal fun mapAreaOf(
     southWest: Position,
     northEast: Position,
+    leftOut: Boolean,
     field: String,
 ): Selection.MapArea {
     if (southWest.latitude > northEast.latitude) throw invalid(field)
-    return Selection.MapArea(southWest, northEast)
+    return Selection.MapArea(southWest, northEast, leftOut)
 }
 
 /** Runs a change on selected shapes. A place in the selection that the draft does not have is invalid input. */

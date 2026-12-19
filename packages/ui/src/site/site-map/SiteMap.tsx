@@ -87,6 +87,8 @@ export type SiteMapTool = "pan" | "select";
 
 /** A rectangle drawn on the map, by its edges in degrees. West lies east of east across the 180th meridian. */
 export interface SweptArea {
+  /** Whether the map shows the shapes left out: hidden ones are not to be selected. */
+  leftOut: boolean;
   west: number;
   south: number;
   east: number;
@@ -610,6 +612,7 @@ export function SiteMap({
         south: Math.min(a.lat, b.lat),
         east: Math.max(a.lng, b.lng),
         north: Math.max(a.lat, b.lat),
+        leftOut: layers.leftOut,
       },
       how,
     );

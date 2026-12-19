@@ -251,6 +251,22 @@ export const SelectArea = meta.story({
   },
 });
 
+/** The area says whether the map shows the shapes left out, so that a hidden shape is never selected. */
+export const SelectAreaWithLeftOutHidden = meta.story({
+  args: {
+    tool: "select",
+    onSweep: fn(),
+    layers: { ground: "plain", labels: true, preview: false, leftOut: false },
+  },
+  play: async ({ args, canvasElement }) => {
+    const { map, isDrawn } = await readMap(canvasElement);
+    await isDrawn();
+    await drag(map, [0.9, 0.9], [0.1, 0.1]);
+    const [area] = sweptOf(args.onSweep).at(-1) ?? [];
+    await expect(area?.leftOut).toBe(false);
+  },
+});
+
 /** The Map layers menu, open below its button's chrome. With no imagery set up, it says so. */
 export const LayersMenu = meta.story({
   args: {

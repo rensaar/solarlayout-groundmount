@@ -302,12 +302,13 @@ export interface DraftMap {
   features: DraftFeature[];
 }
 
-/** A rectangle on the map, by its edges in degrees. */
+/** A rectangle on the map, by its edges in degrees, and whether the map shows the shapes left out. */
 export interface MapArea {
   west: number;
   south: number;
   east: number;
   north: number;
+  leftOut: boolean;
 }
 
 /** Which shapes a change is for. */

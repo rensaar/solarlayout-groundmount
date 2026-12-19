@@ -71,6 +71,15 @@ class SiteImportTest {
     }
 
     @Test
+    fun `a map area passes over the shapes left out when the map does not show them`() {
+        val draft = draft(field, rectangle(0, 0, 50, 50)).mark(2, Mark.LEFT_OUT)
+        val area = Selection.MapArea(Drawn.at(-1.0, -1.0), Drawn.at(200.0, 101.0))
+
+        draft.marked(area.copy(leftOut = false), Mark.OBSTACLE) shouldContainExactly listOf(1)
+        draft.marked(area, Mark.OBSTACLE) shouldContainExactly listOf(1, 2)
+    }
+
+    @Test
     fun `a point on its own cannot be a plot`() {
         shouldThrow<ChangeRefused> { draft(field, point(20, 20)).mark(2, Mark.PLOT) }
             .reason shouldBe Refusal.CANNOT_BE_THAT

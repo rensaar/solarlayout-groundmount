@@ -202,8 +202,9 @@ class SiteImportsController(
         east: Double,
         north: Double,
         importId: String,
+        leftOut: Boolean,
     ): ResponseEntity<ShapesInMapArea> {
-        val area = mapAreaOf(Position(west, south), Position(east, north), field = "south")
+        val area = mapAreaOf(Position(west, south), Position(east, north), leftOut, field = "south")
         val query = ListShapesInMapArea.Query(SiteImportId.parse(importId), area)
         return ResponseEntity.ok(ShapesInMapArea(site.listInMapArea(CurrentActor.get(), query)))
     }

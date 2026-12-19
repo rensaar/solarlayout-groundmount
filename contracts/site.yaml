@@ -686,7 +686,7 @@ paths:
         - site-imports
       summary: List the shapes in a map area
       description: >-
-        The places of the shapes that lie wholly inside a rectangle on the map, in the file's order (A27). They are the shapes that a change takes when its selection is the same mapArea, so a map can show them as selected first. The west edge may lie east of the east edge, across the 180th meridian. Needs site:read.
+        The places of the shapes that lie wholly inside a rectangle on the map, in the file's order (A27). They are the shapes that a change takes when its selection is the same mapArea, so a map can show them as selected first. With leftOut false, the shapes marked as left out are not among them. The west edge may lie east of the east edge, across the 180th meridian. Needs site:read.
       parameters:
         - name: west
           in: query
@@ -724,6 +724,13 @@ paths:
             format: double
             minimum: -90
             maximum: 90
+        - name: leftOut
+          in: query
+          required: false
+          description: Whether the map shows the shapes left out. When false, they are not selected.
+          schema:
+            type: boolean
+            default: true
       responses:
         "200":
           description: The shapes inside the rectangle.
@@ -3955,6 +3962,10 @@ components:
           minimum: -90
           maximum: 90
           description: The north edge, in degrees.
+        leftOut:
+          type: boolean
+          default: true
+          description: Whether the map shows the shapes left out. When false, they are not selected.
     Selection:
       type: object
       description: >-
@@ -3981,7 +3992,7 @@ components:
             type: string
             maxLength: 1000
         mapArea:
-          description: Each shape that lies wholly inside this rectangle.
+          description: Each shape that the map shows and that lies wholly inside this rectangle.
           $ref: "#/components/schemas/MapArea"
         nameStart:
           type: string

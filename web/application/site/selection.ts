@@ -5,8 +5,8 @@ import type { MapArea, Selection } from "@/domain/site";
 export interface Swept {
   area: MapArea;
   ids: readonly string[];
-  /** How many shapes the draft had then. One added since may lie in the area, unseen. */
-  of: number;
+  /** The draft's version then. After a change the same area may take other shapes. */
+  version: number;
 }
 
 /**
@@ -16,9 +16,10 @@ export interface Swept {
 export function selectionOf(
   ids: readonly string[],
   shapes: readonly SiteShape[],
+  version: number,
   swept?: Swept,
 ): Selection {
-  if (swept && swept.of === shapes.length && same(ids, swept.ids))
+  if (swept && swept.version === version && same(ids, swept.ids))
     return { mapArea: swept.area };
   const folder = ids.length > 1 ? folderOf(ids, shapes) : undefined;
   return folder ? { folder } : { places: ids.map(Number) };
