@@ -6,6 +6,7 @@ packages:
 # core-js, from @clerk/ui, only prints a banner).
 allowBuilds:
   core-js: false
+  esbuild: false
   sharp: false
   unrs-resolver: false
 

@@ -13,7 +13,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  ImportSummary,
   ReviewBar,
   ReviewLayout,
   ShapeDetails,
@@ -30,8 +29,11 @@ import {
   type MapView,
   type SiteMapHandle,
   type SiteShape,
-} from "@rensaar/ui/map";
-import { ConfirmImportDialog } from "@rensaar/ui/import-summary";
+} from "@solarlayout/ui/site/map";
+import {
+  ConfirmImportDialog,
+  ImportSummary,
+} from "@solarlayout/ui/site/import-summary";
 import type { ShapeMarkOff } from "@rensaar/ui/shape-details";
 import { fill } from "@/application/projects/view";
 import { pickTagOf, type PickTag } from "@/application/site/fixes";
@@ -367,7 +369,7 @@ export function ImportReview({
             </div>
           ) : null}
           <ImportSummary
-            labels={labels}
+            words={messages.site}
             ref={summaryRef}
             tabIndex={-1}
             shapes={shapes}
@@ -430,7 +432,7 @@ export function ImportReview({
         bar={bar}
         map={
           <SiteMap
-            labels={labels}
+            words={messages.site}
             className="h-full"
             mapRef={mapRef}
             shapes={mapShapes}
@@ -490,7 +492,7 @@ export function ImportReview({
         revision={nextRevision}
         file={file ?? ""}
         readiness={draft.readiness}
-        labels={labels}
+        words={messages.site}
         onConfirm={() =>
           startTransition(async () => {
             const result = await confirmImport(ref);

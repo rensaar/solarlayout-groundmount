@@ -25,7 +25,7 @@ import {
   type MapLayers,
   type SiteMapHandle,
   type SiteShape,
-} from "@rensaar/ui/map";
+} from "@solarlayout/ui/site/map";
 import {
   originalFileOf,
   startSiteEdit,
@@ -146,7 +146,7 @@ export function SiteView({
         }
         map={
           <SiteMap
-            labels={labels}
+            words={messages.site}
             className="h-full"
             mapRef={mapRef}
             shapes={shapes}

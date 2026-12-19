@@ -3,4 +3,5 @@
 @layer theme, base, clerk, components, utilities;
 @import "tailwindcss";
 @import "@rensaar/ui/theme.css";
+@source "../../packages/ui/src";
 @source "../node_modules/@rensaar/ui/dist"; /* Tailwind v4 does not scan node_modules */
