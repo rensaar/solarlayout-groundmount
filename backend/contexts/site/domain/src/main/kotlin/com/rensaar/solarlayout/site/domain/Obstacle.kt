@@ -24,7 +24,7 @@ enum class ObstacleKind(
 enum class ObstacleFact { LINE_VOLTAGE, LINE_CURRENT, WIDTH }
 
 /** The [facts] that an obstacle of this [kind] takes besides its height; never none. */
-data class TypeFacts(
+data class FactsTaken(
     val kind: ObstacleKind,
     val facts: List<ObstacleFact>,
 )

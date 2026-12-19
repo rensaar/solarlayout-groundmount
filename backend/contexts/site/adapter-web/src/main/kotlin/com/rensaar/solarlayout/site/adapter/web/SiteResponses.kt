@@ -11,7 +11,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.ObstacleLength
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleWidth
 import com.rensaar.solarlayout.site.adapter.web.api.PlotArea
 import com.rensaar.solarlayout.site.adapter.web.api.PlotPerimeter
-import com.rensaar.solarlayout.site.adapter.web.api.SiteRevisionPlotAreaSum
+import com.rensaar.solarlayout.site.adapter.web.api.SiteRevisionSumOfPlotAreas
 import com.rensaar.solarlayout.site.adapter.web.api.SiteRevisionSummaryArea
 import com.rensaar.solarlayout.site.adapter.web.api.SiteRevisionSummaryPerimeter
 import com.rensaar.solarlayout.site.adapter.web.api.Upload
@@ -64,8 +64,8 @@ internal fun GetSiteRevision.Result.toResponse(): ApiSiteRevision {
         number = summary.number,
         createdAt = summary.createdAt,
         area = summary.area,
-        plotAreaSum =
-            SiteRevisionPlotAreaSum(revision.plotAreaSum.squareMetres, SiteRevisionPlotAreaSum.Unit.M2),
+        sumOfPlotAreas =
+            SiteRevisionSumOfPlotAreas(revision.sumOfPlotAreas.squareMetres, SiteRevisionSumOfPlotAreas.Unit.M2),
         plotsShareLand = revision.plotsShareLand,
         perimeter = summary.perimeter,
         centroid = summary.centroid,

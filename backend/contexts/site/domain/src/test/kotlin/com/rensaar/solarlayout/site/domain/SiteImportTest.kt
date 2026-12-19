@@ -168,17 +168,17 @@ class SiteImportTest {
     @Test
     fun `only a line may have a width, only a transmission line a voltage, and a joined plot no facts`() {
         val lineFacts =
-            TypeFacts(ObstacleKind.TRANSMISSION_LINE, listOf(ObstacleFact.LINE_VOLTAGE, ObstacleFact.LINE_CURRENT))
+            FactsTaken(ObstacleKind.TRANSMISSION_LINE, listOf(ObstacleFact.LINE_VOLTAGE, ObstacleFact.LINE_CURRENT))
         val wide =
             listOf(ObstacleKind.STREAM, ObstacleKind.CANAL, ObstacleKind.ROAD).map {
-                TypeFacts(it, listOf(ObstacleFact.WIDTH))
+                FactsTaken(it, listOf(ObstacleFact.WIDTH))
             }
         val points = draft(point(0, 0), point(300, 0), point(300, 300))
 
-        draft(road)[1].typeFacts shouldContainExactlyInAnyOrder wide + lineFacts
-        draft(field)[1].typeFacts shouldContainExactly listOf(lineFacts)
-        points[1].typeFacts shouldContainExactly listOf(lineFacts)
-        points[4].typeFacts.shouldBeEmpty()
+        draft(road)[1].factsTaken shouldContainExactlyInAnyOrder wide + lineFacts
+        draft(field)[1].factsTaken shouldContainExactly listOf(lineFacts)
+        points[1].factsTaken shouldContainExactly listOf(lineFacts)
+        points[4].factsTaken.shouldBeEmpty()
     }
 
     @Test

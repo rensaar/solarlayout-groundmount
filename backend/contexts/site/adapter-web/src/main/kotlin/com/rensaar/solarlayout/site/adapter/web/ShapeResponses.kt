@@ -24,6 +24,7 @@ import com.rensaar.solarlayout.site.domain.ObstacleType
 import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShape as ApiDraftShape
+import com.rensaar.solarlayout.site.adapter.web.api.FactsTaken as ApiFactsTaken
 import com.rensaar.solarlayout.site.adapter.web.api.LineCurrent as ApiLineCurrent
 import com.rensaar.solarlayout.site.adapter.web.api.Mark as ApiMark
 import com.rensaar.solarlayout.site.adapter.web.api.MarkOff as ApiMarkOff
@@ -32,7 +33,6 @@ import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescription as ApiOb
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleFact as ApiObstacleFact
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleType as ApiObstacleType
 import com.rensaar.solarlayout.site.adapter.web.api.ProblemKind as ApiProblemKind
-import com.rensaar.solarlayout.site.adapter.web.api.TypeFacts as ApiTypeFacts
 
 // The contract's shapes of a draft's points, lines and areas, in a list and
 // on a map (contracts/site.yaml).
@@ -55,9 +55,9 @@ internal fun DraftShape.toResponse(listed: ListDraftShapes.Result) =
         marks = marks.map { it.toResponse() },
         marksOff = marksOff.map { ApiMarkOff(it.mark.toResponse(), ApiMarkOff.Cause.valueOf(it.cause.name)) },
         joinable = place in listed.joinable,
-        typeFacts =
-            typeFacts.map { (kind, facts) ->
-                ApiTypeFacts(ApiObstacleType.valueOf(kind.name), facts.map { ApiObstacleFact.valueOf(it.name) })
+        factsTaken =
+            factsTaken.map { (kind, facts) ->
+                ApiFactsTaken(ApiObstacleType.valueOf(kind.name), facts.map { ApiObstacleFact.valueOf(it.name) })
             },
         blockers = listed.blockers[place].orEmpty().map { ApiProblemKind.valueOf(it.name) },
         notices = listed.notices[place].orEmpty().map { ApiNoticeKind.valueOf(it.name) },
