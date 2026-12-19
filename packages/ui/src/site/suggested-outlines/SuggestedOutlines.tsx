@@ -19,8 +19,6 @@ export interface SuggestedOutline {
   joinedFrom: number;
   /** It is a plot already. */
   accepted: boolean;
-  /** Why it cannot be accepted. Without it, it can. */
-  cannotAccept?: string;
 }
 
 /** What an outline is called, here and on the map. */
@@ -50,7 +48,7 @@ export interface SuggestedOutlinesProps extends Omit<
 /**
  * The outlines that may be the site's boundary, the largest first, each with
  * its folder and its area. People choose 1 or several and accept them as
- * plots. One that cannot be accepted says why and has no checkbox.
+ * plots.
  */
 export function SuggestedOutlines({
   words,
@@ -65,7 +63,7 @@ export function SuggestedOutlines({
 }: SuggestedOutlinesProps) {
   const titleId = useId();
   const { title, body, joined, accepted, show, accept } = words.outlines;
-  const open = outlines.filter((it) => !it.accepted && !it.cannotAccept);
+  const open = outlines.filter((it) => !it.accepted);
   // One that was accepted since is not waiting to be.
   const waiting = open
     .filter((it) => chosen.includes(it.number))
@@ -104,14 +102,13 @@ export function SuggestedOutlines({
               <span className="block">{outline.folder.at(-1)}</span>
             </>
           );
-          const choosable = !outline.accepted && !outline.cannotAccept;
           return (
             <li
               key={outline.number}
               className="flex items-start gap-2 border-b border-default px-4 py-2"
             >
               <div className="min-w-0 flex-1 wrap-anywhere">
-                {choosable ? (
+                {!outline.accepted ? (
                   <Checkbox
                     checked={chosen.includes(outline.number)}
                     description={details}
@@ -129,14 +126,9 @@ export function SuggestedOutlines({
                   <div className="grid gap-1 py-1">
                     <p className="flex flex-wrap items-center gap-2 text-strong">
                       {name}
-                      {outline.accepted ? (
-                        <Badge tone="success">{accepted}</Badge>
-                      ) : null}
+                      <Badge tone="success">{accepted}</Badge>
                     </p>
                     <p className="text-sm text-muted">{details}</p>
-                    {outline.accepted ? null : (
-                      <p className="text-sm">{outline.cannotAccept}</p>
-                    )}
                   </div>
                 )}
               </div>

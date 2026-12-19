@@ -230,7 +230,5 @@ export function resolvedIn(
   if (kinds.some((kind) => SHAPE_BLOCKERS.includes(kind))) return "shapes";
   // A draft that is out of date can only be discarded.
   if (kinds.includes("out-of-date")) return "summary";
-  return outlines.some((it) => !it.accepted && !it.cannotAccept)
-    ? "outlines"
-    : "summary";
+  return outlines.some((it) => !it.accepted) ? "outlines" : "summary";
 }

@@ -222,7 +222,23 @@ export interface SiteImport {
     name?: string;
   }[];
   overlaps: { places: number[]; area: Area }[];
-  splitPlots: { id: string; name: string; unmarked: number[] }[];
+  /** Each plot that the draft splits, with its pieces, the largest first. */
+  splitPlots: {
+    id: string;
+    name: string;
+    pieces: {
+      place: number;
+      name?: string;
+      area: Area;
+      /** The part of the plot's land that it covers, from 0 to 1. */
+      share: number;
+      /** Whether it is the shape that the plot is matched with. */
+      matched: boolean;
+      mark?: "plot" | "obstacle" | "left-out";
+    }[];
+  }[];
+  canUndo: boolean;
+  canRedo: boolean;
   /** Each plot that holds shapes without a mark. */
   shapesInside: ShapesInside[];
   /** How many outlines the import suggests as plots, accepted or not. */
@@ -332,8 +348,6 @@ export interface SuggestedOutline {
   area: Area;
   /** Whether its shape is marked as a plot. */
   accepted: boolean;
-  /** Why it cannot be accepted. Absent when it can. */
-  cannotAccept?: MarkOff["cause"];
   geometry: Geometry;
 }
 

@@ -142,10 +142,6 @@ describe("where the count of things to resolve leads", () => {
     }) as unknown as SiteImport;
   const open = { accepted: false } as SuggestedOutline;
   const accepted = { accepted: true } as SuggestedOutline;
-  const onlyLeftOut = {
-    accepted: false,
-    cannotAccept: "only-left-out",
-  } as SuggestedOutline;
 
   it("is the shapes, when a blocker is about a shape", () => {
     expect(resolvedIn(blockers("no-plot", "open-defect"), [open])).toBe(
@@ -154,15 +150,11 @@ describe("where the count of things to resolve leads", () => {
   });
 
   it("is the outlines, when no plot is marked and an outline can be accepted", () => {
-    expect(resolvedIn(blockers("no-plot"), [onlyLeftOut, open])).toBe(
-      "outlines",
-    );
+    expect(resolvedIn(blockers("no-plot"), [accepted, open])).toBe("outlines");
   });
 
   it("is the summary otherwise, never an empty list", () => {
-    expect(resolvedIn(blockers("no-plot"), [accepted, onlyLeftOut])).toBe(
-      "summary",
-    );
+    expect(resolvedIn(blockers("no-plot"), [accepted])).toBe("summary");
     expect(resolvedIn(blockers("out-of-date", "no-plot"), [open])).toBe(
       "summary",
     );

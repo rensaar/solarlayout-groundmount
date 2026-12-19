@@ -162,9 +162,7 @@ export function ImportReview({
   const [passedOver, setPassedOver] = useState<PassedOver[]>();
   // A boundary still to accept is the first thing to look at.
   const [panel, setPanel] = useState(
-    outlines.some((it) => !it.accepted && !it.cannotAccept)
-      ? "outlines"
-      : "shapes",
+    outlines.some((it) => !it.accepted) ? "outlines" : "shapes",
   );
   const [blocked, setBlocked] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -473,7 +471,6 @@ export function ImportReview({
     ...it,
     area: formatArea(it.area),
     joinedFrom: it.joinedFrom.length,
-    cannotAccept: it.cannotAccept && r.outlineOnlyLeftOut,
   }));
   const outlinesPanel = (
     <SuggestedOutlines
@@ -484,7 +481,13 @@ export function ImportReview({
       onAccept={(numbers) => {
         setChosen([]);
         setShownOutline(undefined);
-        change((version) => acceptOutlines({ ...ref, version, numbers }));
+        // Accepting says which outlines are the land, so the plots stay in it.
+        const land = outlines
+          .filter((it) => it.accepted)
+          .map((it) => it.number);
+        change((version) =>
+          acceptOutlines({ ...ref, version, numbers: [...land, ...numbers] }),
+        );
       }}
       onShow={(number) => {
         const it = outlines.find((other) => other.number === number);

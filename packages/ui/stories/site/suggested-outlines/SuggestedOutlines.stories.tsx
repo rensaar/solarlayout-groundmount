@@ -30,15 +30,6 @@ const meta = preview.meta({
       },
       {
         number: 3,
-        name: "Canal side",
-        folder: [],
-        area: "120.4 ha",
-        joinedFrom: 0,
-        accepted: false,
-        cannotAccept: words.review.outlineOnlyLeftOut,
-      },
-      {
-        number: 4,
         name: "South block",
         folder: ["Survey"],
         area: "4.7 ha",
@@ -69,7 +60,7 @@ const meta = preview.meta({
   },
 });
 
-/** The largest first. One that is a plot already, or cannot be one, has no checkbox. */
+/** The largest first. One that is a plot already has no checkbox. */
 export const Outlines = meta.story({
   tags: ["in-dark"],
   play: async ({ args, canvasElement }) => {
@@ -88,7 +79,7 @@ export const Outlines = meta.story({
       c.getByRole("button", { name: plural(2, say.accept) }),
     );
     // In the list's order, whatever order they were chosen in.
-    await expect(args.onAccept).toHaveBeenLastCalledWith([1, 4]);
+    await expect(args.onAccept).toHaveBeenLastCalledWith([1, 3]);
     await userEvent.click(
       c.getByRole("button", { name: fill(say.show, { name: "North block" }) }),
     );
