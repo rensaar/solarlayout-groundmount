@@ -4,7 +4,7 @@ The key flows of Site: who asks for what, which aggregate decides, and what othe
 
 ## Import a KMZ and create the site
 
-Status: Agreed, 17 Dec 2026, Arun Patra
+Status: Proposed
 
 - **Trigger:** an engineer uploads a KML or KMZ file to a project that has no site.
 - **Outcome:** the project has a site at revision 1, or the engineer knows why the file was not accepted.
@@ -36,17 +36,18 @@ sequenceDiagram
     opt only points
       Imp->>Imp: join them in file order into 1 draft plot
     end
-    Imp-->>UC: draft with repairs and open defects
+    Imp->>Imp: suggest the clean outlines that hold other shapes
+    Imp-->>UC: draft with repairs, open defects and suggested outlines
     UC-->>Web: draft
     Web-->>Engineer: the raw file on the map, defects on top
     loop until the engineer is ready
-      Engineer->>Web: mark shapes, select points to join, resolve a defect or undo a repair
-      Web->>UC: mark, joinPoints or resolve
-      UC->>Imp: mark, joinPoints or resolve
+      Engineer->>Web: accept suggested outlines, mark shapes,<br/>leave out the rest inside a plot, select points to join,<br/>resolve a defect or undo a repair
+      Web->>UC: acceptOutlines, mark, leaveOutRest, joinPoints or resolve
+      UC->>Imp: acceptOutlines, mark, leaveOutRest, joinPoints or resolve
       opt a line is marked as a plot
         Imp->>Imp: close a gap up to 100 m, then check the boundary for loops
       end
-      Imp-->>Engineer: the updated draft, with repairs and open defects
+      Imp-->>Engineer: the updated draft, with repairs, open defects and what is inside each plot
     end
     Web-->>Engineer: how many shapes are left out
     Engineer->>Web: confirm
@@ -73,11 +74,13 @@ sequenceDiagram
 | 6    | Only an unreadable file, or one with no usable shape, is rejected.                                                                          | Q10                         |
 | 11   | In areas, loops up to 1 m² are removed, and holes that cross the outer edge are cut there, automatically. The rest is left to the user.     | Q33, Q40, Q44               |
 | 12   | Points are joined in file order. The draft plot has a warning, and the engineer accepts it, selects other points or leaves them out.        | Q29, A18                    |
-| 15   | The engineer sees what was uploaded, and each repair, before anything is confirmed.                                                         | Q10, Q17, Q18               |
-| 19   | A line is checked for a gap only when it is marked as a plot. A gap up to 100 m is closed, and the closed boundary is checked for loops.    | Q18, Q40                    |
-| 21   | A shape that is not marked is left out, and the engineer sees how many there are.                                                           | Q26                         |
-| 24   | Each obstacle has its type and height, no used shape has an open defect, and there is at least 1 plot. A line's voltage may be "not known". | B12, Q7, Q19, Q35           |
-| 27   | At most 1 site per project.                                                                                                                 | Q6                          |
+| 13   | Every clean outline that holds other areas or lines is suggested, largest first. None is marked until the engineer accepts it.              | Q68, Q69, A42, A44          |
+| 16   | The engineer sees what was uploaded, and each repair, before anything is confirmed.                                                         | Q10, Q17, Q18               |
+| 20   | A line is checked for a gap only when it is marked as a plot. A gap up to 100 m is closed, and the closed boundary is checked for loops.    | Q18, Q40                    |
+| 21   | Nothing inside a plot is left out unseen: 1 notice for each plot counts what is inside it and has no mark.                                  | Q70, Q71, A43, A47          |
+| 22   | A shape that is not marked is left out, and the engineer sees how many there are.                                                           | Q26                         |
+| 25   | Each obstacle has its type and height, no used shape has an open defect, and there is at least 1 plot. A line's voltage may be "not known". | B12, Q7, Q19, Q35           |
+| 28   | At most 1 site per project.                                                                                                                 | Q6                          |
 
 ## Import again while a design uses the site
 
