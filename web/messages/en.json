@@ -1118,6 +1118,75 @@
       "edited": "Edited from revision {number}",
       "noFile": "No file",
       "note": "A revision never changes. Importing a file, or editing names and facts, makes the next one."
+    },
+    "shape": {
+      "use": {
+        "plot": "Plot",
+        "obstacle": "Obstacle",
+        "unmarked": "Not marked",
+        "left-out": "Left out"
+      },
+      "flag": {
+        "defect": "Open defect",
+        "to-check": "To check",
+        "repair": "Repaired, can be undone",
+        "match": "Match to answer",
+        "added": "Added",
+        "removed": "Removed",
+        "corrected": "Corrected"
+      }
+    },
+    "list": {
+      "label": "{title}, {count}",
+      "find": "Find a shape",
+      "filters": "Show shapes",
+      "removeFilter": "Remove filter: {filter}",
+      "selectAll": "Select all {count}",
+      "some": "{shown} of {total}",
+      "expand": "Expand {name}",
+      "collapse": "Collapse {name}",
+      "search": {
+        "starts": {
+          "shape": {
+            "one": "# shape starts with “{text}”",
+            "many": "# shapes start with “{text}”"
+          },
+          "point": {
+            "one": "# point starts with “{text}”",
+            "many": "# points start with “{text}”"
+          }
+        },
+        "holds": {
+          "shape": {
+            "one": "# shape matches “{text}”",
+            "many": "# shapes match “{text}”"
+          },
+          "point": {
+            "one": "# point matches “{text}”",
+            "many": "# points match “{text}”"
+          }
+        },
+        "none": {
+          "title": "No {filter} match “{text}”",
+          "body": "Try another name, or show all shapes.",
+          "clear": "Clear the search",
+          "showAll": "Show all"
+        }
+      },
+      "bulk": {
+        "label": "Actions for the selected shapes",
+        "selected": {
+          "one": "# selected",
+          "many": "# selected"
+        },
+        "points": {
+          "one": "# point selected",
+          "many": "# points selected"
+        },
+        "markAs": "Mark as",
+        "join": "Join into a plot",
+        "clear": "Clear selection"
+      }
     }
   }
 }
