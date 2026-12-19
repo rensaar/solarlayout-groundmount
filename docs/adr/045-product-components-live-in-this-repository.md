@@ -1,6 +1,6 @@
 # 045. Product components live in this repository, not in the library
 
-- Status: Proposed
+- Status: Accepted
 - Date: 19 Dec 2026
 - Deciders: Arun Patra
 - Supersedes: none
