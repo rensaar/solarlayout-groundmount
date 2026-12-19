@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   Button,
-  ChoosingMatch,
   Dialog,
   DialogActions,
   DialogBody,
@@ -12,12 +11,8 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  ShapeDetails,
-  ShapeList,
   Toast,
   ToastViewport,
-  type ShapeFacts,
-  type ShapeFilter,
 } from "@rensaar/ui";
 import {
   SiteMap,
@@ -32,7 +27,13 @@ import {
   ImportSummary,
 } from "@solarlayout/ui/site/import-summary";
 import { ReviewBar, ReviewLayout } from "@solarlayout/ui/site/review-layout";
-import type { ShapeMarkOff } from "@rensaar/ui/shape-details";
+import {
+  ChoosingMatch,
+  ShapeDetails,
+  type ShapeFacts,
+  type ShapeMarkOff,
+} from "@solarlayout/ui/site/shape-details";
+import { ShapeList, type ShapeFilter } from "@solarlayout/ui/site/shape-list";
 import { fill } from "@/application/projects/view";
 import { pickTagOf, type PickTag } from "@/application/site/fixes";
 import { removedIds, withChanges } from "@/application/site/shapes";
@@ -65,14 +66,12 @@ import { siteImagery } from "@/lib/imagery";
 import { messages } from "@/lib/messages";
 import { projectPath } from "@/lib/routes";
 import { hasProblems, ShapeProblems } from "./shape-problems";
-import { siteLabels } from "./site-labels";
 
 const r = messages.site.review;
-const labels = siteLabels();
 const fixWords = messages.site.review.fix;
 
 /**
- * The library's words for why Plot or Obstacle is off. A shape that can only
+ * The catalog's words for why Plot or Obstacle is off. A shape that can only
  * be left out has its own line, so only-left-out needs none.
  */
 const MARK_OFF_WORDS = {
@@ -171,6 +170,19 @@ export function ImportReview({
     mapRef.current?.zoomTo(removedIds(changes));
   }, [view, mapShapes, changes]);
 
+  // The backend finds the shapes behind a filter, again after each change to
+  // the draft: an answered match is no longer 1 to answer.
+  useEffect(() => {
+    if (USE_FILTERS.includes(filter)) return;
+    let latest = true;
+    void listedShapes({ importId: draft.id, filter }).then((ids) => {
+      if (latest) setFilteredIds(ids);
+    });
+    return () => {
+      latest = false;
+    };
+  }, [draft.id, draft.version, filter]);
+
   const byId = useMemo(
     () => new Map(shapes.map((it) => [it.id, it])),
     [shapes],
@@ -249,8 +261,9 @@ export function ImportReview({
   const nameOf = (id: string) => byId.get(id)?.name ?? "";
   const current = choosing ? land[choosing.land] : undefined;
   const pickOnMap: SiteMapPick | undefined = choosing && {
-    prompt:
-      labels["fix.choosingMatch.status"]?.({ name: current?.name ?? "" }) ?? "",
+    prompt: fill(messages.site.fix.choosingMatch.status, {
+      name: current?.name ?? "",
+    }),
     current: current && {
       geometry: current.geometry,
       label: fill(fixWords.current, { name: current.name }),
@@ -269,12 +282,9 @@ export function ImportReview({
   };
 
   function narrow(next: ShapeFilter) {
+    if (next === filter) return;
     setFilter(next);
     setFilteredIds(undefined);
-    if (USE_FILTERS.includes(next)) return;
-    void listedShapes({ importId: draft.id, filter: next }).then(
-      setFilteredIds,
-    );
   }
 
   function confirm() {
@@ -321,7 +331,7 @@ export function ImportReview({
 
   const list = (
     <ShapeList
-      labels={labels}
+      words={messages.site}
       shapes={shapes}
       selectedIds={selectedIds}
       onSelectedIdsChange={(ids, many) => {
@@ -364,7 +374,7 @@ export function ImportReview({
   const shapeParts = (one && parts[one.id]) ?? [];
   const problems = choosing ? (
     <ChoosingMatch
-      labels={labels}
+      words={messages.site}
       // A candidate carries an overlap or a distance, as the API compares.
       by={
         choosing.choices.candidates.some((it) => it.distance !== undefined)
@@ -432,7 +442,7 @@ export function ImportReview({
         onPanelChange={setPanel}
         details={
           <ShapeDetails
-            labels={labels}
+            words={messages.site}
             shapes={selected}
             onChange={describe}
             onShow={() => mapRef.current?.zoomTo(selectedIds)}
