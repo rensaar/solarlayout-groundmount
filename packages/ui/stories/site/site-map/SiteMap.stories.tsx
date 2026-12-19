@@ -1,4 +1,5 @@
 import { expect, fn, spyOn, userEvent, waitFor, within } from "storybook/test";
+import { space } from "@rensaar/tokens";
 import { MapSwatch, SiteMap } from "../../../src/site/site-map";
 import { words } from "../../words";
 import preview from "../../../.storybook/preview";
@@ -203,7 +204,7 @@ export const SelectArea = meta.story({
   },
 });
 
-/** The Map layers menu, open. With no imagery set up, it says so. */
+/** The Map layers menu, open below its button's chrome. With no imagery set up, it says so. */
 export const LayersMenu = meta.story({
   args: {
     buildable: {
@@ -220,8 +221,26 @@ export const LayersMenu = meta.story({
   },
   play: async ({ canvasElement }) => {
     const { c } = await readMap(canvasElement);
-    await userEvent.click(c.getByRole("button", { name: say.layers.title }));
-    const menu = within(await within(document.body).findByRole("menu"));
+    const button = c.getByRole("button", { name: say.layers.title });
+    await userEvent.click(button);
+    const sheet = await within(document.body).findByRole("menu");
+    const menu = within(sheet);
+    // Its chrome is as high as the tools bar on the same row, and the menu
+    // hangs from the chrome, not from the button inside it.
+    const tools = c
+      .getByRole("toolbar", { name: say.tools.label })
+      .getBoundingClientRect();
+    const chrome = button.parentElement?.getBoundingClientRect();
+    await expect(chrome?.top).toBe(tools.top);
+    await expect(chrome?.bottom).toBe(tools.bottom);
+    await expect(sheet.getBoundingClientRect().top).toBeCloseTo(
+      tools.bottom + Number.parseFloat(space["space-2"]),
+      0,
+    );
+    await expect(sheet.getBoundingClientRect().right).toBeCloseTo(
+      chrome?.right ?? 0,
+      0,
+    );
     await expect(
       menu.getByRole("menuitemradio", {
         name: new RegExp(`^${say.layers.imagery}`),
