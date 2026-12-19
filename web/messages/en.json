@@ -1062,13 +1062,6 @@
       "taller": "Make the panel taller",
       "shorter": "Make the panel shorter"
     },
-    "announce": {
-      "marked": {
-        "one": "{name} marked as {use}.",
-        "many": "# shapes marked as {use}.",
-        "left": "# not marked."
-      }
-    },
     "legend": {
       "changes": "Changes",
       "unchanged": "Unchanged",
@@ -1096,7 +1089,6 @@
       }
     },
     "site": {
-      "tab": "Site",
       "section": {
         "site": "Site",
         "plots": "Plots",
@@ -1162,13 +1154,10 @@
         "width": "Width",
         "voltage": "Voltage",
         "notKnown": "Not known",
-        "current": "Current",
-        "setback": "Setback",
-        "setbackDefault": "Default for {what}"
+        "current": "Current"
       }
     },
     "revisions": {
-      "tab": "Revisions",
       "label": "Site revisions",
       "title": "Revision {number}",
       "current": "Current",

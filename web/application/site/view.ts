@@ -1,6 +1,7 @@
 import type { LandKind } from "./fixes";
-import type { ShapeFacts, SiteRevision as RevisionShown } from "@rensaar/ui";
+import type { ShapeFacts } from "@solarlayout/ui/site/shape-details";
 import type { SiteShape } from "@solarlayout/ui/site/site-map";
+import type { SiteRevision as RevisionShown } from "@solarlayout/ui/site/site-revisions";
 import type {
   Area,
   BuildableAreaPreview,

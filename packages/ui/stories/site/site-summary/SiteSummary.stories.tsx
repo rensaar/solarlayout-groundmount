@@ -129,7 +129,7 @@ export const ChosenOnTheMap = meta.story({
           data-testid="panel"
           tabIndex={0}
           role="group"
-          aria-label={site.tab}
+          aria-label={site.section.site}
           className="h-canvas-inspector-width w-canvas-inspector-width max-w-full overflow-y-auto border"
         >
           <SiteSummary
