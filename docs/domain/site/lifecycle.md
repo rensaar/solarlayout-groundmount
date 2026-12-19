@@ -10,7 +10,7 @@ How a site import and a site move from state to state, what moves them, and what
 
 ## Site import
 
-Status: Proposed
+Status: Agreed, 20 Dec 2026, Arun Patra
 
 ```mermaid
 stateDiagram-v2
