@@ -170,6 +170,19 @@ export function ImportReview({
     mapRef.current?.zoomTo(removedIds(changes));
   }, [view, mapShapes, changes]);
 
+  // The backend finds the shapes behind a filter, again after each change to
+  // the draft: an answered match is no longer 1 to answer.
+  useEffect(() => {
+    if (USE_FILTERS.includes(filter)) return;
+    let latest = true;
+    void listedShapes({ importId: draft.id, filter }).then((ids) => {
+      if (latest) setFilteredIds(ids);
+    });
+    return () => {
+      latest = false;
+    };
+  }, [draft.id, draft.version, filter]);
+
   const byId = useMemo(
     () => new Map(shapes.map((it) => [it.id, it])),
     [shapes],
@@ -269,12 +282,9 @@ export function ImportReview({
   };
 
   function narrow(next: ShapeFilter) {
+    if (next === filter) return;
     setFilter(next);
     setFilteredIds(undefined);
-    if (USE_FILTERS.includes(next)) return;
-    void listedShapes({ importId: draft.id, filter: next }).then(
-      setFilteredIds,
-    );
   }
 
   function confirm() {
