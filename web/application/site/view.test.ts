@@ -14,6 +14,7 @@ describe("site values", () => {
     expect(formatArea({ value: 1_124_000, unit: "m2" })).toBe("112.4 ha");
     expect(formatArea({ value: 123_456_789, unit: "m2" })).toBe("12,345.7 ha");
     expect(formatLength({ value: 9120.4, unit: "m" })).toBe("9,120 m");
+    expect(formatLength({ value: 0.4, unit: "m" })).toBe("0.4 m");
   });
 
   it("writes the land file limit as the API's problems do, in binary megabytes", () => {

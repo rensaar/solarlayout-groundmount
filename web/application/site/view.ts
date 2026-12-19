@@ -22,15 +22,19 @@ const hectares = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 1,
 });
 const metres = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+const shortMetres = new Intl.NumberFormat("en-IN", {
+  maximumFractionDigits: 1,
+});
 
 /** Land, such as a site or a plot: "112.4 ha". */
 export function formatArea(area: Area): string {
   return `${hectares.format(area.value / SQUARE_METRES_PER_HECTARE)} ha`;
 }
 
-/** A length, such as an outer edge: "9,120 m". */
+/** A length, such as an outer edge: "9,120 m". Below 1 m, such as a small gap: "0.4 m". */
 export function formatLength(length: Length): string {
-  return `${metres.format(length.value)} m`;
+  const { value } = length;
+  return `${(value < 1 ? shortMetres : metres).format(value)} m`;
 }
 
 const BYTES_PER_MEGABYTE = 1024 * 1024;
