@@ -1,4 +1,4 @@
-import type { SiteShape } from "@rensaar/ui/map";
+import type { SiteShape } from "@solarlayout/ui/site/site-map";
 import type {
   BlockerKind,
   BuildableAreaPreview,

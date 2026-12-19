@@ -22,10 +22,10 @@ import {
 } from "@rensaar/ui";
 import {
   SiteMap,
-  type MapLayers,
   type SiteMapHandle,
+  type SiteMapLayers,
   type SiteShape,
-} from "@rensaar/ui/map";
+} from "@solarlayout/ui/site/site-map";
 import {
   originalFileOf,
   startSiteEdit,
@@ -41,7 +41,7 @@ import { siteLabels } from "./site-labels";
 const p = messages.site.page;
 const labels = siteLabels();
 
-const LAYERS: MapLayers = {
+const LAYERS: SiteMapLayers = {
   ground: "imagery",
   labels: true,
   preview: false,
@@ -146,7 +146,7 @@ export function SiteView({
         }
         map={
           <SiteMap
-            labels={labels}
+            words={messages.site}
             className="h-full"
             mapRef={mapRef}
             shapes={shapes}

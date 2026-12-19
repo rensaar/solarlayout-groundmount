@@ -4,3 +4,4 @@
 @import "tailwindcss";
 @import "@rensaar/ui/theme.css";
 @source "../node_modules/@rensaar/ui/dist"; /* Tailwind v4 does not scan node_modules */
+@source "../../packages/ui/src"; /* nor what is outside this folder */

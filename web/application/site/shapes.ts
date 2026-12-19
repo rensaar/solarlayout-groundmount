@@ -1,4 +1,4 @@
-import type { ShapeStatus, SiteShape } from "@rensaar/ui/map";
+import type { ShapeStatus, SiteShape } from "@solarlayout/ui/site/site-map";
 import type {
   Area,
   DraftFeature,
