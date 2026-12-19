@@ -274,7 +274,7 @@ class ImportAgainTest {
     fun `a split plot names all its pieces, marked or not, the largest first (A35, A63)`() {
         val current = revision(field)
         val plot = current.plots.single()
-        // The small piece is half outside the old plot.
+        // The small piece is half outside the old plot. The pond is inside the large one, whichever is the plot.
         val (small, large, pond) =
             listOf(
                 rectangle(-100, 0, 200, 40),
@@ -294,8 +294,7 @@ class ImportAgainTest {
         draft
             .confirmMatch(2, plot.id, current)
             .pieces()
-            .filter { it.isMatched }
-            .map { it.place } shouldContainExactly listOf(2)
+            .map { it.place to it.isMatched } shouldContainExactly listOf(2 to true, 1 to false)
         draft.mark(2, Mark.PLOT).pieces().map { it.mark } shouldContainExactly listOf(Mark.PLOT, null)
         // Nothing is split when the whole plot is left out, or stays the same: the list of changes says so.
         draft.mark(1, Mark.LEFT_OUT).pieces().shouldBeEmpty()

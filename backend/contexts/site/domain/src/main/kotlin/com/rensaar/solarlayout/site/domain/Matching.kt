@@ -49,7 +49,7 @@ internal class Matching(
     /**
      * The pieces of each plot, the largest first: its [corrected] shape, and
      * each of the [others] that covers land which the corrected shape no
-     * longer does (A35).
+     * longer does, unless it lies inside another piece, such as a pond (A35).
      */
     fun pieces(
         corrected: Map<PlotId, DraftShape>,
@@ -64,7 +64,10 @@ internal class Matching(
             val pieces =
                 candidates.near(id, 0.0).filter { piece -> piece.polygon?.let { sharedLand(lost, it) } != null } +
                     matched
-            pieces.map { it.pieceOf(land, isMatched = it === matched) }.sortedByDescending { it.area.squareMetres }
+            pieces
+                .sortedWith(compareByDescending<Candidate> { it.polygon?.area }.thenBy { it !== matched })
+                .withoutThoseInside(matched)
+                .map { it.pieceOf(land, isMatched = it === matched) }
         }
     }
 
@@ -184,3 +187,11 @@ private fun Candidate.pieceOf(
     isMatched = isMatched,
     mark = draft.mark,
 )
+
+/** Without each area that lies inside a larger one, the largest first. The [matched] one always stays. */
+private fun List<Candidate>.withoutThoseInside(matched: Candidate): List<Candidate> {
+    val enclosures = map { Enclosure(it.draft.shape as AreaShape) }
+    return filterIndexed { index, piece ->
+        piece === matched || enclosures.take(index).none { it.holds(piece.draft.shape) }
+    }
+}
