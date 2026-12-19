@@ -22,7 +22,10 @@ import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteRevision
+import com.rensaar.solarlayout.site.domain.checkObstacles
 import com.rensaar.solarlayout.site.domain.passedOver
+import com.rensaar.solarlayout.site.domain.redo
+import com.rensaar.solarlayout.site.domain.undo
 import java.time.Instant
 
 /** The draft that a change is for, at the version the client last read. */
@@ -229,6 +232,36 @@ class MarkAsNew(
         drafts.change(actor, command.draft, "marked-as-new") {
             it.draft.markAsNew(command.place, drafts.names, it.at)
         }
+}
+
+/** Undoes the last change that the user made in a draft (Q78). */
+class UndoChange(
+    private val drafts: Drafts,
+) : UseCase<DraftRef, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
+    override fun execute(
+        actor: Actor,
+        command: DraftRef,
+    ): ImportReview = drafts.change(actor, command, "change-undone") { it.draft.undo(it.at) }
+}
+
+/** Brings back the change that was undone last (Q78). */
+class RedoChange(
+    private val drafts: Drafts,
+) : UseCase<DraftRef, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
+    override fun execute(
+        actor: Actor,
+        command: DraftRef,
+    ): ImportReview = drafts.change(actor, command, "change-redone") { it.draft.redo(it.at) }
+}
+
+/** Says that the obstacles of a draft are complete (A61). */
+class CheckObstacles(
+    private val drafts: Drafts,
+) : UseCase<DraftRef, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
+    override fun execute(
+        actor: Actor,
+        command: DraftRef,
+    ): ImportReview = drafts.change(actor, command, "obstacles-checked") { it.draft.checkObstacles(it.at) }
 }
 
 /** Discards a draft. It can still be read. */

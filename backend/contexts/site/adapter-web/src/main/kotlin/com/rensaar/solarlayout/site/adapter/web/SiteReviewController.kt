@@ -106,6 +106,11 @@ class SiteReviewController(
         importId: String,
     ): ResponseEntity<Site> = ok(site.confirm(CurrentActor.get(), draftRef(importId, ifMatch)))
 
+    override fun checkObstacles(
+        ifMatch: String,
+        importId: String,
+    ): ResponseEntity<SiteImport> = ok(site.checkObstacles(CurrentActor.get(), draftRef(importId, ifMatch)))
+
     override fun discardSiteImport(
         ifMatch: String,
         importId: String,

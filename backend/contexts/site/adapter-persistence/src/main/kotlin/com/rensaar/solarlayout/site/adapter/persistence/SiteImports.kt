@@ -70,14 +70,34 @@ class SiteImportEntity(
     @Column(name = "suggested_outlines")
     var suggestedOutlines: List<SuggestedOutlineJson> = emptyList()
 
+    @Column(name = "obstacles_checked")
+    var obstaclesChecked: Boolean = false
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    var answered: List<QuestionJson> = emptyList()
+
     // Null until the first insert, so Spring Data persists a new import
     // instead of merging it; Hibernate then starts it at 0.
     @Version var version: Long? = null
 
-    @OneToMany(cascade = [CascadeType.ALL])
+    // Undoing a joined plot removes its row.
+    @OneToMany(cascade = [CascadeType.ALL], orphanRemoval = true)
     @JoinColumn(name = "import_id", insertable = false, updatable = false)
     @OrderBy("place")
     var shapes: MutableList<DraftShapeEntity> = mutableListOf()
+
+    @OneToMany(cascade = [CascadeType.ALL], orphanRemoval = true)
+    @JoinColumn(name = "import_id", insertable = false, updatable = false)
+    @OrderBy("number")
+    var changes: MutableList<DraftChangeEntity> = mutableListOf()
+
+    /** Sets what a review can change, apart from the shapes and the changes. */
+    fun set(import: SiteImport) {
+        state = import.state
+        suggestedOutlines = import.suggestedOutlines.map(SuggestedOutlineJson::of)
+        obstaclesChecked = import.obstaclesChecked
+        answered = import.answered.map(QuestionJson::of)
+    }
 
     fun toDomain() =
         SiteImport(
@@ -94,6 +114,9 @@ class SiteImportEntity(
             createdAt = stamp.createdAt,
             updatedAt = stamp.updatedAt,
             suggestedOutlines = suggestedOutlines.map { it.toDomain() },
+            obstaclesChecked = obstaclesChecked,
+            answered = answered.map { it.toDomain() }.toSet(),
+            changes = changes.map { it.toDomain() },
         )
 
     fun toOverview() =
@@ -285,10 +308,10 @@ class JpaSiteImportRepository(
                 fileKey = file?.value,
                 stamp = Stamp.created(import.createdAt, by).apply { updatedAt = import.updatedAt },
             )
-        row.state = import.state
+        row.set(import)
         row.notShown = import.notShown.map(NotShownJson::of)
-        row.suggestedOutlines = import.suggestedOutlines.map(SuggestedOutlineJson::of)
         import.shapes.mapTo(row.shapes) { DraftShapeEntity.of(import, it) }
+        row.storeChanges(import)
         rows.save(row)
     }
 
@@ -298,9 +321,12 @@ class JpaSiteImportRepository(
     ): SiteImport {
         val row = rows.findById(import.id.uuid).orElseThrow { StaleVersion("${import.id} is gone") }
         if (row.version != import.version) throw StaleVersion("${import.id} is at ${row.version}")
-        row.state = import.state
+        row.set(import)
         row.stamp.updatedAt = import.updatedAt
         row.stamp.updatedBy = by.uuid
+        row.storeChanges(import)
+        val places = import.shapes.map { it.place }.toSet()
+        row.shapes.removeIf { it.place !in places }
         val stored = row.shapes.associateBy { it.place }
         for (shape in import.shapes) {
             val shapeRow = stored[shape.place]
@@ -309,6 +335,18 @@ class JpaSiteImportRepository(
             if (shapeRow != null && shapeRow.toDomain() != shape) shapeRow.set(shape)
         }
         return import.copy(version = rows.saveAndFlush(row).storedVersion())
+    }
+
+    /** Stores each change under its number, and removes the rows that are left over. */
+    private fun SiteImportEntity.storeChanges(import: SiteImport) {
+        val made = import.changes
+        changes.removeIf { it.number > made.size }
+        val stored = changes.associateBy { it.number }
+        made.forEachIndexed { index, change ->
+            val changeRow = stored[index + 1]
+            if (changeRow == null) changes += DraftChangeEntity.of(import, index + 1, change)
+            if (changeRow != null && changeRow.toDomain() != change) changeRow.set(change)
+        }
     }
 
     override fun originalFile(checksum: String) =

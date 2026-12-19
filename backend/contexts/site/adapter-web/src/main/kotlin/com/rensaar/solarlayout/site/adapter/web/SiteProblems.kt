@@ -81,8 +81,7 @@ class SiteProblemsAdvice(
         ex: ChangeRefused,
         request: WebRequest,
     ): ResponseEntity<ProblemDetail> {
-        val isState = ex.reason == Refusal.SHAPES_ARE_FIXED
-        val status = if (isState) HttpStatus.CONFLICT else HttpStatus.UNPROCESSABLE_CONTENT
+        val status = if (ex.reason in REFUSED_BY_STATE) HttpStatus.CONFLICT else HttpStatus.UNPROCESSABLE_CONTENT
         return respond(
             ex.reason.name
                 .lowercase()
@@ -113,6 +112,9 @@ class SiteProblemsAdvice(
         return ResponseEntity.status(status).body(problems.create(code, status, path, values))
     }
 }
+
+/** The refusals that come from the draft's state, and not from what the change asks. */
+private val REFUSED_BY_STATE = setOf(Refusal.SHAPES_ARE_FIXED, Refusal.NOTHING_TO_UNDO, Refusal.NOTHING_TO_REDO)
 
 private const val BYTES_IN_A_MEGABYTE = 1024.0 * 1024
 

@@ -52,6 +52,7 @@ import java.time.ZoneId
     LandUploadsController::class,
     SiteImportsController::class,
     SiteReviewController::class,
+    SiteUndoController::class,
     SiteOutlinesController::class,
     SitesController::class,
 )
@@ -156,7 +157,7 @@ abstract class SiteWebTest {
         const val SQUARE = "area a 75,25 75.01,25 75.01,25.01 75,25.01 75,25"
         const val CORRECTED_SQUARE = "area a 75,25 75.01,25 75.01,25.009 75,25.009 75,25"
         const val SPLIT_SQUARE =
-            "area w 75,25 75.006,25 75.006,25.01 75,25.01 75,25\n" +
+            "area w 75,25 75.005,25 75.005,25.01 75,25.01 75,25\n" +
                 "area e 75.006,25 75.01,25 75.01,25.01 75.006,25.01 75.006,25"
         const val EDIT = """{"fromCurrentRevision": true}"""
         const val OPEN_SQUARE = "area o 75,25 75.01,25 75.01,25.01 75,25.01"

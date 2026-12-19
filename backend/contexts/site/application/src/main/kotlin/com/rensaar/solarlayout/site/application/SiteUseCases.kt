@@ -65,6 +65,9 @@ class SiteUseCases(
     val describe = DescribeShape(drafts)
     val confirmMatch = ConfirmMatch(drafts)
     val markAsNew = MarkAsNew(drafts)
+    val undo = UndoChange(drafts)
+    val redo = RedoChange(drafts)
+    val checkObstacles = CheckObstacles(drafts)
     val discard = DiscardSiteImport(drafts)
     val confirm = ConfirmSiteImport(stores, rules, ports)
 

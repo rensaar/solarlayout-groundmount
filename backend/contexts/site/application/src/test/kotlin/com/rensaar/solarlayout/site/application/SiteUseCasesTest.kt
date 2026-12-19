@@ -484,6 +484,18 @@ class SiteUseCasesTest {
     }
 
     @Test
+    fun `undo and redo work on the stored draft, and the events say what happened`() {
+        val marked = markedDraft()
+
+        val undone = site.undo(member, marked.ref()).import
+        undone.shapes[1].mark shouldBe null
+        site.redo(member, undone.ref()).import.shapes shouldBe marked.shapes
+
+        events.takeLast(2).map { it.action } shouldBe
+            listOf("site-import.change-undone", "site-import.change-redone")
+    }
+
+    @Test
     fun `a discarded import can be read, and names no next revision`() {
         val draft = start(upload(PLOT_AND_LINE)).import
 
@@ -526,7 +538,9 @@ class SiteUseCasesTest {
         val plot = PlotId.next(ids)
         shouldThrow<AccessDenied> { site.confirmMatch(reader, ConfirmMatch.Command(draft.ref(), 1, plot)) }
         shouldThrow<AccessDenied> { site.markAsNew(reader, MarkAsNew.Command(draft.ref(), 1)) }
-        shouldThrow<AccessDenied> { site.discard(reader, draft.ref()) }
+        for (change in listOf(site.undo, site.redo, site.checkObstacles, site.discard)) {
+            shouldThrow<AccessDenied> { change(reader, draft.ref()) }
+        }
         shouldThrow<AccessDenied> { site.acceptOutlines(reader, AcceptOutlines.Command(draft.ref(), setOf(1))) }
         shouldThrow<AccessDenied> { site.leaveOutRest(reader, LeaveOutRest.Command(draft.ref(), 1)) }
         shouldThrow<AccessDenied> { startUpload(reader, StartLandFileUpload.Command("land.kml", 1)) }

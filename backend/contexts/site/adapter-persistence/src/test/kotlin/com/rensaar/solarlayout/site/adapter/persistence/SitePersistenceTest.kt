@@ -39,6 +39,11 @@ import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.Source
 import com.rensaar.solarlayout.site.domain.UploadedLand
 import com.rensaar.solarlayout.site.domain.UploadedShape
+import com.rensaar.solarlayout.site.domain.acceptOutlines
+import com.rensaar.solarlayout.site.domain.canRedo
+import com.rensaar.solarlayout.site.domain.checkObstacles
+import com.rensaar.solarlayout.site.domain.redo
+import com.rensaar.solarlayout.site.domain.undo
 import com.rensaar.solarlayout.testing.AdapterDatabase
 import com.rensaar.solarlayout.testing.PostgisTestDatabase
 import io.kotest.assertions.throwables.shouldThrow
@@ -156,6 +161,47 @@ class SitePersistenceTest {
         read(tenant) { imports.find(draft.id) } shouldBe stored
         shouldThrow<StaleVersion> { inTenant(tenant) { imports.replace(draft.discard(now()), user) } }
         read(tenant) { imports.find(draft.id) } shouldBe stored
+    }
+
+    @Test
+    fun `what the user did is stored as it was touched, so that each change is undone and redone later`() {
+        val tenant = TenantId.next(ids)
+        val site = newSite(tenant, ProjectId.next(ids))
+        val open = AreaShape(Drawn.path(0 to 200, 50 to 200, 50 to 250, 0 to 250))
+        val parts = listOf(Drawn.rectangle(0, 0, 50, 30), Drawn.rectangle(0, 30, 50, 10), open)
+        val tower = UploadedShape("T", emptyList(), Drawn.point(10, 10))
+        val uploaded = parts.map { UploadedShape(null, listOf("North"), it) } + tower
+        val draft = draft(tenant, site.site.projectId, uploaded, site.revision)
+        val line = ObstacleDescription(ObstacleKind.OTHER, height = Length(25.0))
+        val reviewed =
+            draft
+                .undoRepair(OPEN, DefectKind.GAP, site.revision, now())
+                .acceptOutlines(setOf(1), Drawn.names, site.revision, now())
+                .mark(Selection.Places(TOWER), Mark.OBSTACLE, Drawn.names, now())
+                .describe(TOWER, "Tower", line, now())
+                .checkObstacles(now())
+                .confirmMatch(JOINED, site.revision.plots[0].id, site.revision, now())
+        inTenant(tenant) { sites.add(site, user) }
+        inTenant(tenant) { imports.add(draft, key, user) }
+
+        fun store(import: SiteImport): SiteImport {
+            val stored = inTenant(tenant) { imports.replace(import, user) }
+            return read(tenant) { imports.find(draft.id) }.also { it shouldBe stored } ?: stored
+        }
+
+        var found = store(reviewed)
+        // The draft has what this test is about.
+        found.answered.size shouldBe 1
+        found.changes.flatMap { it.added }.map { it.joinedFrom } shouldContainExactly listOf(listOf(1, 2))
+        repeat(reviewed.changes.size) { found = store(found.undo(now())) }
+        found.shapes shouldBe draft.shapes
+        repeat(reviewed.changes.size) { found = store(found.redo(now())) }
+        found.shapes shouldBe reviewed.shapes
+
+        // A new change takes the number of an undone one.
+        found = store(found.undo(now()).undo(now()))
+        store(found.mark(Selection.Places(TOWER), Mark.LEFT_OUT, Drawn.names, now())).canRedo shouldBe false
+        store(read(tenant) { imports.find(draft.id) }!!.discard(now())).changes.shouldBeEmpty()
     }
 
     @Test
@@ -432,6 +478,9 @@ class SitePersistenceTest {
 
     private companion object {
         const val GAP = 2
+        const val OPEN = 3
+        const val TOWER = 4
+        const val JOINED = 5
         const val LINE = 4
         const val BOUNDARY = 5
         const val SHA_256_LENGTH = 64

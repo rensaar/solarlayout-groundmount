@@ -8,16 +8,16 @@ import com.rensaar.solarlayout.application.Page
 import com.rensaar.solarlayout.application.UseCase
 import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.site.domain.AreaShape
-import com.rensaar.solarlayout.site.domain.NotCandidateCause
+import com.rensaar.solarlayout.site.domain.OutlineMatch
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SuggestedOutline
 import com.rensaar.solarlayout.site.domain.acceptOutlines
-import com.rensaar.solarlayout.site.domain.cannotAccept
 import com.rensaar.solarlayout.site.domain.isAccepted
 import com.rensaar.solarlayout.site.domain.leaveOutRest
 import com.rensaar.solarlayout.site.domain.nameOf
+import com.rensaar.solarlayout.site.domain.outlineMatches
 import com.rensaar.solarlayout.site.domain.placeOf
 import com.rensaar.solarlayout.site.domain.shapeOf
 
@@ -36,8 +36,8 @@ class ListSuggestedOutlines(
     /**
      * The [outline] with its [number], from 1 for the largest, and what the
      * draft makes of it: its [name], its [place] among the shapes, the
-     * [shape] to draw, whether it [isAccepted] as a plot, and why it
-     * [cannotAccept] that, if it cannot.
+     * [shape] to draw, whether it [isAccepted] as a plot, and the plot of the
+     * current revision that it [match]es, if any.
      */
     data class Item(
         val number: Int,
@@ -46,24 +46,32 @@ class ListSuggestedOutlines(
         val place: Int?,
         val shape: AreaShape,
         val isAccepted: Boolean,
-        val cannotAccept: NotCandidateCause?,
+        val match: OutlineMatch?,
     )
 
     override fun execute(
         actor: Actor,
         command: Query,
     ): Page<Item> {
-        val import = ports.transactions.read { stores.imports.find(command.importId) }
-        if (import == null) throw NotFound("site import ${command.importId}")
+        val (import, startedFrom) =
+            ports.transactions.read {
+                val import = stores.imports.find(command.importId) ?: throw NotFound("site import ${command.importId}")
+                import to stores.startOf(import)
+            }
+        val matches = startedFrom?.let(import::outlineMatches).orEmpty()
         val numbered = import.suggestedOutlines.withIndex().drop(command.after)
         // 1 more than the page: it only says whether more follow.
-        val items = numbered.take(command.limit + 1).map { (index, outline) -> import.item(index + 1, outline) }
+        val items =
+            numbered.take(command.limit + 1).map { (index, outline) ->
+                import.item(index + 1, outline, matches[outline])
+            }
         return Page.of(items, command.limit)
     }
 
     private fun SiteImport.item(
         number: Int,
         outline: SuggestedOutline,
+        match: OutlineMatch?,
     ) = Item(
         number,
         outline,
@@ -71,7 +79,7 @@ class ListSuggestedOutlines(
         placeOf(outline),
         shapeOf(outline),
         isAccepted(outline),
-        cannotAccept(outline),
+        match,
     )
 }
 
@@ -95,7 +103,7 @@ class ListShapesInMapArea(
     }
 }
 
-/** Accepts suggested outlines as plots (Q68). */
+/** Says which suggested outlines are the land: they become plots, and each other one is left out (Q68, A57). */
 class AcceptOutlines(
     private val drafts: Drafts,
 ) : UseCase<AcceptOutlines.Command, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {

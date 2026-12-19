@@ -3,8 +3,12 @@ package com.rensaar.solarlayout.site.adapter.web
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.empty
+import org.hamcrest.Matchers.greaterThan
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
 
 /** The endpoints for suggested outlines, for the shapes inside a plot and for those in a map area. */
 class SiteOutlinesTest : SiteWebTest() {
@@ -63,6 +67,47 @@ class SiteOutlinesTest : SiteWebTest() {
             jsonPath("$.items[3].joinedFrom") { value(contains(1, 2)) }
             jsonPath("$.items[3].closingLength") { doesNotExist() }
         }
+    }
+
+    @Test
+    fun `an undone change comes back, and the import says what is done and what is left`() {
+        val import = start("$SQUARE\n$POND")
+        read("/v1/site-imports/$import").andExpect {
+            jsonPath("$.canUndo") { value(false) }
+            jsonPath("$.areaOfPlots") { doesNotExist() }
+            jsonPath("$.progress.plotsAccepted") { value(0) }
+        }
+        review(import, 0, "accept-outlines", """{"numbers": [1]}""")
+        review(import, 1, "check-obstacles").andExpect {
+            jsonPath("$.areaOfPlots.value") { value(greaterThan(0.0)) }
+            jsonPath("$.progress.obstaclesChecked") { value(true) }
+            jsonPath("$.progress.readyToConfirm") { value(true) }
+        }
+
+        review(import, 2, "undo").andExpect {
+            jsonPath("$.progress.obstaclesChecked") { value(false) }
+            jsonPath("$.canRedo") { value(true) }
+        }
+        review(import, 3, "redo").andExpect {
+            jsonPath("$.progress.obstaclesChecked") { value(true) }
+            jsonPath("$.canRedo") { value(false) }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["undo", "redo"])
+    fun `a draft without a change has nothing to undo or redo`(action: String) {
+        val import = start(SQUARE)
+
+        mvc
+            .post("/v1/site-imports/$import/$action") {
+                with(signedIn(member))
+                header("If-Match", "\"0\"")
+            }.andExpect {
+                status { isConflict() }
+                match(contract.responseMatches())
+                jsonPath("$.type") { value("urn:solarlayout:problem:nothing-to-$action") }
+            }
     }
 
     @Test

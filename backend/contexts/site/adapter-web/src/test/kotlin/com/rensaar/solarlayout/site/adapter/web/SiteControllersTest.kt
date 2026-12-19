@@ -178,16 +178,21 @@ class SiteControllersTest : SiteWebTest() {
     }
 
     @Test
-    fun `a split plot names its piece that is not marked, until the user marks it`() {
+    fun `a split plot names its pieces, and the list of outlines says which plot each is a piece of`() {
         val plot = confirmedPlot()
         val import = start(SPLIT_SQUARE)
 
         read("/v1/site-imports/$import").andExpect {
             jsonPath("$.splitPlots[0].id") { value(plot) }
-            jsonPath("$.splitPlots[0].unmarked") { value(contains(2)) }
+            jsonPath("$.splitPlots[0].pieces[*].place") { value(contains(1, 2)) }
+            jsonPath("$.splitPlots[0].pieces[*].matched") { value(contains(true, false)) }
+        }
+        read("/v1/site-imports/$import/suggested-outlines").andExpect {
+            jsonPath("$.items[*].match.id") { value(contains(plot, plot)) }
+            jsonPath("$.items[*].match.piece") { value(contains(true, true)) }
         }
         review(import, 0, "mark", """{"selection": {"places": [2]}, "mark": "plot"}""").andExpect {
-            jsonPath("$.import.splitPlots.length()") { value(0) }
+            jsonPath("$.import.splitPlots[0].pieces[1].mark") { value("plot") }
         }
     }
 

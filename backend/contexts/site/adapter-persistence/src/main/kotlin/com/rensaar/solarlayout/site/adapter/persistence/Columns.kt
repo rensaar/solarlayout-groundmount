@@ -133,6 +133,14 @@ class FactColumns(
     }
 }
 
+/** The plot's or obstacle's ID from a row, where its mark says which of the 2 it is. */
+internal fun landIdOf(
+    mark: Mark,
+    id: UUID,
+): LandId = if (mark == Mark.PLOT) PlotId(id) else ObstacleId(id)
+
+internal fun LandId.markOfRow() = if (this is PlotId) Mark.PLOT else Mark.OBSTACLE
+
 /** The plot or obstacle that a draft shape replaces. */
 @Embeddable
 class MatchColumns(
@@ -140,14 +148,10 @@ class MatchColumns(
     @Column(name = "match_id") var id: UUID,
     @Enumerated(EnumType.STRING) @Column(name = "match_state") var state: MatchState,
 ) {
-    fun toDomain(): Match {
-        val land: LandId = if (mark == Mark.PLOT) PlotId(id) else ObstacleId(id)
-        return Match(land, state)
-    }
+    fun toDomain() = Match(landIdOf(mark, id), state)
 
     companion object {
-        fun of(match: Match) =
-            MatchColumns(if (match.id is PlotId) Mark.PLOT else Mark.OBSTACLE, match.id.uuid, match.state)
+        fun of(match: Match) = MatchColumns(match.id.markOfRow(), match.id.uuid, match.state)
     }
 }
 

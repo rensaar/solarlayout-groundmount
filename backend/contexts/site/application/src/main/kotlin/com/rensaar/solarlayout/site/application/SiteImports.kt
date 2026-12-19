@@ -13,10 +13,12 @@ import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.sharedkernel.ViolationCode
 import com.rensaar.solarlayout.sharedkernel.Violations
+import com.rensaar.solarlayout.site.domain.Area
 import com.rensaar.solarlayout.site.domain.Change
 import com.rensaar.solarlayout.site.domain.ChangeInProgress
 import com.rensaar.solarlayout.site.domain.ChangeKind
 import com.rensaar.solarlayout.site.domain.DraftShape
+import com.rensaar.solarlayout.site.domain.ImportProgress
 import com.rensaar.solarlayout.site.domain.ImportState
 import com.rensaar.solarlayout.site.domain.LandId
 import com.rensaar.solarlayout.site.domain.MatchCandidates
@@ -33,10 +35,12 @@ import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.Source
 import com.rensaar.solarlayout.site.domain.SplitPlot
 import com.rensaar.solarlayout.site.domain.UploadedLand
+import com.rensaar.solarlayout.site.domain.areaOfPlots
 import com.rensaar.solarlayout.site.domain.matchCandidates
 import com.rensaar.solarlayout.site.domain.nextRevision
 import com.rensaar.solarlayout.site.domain.overlaps
 import com.rensaar.solarlayout.site.domain.placesInside
+import com.rensaar.solarlayout.site.domain.progress
 import com.rensaar.solarlayout.site.domain.readiness
 import com.rensaar.solarlayout.site.domain.splitPlots
 import com.rensaar.solarlayout.site.domain.voltagesToCheck
@@ -45,8 +49,8 @@ import java.time.LocalDate
 /**
  * A site import with what the review shows beside it: plots that share land,
  * plots that it splits, the lines to check, by place, what it [changes], its
- * [readiness], and the number of the site's [nextRevision], which confirming
- * makes.
+ * [readiness], its [progress], the [areaOfPlots] and the number of the site's
+ * [nextRevision], which confirming makes.
  * The changes are null for a project that had no site, as there is nothing to
  * compare with. The next revision is null once the import is closed, as it can
  * no longer make one.
@@ -58,6 +62,8 @@ data class ImportReview(
     val linesToCheck: Set<Int>,
     val changes: List<Change>?,
     val readiness: Readiness,
+    val progress: ImportProgress?,
+    val areaOfPlots: Area?,
     val nextRevision: Int?,
 )
 
@@ -65,15 +71,20 @@ data class ImportReview(
 internal fun SiteStores.review(
     import: SiteImport,
     startedFrom: SiteRevision? = startOf(import),
-) = ImportReview(
-    import = import,
-    overlaps = import.overlaps(),
-    splitPlots = startedFrom?.let(import::splitPlots).orEmpty(),
-    linesToCheck = import.shapes.voltagesToCheck(setbackRules()).keys,
-    changes = startedFrom?.let(import::changesAgainst),
-    readiness = readinessOf(import, startedFrom),
-    nextRevision = if (import.isDraft) sites.ofProject(import.projectId).nextRevision else null,
-)
+): ImportReview {
+    val site = sites.ofProject(import.projectId)
+    return ImportReview(
+        import = import,
+        overlaps = import.overlaps(),
+        splitPlots = startedFrom?.let(import::splitPlots).orEmpty(),
+        linesToCheck = import.shapes.voltagesToCheck(setbackRules()).keys,
+        changes = startedFrom?.let(import::changesAgainst),
+        readiness = readinessOf(import, startedFrom),
+        progress = import.progress(site?.currentRevision),
+        areaOfPlots = import.areaOfPlots(),
+        nextRevision = if (import.isDraft) site.nextRevision else null,
+    )
+}
 
 /** The [import]'s readiness, against the site's current revision and the revision it [startedFrom]. */
 internal fun SiteStores.readinessOf(
