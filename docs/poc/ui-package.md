@@ -109,23 +109,42 @@ The pages are larger because the library's map is still in the build beside the 
 
 The POC used its own copies of the first 2 exports. The real move should not, because our rule is no lookalikes of library parts.
 
+### What is agreed
+
+Agreed by Arun Patra, 19 Dec 2026, after the POC:
+
+- **A private package, `packages/ui`,** used from source and never published, with its own Storybook. It depends on the published `@rensaar/ui` and `@rensaar/tokens`, never the reverse.
+- **The name is `SiteMap`,** not "Map". It is a geographic map of the Site, the term in our domain and in ADR 042. "Site plan" is not used: in engineering it means a drawing of what will be built. The stories become "Site map" and "Site map states", and the types `SiteMapWords`, `SiteMapLayers` and `SiteMapPick`.
+- **The map is split in 2.** The later layout screens will also show a map behind the PV plant, which the user can switch on or off.
+
+| Folder          | Holds                                                                        |
+| --------------- | ---------------------------------------------------------------------------- |
+| `map-base`      | MapLibre set-up, imagery on or off, zoom, scale, north arrow, imagery credit |
+| `site/site-map` | Plots, obstacles, selection, legend and the rest that is about a site        |
+
+- `site/site-map` uses `map-base`, never the reverse. `map-base` names nothing about a site.
+- MapLibre is a dependency of `packages/ui` only. It leaves `@rensaar/ui` with the old map. The Esri address and key stay in `web`.
+- Nothing is built for layouts now.
+
 ### Plan for the real move
 
-1. **Here: the ADR and the rules.** What belongs in the library and what belongs to an app, amending ADR 042.
-2. **`rensaar-ui`: a minor release** with the 5 exports and the compass's words. The rule against app components goes into its `CLAUDE.md`.
-3. **Here: `packages/ui` with Storybook, lint and story tests, and the map.**
-4. **Here: `ImportSummary`, the confirm dialog and `ReviewLayout`.**
-5. **Here: `ShapeList` and `ShapeDetails`** with its problem panels.
-6. **Here: `SiteSummary`,** and the end of `siteLabels` and its test.
-7. **`rensaar-ui`: remove the 6 components and `SITE_WORDS`** in a major release.
-8. **Here: take that release** and measure the page size again.
+1. **Here: the ADR and the rules.** The ADR amends ADR 042 and says what belongs in the library and what belongs to an app. The rules that send product components to the library change with it: `CLAUDE.md`, `web/CLAUDE.md`, `docs/library-findings.md` and How we build (stage 8).
+2. **`rensaar-ui`: a minor release.** It exports `ToolButton`, `ToolHint`, `useMergedRefs`, `CheckboxMark` and `RemoveButton`, and the compass takes its words from the app. The rule against app components goes into its `CLAUDE.md`, `CONTRIBUTING.md` and architecture.
+3. **Here: `packages/ui`** with Storybook, lint and story tests, and the map, split into `map-base` and `site/site-map`.
+4. **Here: `ImportSummary`, `ConfirmImportDialog` and `ReviewLayout`.**
+5. **Here: `ShapeList` and `ShapeDetails`,** with its problem panels.
+6. **Here: `SiteSummary` and `SiteRevisions`,** and the end of `siteLabels` and its test. A new ADR updates ADR 044's confirmation.
+7. **`rensaar-ui`: a major release** that removes the 6 components and `SITE_WORDS`.
+8. **Here: take that release,** and measure the page size again.
 
-**The ADR records:** the test for what belongs in the library; a private package used from source; words as data in the catalog's shape; the lint boundary; story tests in `make verify`; and where the design cards stay.
+Each step is 1 pull request and leaves `main` working. Steps 2 and 7 each end with a release, which Arun makes.
 
-### To decide
+**The ADR records:** the test for what belongs in the library; a private package used from source; words as data in the catalog's shape; the lint boundary, including `map-base`; story tests in `make verify`; and where the design cards stay.
 
-- Go ahead with this plan, or not.
-- Whether the design cards and the map's colours stay in the Web Design System. Suggestion: yes, unchanged for now. The moved map still takes its colours and sizes from the library's theme.
+### Still open
+
+- **The design cards:** do the cards for these components, and the map's colours, stay in the Rensaar Web Design System? Suggestion: yes, unchanged for now. For Arun, before the ADR is accepted.
+- **MapLibre at the size of a plant:** a large plant can have many thousands of tables, and the map is not tested at that size. Test it when layout work starts, before choosing MapLibre for that screen.
 
 ### See it
 
