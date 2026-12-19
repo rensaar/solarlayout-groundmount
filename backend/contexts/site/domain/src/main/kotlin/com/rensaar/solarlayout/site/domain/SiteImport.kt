@@ -199,6 +199,9 @@ data class SiteImport(
         return ConfirmedImport(confirmed, land)
     }
 
+    /** Whether it is still open: a confirmed or discarded import no longer changes. */
+    val isDraft: Boolean get() = state == ImportState.DRAFT
+
     fun discard(at: Instant): SiteImport = change(at) { shapes }.copy(state = ImportState.DISCARDED)
 
     companion object {
@@ -209,14 +212,14 @@ data class SiteImport(
 
 /** Whether [shape] can be joined with others into a plot: a point, while the draft takes new shapes (Q29, Q36). */
 fun SiteImport.canJoin(shape: DraftShape): Boolean =
-    state == ImportState.DRAFT && source.editedFrom == null && shape.uploaded is PointShape
+    isDraft && source.editedFrom == null && shape.uploaded is PointShape
 
 /** The import with other shapes. Fails unless it is still a draft. */
 private fun SiteImport.change(
     at: Instant,
     shapes: () -> List<DraftShape>,
 ): SiteImport {
-    if (state != ImportState.DRAFT) throw ImportClosed(id)
+    if (!isDraft) throw ImportClosed(id)
     return copy(shapes = shapes(), updatedAt = at)
 }
 

@@ -1728,7 +1728,6 @@ paths:
                 linesToCheck:
                   - 1
                 fewestPointsToJoin: 3
-                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: open-defect
@@ -2868,7 +2867,6 @@ components:
         - splitPlots
         - linesToCheck
         - fewestPointsToJoin
-        - nextRevision
         - readiness
         - version
         - createdAt
@@ -2932,7 +2930,7 @@ components:
           type: integer
           format: int32
           minimum: 1
-          description: The number of the site's next revision, which confirming the draft makes. 1 for a project that has no site.
+          description: The number of the site's next revision, which confirming the draft makes. 1 for a project that has no site. Present while the import is a draft, and absent once it is confirmed or discarded.
         readiness:
           $ref: "#/components/schemas/Readiness"
         version:

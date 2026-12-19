@@ -424,12 +424,14 @@ class SiteUseCasesTest {
     }
 
     @Test
-    fun `a discarded import can be read`() {
+    fun `a discarded import can be read, and names no next revision`() {
         val draft = start(upload(PLOT_AND_LINE)).import
 
         site.discard(member, draft.ref()).import.state shouldBe ImportState.DISCARDED
 
-        site.getImport(member, draft.id).import.state shouldBe ImportState.DISCARDED
+        val discarded = site.getImport(member, draft.id)
+        discarded.import.state shouldBe ImportState.DISCARDED
+        discarded.nextRevision shouldBe null
         events.last().action shouldBe "site-import.discarded"
     }
 

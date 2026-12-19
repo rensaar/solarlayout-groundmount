@@ -222,8 +222,8 @@ export interface SiteImport {
   linesToCheck: number[];
   /** The fewest points that can be joined into a plot. */
   fewestPointsToJoin: number;
-  /** The number of the site's next revision, which confirming makes. */
-  nextRevision: number;
+  /** The number of the site's next revision, which confirming makes. Only a draft has it. */
+  nextRevision?: number;
   readiness: Readiness;
   version: number;
   createdAt: string;

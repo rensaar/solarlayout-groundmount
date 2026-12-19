@@ -51,7 +51,8 @@ import java.time.LocalDate
  * [readiness], and the number of the site's [nextRevision], which confirming
  * makes.
  * The changes are null for a project that had no site, as there is nothing to
- * compare with.
+ * compare with. The next revision is null once the import is closed, as it can
+ * no longer make one.
  */
 data class ImportReview(
     val import: SiteImport,
@@ -60,7 +61,7 @@ data class ImportReview(
     val linesToCheck: Set<Int>,
     val changes: List<Change>?,
     val readiness: Readiness,
-    val nextRevision: Int,
+    val nextRevision: Int?,
 )
 
 /** The [import] with what its review shows, against the revision it [startedFrom]. */
@@ -74,7 +75,7 @@ internal fun SiteStores.review(
     linesToCheck = import.shapes.voltagesToCheck(setbackRules()).keys,
     changes = startedFrom?.let(import::changesAgainst),
     readiness = readinessOf(import, startedFrom),
-    nextRevision = sites.ofProject(import.projectId).nextRevision,
+    nextRevision = if (import.isDraft) sites.ofProject(import.projectId).nextRevision else null,
 )
 
 /** The [import]'s readiness, against the site's current revision and the revision it [startedFrom]. */

@@ -468,24 +468,26 @@ export function ImportReview({
         {r.failed}
       </Toast>
 
-      <ConfirmImportDialog
-        words={messages.site}
-        open={confirming}
-        onOpenChange={setConfirming}
-        revision={draft.nextRevision}
-        file={file}
-        readiness={draft.readiness}
-        onConfirm={() =>
-          startTransition(async () => {
-            const result = await confirmImport(ref);
-            // A confirmed draft opens the site; only a refusal comes back.
-            if (result.ok) return;
-            if ("blockers" in result) setBlocked(true);
-            else setFailure(result.message);
-            router.refresh();
-          })
-        }
-      />
+      {draft.nextRevision === undefined ? null : (
+        <ConfirmImportDialog
+          words={messages.site}
+          open={confirming}
+          onOpenChange={setConfirming}
+          revision={draft.nextRevision}
+          file={file}
+          readiness={draft.readiness}
+          onConfirm={() =>
+            startTransition(async () => {
+              const result = await confirmImport(ref);
+              // A confirmed draft opens the site; only a refusal comes back.
+              if (result.ok) return;
+              if ("blockers" in result) setBlocked(true);
+              else setFailure(result.message);
+              router.refresh();
+            })
+          }
+        />
+      )}
 
       <Dialog open={discarding} onOpenChange={setDiscarding}>
         <DialogContent>
