@@ -73,3 +73,68 @@ The answers are added to this document and copied to issue #65. The branch is th
 
 1. **Scope:** the map and 1 panel. This is the suggestion, as the map holds the risk and 1 panel shows the ordinary case.
 2. **What "acceptable" means for Q7:** suggestion, at most 2 minutes more on `make verify`. Over that, story tests run as their own command, and we decide when.
+
+## Result: go, with changes
+
+19 Dec 2026. The map and the import summary run from `packages/ui` in the app and in Storybook, and they look the same as today. 2 changes to the plan come out of it: a small library release goes first, and the words move in the catalog's own shape.
+
+| #   | Answer                | Evidence                                                                                                                                                                                                                                                                                               |
+| --- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Q1  | Yes                   | The map draws in `next dev`, in `next build` with `next start`, in Storybook and in its static build. The worker needs 1 line and no build step. No console errors, except 1 story error on Storybook's first cold start that did not return in the next run.                                          |
+| Q2  | Yes                   | 36 pictures of the site page and the import review, at 360, 768 and 1280 px in both themes, compared with the library's map: 28 are identical and 8 have differences too faint to see. `CompactContext` is not needed, because the library's parts take a `compact` property.                          |
+| Q3  | Yes                   | Both pages run with the moved components beside the library's panels. All 49 page tests that were run pass.                                                                                                                                                                                            |
+| Q4  | Yes, with 1 exception | Each component names the part of the catalog it needs and the app passes `messages.site`. A word taken out of the catalog fails the typecheck, in the app and in the stories. The exception is the library's compass, which has "North is up" and "Turn north up" written into it.                     |
+| Q5  | Yes                   | 30 story tests pass, with axe. The ordinary stories run in both themes; the map's run in light and 1 of them in dark, as in the library. A broken alert and a button without a name were both caught.                                                                                                  |
+| Q6  | Yes                   | Imports of Next.js, Clerk, the API client and `web` fail lint. So do raw colours, raw sizes and text written into a component.                                                                                                                                                                         |
+| Q7  | Within the limit      | `make verify` takes 133 s, from 107 s (1 run each). The package's own steps take 31 s of it. An edit shows in the app in 0.2 s or less, and in Storybook in 0.2 to 1.6 s, without a reload. The site page's JavaScript is 264 KB compressed, from 254 KB, and the import review's 288 KB, from 274 KB. |
+
+The pages are larger because the library's map is still in the build beside the copy. It should go when the library drops its map; that is not measured.
+
+### What else it showed
+
+- **The app shows words today that are not in its catalog.** The map's menus, zoom buttons, legend and announcements, and the summary's counts, have English written into the library's code. ADR 044 says the app owns its words, so the move also closes that gap.
+- **The Esri credit is not our wording.** It is the supplier's text, so it now sits with the imagery settings and not in the catalog.
+
+### Library helpers
+
+| Helper                         | Needed by                                          | What to do                                |
+| ------------------------------ | -------------------------------------------------- | ----------------------------------------- |
+| `CompactContext`               | Map                                                | Not needed                                |
+| `MapScaleControls`             | Map                                                | Moves here with the map                   |
+| `useCanvasSize`                | Map                                                | Write it here (about 30 lines)            |
+| `ToolButton`, `ToolHint`       | Map                                                | The library exports them                  |
+| `useMergedRefs`                | Map, `ReviewLayout`, `ShapeDetails`, `SiteSummary` | The library exports it                    |
+| `CheckboxMark`, `RemoveButton` | `ShapeList`                                        | The library exports them                  |
+| `NorthArrow`                   | Map                                                | The library takes its words as a property |
+
+The POC used its own copies of the first 2 exports. The real move should not, because our rule is no lookalikes of library parts.
+
+### Plan for the real move
+
+1. **Here: the ADR and the rules.** What belongs in the library and what belongs to an app, amending ADR 042.
+2. **`rensaar-ui`: a minor release** with the 5 exports and the compass's words. The rule against app components goes into its `CLAUDE.md`.
+3. **Here: `packages/ui` with Storybook, lint and story tests, and the map.**
+4. **Here: `ImportSummary`, the confirm dialog and `ReviewLayout`.**
+5. **Here: `ShapeList` and `ShapeDetails`** with its problem panels.
+6. **Here: `SiteSummary`,** and the end of `siteLabels` and its test.
+7. **`rensaar-ui`: remove the 6 components and `SITE_WORDS`** in a major release.
+8. **Here: take that release** and measure the page size again.
+
+**The ADR records:** the test for what belongs in the library; a private package used from source; words as data in the catalog's shape; the lint boundary; story tests in `make verify`; and where the design cards stay.
+
+### To decide
+
+- Go ahead with this plan, or not.
+- Whether the design cards and the map's colours stay in the Web Design System. Suggestion: yes, unchanged for now. The moved map still takes its colours and sizes from the library's theme.
+
+### See it
+
+The app is on port 3100 and Storybook on port 6007, from the branch `poc/ui-package`:
+
+```bash
+make dev-agent
+```
+
+```bash
+pnpm --filter @solarlayout/ui storybook
+```
