@@ -1,8 +1,9 @@
 import type { MapGeometry, MapPosition } from "./types";
 
-// Plain sums over longitude and latitude. What the maps show is a few
-// kilometres across, so a flat plane, squeezed by the latitude, is close enough
-// to place a label.
+// For drawing only: placing a label, stacking shapes, finding what is under
+// the pointer, zooming. These are plain sums over longitude and latitude, close
+// enough for that and not for a figure. A figure a person reads, or that
+// decides something, comes from the API, so the package does not export these.
 
 /** West, south, east, north. */
 export type Bounds = readonly [number, number, number, number];
@@ -46,7 +47,7 @@ function ringArea(ring: readonly MapPosition[]): number {
   return Math.abs((sum * EARTH * EARTH) / 2);
 }
 
-/** An area in square metres, its holes left out. 0 for a line or point. */
+/** About how many square metres an area covers without its holes, to put the smaller on top. 0 for a line or point. */
 export function areaOf(geometry: MapGeometry): number {
   if (geometry.type !== "Polygon") return 0;
   const [outside = [], ...holes] = geometry.coordinates;

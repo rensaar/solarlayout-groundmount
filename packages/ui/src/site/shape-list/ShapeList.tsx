@@ -78,6 +78,8 @@ export interface ShapeListProps extends Omit<
   onMark?: (ids: string[], use: ShapeUse) => void;
   /** Joins the selected points into a plot, in the file's order. */
   onJoin?: (ids: string[]) => void;
+  /** The fewest points that can be joined, from the API. Without it, joining is not offered. */
+  fewestPointsToJoin?: number;
   /** What is listed, when a link such as the import summary's can change it. */
   filter?: ShapeFilter;
   /** Fetch the shapes behind "to-resolve" or a narrower filter, then pass them as `filteredIds`. */
@@ -146,6 +148,7 @@ export function ShapeList({
   onShow,
   onMark,
   onJoin,
+  fewestPointsToJoin,
   filter: filterProp,
   onFilterChange,
   filteredIds,
@@ -731,6 +734,7 @@ export function ShapeList({
                   }
                 : undefined
             }
+            fewestPointsToJoin={fewestPointsToJoin}
             onClear={() => {
               select([], false);
             }}

@@ -42,6 +42,8 @@ export type ObstacleType =
   | "road"
   | "transmission-line"
   | "other";
+/** A fact that only some obstacle types take. Every type takes a height. */
+export type ObstacleFact = "line-voltage" | "line-current" | "width";
 export type LineCurrent = "ac" | "dc";
 export type DefectKind = "gap" | "self-crossing" | "crossing-hole" | "other";
 export type OtherReason =
@@ -209,8 +211,10 @@ export interface SiteImport {
   }[];
   overlaps: { places: number[]; area: Area }[];
   splitPlots: { id: string; name: string; unmarked: number[] }[];
-  /** The places of the transmission lines whose voltage is not known. */
+  /** The places of the transmission lines whose voltage is not known, or is above the highest in the default setbacks. */
   linesToCheck: number[];
+  /** The fewest points that can be joined into a plot. */
+  fewestPointsToJoin: number;
   readiness: Readiness;
   version: number;
   createdAt: string;
@@ -236,13 +240,25 @@ export interface DraftShape {
   kind: ShapeKind;
   mark?: Mark;
   joinedFrom: number[];
+  /** The area the file states, as the file writes it. */
   areaInFile?: string;
+  /** Absent while the boundary has an open defect, with its perimeter. */
   measuredArea?: Area;
+  measuredPerimeter?: Length;
+  /** For a line that is not marked as a plot. */
+  measuredLength?: Length;
   obstacle?: ObstacleDescription;
   match?: Match;
   /** For a joined plot: from its last point back to its first. */
   closingLength?: Length;
+  /** The voltage is not known, or is above the highest in the default setbacks. */
   voltageToCheck: boolean;
+  /** Whether it can be joined with others into a plot. */
+  joinable: boolean;
+  /** The facts each obstacle type takes on it. A type that is absent takes only a height. */
+  factsTaken: { type: ObstacleType; facts: ObstacleFact[] }[];
+  /** Why it stops the confirmation. */
+  blockers: BlockerKind[];
   defects: Defect[];
   /** The marks it can take, from the backend (Q56). */
   marks: Mark[];
@@ -299,6 +315,10 @@ export interface Obstacle {
   lineCurrent?: LineCurrent;
   height: Length;
   width?: Length;
+  /** For an obstacle drawn as an area. */
+  area?: Area;
+  /** For an obstacle drawn as a line. */
+  length?: Length;
   voltageToCheck: boolean;
   geometry: Geometry;
 }
@@ -317,6 +337,10 @@ export interface SiteRevisionSummary {
 /** A revision, with its plots and obstacles. It never changes. */
 export interface SiteRevision extends SiteRevisionSummary {
   siteId: string;
+  /** What the plots' areas add up to, with shared land counted each time. */
+  sumOfPlotAreas: Area;
+  /** Whether plots share land, so that the sum is more than the area. */
+  plotsShareLand: boolean;
   plots: Plot[];
   obstacles: Obstacle[];
 }
@@ -337,7 +361,7 @@ export interface BuildableAreaPreview {
   number: number;
   area: Area;
   shapes: Geometry[];
-  /** The transmission lines whose voltage is not known. */
+  /** The transmission lines whose voltage is not known, or is above the highest in the default setbacks. */
   linesToCheck: string[];
 }
 

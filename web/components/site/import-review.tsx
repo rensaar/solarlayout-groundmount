@@ -345,6 +345,7 @@ export function ImportReview({
           joinPoints({ ...ref, version, places: ids.map(Number) }),
         )
       }
+      fewestPointsToJoin={draft.fewestPointsToJoin}
       filter={filter}
       onFilterChange={narrow}
       pick={pickOnMap}

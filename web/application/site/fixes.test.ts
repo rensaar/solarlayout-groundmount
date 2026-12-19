@@ -15,6 +15,9 @@ function shape(facts: Partial<DraftShape>): DraftShape {
     defects: [],
     marks: ["plot", "obstacle", "left-out"],
     marksOff: [],
+    joinable: false,
+    factsTaken: [],
+    blockers: [],
     notices: [],
     ...facts,
   };

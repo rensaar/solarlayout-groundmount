@@ -56,31 +56,35 @@ const facts = (shape: SiteShape) =>
   );
 
 describe("the record of an obstacle", () => {
-  it("has a voltage and a current only on a transmission line", () => {
-    const line = obstacle({ obstacleType: "transmission-line", current: "DC" });
+  it("says a voltage is not known only for a line the API flags", () => {
+    const line = obstacle({
+      obstacleType: "transmission-line",
+      current: "DC",
+      voltageToCheck: true,
+    });
 
     expect(facts(line)).toMatchObject({
       [record.voltage]: [record.notKnown],
       [record.current]: [words.details.currents.DC],
     });
-    expect(facts({ ...line, voltage: 132 })).toMatchObject({
-      [record.voltage]: ["132 kV"],
+    // Above the highest in the default setbacks: flagged, and known.
+    expect(facts({ ...line, voltage: 1_500 })).toMatchObject({
+      [record.voltage]: ["1500 kV"],
+    });
+  });
+
+  it("has only the facts and the size it was given", () => {
+    expect(
+      facts(obstacle({ obstacleType: "road", width: 6, length: 1_532 })),
+    ).toEqual({
+      [record.type]: [words.shape.type.road],
+      [record.length]: ["1,532 m"],
+      [record.height]: ["9 m"],
+      [record.width]: ["6 m"],
     });
     expect(Object.keys(facts(obstacle({ obstacleType: "canal" })))).toEqual([
       record.type,
-      record.length,
       record.height,
     ]);
-  });
-
-  it("has a width only on a line that was given one, and no size on a point", () => {
-    const road = obstacle({ obstacleType: "road", width: 6 });
-
-    expect(facts(road)).toMatchObject({ [record.width]: ["6 m"] });
-    expect(
-      Object.keys(
-        facts({ ...road, geometry: { type: "Point", coordinates: [77, 14] } }),
-      ),
-    ).toEqual([record.type, record.height]);
   });
 });

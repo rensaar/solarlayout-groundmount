@@ -946,6 +946,10 @@
         "body": "It takes the largest AC setback in the table until you give the voltage.",
         "title": "{name}: voltage not known."
       },
+      "voltageAboveTable": {
+        "title": "{name}: voltage above the highest in the table.",
+        "body": "The table has no setback for a line of this voltage. It takes the largest AC setback in the table."
+      },
       "proposedMatch": {
         "title": "Proposed: {name}, corrected.",
         "body": "It overlaps the current {name} by {overlap}. Confirm, choose another, or mark it as new.",
@@ -1126,10 +1130,6 @@
           "transmission-line": "Transmission lines",
           "other": "Others"
         }
-      },
-      "voltage": {
-        "title": "{name}: voltage not known.",
-        "body": "It takes the largest {current} setback in the table until you give the voltage."
       },
       "show": {
         "text": "Show",

@@ -2,19 +2,6 @@
 // nothing about what is drawn on it (ADR 045).
 export { fitPadding, type FitPadding } from "./fit-padding";
 export {
-  anchorOf,
-  areaOf,
-  type Bounds,
-  boundsOf,
-  contains,
-  cornerOf,
-  distance,
-  lineLength,
-  middleOf,
-  rings,
-  touches,
-} from "./geometry";
-export {
   closeFit,
   fitTo,
   scaleAt,

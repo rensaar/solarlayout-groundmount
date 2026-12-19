@@ -189,12 +189,13 @@ const POINTS: SiteShape[] = Array.from({ length: 140 }, (_, i) => ({
   name: `${i < 12 ? "BP" : "TP"}-${String(i < 12 ? i + 1 : i - 11).padStart(2, "0")}`,
   folder: ["Survey points"],
   use: "unmarked",
+  joinable: true,
   geometry: point(i, i),
 }));
 
 /** The corner points of a plot, found by the start of their names and joined. */
 export const JoiningPoints = meta.story({
-  args: { shapes: POINTS, onJoin: fn() },
+  args: { shapes: POINTS, onJoin: fn(), fewestPointsToJoin: 3 },
   play: async ({ args, canvasElement }) => {
     const c = within(canvasElement);
     await userEvent.type(c.getByRole("searchbox", { name: list.find }), "bp-");

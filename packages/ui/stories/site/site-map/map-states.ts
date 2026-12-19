@@ -151,6 +151,7 @@ export const STATES = {
         label: "132 kV line · voltage not known",
         obstacleType: "transmission-line",
         height: 28,
+        statuses: ["to-check"],
       }),
     ],
   },
@@ -217,10 +218,11 @@ export const STATES = {
           [122, 124],
           [24, 128],
         ]),
-        { obstacleType: "building" },
+        { obstacleType: "building", statuses: ["to-check"] },
       ),
       shape("o2", "Canal", "obstacle", line([150, 110], [250, 60]), {
         obstacleType: "canal",
+        statuses: ["to-check"],
       }),
       shape("o3", "Neem", "obstacle", point(310, 86), {
         obstacleType: "tree",

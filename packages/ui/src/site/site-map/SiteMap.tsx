@@ -36,10 +36,6 @@ import { formatCount } from "../../lib/count";
 import { useMergedRefs } from "../../lib/refs";
 import { fill, plural } from "../../lib/words";
 import {
-  anchorOf,
-  type Bounds,
-  boundsOf,
-  distance,
   fitPadding,
   fitTo,
   ImageryStatus,
@@ -52,12 +48,18 @@ import {
   scaleAt,
   setFeatures,
   startZoom,
-  touches,
   useCanvasSize,
   useImagery,
   useMap,
   zoomForScale,
 } from "../../map-base";
+import {
+  anchorOf,
+  type Bounds,
+  boundsOf,
+  distance,
+  touches,
+} from "../../map-base/geometry";
 import { describeShape } from "./describe";
 import { extentOf, featuresOf, markerOf, type SiteMapView } from "./map-data";
 import { MARKER_IMAGES } from "./map-icons";

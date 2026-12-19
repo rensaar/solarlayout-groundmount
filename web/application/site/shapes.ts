@@ -1,6 +1,8 @@
 import type { ShapeStatus, SiteShape } from "@solarlayout/ui/site/site-map";
 import type {
   Area,
+  BlockerKind,
+  Defect,
   DraftFeature,
   DraftShape,
   Geometry,
@@ -15,7 +17,7 @@ const VOLTS_IN_A_KILOVOLT = 1000;
  * each shape as uploaded, its mark and its defects; the list read gives the
  * facts a person adds, such as an obstacle's height. They meet at the shape's
  * place in the file, which is also its id on the map. Nothing here decides a
- * rule: a fact the API leaves out stays out, so the map asks for it.
+ * rule: the API measures each shape, and says what it lacks and what it takes.
  */
 export function draftShapes(
   features: readonly DraftFeature[],
@@ -37,8 +39,9 @@ export function draftShapes(
       defects,
       repaired,
     } = properties;
-    const obstacle = byPlace.get(place)?.obstacle;
-    const joinedFrom = byPlace.get(place)?.joinedFrom ?? [];
+    const listed = byPlace.get(place);
+    const obstacle = listed?.obstacle;
+    const joinedFrom = listed?.joinedFrom ?? [];
     const shared = overlaps
       .filter((it) => it.places.includes(place))
       .flatMap((it) =>
@@ -56,6 +59,10 @@ export function draftShapes(
       geometry: shown(repaired ?? geometry),
       use: mark ?? "unmarked",
       folder,
+      area: listed?.measuredArea?.value,
+      perimeter: listed?.measuredPerimeter?.value,
+      length: listed?.measuredLength?.value,
+      areaInFile: listed?.areaInFile,
       obstacleType: obstacle?.type ?? obstacleType,
       height: obstacle?.height?.value,
       width: obstacle?.width?.value,
@@ -65,19 +72,29 @@ export function draftShapes(
           : obstacle.lineVoltage.value / VOLTS_IN_A_KILOVOLT,
       current:
         obstacle?.lineCurrent === "dc" ? "DC" : obstacle?.lineCurrent && "AC",
+      voltageToCheck: listed?.voltageToCheck,
+      factsTaken: listed?.factsTaken,
+      joinable: listed?.joinable,
       overlaps: shared.length > 0 ? shared : undefined,
-      statuses: statusesOf(defects),
+      statuses: statusesOf(defects, listed),
       joinedFrom: joinedFrom.length > 0 ? joinedFrom.map(String) : undefined,
       change: match?.state === "proposed" ? "match" : undefined,
     } satisfies SiteShape;
   });
 }
 
-// An open defect comes first: the map marks the first status a shape has.
-function statusesOf(defects: DraftFeature["properties"]["defects"]) {
+/** The blockers that ask for a fact of an obstacle. The others have their own marks. */
+const FACTS_MISSING: readonly BlockerKind[] = ["no-type", "no-height"];
+
+function statusesOf(defects: readonly Defect[], listed?: DraftShape) {
   const statuses: ShapeStatus[] = [];
   if (defects.some((it) => it.state === "open")) statuses.push("defect");
   if (defects.some((it) => it.state === "repaired")) statuses.push("repair");
+  if (
+    listed?.voltageToCheck ||
+    listed?.blockers.some((it) => FACTS_MISSING.includes(it))
+  )
+    statuses.push("to-check");
   return statuses.length > 0 ? statuses : undefined;
 }
 

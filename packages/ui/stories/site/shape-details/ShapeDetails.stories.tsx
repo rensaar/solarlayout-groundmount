@@ -80,7 +80,7 @@ export const Plot = meta.story({
     shapes: [
       {
         ...PLOT_2,
-        fileArea: 17_400,
+        areaInFile: "1.74 ha",
         overlaps: [{ id: PLOT_3.id, name: PLOT_3.name, area: 4_000 }],
       },
     ],
@@ -116,14 +116,18 @@ export const Plot = meta.story({
 
 /** A change of type clears what no longer applies, says so, and can be undone. */
 export const ChangingTheType = meta.story({
-  args: { shapes: [{ ...POWER_LINE, voltage: 132, current: "DC" }] },
+  args: {
+    shapes: [
+      { ...POWER_LINE, voltage: 132, current: "DC", voltageToCheck: false },
+    ],
+  },
   play: async ({ args, canvasElement }) => {
     const c = within(canvasElement);
     const type = c.getByRole("combobox", { name: details.type });
     await userEvent.selectOptions(type, shapeWords.type.canal);
-    // The cleared facts are named, not left out: the page sends them on.
+    // The API clears the facts that the new type does not take.
     await expect(mocked(args.onChange).mock.lastCall).toStrictEqual([
-      { obstacleType: "canal", voltage: undefined, current: undefined },
+      { obstacleType: "canal" },
     ]);
     await expect(
       c.queryByRole("textbox", { name: details.voltage }),
@@ -168,13 +172,48 @@ export const VoltageNotKnown = meta.story({
   },
 });
 
-/** A line the file draws in parts is 1 line, as long as all of them. */
+/** A voltage above the highest in the table is to check too, and is not called unknown. */
+export const VoltageAboveTable = meta.story({
+  args: { shapes: [{ ...POWER_LINE, name: "North line", voltage: 1_500 }] },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(
+      c.getByText(fill(fix.voltageAboveTable.title, { name: "North line" })),
+    ).toBeVisible();
+    await expect(
+      c.getByRole("checkbox", { name: details.voltageNotKnown }),
+    ).not.toBeChecked();
+  },
+});
+
+/** A plot with an open boundary has no measured area: only its file's, which says so. */
+export const AreaInTheFileOnly = meta.story({
+  args: {
+    shapes: [
+      {
+        ...OPEN_BOUNDARY,
+        use: "plot",
+        length: undefined,
+        areaInFile: "0.31 ha",
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(
+      c.getAllByRole("term").map((term) => term.textContent),
+    ).toEqual([details.areaInFile]);
+  },
+});
+
+/** A line the file draws in parts is 1 line, with 1 length. */
 export const LineInParts = meta.story({
   args: {
     shapes: [
       {
         ...CANAL,
         width: 6,
+        length: 132,
         geometry: {
           type: "MultiLineString",
           coordinates: [

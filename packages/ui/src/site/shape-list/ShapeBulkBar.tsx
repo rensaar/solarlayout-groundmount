@@ -12,9 +12,6 @@ import { formatCount } from "../../lib/count";
 import type { ShapeUse, SiteShape } from "../site-map";
 import type { ShapeListWords } from "./words";
 
-/** The fewest points worth offering to join: the API decides if they make a plot. */
-const CORNERS = 3;
-
 export interface ShapeBulkBarProps {
   words: ShapeListWords;
   /** The selected shapes. */
@@ -22,9 +19,11 @@ export interface ShapeBulkBarProps {
   onMark: (use: ShapeUse) => void;
   /**
    * Joins the points into a plot, in the file's order. Offered in place of
-   * Mark as while 3 or more points, and nothing else, are selected.
+   * Mark as while enough shapes are selected and each is `joinable`.
    */
   onJoin?: () => void;
+  /** The fewest points that can be joined. Without it, joining is not offered. */
+  fewestPointsToJoin?: number;
   onClear: () => void;
 }
 
@@ -34,14 +33,15 @@ export function ShapeBulkBar({
   shapes,
   onMark,
   onJoin,
+  fewestPointsToJoin = Infinity,
   onClear,
 }: ShapeBulkBarProps) {
   const { bulk } = words.list;
   const count = shapes.length;
   const joins =
     onJoin !== undefined &&
-    count >= CORNERS &&
-    shapes.every((shape) => shape.geometry.type === "Point");
+    count >= fewestPointsToJoin &&
+    shapes.every((shape) => shape.joinable);
   const counted = joins ? bulk.points : bulk.selected;
   const [before, after] = (count === 1 ? counted.one : counted.many).split("#");
   return (

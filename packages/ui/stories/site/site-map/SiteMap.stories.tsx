@@ -426,6 +426,7 @@ export const LineOverAPlot = meta.story({
         folder: ["Obstacles"],
         use: "obstacle",
         obstacleType: "building",
+        statuses: ["to-check"],
         geometry: area([
           [185, 135],
           [215, 135],
@@ -439,6 +440,7 @@ export const LineOverAPlot = meta.story({
         folder: ["Obstacles"],
         use: "obstacle",
         obstacleType: "transmission-line",
+        statuses: ["to-check"],
         geometry: line([-20, 50], [270, 243]),
       },
     ],

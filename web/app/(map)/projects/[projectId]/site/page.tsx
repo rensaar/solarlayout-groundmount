@@ -59,6 +59,9 @@ async function Site({
       siteId={site.id}
       shapes={siteShapes(revision)}
       area={revision.area.value}
+      sumOfPlotAreas={
+        revision.plotsShareLand ? revision.sumOfPlotAreas.value : undefined
+      }
       outerEdge={revision.perimeter.value}
       revisions={revisionsShown(revisions, {
         me: me.user,

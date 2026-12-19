@@ -25,13 +25,12 @@ import {
 import { formatCount } from "../../lib/count";
 import { useMergedRefs } from "../../lib/refs";
 import { fill, plural } from "../../lib/words";
-import { areaOf, rings } from "../../map-base";
 import { ShapeProblem } from "../shape-details/ShapeProblem";
+import { voltageProblem } from "../shape-details/voltage-problem";
 import { MapSwatch, type ObstacleType, type SiteShape } from "../site-map";
-import { formatArea, formatLength, lengthOf } from "../site-map/describe";
-import { lacksVoltage } from "../site-map/map-data";
+import { formatArea, formatLength } from "../site-map/describe";
 import { OBSTACLES } from "../site-map/map-icons";
-import { recordOf } from "./record";
+import { holesIn, recordOf } from "./record";
 import type { SiteSummaryWords } from "./words";
 
 export interface SiteSummaryProps extends Omit<
@@ -43,6 +42,11 @@ export interface SiteSummaryProps extends Omit<
   shapes: readonly SiteShape[];
   /** The whole site in square metres, with shared land counted once. */
   area: number;
+  /**
+   * What the plots' areas add up to, in square metres, when some of them share
+   * land. The API says whether they do: without it, the area has no note.
+   */
+  sumOfPlotAreas?: number;
   /** Metres round all the plots together, without the edges they share. */
   outerEdge: number;
   /** The buildable-area preview, and whether the map shows it. */
@@ -97,6 +101,7 @@ export function SiteSummary({
   words,
   shapes,
   area,
+  sumOfPlotAreas,
   outerEdge,
   buildable,
   selectedIds = [],
@@ -114,16 +119,16 @@ export function SiteSummary({
   const merged = useMergedRefs(root, ref);
   const plots = shapes.filter((shape) => shape.use === "plot");
   const obstacles = shapes.filter((shape) => shape.use === "obstacle");
-  const sum = formatArea(
-    plots.reduce((total, plot) => total + areaOf(plot.geometry), 0),
-  );
   const byType = (Object.keys(OBSTACLES) as ObstacleType[])
     .map((type) => ({
       type,
       those: obstacles.filter((o) => o.obstacleType === type),
     }))
     .filter(({ those }) => those.length > 0);
-  const unknown = obstacles.filter(lacksVoltage);
+  const toCheck = obstacles.flatMap((line) => {
+    const problem = voltageProblem([line], words.fix);
+    return problem ? [{ line, problem }] : [];
+  });
 
   const only =
     selectedIds.length === 1
@@ -195,9 +200,11 @@ export function SiteSummary({
             <DescriptionTerm>{site.area.text}</DescriptionTerm>
             <DescriptionDetails numeric>
               {formatArea(area)}
-              {formatArea(area) === sum ? null : (
+              {sumOfPlotAreas === undefined ? null : (
                 <span className="block font-sans text-sm text-muted">
-                  {fill(site.area.note, { area: sum })}
+                  {fill(site.area.note, {
+                    area: formatArea(sumOfPlotAreas),
+                  })}
                 </span>
               )}
             </DescriptionDetails>
@@ -246,7 +253,7 @@ export function SiteSummary({
         <ul>
           {plots.map((plot) => {
             const selected = selectedIds.includes(plot.id);
-            const holes = rings(plot.geometry).length - 1;
+            const holes = holesIn(plot);
             return (
               <li
                 key={plot.id}
@@ -268,16 +275,20 @@ export function SiteSummary({
                     >
                       {plot.name}
                     </button>
-                    <span className="tabular-nums">
-                      {formatArea(areaOf(plot.geometry))}
-                    </span>
+                    {plot.area === undefined ? null : (
+                      <span className="tabular-nums">
+                        {formatArea(plot.area)}
+                      </span>
+                    )}
                   </div>
                   <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted tabular-nums">
-                    <span>
-                      {fill(site.plot.perimeter, {
-                        length: formatLength(lengthOf(plot.geometry)),
-                      })}
-                    </span>
+                    {plot.perimeter === undefined ? null : (
+                      <span>
+                        {fill(site.plot.perimeter, {
+                          length: formatLength(plot.perimeter),
+                        })}
+                      </span>
+                    )}
                     {holes > 0 ? (
                       <span>{plural(holes, site.plot.holes)}</span>
                     ) : null}
@@ -314,13 +325,13 @@ export function SiteSummary({
               />
             ))}
           </ul>
-          {unknown.length > 0 ? (
+          {toCheck.length > 0 ? (
             <div className="mt-3 grid gap-2">
-              {unknown.map((line) => (
+              {toCheck.map(({ line, problem }) => (
                 <ShapeProblem
                   key={line.id}
                   kind="to-check"
-                  title={fill(site.voltage.title, {
+                  title={fill(problem.title, {
                     name: line.name,
                   })}
                   actions={
@@ -347,9 +358,7 @@ export function SiteSummary({
                     </>
                   }
                 >
-                  {fill(site.voltage.body, {
-                    current: words.details.currents[line.current ?? "AC"],
-                  })}
+                  {problem.body}
                 </ShapeProblem>
               ))}
             </div>

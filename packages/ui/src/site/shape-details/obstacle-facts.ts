@@ -1,4 +1,4 @@
-import type { ObstacleType, SiteShape } from "../site-map";
+import type { ObstacleFact, ObstacleType, SiteShape } from "../site-map";
 
 /** What a person can change on a shape. */
 export type ShapeFacts = Partial<
@@ -8,31 +8,33 @@ export type ShapeFacts = Partial<
   >
 >;
 
-const WIDE: readonly (ObstacleType | undefined)[] = ["road", "stream", "canal"];
-
-/** A road, stream or canal drawn as a line may have a width. */
-export const takesWidth = (shape: SiteShape, type = shape.obstacleType) =>
-  (shape.geometry.type === "LineString" ||
-    shape.geometry.type === "MultiLineString") &&
-  WIDE.includes(type);
-
-export const takesVoltage = (type: ObstacleType | undefined) =>
-  type === "transmission-line";
+/** Whether the shape takes this fact as an obstacle of this type: the API's answer. */
+export const takes = (
+  shape: SiteShape,
+  fact: ObstacleFact,
+  type = shape.obstacleType,
+): boolean =>
+  shape.factsTaken
+    ?.find((taken) => taken.type === type)
+    ?.facts.includes(fact) === true;
 
 /**
- * The facts that a change of type leaves without a meaning, with their values
- * to give back. Undefined when there are none. Height always stays.
+ * The facts that a new type does not take, with the values they had, to say
+ * what goes and to give back. Undefined when there are none. The API clears
+ * them; nothing here does.
  */
-export function factsLost(
+export function factsCleared(
   shape: SiteShape,
   type: ObstacleType,
 ): ShapeFacts | undefined {
-  const lost: ShapeFacts = {};
-  if (takesVoltage(shape.obstacleType) && !takesVoltage(type)) {
-    lost.voltage = shape.voltage;
-    lost.current = shape.current ?? "AC";
-  }
-  if (shape.width !== undefined && !takesWidth(shape, type))
-    lost.width = shape.width;
-  return Object.keys(lost).length > 0 ? lost : undefined;
+  const goes = (fact: ObstacleFact) =>
+    takes(shape, fact) && !takes(shape, fact, type);
+  const cleared: ShapeFacts = {
+    // A voltage that was not given was "not known", which goes too.
+    ...(goes("line-voltage") && { voltage: shape.voltage }),
+    ...(goes("line-current") &&
+      shape.current !== undefined && { current: shape.current }),
+    ...(goes("width") && shape.width !== undefined && { width: shape.width }),
+  };
+  return Object.keys(cleared).length > 0 ? cleared : undefined;
 }

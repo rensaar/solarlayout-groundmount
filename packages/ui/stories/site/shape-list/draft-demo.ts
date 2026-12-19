@@ -24,7 +24,7 @@ export const DRAFT: readonly SiteShape[] = [
       return {
         ...shape,
         change: "match",
-        fileArea: 17_400,
+        areaInFile: "1.74 ha",
         overlaps: [{ id: PLOT_3.id, name: PLOT_3.name, area: 4_000 }],
       };
     return shape;

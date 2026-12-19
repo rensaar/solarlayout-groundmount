@@ -1,4 +1,5 @@
 import type { Plural } from "../../lib/words";
+import type { VoltageWords } from "../shape-details/words";
 import type { ObstacleType } from "../site-map";
 
 /** The part of the app's catalog that a record's facts show. */
@@ -41,10 +42,10 @@ export interface SiteSummaryWords extends SiteRecordWords {
       /** The name of a group: "Transmission lines". */
       types: Record<ObstacleType, string>;
     };
-    voltage: { title: string; body: string };
     show: { text: string; label: string };
     editFacts: string;
     selected: { plot: string; obstacle: string; from: string; clear: string };
   };
   details: SiteRecordWords["details"] & { plot: string; obstacle: string };
+  fix: VoltageWords;
 }

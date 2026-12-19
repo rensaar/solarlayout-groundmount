@@ -57,6 +57,9 @@ const fact = (place: number, facts: Partial<DraftShape> = {}): DraftShape => ({
   defects: [],
   marks: ["plot", "obstacle", "left-out"],
   marksOff: [],
+  joinable: false,
+  factsTaken: [],
+  blockers: [],
   notices: [],
   ...facts,
 });
@@ -84,6 +87,28 @@ describe("a draft's shapes on the map", () => {
     expect(repaired?.statuses).toEqual(["repair"]);
     expect(open?.geometry).toEqual(square);
     expect(open?.statuses).toEqual(["defect", "repair"]);
+  });
+
+  it("ask to check what the API says is missing, and nothing else", () => {
+    const obstacle = { mark: "obstacle", obstacleType: "tree" } as const;
+    const shapes = draftShapes(
+      [1, 2, 3, 4].map((place) => feature(place, obstacle)),
+      [
+        fact(1, { blockers: ["no-height"] }),
+        fact(2, { blockers: ["no-type", "open-defect"] }),
+        fact(3, { voltageToCheck: true }),
+        // It has no height either, and the API does not ask for one.
+        fact(4, { blockers: ["unanswered-match"] }),
+      ],
+      [],
+    );
+
+    expect(shapes.map((it) => it.statuses)).toEqual([
+      ["to-check"],
+      ["to-check"],
+      ["to-check"],
+      undefined,
+    ]);
   });
 
   it("carry an obstacle's facts from the list, in the units the map shows", () => {

@@ -2,17 +2,14 @@ import { act, renderHook } from "@testing-library/react";
 import type { Map as MapLibre } from "maplibre-gl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  anchorOf,
-  areaOf,
   closeFit,
-  contains,
-  cornerOf,
   type MapGeometry,
   type MapPosition,
   type MapTokens,
   scaleAt,
   useImagery,
 } from ".";
+import { anchorOf, areaOf, contains, cornerOf } from "./geometry";
 
 const square = (x: number, y: number, side: number): MapPosition[] => [
   [x, y],

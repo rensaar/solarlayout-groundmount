@@ -10,6 +10,7 @@ export {
 } from "./SiteMap";
 export type { SiteMapLayers } from "./SiteMapChrome";
 export type {
+  ObstacleFact,
   ObstacleType,
   ShapeChange,
   ShapeGeometry,
