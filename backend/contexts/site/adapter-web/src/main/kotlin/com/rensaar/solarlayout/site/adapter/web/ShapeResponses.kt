@@ -24,11 +24,13 @@ import com.rensaar.solarlayout.site.domain.ObstacleType
 import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.VoltageToCheck
+import com.rensaar.solarlayout.site.domain.closingLengths
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShape as ApiDraftShape
 import com.rensaar.solarlayout.site.adapter.web.api.FactsTaken as ApiFactsTaken
 import com.rensaar.solarlayout.site.adapter.web.api.LineCurrent as ApiLineCurrent
 import com.rensaar.solarlayout.site.adapter.web.api.Mark as ApiMark
 import com.rensaar.solarlayout.site.adapter.web.api.MarkOff as ApiMarkOff
+import com.rensaar.solarlayout.site.adapter.web.api.MarkOffCause as ApiMarkOffCause
 import com.rensaar.solarlayout.site.adapter.web.api.NoticeKind as ApiNoticeKind
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescription as ApiObstacleDescription
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleFact as ApiObstacleFact
@@ -51,10 +53,10 @@ internal fun DraftShape.toResponse(listed: ListDraftShapes.Result) =
         folder = folder,
         kind = kind(),
         joinedFrom = joinedFrom,
-        closingLength = closingLength?.toClosingLength(),
+        closingLength = listed.closingLengths[place]?.toClosingLength(),
         defects = defects.map(Defect::toResponse),
         marks = marks.map { it.toResponse() },
-        marksOff = marksOff.map { ApiMarkOff(it.mark.toResponse(), ApiMarkOff.Cause.valueOf(it.cause.name)) },
+        marksOff = marksOff.map { ApiMarkOff(it.mark.toResponse(), ApiMarkOffCause.valueOf(it.cause.name)) },
         joinable = place in listed.joinable,
         factsTaken =
             factsTaken.map { (kind, facts) ->
@@ -108,15 +110,16 @@ internal fun SiteImport.toMap(
     shapes: List<DraftShape>,
     overlaps: Map<Int, Double>,
     distances: Map<Int, Length>,
-) = DraftMap(
-    DraftMap.Type.FEATURE_COLLECTION,
-    version,
-    shapes.map { it.toFeature(overlaps[it.place], distances[it.place]) },
-)
+): DraftMap {
+    val closingLengths = closingLengths()
+    val features = shapes.map { it.toFeature(overlaps[it.place], distances[it.place], closingLengths[it.place]) }
+    return DraftMap(DraftMap.Type.FEATURE_COLLECTION, version, features)
+}
 
 private fun DraftShape.toFeature(
     overlap: Double?,
     distance: Length?,
+    closingLength: Length?,
 ) = DraftFeature(
     DraftFeature.Type.FEATURE,
     place,

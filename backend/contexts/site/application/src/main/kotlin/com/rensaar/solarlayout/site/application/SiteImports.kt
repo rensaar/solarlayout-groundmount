@@ -35,11 +35,13 @@ import com.rensaar.solarlayout.site.domain.SplitPlot
 import com.rensaar.solarlayout.site.domain.UploadedLand
 import com.rensaar.solarlayout.site.domain.VoltageToCheck
 import com.rensaar.solarlayout.site.domain.canJoin
+import com.rensaar.solarlayout.site.domain.closingLengths
 import com.rensaar.solarlayout.site.domain.matchCandidates
 import com.rensaar.solarlayout.site.domain.matchDistances
 import com.rensaar.solarlayout.site.domain.matchOverlaps
 import com.rensaar.solarlayout.site.domain.nextRevision
 import com.rensaar.solarlayout.site.domain.overlaps
+import com.rensaar.solarlayout.site.domain.placesInside
 import com.rensaar.solarlayout.site.domain.readiness
 import com.rensaar.solarlayout.site.domain.splitPlots
 import com.rensaar.solarlayout.site.domain.voltagesToCheck
@@ -84,20 +86,26 @@ internal fun SiteStores.readinessOf(
     startedFrom: SiteRevision? = startOf(import),
 ) = import.readiness(sites.ofProject(import.projectId)?.currentRevision, startedFrom, setbackRules())
 
-/** Which shapes to show: those with the [blocker] and the [notice] of the import's readiness, or every shape. */
+/**
+ * Which shapes to show: those with the [blocker] and the [notice] of the
+ * import's readiness, and those without a mark inside the plot at the place
+ * [insidePlot] (Q71); or every shape.
+ */
 data class ShapeFilter(
     val blocker: ProblemKind? = null,
     val notice: NoticeKind? = null,
+    val insidePlot: Int? = null,
 ) {
-    internal val isNone get() = blocker == null && notice == null
+    /** The places of the [import]'s shapes that pass; null when every shape does. */
+    internal fun placesPassing(
+        import: SiteImport,
+        readiness: () -> Readiness,
+    ): Set<Int>? {
+        val inReadiness = if (blocker == null && notice == null) null else readiness().shapesWith(blocker, notice)
+        val inPlot = insidePlot?.let(import::placesInside)
+        return listOfNotNull(inReadiness, inPlot).reduceOrNull(Set<Int>::intersect)
+    }
 }
-
-/** The places of the [import]'s shapes that pass the [filter]; null when it lets every shape pass. */
-internal fun SiteStores.placesPassing(
-    import: SiteImport,
-    filter: ShapeFilter,
-    startedFrom: SiteRevision? = startOf(import),
-): Set<Int>? = if (filter.isNone) null else readinessOf(import, startedFrom).shapesWith(filter.blocker, filter.notice)
 
 /**
  * Starts a draft in 1 transaction. When another request started 1 for the
@@ -252,8 +260,8 @@ class ListDraftShapes(
      * The [page], with the places of the shapes that are [joinable], by place
      * the [voltagesToCheck] of its lines, by place the [blockers] and the
      * [notices] of the import's readiness about each shape on it (Q29, Q46,
-     * Q47), and by place the [overlaps] of its matches with areas and the [distances] of those
-     * with lines and points.
+     * Q47), by place the [overlaps] of its matches with areas and the [distances] of those
+     * with lines and points, and by place the [closingLengths] of plots joined from points.
      */
     data class Result(
         val page: Page<DraftShape>,
@@ -263,6 +271,7 @@ class ListDraftShapes(
         val notices: Map<Int, List<NoticeKind>>,
         val overlaps: Map<Int, Double>,
         val distances: Map<Int, Length>,
+        val closingLengths: Map<Int, Length>,
     )
 
     /** Reads the whole import, as the readiness that gives each shape its blockers and notices needs every shape. */
@@ -274,11 +283,7 @@ class ListDraftShapes(
             val import = stores.imports.find(command.importId) ?: throw NotFound("site import ${command.importId}")
             val startedFrom = stores.startOf(import)
             val readiness = stores.readinessOf(import, startedFrom)
-            val places =
-                readiness.takeUnless { command.filter.isNone }?.shapesWith(
-                    command.filter.blocker,
-                    command.filter.notice,
-                )
+            val places = command.filter.placesPassing(import) { readiness }
             val after = command.after ?: 0
             val page =
                 Page.of(
@@ -301,6 +306,7 @@ class ListDraftShapes(
                     .groupBy({ checkNotNull(it.place) }, { it.kind }),
                 startedFrom?.let(page.items::matchOverlaps).orEmpty(),
                 startedFrom?.let(page.items::matchDistances).orEmpty(),
+                import.closingLengths(),
             )
         }
 }
@@ -364,7 +370,7 @@ class GetDraftMap(
         ports.transactions.read {
             val import = stores.imports.find(command.importId) ?: throw NotFound("site import ${command.importId}")
             val startedFrom = stores.startOf(import)
-            val places = stores.placesPassing(import, command.filter, startedFrom)
+            val places = command.filter.placesPassing(import) { stores.readinessOf(import, startedFrom) }
             val shapes = if (places == null) import.shapes else import.shapes.filter { it.place in places }
             Result(
                 import,

@@ -4,6 +4,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.ConfirmMatch
 import com.rensaar.solarlayout.site.adapter.web.api.DescribeShape
 import com.rensaar.solarlayout.site.adapter.web.api.JoinPoints
 import com.rensaar.solarlayout.site.adapter.web.api.MarkShapes
+import com.rensaar.solarlayout.site.adapter.web.api.MarkedShapes
 import com.rensaar.solarlayout.site.adapter.web.api.ResolveDefect
 import com.rensaar.solarlayout.site.adapter.web.api.Site
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImport
@@ -14,6 +15,7 @@ import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.domain.DefectKind
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.web.CurrentActor
+import com.rensaar.solarlayout.web.ETags
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 import com.rensaar.solarlayout.site.application.ConfirmMatch as ConfirmMatchUseCase
@@ -32,11 +34,12 @@ class SiteReviewController(
         ifMatch: String,
         importId: String,
         markShapes: MarkShapes,
-    ): ResponseEntity<SiteImport> {
+    ): ResponseEntity<MarkedShapes> {
         val mark = Mark.valueOf(markShapes.mark.name)
         val command =
             MarkShapesUseCase.Command(draftRef(importId, ifMatch), markShapes.selection.toSelection(), mark)
-        return ok(onSelected { site.mark(CurrentActor.get(), command) })
+        val marked = onSelected { site.mark(CurrentActor.get(), command) }
+        return ResponseEntity.ok().eTag(ETags.of(marked.import.version)).body(marked.toResponse())
     }
 
     override fun joinDraftPoints(

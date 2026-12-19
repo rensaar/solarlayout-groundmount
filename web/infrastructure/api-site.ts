@@ -145,7 +145,7 @@ export function apiSite(client: ApiClient): SiteBackend {
         params: ifMatch(draft),
         body: { selection, mark },
       });
-      return reviewOutcome(answer);
+      return reviewOutcome({ ...answer, data: answer.data?.import });
     },
 
     async joinPoints(draft, selection) {

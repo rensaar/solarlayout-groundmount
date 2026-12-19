@@ -53,8 +53,12 @@ class SiteUseCases(
     val getMap = GetDraftMap(stores, ports)
     val listChanges = ListSiteChanges(stores, ports)
     val listCandidates = ListMatchCandidates(stores, ports)
+    val listOutlines = ListSuggestedOutlines(stores, ports)
+    val listInMapArea = ListShapesInMapArea(stores, ports)
 
     val mark = MarkShapes(drafts)
+    val acceptOutlines = AcceptOutlines(drafts)
+    val leaveOutRest = LeaveOutRest(drafts)
     val joinPoints = JoinPoints(drafts)
     val resolve = ResolveDefect(drafts)
     val undoRepair = UndoRepair(drafts)

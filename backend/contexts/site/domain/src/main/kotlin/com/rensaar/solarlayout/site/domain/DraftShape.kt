@@ -66,7 +66,7 @@ data class DraftShape(
     val uploaded: Shape,
     /** The area as the file states it. It is shown, and never used. */
     val areaInFile: String? = null,
-    /** The places of the points that a joined plot was made from. */
+    /** The places of the points, or of the lines of an outline, that a joined plot was made from. */
     val joinedFrom: List<Int> = emptyList(),
     val repaired: AreaShape? = null,
     val defects: List<Defect> = emptyList(),
@@ -77,7 +77,9 @@ data class DraftShape(
     val match: Match? = null,
 ) {
     val shape: Shape get() = repaired ?: uploaded
-    val hasOpenDefect get() = defects.any { it.state == DefectState.OPEN }
+
+    /** Whether a defect still needs the user: 1 that is open, or whose repair the user undid (Q66). */
+    val hasOpenDefect get() = defects.any { it.state.isOpen }
 
     /** The shape as an area: a line is the boundary it draws. Null for a point. */
     internal val drawnArea: AreaShape?
@@ -94,18 +96,6 @@ data class DraftShape(
     /** The parts to choose from when the boundary crosses itself, largest first. */
     val parts: List<Part>
         get() = checkedParts.map { Part(it.area, it.area.measured()) }
-
-    /**
-     * For a joined plot, the distance from its last point back to its first,
-     * where it is closed at any distance (A18).
-     */
-    val closingLength: Length?
-        get() {
-            if (joinedFrom.isEmpty()) return null
-            val corners = (uploaded as AreaShape).outer
-            val plane = LocalPlane.centredOn(listOf(uploaded))
-            return Length(plane.pointOf(corners[corners.size - 2]).distance(plane.pointOf(corners.first())))
-        }
 
     private val checkedParts: List<BoundaryCheck.Part>
         get() = if (stateOf(DefectKind.SELF_CROSSING) == null) emptyList() else check(gapClosed = true)?.parts.orEmpty()
@@ -148,7 +138,7 @@ data class DraftShape(
 
     /** An open "other" defect, or a hole cut that was undone, leaves the user only to leave it out (Q41, Q44, Q56). */
     val canOnlyBeLeftOut: Boolean
-        get() = defects.any { it.state == DefectState.OPEN && it.kind in ONLY_LEFT_OUT }
+        get() = defects.any { it.state.isOpen && it.kind in ONLY_LEFT_OUT }
 
     /**
      * Why it may not be marked as [mark], or null when it may. A point is no
@@ -192,12 +182,12 @@ data class DraftShape(
     internal fun resolved(resolution: Resolution): DraftShape =
         when (resolution) {
             Resolution.CloseWithStraightLine -> {
-                refuseUnless(stateOf(DefectKind.GAP) == DefectState.OPEN, Refusal.NO_SUCH_DEFECT)
+                refuseUnless(isOpen(DefectKind.GAP), Refusal.NO_SUCH_DEFECT)
                 checked(check(gapClosed = true))
             }
 
             is Resolution.KeepPart -> {
-                refuseUnless(stateOf(DefectKind.SELF_CROSSING) == DefectState.OPEN, Refusal.NO_SUCH_DEFECT)
+                refuseUnless(isOpen(DefectKind.SELF_CROSSING), Refusal.NO_SUCH_DEFECT)
                 val part = checkedParts.getOrNull(resolution.index) ?: throw ChangeRefused(Refusal.NO_SUCH_DEFECT)
                 val crossing = defects.first { it.kind == DefectKind.SELF_CROSSING }
                 val resolved = defects - crossing + crossing.copy(state = DefectState.RESOLVED)
@@ -205,9 +195,9 @@ data class DraftShape(
             }
         }
 
-    /** The shape before [kind] was repaired or resolved, with that defect open. */
+    /** The shape before [kind] was repaired or resolved, with that defect undone, or open as it was before (A40). */
     internal fun undone(kind: DefectKind): DraftShape {
-        refuseUnless(stateOf(kind).let { it != null && it != DefectState.OPEN }, Refusal.NO_SUCH_DEFECT)
+        refuseUnless(stateOf(kind)?.isOpen == false, Refusal.NO_SUCH_DEFECT)
         return when (kind) {
             DefectKind.GAP -> {
                 checked(check(gapClosed = false))
@@ -215,7 +205,7 @@ data class DraftShape(
 
             // Nothing else can be done with it, so it shows as it was uploaded.
             DefectKind.CROSSING_HOLE -> {
-                copy(repaired = null, defects = defects.map { it.openIf(it.kind == kind) })
+                copy(repaired = null, defects = defects.map { it.undoneIf(it.kind == kind) })
             }
 
             else -> {
@@ -225,7 +215,7 @@ data class DraftShape(
         }
     }
 
-    private fun Defect.openIf(undone: Boolean) = if (undone) copy(state = DefectState.OPEN) else this
+    private fun isOpen(kind: DefectKind) = stateOf(kind)?.isOpen == true
 
     private fun stateOf(kind: DefectKind) = defects.firstOrNull { it.kind == kind }?.state
 
@@ -260,6 +250,8 @@ data class DraftShape(
         const val NAME_MAX = 120
     }
 }
+
+private fun Defect.undoneIf(undone: Boolean) = if (undone) copy(state = DefectState.UNDONE) else this
 
 /** The defects that, while open, leave a shape only to be left out (Q41, Q44). */
 private val ONLY_LEFT_OUT = setOf(DefectKind.OTHER, DefectKind.CROSSING_HOLE)

@@ -115,7 +115,7 @@ class SitePersistenceTest {
     private fun now() = clock.now().truncatedTo(ChronoUnit.MICROS)
 
     @Test
-    fun `a draft comes back whole, with every kind of shape, defect and fact`() {
+    fun `a draft comes back whole, with every kind of shape, defect and fact, and its suggested outline`() {
         val tenant = TenantId.next(ids)
         val draft = reviewedDraft(tenant)
 
@@ -135,6 +135,7 @@ class SitePersistenceTest {
                 DefectKind.GAP to null,
                 DefectKind.OTHER to OtherReason.TOO_FEW_CORNERS,
             )
+        found?.suggestedOutlines.orEmpty().map { it.places } shouldContainExactly listOf(listOf(1))
         read(tenant) { imports.originalFile("a".repeat(SHA_256_LENGTH)) } shouldBe key
     }
 
@@ -405,6 +406,7 @@ class SitePersistenceTest {
                 UploadedShape("P2", emptyList(), Drawn.point(50, 500)),
                 UploadedShape("P3", emptyList(), Drawn.point(50, 550)),
                 UploadedShape("Flat", emptyList(), AreaShape(Drawn.path(0 to 600, 50 to 600, 0 to 600))),
+                UploadedShape("Track", listOf("North"), Drawn.line(20 to 20, 40 to 40)),
             )
         val line = ObstacleDescription(ObstacleKind.TRANSMISSION_LINE, Voltage(220_000.0), LineCurrent.DC, Length(25.0))
         return draft(tenant, ProjectId.next(ids), shapes)

@@ -108,8 +108,8 @@ class SiteImportTest {
         joined.joinedFrom shouldContainExactly listOf(1, 2, 3, 4)
         joined.mark.shouldBeNull()
         // The last point joins the first at any distance: here 300 m.
-        joined.closingLength.shouldNotBeNull().metres shouldBe (300.0 plusOrMinus 0.01)
-        draft[4].closingLength.shouldBeNull()
+        draft.closingLengths().keys shouldContainExactly setOf(5)
+        draft.closingLengths().getValue(5).metres shouldBe (300.0 plusOrMinus 0.01)
         joined.defects.shouldBeEmpty()
         joined.measuredArea.shouldNotBeNull().squareMetres shouldBe (90_000.0 plusOrMinus 5.0)
         problemsOf(draft) shouldContainExactly listOf(Problem(ProblemKind.NO_PLOT))
@@ -277,7 +277,7 @@ class SiteImportTest {
     @Test
     fun `the shapes behind a blocker or a notice are the shapes it is about, and both together narrow them`() {
         val draft =
-            draft(field, road, road, point(5, 5))
+            draft(field, road, road, point(900, 5))
                 .mark(1, Mark.PLOT)
                 .mark(Selection.Places(2, 3), Mark.OBSTACLE, names, now)
         val drawn =

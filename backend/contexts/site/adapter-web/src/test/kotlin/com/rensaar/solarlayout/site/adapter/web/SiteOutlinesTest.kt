@@ -1,0 +1,90 @@
+package com.rensaar.solarlayout.site.adapter.web
+
+import org.hamcrest.Matchers.contains
+import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.empty
+import org.junit.jupiter.api.Test
+import org.springframework.test.web.servlet.get
+
+/** The endpoints for suggested outlines, for the shapes inside a plot and for those in a map area. */
+class SiteOutlinesTest : SiteWebTest() {
+    @Test
+    fun `an accepted outline is a plot, with the shapes inside it counted until the rest is left out`() {
+        val import = start("$SQUARE\n$POND\n$LINE")
+        read("/v1/site-imports/$import").andExpect { jsonPath("$.suggestedOutlines") { value(1) } }
+        read("/v1/site-imports/$import/suggested-outlines").andExpect {
+            jsonPath("$.items[*].number") { value(contains(1)) }
+            jsonPath("$.items[0].place") { value(1) }
+            jsonPath("$.items[0].accepted") { value(false) }
+            jsonPath("$.items[0].joinedFrom") { value(empty<Int>()) }
+            jsonPath("$.items[0].geometry.type") { value("Polygon") }
+        }
+
+        review(import, 0, "accept-outlines", """{"numbers": [1]}""").andExpect {
+            jsonPath("$.marked.plots") { value(1) }
+            jsonPath("$.shapesInside[0].place") { value(1) }
+            jsonPath("$.shapesInside[0].areas") { value(1) }
+            jsonPath("$.shapesInside[0].lines") { value(1) }
+        }
+        read("/v1/site-imports/$import/shapes?insidePlot=1&limit=1").andExpect {
+            jsonPath("$.items[*].place") { value(contains(2)) }
+            jsonPath("$.next") { value(containsString("insidePlot=1")) }
+        }
+        read("/v1/site-imports/$import/map?insidePlot=1").andExpect {
+            jsonPath("$.features[*].id") { value(contains(2, 3)) }
+        }
+
+        review(import, 1, "shapes/1/leave-out-rest").andExpect {
+            jsonPath("$.shapesInside") { value(empty<Any>()) }
+            jsonPath("$.marked.leftOut") { value(2) }
+        }
+    }
+
+    @Test
+    fun `an outline drawn with 2 lines has no place until it is accepted, and names its lines`() {
+        val import = start("$HALF_OUTLINES\n$POND")
+        read("/v1/site-imports/$import/suggested-outlines").andExpect {
+            jsonPath("$.items[0].joinedFrom") { value(contains(1, 2)) }
+            jsonPath("$.items[0].place") { doesNotExist() }
+        }
+
+        review(import, 0, "accept-outlines", """{"numbers": [1]}""").andExpect {
+            jsonPath("$.shapes.joinedPlots") { value(1) }
+        }
+
+        read("/v1/site-imports/$import/suggested-outlines").andExpect {
+            jsonPath("$.items[0].place") { value(4) }
+            jsonPath("$.items[0].name") { value("Boundary") }
+            jsonPath("$.items[0].accepted") { value(true) }
+        }
+        // Its lines meet, so no gap was closed for it.
+        read("/v1/site-imports/$import/shapes").andExpect {
+            jsonPath("$.items[3].joinedFrom") { value(contains(1, 2)) }
+            jsonPath("$.items[3].closingLength") { doesNotExist() }
+        }
+    }
+
+    @Test
+    fun `the shapes in a map area are listed, and marking says how many it passed over`() {
+        val import = start("$SQUARE\n$LINE\npoint p 75.005,25.005\npoint q 76,25")
+        val area = "west=74.99&south=24.99&east=75.02&north=25.02"
+        read("/v1/site-imports/$import/shapes-in-map-area?$area").andExpect {
+            jsonPath("$.places") { value(contains(1, 2, 3)) }
+        }
+
+        val selection = """{"mapArea": {"west": 74.99, "south": 24.99, "east": 75.02, "north": 25.02}}"""
+        review(import, 0, "mark", """{"selection": $selection, "mark": "plot"}""").andExpect {
+            jsonPath("$.passedOver[*].cause") { value(contains("point-not-plot")) }
+            jsonPath("$.passedOver[0].count") { value(1) }
+        }
+
+        val upsideDown = "west=74.99&south=25.02&east=75.02&north=24.99"
+        mvc
+            .get("/v1/site-imports/$import/shapes-in-map-area?$upsideDown") { with(signedIn(reader)) }
+            .andExpect {
+                status { isUnprocessableContent() }
+                match(contract.responseMatches())
+                jsonPath("$.errors[0].field") { value("south") }
+            }
+    }
+}

@@ -26,6 +26,7 @@ import com.rensaar.solarlayout.site.domain.PlotId
 import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.Shape
 import com.rensaar.solarlayout.site.domain.Source
+import com.rensaar.solarlayout.site.domain.SuggestedOutline
 import jakarta.persistence.Column
 import jakarta.persistence.Embeddable
 import jakarta.persistence.Embedded
@@ -193,5 +194,21 @@ data class NotShownJson(
 
     companion object {
         fun of(notShown: NotShown) = NotShownJson(notShown.kind, notShown.name)
+    }
+}
+
+/** An outline that the draft suggests as a plot, as JSON. Its shape is that of its places. */
+@Embeddable
+data class SuggestedOutlineJson(
+    var name: String?,
+    var folder: List<String>,
+    var places: List<Int>,
+    var squareMetres: Double,
+) {
+    fun toDomain() = SuggestedOutline(name, folder, places, Area(squareMetres))
+
+    companion object {
+        fun of(outline: SuggestedOutline) =
+            SuggestedOutlineJson(outline.name, outline.folder, outline.places, outline.area.squareMetres)
     }
 }

@@ -117,6 +117,18 @@ describe("apiSite", () => {
     expect(sent[0]?.headers.get("If-Match")).toBe('"4"');
   });
 
+  it("gives the import as it is after a mark", async () => {
+    const { site } = answering({
+      status: 200,
+      body: { import: { id: "simp_01", version: 5 }, passedOver: [] },
+    });
+
+    await expect(site.mark(draft, { places: [3] }, "plot")).resolves.toEqual({
+      ok: true,
+      import: { id: "simp_01", version: 5 },
+    });
+  });
+
   it("tells a closed draft from a change the draft refuses", async () => {
     const { site } = answering(
       { status: 409, body: problem(409, "site-import-closed") },

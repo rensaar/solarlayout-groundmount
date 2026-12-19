@@ -66,6 +66,10 @@ class SiteImportEntity(
     @Column(name = "not_shown")
     var notShown: List<NotShownJson> = emptyList()
 
+    @JdbcTypeCode(SqlTypes.JSON_ARRAY)
+    @Column(name = "suggested_outlines")
+    var suggestedOutlines: List<SuggestedOutlineJson> = emptyList()
+
     // Null until the first insert, so Spring Data persists a new import
     // instead of merging it; Hibernate then starts it at 0.
     @Version var version: Long? = null
@@ -89,6 +93,7 @@ class SiteImportEntity(
             version = storedVersion(),
             createdAt = stamp.createdAt,
             updatedAt = stamp.updatedAt,
+            suggestedOutlines = suggestedOutlines.map { it.toDomain() },
         )
 
     fun toOverview() =
@@ -282,6 +287,7 @@ class JpaSiteImportRepository(
             )
         row.state = import.state
         row.notShown = import.notShown.map(NotShownJson::of)
+        row.suggestedOutlines = import.suggestedOutlines.map(SuggestedOutlineJson::of)
         import.shapes.mapTo(row.shapes) { DraftShapeEntity.of(import, it) }
         rows.save(row)
     }

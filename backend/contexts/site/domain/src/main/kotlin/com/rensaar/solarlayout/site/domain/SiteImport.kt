@@ -64,13 +64,24 @@ data class SiteImport(
     val version: Long,
     val createdAt: Instant,
     val updatedAt: Instant,
+    /** The outlines that may be the site's boundary, the largest first. Marking a shape does not change them (A48). */
+    val suggestedOutlines: List<SuggestedOutline> = emptyList(),
 ) {
-    /** The file's shapes that a confirmation leaves out. A point that a used plot was joined from is not left out. */
+    /** The file's shapes that a confirmation leaves out. What a used plot was joined from is not. */
     val leftOut: List<DraftShape>
         get() {
             val joined = shapes.filter { it.isUsed }.flatMap { it.joinedFrom }.toSet()
             return shapes.filter { !it.isUsed && it.joinedFrom.isEmpty() && it.place !in joined }
         }
+
+    /** The file's shapes that nobody has marked, which are left out too. */
+    internal val unmarked get() = leftOut.filter { it.mark == null }
+
+    /** For each plot of a draft from a file, the shapes inside it that nobody has marked (Q71). */
+    val shapesInside: List<ShapesInside> by lazy {
+        val plots = if (source.editedFrom == null) shapes.filter { it.mark == Mark.PLOT } else emptyList()
+        shapesInside(plots, unmarked)
+    }
 
     /**
      * Marks each selected shape as [mark]. Shapes that cannot be it, such as
@@ -122,7 +133,10 @@ data class SiteImport(
         at: Instant,
     ): SiteImport = changeShapes(at) { shapes.with(shapeAt(place).resolved(resolution)).matched(current, place) }
 
-    /** Undoes a repair, or what the user resolved. The defect is open again. */
+    /**
+     * Undoes a repair, which leaves the defect undone, or what the user
+     * resolved, which brings back the state before it (Q66, A40).
+     */
     fun undoRepair(
         place: Int,
         defect: DefectKind,
@@ -224,7 +238,7 @@ private fun SiteImport.change(
 }
 
 /** As [change], for what may not change in a draft that started from the current revision. */
-private fun SiteImport.changeShapes(
+internal fun SiteImport.changeShapes(
     at: Instant,
     shapes: () -> List<DraftShape>,
 ): SiteImport =
@@ -233,11 +247,11 @@ private fun SiteImport.changeShapes(
         shapes()
     }
 
-private fun SiteImport.takenNames() = shapes.mapNotNull { it.name }.toSet()
+internal fun SiteImport.takenNames() = shapes.mapNotNull { it.name }.toSet()
 
-private fun SiteImport.shapeAt(place: Int) = shapes.firstOrNull { it.place == place } ?: throw UnknownShape(place)
+internal fun SiteImport.shapeAt(place: Int) = shapes.firstOrNull { it.place == place } ?: throw UnknownShape(place)
 
-private fun SiteImport.selected(selection: Selection): List<DraftShape> {
+internal fun SiteImport.selected(selection: Selection): List<DraftShape> {
     if (selection is Selection.Places) selection.places.forEach(::shapeAt)
     return shapes.filter(selection::selects)
 }
@@ -245,7 +259,7 @@ private fun SiteImport.selected(selection: Selection): List<DraftShape> {
 private fun SiteImport.join(selected: List<DraftShape>) = joinedPlot(selected, shapes.size + 1)
 
 /** The shapes with the 1 at [place] matched again, because its boundary changed. */
-private fun List<DraftShape>.matched(
+internal fun List<DraftShape>.matched(
     current: SiteRevision?,
     place: Int,
 ) = if (current == null) this else Matching(current).rematch(this, place)
@@ -307,8 +321,11 @@ class NewImports(
                 null
             }
         val draft = (shapes + listOfNotNull(joined)).let { if (current == null) it else Matching(current).match(it) }
-        return emptyDraft(project, current, uploaded.source, at)
-            .copy(shapes = draft, notShown = uploaded.notShown)
+        return emptyDraft(project, current, uploaded.source, at).copy(
+            shapes = draft,
+            notShown = uploaded.notShown,
+            suggestedOutlines = OutlineSuggestions.suggestFrom(shapes),
+        )
     }
 
     private fun refuseSecond(project: ProjectToChange) {

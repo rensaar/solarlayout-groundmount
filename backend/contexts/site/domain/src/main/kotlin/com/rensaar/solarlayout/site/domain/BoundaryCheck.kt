@@ -9,8 +9,9 @@ import org.locationtech.jts.geom.Coordinate
  * repairs what may be repaired without asking. It first closes the boundary,
  * then looks for loops, and then for holes that cross the outer edge.
  * [gapClosed] is true when the user closed the gap with a straight line, and
- * false when the user undid the repair. [loopsKept] is true when the user
- * undid the removal of small loops.
+ * false when the user undid that or the repair. [loopsKept] is true when the
+ * user undid the removal of small loops. What would be repaired without
+ * asking is then undone, and anything larger is open as before (Q66, A40).
  */
 internal class BoundaryCheck(
     private val uploaded: AreaShape,
@@ -37,7 +38,7 @@ internal class BoundaryCheck(
                 repaired = null
             }
 
-            gap?.state == DefectState.OPEN -> {
+            gap?.state?.isOpen == true -> {
                 defects = listOf(gap)
                 repaired = null
             }
@@ -64,7 +65,7 @@ internal class BoundaryCheck(
         val state =
             when (gapClosed) {
                 true -> DefectState.RESOLVED
-                false -> DefectState.OPEN
+                false -> if (metres <= LARGEST_GAP) DefectState.UNDONE else DefectState.OPEN
                 null -> if (metres <= LARGEST_GAP) DefectState.REPAIRED else DefectState.OPEN
             }
         val isClosed = uploaded.boundaries.all { it.first() == it.last() }
@@ -101,8 +102,12 @@ internal class BoundaryCheck(
                 listOf(Defect.other(OtherReason.LOOP_IN_A_HOLE)) to null
             }
 
-            isLooped && (loopsKept || loop.squareMetres > LARGEST_LOOP) -> {
+            isLooped && loop.squareMetres > LARGEST_LOOP -> {
                 listOf(crossing(DefectState.OPEN, loop)) to null
+            }
+
+            isLooped && loopsKept -> {
+                listOf(crossing(DefectState.UNDONE, loop)) to null
             }
 
             else -> {
