@@ -655,7 +655,7 @@ The DDD session gave these rules on 19 Dec 2026, in its reviews of the contract 
 
 - **Accepted:** an outline is accepted while its shape is marked as a plot, however that happened. It is worked out from the mark and not kept apart, so it ends when the mark changes.
 - **Name:** A49. It first took the name of the folder, until the real file showed what those names are.
-- **Not acceptable:** an outline whose shape can only be left out, after its repair was undone, cannot be accepted (Q56). The list of outlines says so, with the cause, so that the screen does not offer it.
+- **Not acceptable:** an outline whose shape can only be left out, after its repair was undone, cannot be accepted (Q56). The list of outlines says so, with the cause, so that the screen does not offer it. Since A55, the undo of its repair finds the outlines again, so such a shape leaves the list instead.
 - **A single closed line:** it is suggested as that line, with its own name. Accepting it marks the line as a plot and adds no shape.
 - **A shape inside 2 plots:** it is in the list of each plot, and it counts once in the notice's total. Leaving out the rest of 1 plot leaves it out for the other plot too.
 

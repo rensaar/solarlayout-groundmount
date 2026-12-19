@@ -21,6 +21,8 @@ tags:
     description: Start a draft from a land file or from the current revision, and read it.
   - name: site-review
     description: Review a draft, then confirm or discard it.
+  - name: site-undo
+    description: Undo what the user did in a draft, and bring it back.
   - name: site-outlines
     description: The outlines that a draft suggests as plots, and the shapes inside its plots.
   - name: sites
@@ -244,6 +246,16 @@ paths:
                 linesToCheck: []
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
+                canUndo: true
+                canRedo: false
+                progress:
+                  areasToFix: []
+                  plotsAccepted: 0
+                  obstaclesWithoutFacts: 0
+                  obstaclesChecked: false
+                  questionsOpen: 0
+                  questionsAnswered: 0
+                  readyToConfirm: false
                 nextRevision: 1
                 readiness:
                   blockers:
@@ -356,6 +368,16 @@ paths:
                       - 1
                     suggestedOutlines: 5
                     fewestPointsToJoin: 3
+                    canUndo: true
+                    canRedo: false
+                    progress:
+                      areasToFix: []
+                      plotsAccepted: 6
+                      obstaclesWithoutFacts: 0
+                      obstaclesChecked: false
+                      questionsOpen: 1
+                      questionsAnswered: 0
+                      readyToConfirm: false
                     nextRevision: 1
                     readiness:
                       blockers:
@@ -424,6 +446,19 @@ paths:
                       - 1
                     suggestedOutlines: 5
                     fewestPointsToJoin: 3
+                    canUndo: true
+                    canRedo: false
+                    areaOfPlots:
+                      value: 1834000
+                      unit: m2
+                    progress:
+                      areasToFix: []
+                      plotsAccepted: 5
+                      obstaclesWithoutFacts: 0
+                      obstaclesChecked: true
+                      questionsOpen: 0
+                      questionsAnswered: 0
+                      readyToConfirm: true
                     nextRevision: 1
                     readiness:
                       blockers: []
@@ -764,7 +799,7 @@ paths:
         - site-outlines
       summary: List the suggested outlines
       description: >-
-        The outlines that may be the site's boundary, largest first, 1 page at a time: land that touches, overlaps or lies within 1 m is 1 outline, its outer boundary (Q72), a clean area that stands alone is listed, whatever it holds (Q76), and a closed line when it holds other areas or lines (Q69). An outline is an area, or is joined from lines or areas. 1 inside another suggested outline is not listed. They are worked out once, when the draft starts, so a mark does not change them. Empty for a draft that started from the current revision. Needs site:read.
+        The outlines that may be the site's boundary, largest first, 1 page at a time: land that touches, overlaps or lies within 1 m is 1 outline, its outer boundary (Q72), a clean area that stands alone is listed, whatever it holds (Q76), and a closed line when it holds other areas or lines (Q69). An outline is an area, or is joined from lines or areas. 1 inside another suggested outline is not listed, so no 2 of them share land, and their areas add up. They are worked out when the draft starts, and again when a fix or an undone repair changes an area that the file draws (A55). A mark does not change them. Empty for a draft that started from the current revision. Needs site:read.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/Cursor"
         - $ref: "./shared.yaml#/components/parameters/Limit"
@@ -804,6 +839,11 @@ paths:
                       value: 209000
                       unit: m2
                     accepted: false
+                    match:
+                      id: plot_01kc7v2m3n4p5q6r7s8t9v0w1z
+                      name: P3_B
+                      piece: false
+                      shapeChanged: true
                     geometry:
                       type: Polygon
                       coordinates:
@@ -939,7 +979,7 @@ paths:
         - site-outlines
       summary: Accept suggested outlines as plots
       description: >-
-        Marks each outline as a plot, with the checks of any shape marked as a plot (Q68). A joined outline becomes 1 shape more, after the file's shapes, and the shapes it is joined from stay as uploaded. When the project has a site, the plot is matched with its plots like any other shape. The response is the import's new summary. Needs site:manage.
+        Says which of the suggested outlines are the land. Each of them becomes a plot, with the checks of any shape marked as a plot (Q68). Each other suggested outline is left out, also when it was accepted before, unless it is marked as an obstacle (A57). A joined outline becomes 1 shape more, after the file's shapes, and the shapes it is joined from stay as uploaded. It replaces the plots made from its parts or inside it (A58). All of this is 1 change to undo. When the project has a site, the plot is matched with its plots like any other shape. The response is the import's new summary. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IfMatch"
       requestBody:
@@ -1010,6 +1050,16 @@ paths:
                 linesToCheck: []
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
+                canUndo: true
+                canRedo: false
+                progress:
+                  areasToFix: []
+                  plotsAccepted: 6
+                  obstaclesWithoutFacts: 0
+                  obstaclesChecked: false
+                  questionsOpen: 1
+                  questionsAnswered: 0
+                  readyToConfirm: false
                 nextRevision: 1
                 readiness:
                   blockers:
@@ -1138,6 +1188,16 @@ paths:
                   linesToCheck: []
                   suggestedOutlines: 5
                   fewestPointsToJoin: 3
+                  canUndo: true
+                  canRedo: false
+                  progress:
+                    areasToFix: []
+                    plotsAccepted: 6
+                    obstaclesWithoutFacts: 0
+                    obstaclesChecked: false
+                    questionsOpen: 1
+                    questionsAnswered: 0
+                    readyToConfirm: false
                   nextRevision: 1
                   readiness:
                     blockers:
@@ -1260,6 +1320,16 @@ paths:
                 linesToCheck: []
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
+                canUndo: true
+                canRedo: false
+                progress:
+                  areasToFix: []
+                  plotsAccepted: 6
+                  obstaclesWithoutFacts: 0
+                  obstaclesChecked: false
+                  questionsOpen: 1
+                  questionsAnswered: 0
+                  readyToConfirm: false
                 nextRevision: 1
                 readiness:
                   blockers:
@@ -1384,6 +1454,16 @@ paths:
                   - 1
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
+                canUndo: true
+                canRedo: false
+                progress:
+                  areasToFix: []
+                  plotsAccepted: 6
+                  obstaclesWithoutFacts: 0
+                  obstaclesChecked: false
+                  questionsOpen: 1
+                  questionsAnswered: 0
+                  readyToConfirm: false
                 nextRevision: 1
                 readiness:
                   blockers:
@@ -1519,6 +1599,16 @@ paths:
                   - 1
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
+                canUndo: true
+                canRedo: false
+                progress:
+                  areasToFix: []
+                  plotsAccepted: 6
+                  obstaclesWithoutFacts: 0
+                  obstaclesChecked: false
+                  questionsOpen: 1
+                  questionsAnswered: 0
+                  readyToConfirm: false
                 nextRevision: 1
                 readiness:
                   blockers:
@@ -1654,6 +1744,16 @@ paths:
                   - 1
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
+                canUndo: true
+                canRedo: false
+                progress:
+                  areasToFix: []
+                  plotsAccepted: 6
+                  obstaclesWithoutFacts: 0
+                  obstaclesChecked: false
+                  questionsOpen: 1
+                  questionsAnswered: 0
+                  readyToConfirm: false
                 nextRevision: 1
                 readiness:
                   blockers:
@@ -1789,6 +1889,16 @@ paths:
                   - 1
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
+                canUndo: true
+                canRedo: false
+                progress:
+                  areasToFix: []
+                  plotsAccepted: 6
+                  obstaclesWithoutFacts: 0
+                  obstaclesChecked: false
+                  questionsOpen: 1
+                  questionsAnswered: 0
+                  readyToConfirm: false
                 nextRevision: 1
                 readiness:
                   blockers:
@@ -1916,6 +2026,16 @@ paths:
                   - 1
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
+                canUndo: true
+                canRedo: false
+                progress:
+                  areasToFix: []
+                  plotsAccepted: 6
+                  obstaclesWithoutFacts: 0
+                  obstaclesChecked: false
+                  questionsOpen: 1
+                  questionsAnswered: 0
+                  readyToConfirm: false
                 nextRevision: 1
                 readiness:
                   blockers:
@@ -2059,6 +2179,16 @@ paths:
                 linesToCheck: []
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
+                canUndo: true
+                canRedo: false
+                progress:
+                  areasToFix: []
+                  plotsAccepted: 6
+                  obstaclesWithoutFacts: 0
+                  obstaclesChecked: false
+                  questionsOpen: 1
+                  questionsAnswered: 0
+                  readyToConfirm: false
                 nextRevision: 1
                 readiness:
                   blockers:
@@ -2174,6 +2304,378 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         default:
           $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/undo:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+    post:
+      operationId: undoChange
+      tags:
+        - site-undo
+      summary: Undo the last change
+      description: >-
+        Reverses the last change that a member made to the draft, as often as needed, until the import is confirmed or discarded (Q78). An automatic repair is not a change (A60). The response is the import's new summary. Needs site:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: The import's summary after the change.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteImport"
+              example:
+                id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
+                projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                state: draft
+                source:
+                  date: "2026-12-17T09:30:00Z"
+                  addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+                  coordinateSystem: WGS 84
+                  file:
+                    name: Solapur.kmz
+                    sizeBytes: 21874
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                    type: kmz
+                shapes:
+                  points: 0
+                  lines: 2
+                  areas: 23
+                  joinedPlots: 0
+                marked:
+                  plots: 6
+                  obstacles: 1
+                  leftOut: 18
+                defects:
+                  - place: 3
+                    name: P3_A
+                    kind: self-crossing
+                    state: repaired
+                    loop:
+                      value: 0.29
+                      unit: m2
+                    loopLimit:
+                      value: 1
+                      unit: m2
+                  - place: 5
+                    name: P5
+                    kind: other
+                    state: open
+                    reason: hole-cannot-be-cut
+                notShown: []
+                overlaps: []
+                splitPlots: []
+                shapesInside:
+                  - place: 3
+                    name: P3_A
+                    points: 0
+                    lines: 0
+                    areas: 17
+                linesToCheck:
+                  - 1
+                suggestedOutlines: 5
+                fewestPointsToJoin: 3
+                nextRevision: 1
+                canUndo: false
+                canRedo: true
+                progress:
+                  areasToFix: []
+                  plotsAccepted: 6
+                  obstaclesWithoutFacts: 0
+                  obstaclesChecked: false
+                  questionsOpen: 1
+                  questionsAnswered: 0
+                  readyToConfirm: false
+                readiness:
+                  blockers:
+                    - kind: open-defect
+                      count: 1
+                  notices:
+                    - kind: unmarked
+                      count: 1
+                    - kind: inside-plot
+                      count: 17
+                    - kind: line-to-check
+                      count: 1
+                version: 1
+                createdAt: "2026-12-17T09:30:00Z"
+                updatedAt: "2026-12-17T09:31:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The import is confirmed or discarded (site-import-closed), or no change is left to undo (nothing-to-undo).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/redo:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+    post:
+      operationId: redoChange
+      tags:
+        - site-undo
+      summary: Redo the last undone change
+      description: >-
+        Brings back the change that was undone last, until a new change drops what was undone (Q78). The response is the import's new summary. Needs site:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: The import's summary after the change.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteImport"
+              example:
+                id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
+                projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                state: draft
+                source:
+                  date: "2026-12-17T09:30:00Z"
+                  addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+                  coordinateSystem: WGS 84
+                  file:
+                    name: Solapur.kmz
+                    sizeBytes: 21874
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                    type: kmz
+                shapes:
+                  points: 0
+                  lines: 2
+                  areas: 23
+                  joinedPlots: 0
+                marked:
+                  plots: 6
+                  obstacles: 1
+                  leftOut: 18
+                defects:
+                  - place: 3
+                    name: P3_A
+                    kind: self-crossing
+                    state: repaired
+                    loop:
+                      value: 0.29
+                      unit: m2
+                    loopLimit:
+                      value: 1
+                      unit: m2
+                  - place: 5
+                    name: P5
+                    kind: other
+                    state: open
+                    reason: hole-cannot-be-cut
+                notShown: []
+                overlaps: []
+                splitPlots: []
+                shapesInside:
+                  - place: 3
+                    name: P3_A
+                    points: 0
+                    lines: 0
+                    areas: 17
+                linesToCheck:
+                  - 1
+                suggestedOutlines: 5
+                fewestPointsToJoin: 3
+                nextRevision: 1
+                canUndo: true
+                canRedo: false
+                progress:
+                  areasToFix: []
+                  plotsAccepted: 6
+                  obstaclesWithoutFacts: 0
+                  obstaclesChecked: false
+                  questionsOpen: 1
+                  questionsAnswered: 0
+                  readyToConfirm: false
+                readiness:
+                  blockers:
+                    - kind: open-defect
+                      count: 1
+                  notices:
+                    - kind: unmarked
+                      count: 1
+                    - kind: inside-plot
+                      count: 17
+                    - kind: line-to-check
+                      count: 1
+                version: 1
+                createdAt: "2026-12-17T09:30:00Z"
+                updatedAt: "2026-12-17T09:31:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The import is confirmed or discarded (site-import-closed), or nothing is undone (nothing-to-redo).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/check-obstacles:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+    post:
+      operationId: checkObstacles
+      tags:
+        - site-review
+      summary: Say that the obstacles are checked
+      description: >-
+        Says that the obstacles of the draft are complete, also when there is none. A plot that is added, removed or drawn differently afterwards asks for the check again (A61). The response is the import's new summary. Needs site:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: The import's summary after the change.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteImport"
+              example:
+                id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
+                projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                state: draft
+                source:
+                  date: "2026-12-17T09:30:00Z"
+                  addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+                  coordinateSystem: WGS 84
+                  file:
+                    name: Solapur.kmz
+                    sizeBytes: 21874
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                    type: kmz
+                shapes:
+                  points: 0
+                  lines: 2
+                  areas: 23
+                  joinedPlots: 0
+                marked:
+                  plots: 6
+                  obstacles: 1
+                  leftOut: 18
+                defects:
+                  - place: 3
+                    name: P3_A
+                    kind: self-crossing
+                    state: repaired
+                    loop:
+                      value: 0.29
+                      unit: m2
+                    loopLimit:
+                      value: 1
+                      unit: m2
+                  - place: 5
+                    name: P5
+                    kind: other
+                    state: open
+                    reason: hole-cannot-be-cut
+                notShown: []
+                overlaps: []
+                splitPlots: []
+                shapesInside:
+                  - place: 3
+                    name: P3_A
+                    points: 0
+                    lines: 0
+                    areas: 17
+                linesToCheck:
+                  - 1
+                suggestedOutlines: 5
+                fewestPointsToJoin: 3
+                nextRevision: 1
+                canUndo: true
+                canRedo: false
+                progress:
+                  areasToFix: []
+                  plotsAccepted: 6
+                  obstaclesWithoutFacts: 0
+                  obstaclesChecked: true
+                  questionsOpen: 1
+                  questionsAnswered: 0
+                  readyToConfirm: false
+                readiness:
+                  blockers:
+                    - kind: open-defect
+                      count: 1
+                  notices:
+                    - kind: unmarked
+                      count: 1
+                    - kind: inside-plot
+                      count: 17
+                    - kind: line-to-check
+                      count: 1
+                version: 1
+                createdAt: "2026-12-17T09:30:00Z"
+                updatedAt: "2026-12-17T09:31:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The import is confirmed or discarded (site-import-closed), or it started from the current revision (shapes-are-fixed).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
   /v1/site-imports/{importId}/discard:
     parameters:
       - name: importId
@@ -2252,6 +2754,16 @@ paths:
                   - 1
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
+                canUndo: false
+                canRedo: false
+                progress:
+                  areasToFix: []
+                  plotsAccepted: 6
+                  obstaclesWithoutFacts: 0
+                  obstaclesChecked: false
+                  questionsOpen: 1
+                  questionsAnswered: 0
+                  readyToConfirm: false
                 readiness:
                   blockers:
                     - kind: open-defect
@@ -3398,7 +3910,7 @@ components:
           type: integer
           format: int32
           minimum: 1
-          description: Its number, from 1 for the largest. It stays the same for the life of the draft.
+          description: Its number, from 1 for the largest. It changes only when the outlines are worked out again, which gives the import a new version.
         place:
           type: integer
           format: int32
@@ -3426,12 +3938,34 @@ components:
         accepted:
           type: boolean
           description: Whether its shape is marked as a plot, however that happened.
-        cannotAccept:
-          description: Why it cannot be accepted, such as only-left-out after its repair was undone (Q56). Absent when it can.
-          $ref: "#/components/schemas/MarkOffCause"
+        match:
+          description: The plot of the current revision that it matches or is a piece of. For a joined outline, the match it gets when it is accepted. Absent for new land, and for a project that had no site.
+          $ref: "#/components/schemas/OutlineMatch"
         geometry:
           description: The outline to draw, after the automatic repairs.
           $ref: "#/components/schemas/Geometry"
+    OutlineMatch:
+      type: object
+      description: >-
+        Which plot of the current revision a suggested outline is.
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - piece
+        - shapeChanged
+      properties:
+        id:
+          $ref: "#/components/schemas/PlotId"
+        name:
+          type: string
+          description: The plot's name in the current revision.
+        piece:
+          type: boolean
+          description: Whether it is 1 piece of the plot, which the new file splits, and not the whole plot.
+        shapeChanged:
+          type: boolean
+          description: Whether it is drawn differently from the plot. False when their corners are in the same places.
     SuggestedOutlinePage:
       type: object
       description: >-
@@ -3451,14 +3985,14 @@ components:
     AcceptOutlines:
       type: object
       description: >-
-        The suggested outlines to mark as plots.
+        The suggested outlines that are the land.
       additionalProperties: false
       required:
         - numbers
       properties:
         numbers:
           type: array
-          description: The outlines' numbers.
+          description: The numbers of all the outlines to have as plots, also those accepted before. Each suggested outline that is not among them is left out.
           minItems: 1
           maxItems: 1000
           items:
@@ -3502,26 +4036,58 @@ components:
     SplitPlot:
       type: object
       description: >-
-        A plot of the current revision that the new file splits, with the pieces that are not marked.
+        A plot of the current revision that the new file splits, with each piece that it is drawn as.
       additionalProperties: false
       required:
         - id
         - name
-        - unmarked
+        - pieces
       properties:
         id:
           $ref: "#/components/schemas/PlotId"
         name:
           type: string
           description: The plot's name in the current revision.
-        unmarked:
+        pieces:
           type: array
-          description: The places, in the file's order, of the pieces that are not marked.
-          minItems: 1
+          description: The areas that the new file draws for the plot's land, the largest first. Confirming 1 of them as the match gives it the plot's ID.
+          minItems: 2
           items:
-            type: integer
-            format: int32
-            minimum: 1
+            $ref: "#/components/schemas/Piece"
+    Piece:
+      type: object
+      description: >-
+        1 of the areas that a new file draws for the land of a split plot.
+      additionalProperties: false
+      required:
+        - place
+        - area
+        - share
+        - matched
+      properties:
+        place:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The shape's place in the file's order.
+        name:
+          type: string
+          description: The shape's name in the draft. Absent when it has none.
+        area:
+          description: The area of the whole piece, also where it lies outside the plot.
+          $ref: "./shared.yaml#/components/schemas/Area"
+        share:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: How much of the plot's land it covers, from 0 to 1.
+        matched:
+          type: boolean
+          description: Whether it is the piece that is proposed or confirmed as the plot. Exactly 1 is.
+        mark:
+          description: What it is marked as. Absent when it is not marked.
+          $ref: "#/components/schemas/Mark"
     Overlap:
       type: object
       description: >-
@@ -3562,6 +4128,8 @@ components:
         - suggestedOutlines
         - linesToCheck
         - fewestPointsToJoin
+        - canUndo
+        - canRedo
         - readiness
         - version
         - createdAt
@@ -3606,7 +4174,7 @@ components:
             $ref: "#/components/schemas/Overlap"
         splitPlots:
           type: array
-          description: Plots that the new file draws as 2 or more areas, with the pieces that are not marked. Those pieces are left out, and their land is lost, unless the user marks them. It does not stop a confirmation.
+          description: Plots that the new file draws as 2 or more areas, each with all its pieces, marked or not. A piece without a mark is left out, and its land is lost, unless the user marks it. It does not stop a confirmation.
           items:
             $ref: "#/components/schemas/SplitPlot"
         shapesInside:
@@ -3636,6 +4204,18 @@ components:
           format: int32
           minimum: 1
           description: The number of the site's next revision, which confirming the draft makes. 1 for a project that has no site. Present while the import is a draft, and absent once it is confirmed or discarded.
+        canUndo:
+          type: boolean
+          description: Whether the draft has a change to undo (Q78).
+        canRedo:
+          type: boolean
+          description: Whether an undone change can be brought back. A new change drops what was undone (Q78).
+        areaOfPlots:
+          description: The total area of the draft's plots, with shared land counted once, as for a site revision (Q28). Absent while there is no plot, or a plot has an open defect, because its land is not known yet (A64).
+          $ref: "./shared.yaml#/components/schemas/Area"
+        progress:
+          description: What is done and what is left. Absent for an import that started from the current revision, which only changes names and facts.
+          $ref: "#/components/schemas/ImportProgress"
         readiness:
           $ref: "#/components/schemas/Readiness"
         version:
@@ -3651,6 +4231,67 @@ components:
           type: string
           format: date-time
           description: When it last changed.
+    ImportProgress:
+      type: object
+      description: >-
+        What is done and what is left in an import from a file, as facts about the draft.
+      additionalProperties: false
+      required:
+        - areasToFix
+        - plotsAccepted
+        - obstaclesWithoutFacts
+        - obstaclesChecked
+        - questionsOpen
+        - questionsAnswered
+        - readyToConfirm
+      properties:
+        areasToFix:
+          type: array
+          description: The areas that may be a boundary once the user resolves their defect, the largest first (A56). The outlines are then worked out again.
+          items:
+            $ref: "#/components/schemas/AreaToFix"
+        plotsAccepted:
+          type: integer
+          format: int32
+          minimum: 0
+          description: How many shapes are plots.
+        obstaclesWithoutFacts:
+          type: integer
+          format: int32
+          minimum: 0
+          description: How many obstacles have no type or no height yet.
+        obstaclesChecked:
+          type: boolean
+          description: Whether the user said that the obstacles are complete. A plot that is added, removed or drawn differently makes it false again (A61). It does not stop a confirmation.
+        questionsOpen:
+          type: integer
+          format: int32
+          minimum: 0
+          description: How many questions wait for the user. A question is an open defect in a shape that is used, or a proposed match without an answer, also the 1 that a joined outline gets when it is accepted.
+        questionsAnswered:
+          type: integer
+          format: int32
+          minimum: 0
+          description: How many questions the user answered in this import (A62).
+        readyToConfirm:
+          type: boolean
+          description: Whether the import can be confirmed, which is when readiness has no blocker.
+    AreaToFix:
+      type: object
+      description: >-
+        An area with an open defect that may be a boundary.
+      additionalProperties: false
+      required:
+        - place
+      properties:
+        place:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The shape's place in the file's order.
+        name:
+          type: string
+          description: The shape's name. Absent when it has none.
     SiteImportOverview:
       type: object
       description: >-
