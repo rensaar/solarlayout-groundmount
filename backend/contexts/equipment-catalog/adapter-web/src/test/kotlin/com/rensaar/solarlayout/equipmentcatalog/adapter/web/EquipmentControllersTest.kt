@@ -13,6 +13,7 @@ import com.rensaar.solarlayout.equipmentcatalog.application.EquipmentUseCases
 import com.rensaar.solarlayout.equipmentcatalog.application.FakeInverters
 import com.rensaar.solarlayout.equipmentcatalog.application.FakePvModules
 import com.rensaar.solarlayout.equipmentcatalog.application.FakeSpecReader
+import com.rensaar.solarlayout.equipmentcatalog.application.GetFileLimit
 import com.rensaar.solarlayout.equipmentcatalog.application.MAX_FILE_BYTES
 import com.rensaar.solarlayout.equipmentcatalog.application.StartUpload
 import com.rensaar.solarlayout.equipmentcatalog.domain.InverterId
@@ -173,7 +174,12 @@ class EquipmentControllersTest {
     }
 
     @Test
-    fun `an upload over 256 KiB is 422 on its size, with the limit in bytes`() {
+    fun `an upload over the limit that the API gives is 422 on its size, with the limit in bytes`() {
+        mvc.get("/v1/equipment/uploads/limits") { with(signedIn(reader)) }.andExpect {
+            status { isOk() }
+            match(contract.matches())
+            jsonPath("$.maxSizeBytes") { value(MAX_FILE_BYTES) }
+        }
         mvc.post("/v1/equipment/uploads") { json(uploadRequest(MAX_FILE_BYTES + 1)) }.andExpect {
             status { isUnprocessableContent() }
             match(contract.matches())
@@ -313,6 +319,9 @@ class EquipmentControllersTest {
 
         @Bean
         fun files(storage: FakeStorage) = EquipmentFiles(storage, FakeSpecReader())
+
+        @Bean
+        fun getFileLimit() = GetFileLimit()
 
         @Bean
         fun startTenantUpload(storage: FakeStorage) = StartUpload(Catalog.TENANT, storage, ports)

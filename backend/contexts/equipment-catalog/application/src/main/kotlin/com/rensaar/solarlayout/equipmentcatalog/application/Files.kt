@@ -1,5 +1,6 @@
 package com.rensaar.solarlayout.equipmentcatalog.application
 
+import com.rensaar.solarlayout.application.Access
 import com.rensaar.solarlayout.application.Actor
 import com.rensaar.solarlayout.application.CommonPorts
 import com.rensaar.solarlayout.application.ObjectStorage
@@ -7,6 +8,7 @@ import com.rensaar.solarlayout.application.PresignedUpload
 import com.rensaar.solarlayout.application.StorageKey
 import com.rensaar.solarlayout.application.UseCase
 import com.rensaar.solarlayout.equipmentcatalog.domain.SourceFile
+import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.sharedkernel.ViolationCode
 import com.rensaar.solarlayout.sharedkernel.Violations
 import java.security.MessageDigest
@@ -62,6 +64,14 @@ class StartUpload(
         val key = StorageKey.under(catalog.prefix(actor), "equipment", ports.ids.next().toString(), name)
         return storage.presignUpload(key, command.sizeBytes)
     }
+}
+
+/** The largest file accepted, in bytes: the app shows it before an upload. */
+class GetFileLimit : UseCase<Unit, Long>(Access.Requires(Permission.EQUIPMENT_READ)) {
+    override fun execute(
+        actor: Actor,
+        command: Unit,
+    ): Long = MAX_FILE_BYTES
 }
 
 /** Reads the uploads an import names, from the importing actor's own part of storage. */

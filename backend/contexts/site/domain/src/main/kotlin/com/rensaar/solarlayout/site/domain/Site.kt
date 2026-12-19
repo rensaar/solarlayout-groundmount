@@ -128,7 +128,7 @@ data class Site(
         at: Instant,
     ): RevisedSite {
         val measured = Land(land.plots.map { it.shape })
-        val number = currentRevision + 1
+        val number = nextRevision
         val revision =
             SiteRevision(
                 siteId = id,
@@ -145,6 +145,9 @@ data class Site(
         return RevisedSite(copy(currentRevision = number, updatedAt = at), revision)
     }
 }
+
+/** The number that the site's next revision gets: 1 for a project that has no site (B4). */
+val Site?.nextRevision: Int get() = (this?.currentRevision ?: 0) + 1
 
 /** A project already has a site, so a second is refused (ADR 040). */
 class ProjectHasSite(

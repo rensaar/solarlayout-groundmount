@@ -64,6 +64,29 @@ paths:
           $ref: "./shared.yaml#/components/responses/ValidationProblem"
         default:
           $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/equipment/uploads/limits:
+    get:
+      operationId: getEquipmentFileLimits
+      tags:
+        - uploads
+      summary: Read the equipment file limits
+      description: >-
+        The largest equipment file accepted, for both catalogs. The app shows it before an upload, and the problem that refuses a larger file carries the same figure. Needs equipment:read.
+      responses:
+        "200":
+          description: The limits.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentFileLimits"
+              example:
+                maxSizeBytes: 262144
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
   /v1/equipment/pv-modules:
     get:
       operationId: listPvModules
@@ -2209,9 +2232,21 @@ components:
         sizeBytes:
           type: integer
           format: int64
-          description: The file's exact size in bytes, from 1 to 262,144 (256 KiB).
+          description: The file's exact size in bytes, from 1 to the equipment file limit (GET /v1/equipment/uploads/limits).
           examples:
             - 2190
+    EquipmentFileLimits:
+      type: object
+      description: The limits on an equipment file.
+      additionalProperties: false
+      required:
+        - maxSizeBytes
+      properties:
+        maxSizeBytes:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The largest equipment file accepted, in bytes.
     Upload:
       type: object
       description: >-

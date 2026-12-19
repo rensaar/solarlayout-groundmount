@@ -5,7 +5,7 @@ import { ImportReview } from "@/components/site/import-review";
 import { ReviewSkeleton } from "@/components/site/review-skeleton";
 import { messages } from "@/lib/messages";
 import { projectPath, sitePath } from "@/lib/routes";
-import { getProjectSite, getReview } from "@/server/site";
+import { getReview } from "@/server/site";
 
 export const metadata: Metadata = { title: messages.site.review.title };
 
@@ -26,10 +26,7 @@ async function Review({
 }: Pick<PageProps<"/projects/[projectId]/imports/[importId]">, "params">) {
   const { projectId, importId } = await params;
   if (!IMPORT_ID.test(importId)) notFound();
-  const [review, current] = await Promise.all([
-    getReview(importId),
-    getProjectSite(projectId),
-  ]);
+  const review = await getReview(importId);
   // Another organisation's import, or one of another project, is not found.
   if (review === null || review.import.projectId !== projectId) notFound();
   // A closed import has nothing left to review: its project shows the result.
@@ -45,7 +42,6 @@ async function Review({
       parts={review.parts}
       land={review.land}
       changes={review.changes}
-      nextRevision={(current?.revision.number ?? 0) + 1}
     />
   );
 }

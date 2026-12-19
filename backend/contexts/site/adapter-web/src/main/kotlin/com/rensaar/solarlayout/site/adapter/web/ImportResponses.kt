@@ -88,6 +88,7 @@ internal fun ImportReview.toResponse() =
         splitPlots = splitPlots.map { it.toResponse() },
         linesToCheck = linesToCheck.sorted(),
         fewestPointsToJoin = SiteImport.FEWEST_POINTS_TO_JOIN,
+        nextRevision = nextRevision,
         readiness = readiness.toResponse(),
         version = import.version,
         createdAt = import.createdAt.utc(),

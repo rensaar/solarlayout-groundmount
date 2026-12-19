@@ -115,7 +115,6 @@ export function ImportReview({
   parts,
   land,
   changes,
-  nextRevision,
 }: {
   projectId: string;
   draft: SiteImport;
@@ -129,7 +128,6 @@ export function ImportReview({
   /** What confirming does to each plot and obstacle. Empty for a project with no site. */
   changes: SiteChange[];
   /** The revision that confirming makes. */
-  nextRevision: number;
 }) {
   const router = useRouter();
   const mapRef = useRef<SiteMapHandle>(null);
@@ -470,24 +468,26 @@ export function ImportReview({
         {r.failed}
       </Toast>
 
-      <ConfirmImportDialog
-        words={messages.site}
-        open={confirming}
-        onOpenChange={setConfirming}
-        revision={nextRevision}
-        file={file}
-        readiness={draft.readiness}
-        onConfirm={() =>
-          startTransition(async () => {
-            const result = await confirmImport(ref);
-            // A confirmed draft opens the site; only a refusal comes back.
-            if (result.ok) return;
-            if ("blockers" in result) setBlocked(true);
-            else setFailure(result.message);
-            router.refresh();
-          })
-        }
-      />
+      {draft.nextRevision === undefined ? null : (
+        <ConfirmImportDialog
+          words={messages.site}
+          open={confirming}
+          onOpenChange={setConfirming}
+          revision={draft.nextRevision}
+          file={file}
+          readiness={draft.readiness}
+          onConfirm={() =>
+            startTransition(async () => {
+              const result = await confirmImport(ref);
+              // A confirmed draft opens the site; only a refusal comes back.
+              if (result.ok) return;
+              if ("blockers" in result) setBlocked(true);
+              else setFailure(result.message);
+              router.refresh();
+            })
+          }
+        />
+      )}
 
       <Dialog open={discarding} onOpenChange={setDiscarding}>
         <DialogContent>

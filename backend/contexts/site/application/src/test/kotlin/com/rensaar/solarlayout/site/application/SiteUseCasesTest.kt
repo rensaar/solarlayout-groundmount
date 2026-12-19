@@ -196,6 +196,7 @@ class SiteUseCasesTest {
     @Test
     fun `confirming makes the site at revision 1, and closes the import`() {
         val described = readyDraft()
+        site.getImport(member, described.id).nextRevision shouldBe 1
 
         val confirmed = site.confirm(member, described.ref())
 
@@ -216,10 +217,11 @@ class SiteUseCasesTest {
         val before = sites.revisions.single()
 
         // The same file again: the plot and the line match by themselves.
-        val again = start(upload(PLOT_AND_LINE)).import
-        val second = site.confirm(member, again.ref())
+        val again = start(upload(PLOT_AND_LINE))
+        val second = site.confirm(member, again.import.ref())
 
         second.site.id shouldBe first.id
+        second.current.number shouldBe again.nextRevision
         second.current.number shouldBe 2
         sites.revisions.first() shouldBe before
         site
@@ -422,12 +424,14 @@ class SiteUseCasesTest {
     }
 
     @Test
-    fun `a discarded import can be read`() {
+    fun `a discarded import can be read, and names no next revision`() {
         val draft = start(upload(PLOT_AND_LINE)).import
 
         site.discard(member, draft.ref()).import.state shouldBe ImportState.DISCARDED
 
-        site.getImport(member, draft.id).import.state shouldBe ImportState.DISCARDED
+        val discarded = site.getImport(member, draft.id)
+        discarded.import.state shouldBe ImportState.DISCARDED
+        discarded.nextRevision shouldBe null
         events.last().action shouldBe "site-import.discarded"
     }
 

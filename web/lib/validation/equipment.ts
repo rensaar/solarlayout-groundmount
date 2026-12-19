@@ -19,9 +19,6 @@ export function itemIdPattern(kind: EquipmentKind): RegExp {
   return new RegExp(`^${PREFIX[kind]}_[0-9a-z]{26}$`);
 }
 
-/** The most bytes a PVsyst file may have, as the backend enforces (256 KiB). */
-export const MAX_FILE_BYTES = 256 * 1024;
-
 export const uploadRequestSchema = z.object({
   kind: kindSchema,
   fileName: z.string().min(1).max(255),

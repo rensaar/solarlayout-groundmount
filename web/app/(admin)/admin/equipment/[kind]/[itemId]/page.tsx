@@ -6,7 +6,7 @@ import { ArchiveItem, ReplaceFile } from "@/components/equipment/item-actions";
 import type { EquipmentKind } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
 import { itemIdPattern, kindSchema } from "@/lib/validation/equipment";
-import { getItem, getRevision } from "@/server/equipment";
+import { getFileLimit, getItem, getRevision } from "@/server/equipment";
 import {
   archiveItem,
   importFile,
@@ -61,10 +61,12 @@ async function Item({
   // The console keeps the global catalog only; an organisation's item is
   // not one of its pages.
   if (!item || item.catalog !== "global") notFound();
-  const shown =
+  const [shown, limit] = await Promise.all([
     number === undefined || number === item.latest.number
       ? item.latest
-      : await getRevision(kind, itemId, number);
+      : getRevision(kind, itemId, number),
+    getFileLimit(),
+  ]);
   return (
     <ItemView
       kind={kind}
@@ -78,6 +80,7 @@ async function Item({
             actions={{ startUpload, importFile, reviseItem }}
             id={item.id}
             version={item.version}
+            limit={limit}
           />
           <ArchiveItem
             kind={kind}

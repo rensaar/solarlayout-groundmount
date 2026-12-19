@@ -74,6 +74,8 @@ export interface Equipment {
     id: string,
     number: number,
   ): Promise<Revision<SpecOf[K]> | null>;
+  /** The most bytes a file may have, in both catalogs. */
+  fileLimit(): Promise<number>;
   /** Where to send a file of this name and size, in the catalog's storage. */
   startUpload(
     catalog: Catalog,

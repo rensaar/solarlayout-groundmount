@@ -80,11 +80,13 @@ export function ReplaceFile({
   actions,
   id,
   version,
+  limit,
 }: {
   kind: EquipmentKind;
   actions: FileActions;
   id: string;
   version: number;
+  limit: number;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -105,6 +107,7 @@ export function ReplaceFile({
             kind={kind}
             actions={actions}
             mode={{ kind: "revise", id, version }}
+            limit={limit}
             onDone={() => setOpen(false)}
           />
         </DialogBody>
