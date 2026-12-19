@@ -114,9 +114,10 @@ the code differs, stop and ask.
   Web Design System: the brand book and the component's card in the pinned
   copy, `rensaar-ui/design/web-ds/`, and say its version
   ([ADR 035](docs/adr/035-web-design-system-and-clerk-look.md)). Build only
-  from `@rensaar/ui` and the theme utilities in `@rensaar/ui/theme.css`. No
-  hex, rgb, px or arbitrary Tailwind values (`-[...]`), no new colours, no
-  emoji. The `rensaar-design-system` plugin is for print: do not use it here.
+  from `packages/ui`, `@rensaar/ui` and the theme utilities in
+  `@rensaar/ui/theme.css`. No hex, rgb, px or arbitrary Tailwind values
+  (`-[...]`), no new colours, no emoji. The `rensaar-design-system` plugin is
+  for print: do not use it here.
 - **Missing component.** First decide where it belongs
   ([ADR 045](docs/adr/045-product-components-live-in-this-repository.md)).
   A part that an unrelated product could use unchanged is a library finding:

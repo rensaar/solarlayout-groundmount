@@ -14,6 +14,7 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -111,6 +112,35 @@ class SiteTest {
 
         revision.area shouldBeAbout 19_000.0
         revision.perimeter shouldBeAbout 580.0
+        revision.plotAreaSum shouldBeAbout 20_000.0
+        revision.plotsShareLand shouldBe true
+    }
+
+    @Test
+    fun `plots that touch, or share up to 1 m² by an error of drawing, share no land (A30)`() {
+        val touching = newSite(land(rectangle(0, 0, 100, 100), rectangle(100, 0, 100, 100))).revision
+        val nearly = newSite(land(rectangle(0, 0, 100, 100), rectangle(99.995, 0, 100, 100))).revision
+
+        touching.plotsShareLand shouldBe false
+        nearly.plotsShareLand shouldBe false
+    }
+
+    @Test
+    fun `an obstacle has an area or a length, as it is drawn, and a point has neither (Q64)`() {
+        fun obstacle(shape: Shape) = ConfirmedObstacle(null, "Road", shape, facts(ObstacleKind.ROAD))
+        val pond = obstacle(rectangle(20, 20, 30, 10, corners(25, 22, 5, 2)))
+        val road = obstacle(line(500 to 0, 500 to 300, 900 to 300))
+        val tree = obstacle(point(5, 5))
+
+        val (_, revision) = newSite(land(rectangle(0, 0, 100, 100), obstacles = listOf(pond, road, tree)))
+
+        val (area, length, neither) = revision.obstacles
+        revision.areaOf(area).shouldNotBeNull() shouldBeAbout 290.0
+        revision.lengthOf(area).shouldBeNull()
+        revision.areaOf(length).shouldBeNull()
+        revision.lengthOf(length).shouldNotBeNull() shouldBeAbout 700.0
+        revision.areaOf(neither).shouldBeNull()
+        revision.lengthOf(neither).shouldBeNull()
     }
 
     @Test

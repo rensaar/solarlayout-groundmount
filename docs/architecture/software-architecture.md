@@ -246,7 +246,7 @@ Asynchronous work runs on AWS managed services behind ports, fed by the transact
 
 ## Frontend, rensaar-ui, voice and visual design
 
-The web app is Next.js in TypeScript and builds every screen from `@rensaar/ui` and `@rensaar/tokens`, published from the `rensaar-ui` repository to GitHub Packages. That library is the only route by which the Rensaar Web Design System reaches the product, so the app is compliant from day one and a major release of `rensaar-ui` restyles every Rensaar app at once.
+The web app is Next.js in TypeScript and builds every screen from this repository's `packages/ui` and from `@rensaar/ui` and `@rensaar/tokens`, published from the `rensaar-ui` repository to GitHub Packages. `packages/ui` is built from `@rensaar/ui`, so that library is the only route by which the Rensaar Web Design System reaches the product, so the app is compliant from day one and a major release of `rensaar-ui` restyles every Rensaar app at once.
 
 ### Application structure
 

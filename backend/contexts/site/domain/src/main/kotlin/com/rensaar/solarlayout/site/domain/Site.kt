@@ -68,6 +68,26 @@ data class SiteRevision(
         require(ids.toSet().size == ids.size) { "A site revision has no ID twice" }
     }
 
+    /** The plane that the land was measured on (ADR 041). */
+    private val plane by lazy { LocalPlane(centroid) }
+
+    /** The areas of the plots added up, so land that they share counts for each of them (Q28). */
+    val plotAreaSum: Area get() = Area(plots.sumOf { it.area.squareMetres })
+
+    /** Whether 2 plots share land, more than an error of drawing (A30). */
+    val plotsShareLand: Boolean
+        get() {
+            val drawn = plots.map { plane.polygonOf(it.shape) }
+            return drawn.withIndex().any { (i, plot) -> drawn.drop(i + 1).any { sharedLand(plot, it) != null } }
+        }
+
+    /** The area of an [obstacle] drawn as an area, without holes; null for a line or a point (Q64). */
+    fun areaOf(obstacle: Obstacle): Area? = (obstacle.shape as? AreaShape)?.let { Area(plane.polygonOf(it).area) }
+
+    /** The length of an [obstacle] drawn as a line; null for an area or a point (Q64). */
+    fun lengthOf(obstacle: Obstacle): Length? =
+        (obstacle.shape as? LineShape)?.let { Length(plane.geometryOf(it).length) }
+
     internal val landIds: List<LandId> get() = plots.map { it.id } + obstacles.map { it.id }
 
     private val plotsById by lazy { plots.associateBy { it.id } }

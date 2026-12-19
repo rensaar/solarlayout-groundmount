@@ -137,16 +137,7 @@ class SiteImportsController(
                 val more = mapOf("blocker" to blocker?.value, "notice" to notice?.value)
                 nextPage(SiteImportsApi.PATH_LIST_DRAFT_SHAPES, importId, cursorOf(it.place), limit, more)
             }
-        val items =
-            page.items.map {
-                it.toResponse(
-                    it.place in listed.linesToCheck,
-                    listed.notices[it.place].orEmpty(),
-                    listed.overlaps[it.place],
-                    listed.distances[it.place],
-                )
-            }
-        return ResponseEntity.ok(DraftShapePage(items, next))
+        return ResponseEntity.ok(DraftShapePage(page.items.map { it.toResponse(listed) }, next))
     }
 
     override fun listSiteChanges(

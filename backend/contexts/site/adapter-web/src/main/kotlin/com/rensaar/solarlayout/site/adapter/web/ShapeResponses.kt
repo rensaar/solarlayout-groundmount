@@ -7,17 +7,19 @@ import com.rensaar.solarlayout.site.adapter.web.api.DraftMap
 import com.rensaar.solarlayout.site.adapter.web.api.DraftProperties
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShapeClosingLength
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShapeMeasuredArea
+import com.rensaar.solarlayout.site.adapter.web.api.DraftShapeMeasuredLength
+import com.rensaar.solarlayout.site.adapter.web.api.DraftShapeMeasuredPerimeter
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionHeight
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionLineVoltage
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionWidth
 import com.rensaar.solarlayout.site.adapter.web.api.Part
 import com.rensaar.solarlayout.site.adapter.web.api.ShapeKind
+import com.rensaar.solarlayout.site.application.ListDraftShapes
 import com.rensaar.solarlayout.site.domain.AreaShape
 import com.rensaar.solarlayout.site.domain.Defect
 import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.LineShape
 import com.rensaar.solarlayout.site.domain.Mark
-import com.rensaar.solarlayout.site.domain.NoticeKind
 import com.rensaar.solarlayout.site.domain.ObstacleType
 import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.SiteImport
@@ -27,39 +29,48 @@ import com.rensaar.solarlayout.site.adapter.web.api.Mark as ApiMark
 import com.rensaar.solarlayout.site.adapter.web.api.MarkOff as ApiMarkOff
 import com.rensaar.solarlayout.site.adapter.web.api.NoticeKind as ApiNoticeKind
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescription as ApiObstacleDescription
+import com.rensaar.solarlayout.site.adapter.web.api.ObstacleFact as ApiObstacleFact
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleType as ApiObstacleType
+import com.rensaar.solarlayout.site.adapter.web.api.ProblemKind as ApiProblemKind
+import com.rensaar.solarlayout.site.adapter.web.api.TypeFacts as ApiTypeFacts
 
 // The contract's shapes of a draft's points, lines and areas, in a list and
 // on a map (contracts/site.yaml).
 
 /**
- * The shape for a list, with the marks it can take and those it cannot, its
- * [notices], and the [overlap] or the [distance] of its match when that is
- * known.
+ * The shape on the page that is [listed], with what the list found about it:
+ * the marks it can take and those it cannot, whether it can be joined, its
+ * blockers and notices, and the overlap or the distance of its match when
+ * that is known.
  */
-internal fun DraftShape.toResponse(
-    voltageToCheck: Boolean,
-    notices: List<NoticeKind>,
-    overlap: Double?,
-    distance: Length?,
-) = ApiDraftShape(
-    place = place,
-    folder = folder,
-    kind = kind(),
-    joinedFrom = joinedFrom,
-    closingLength = closingLength?.toClosingLength(),
-    voltageToCheck = voltageToCheck,
-    defects = defects.map(Defect::toResponse),
-    marks = marks.map { it.toResponse() },
-    marksOff = marksOff.map { ApiMarkOff(it.mark.toResponse(), ApiMarkOff.Cause.valueOf(it.cause.name)) },
-    notices = notices.map { ApiNoticeKind.valueOf(it.name) },
-    name = name,
-    mark = mark?.toResponse(),
-    areaInFile = areaInFile,
-    measuredArea = measuredArea?.let { DraftShapeMeasuredArea(it.squareMetres, DraftShapeMeasuredArea.Unit.M2) },
-    obstacle = if (mark == Mark.OBSTACLE) facts() else null,
-    match = match?.toResponse(overlap, distance),
-)
+internal fun DraftShape.toResponse(listed: ListDraftShapes.Result) =
+    ApiDraftShape(
+        place = place,
+        folder = folder,
+        kind = kind(),
+        joinedFrom = joinedFrom,
+        closingLength = closingLength?.toClosingLength(),
+        voltageToCheck = place in listed.linesToCheck,
+        defects = defects.map(Defect::toResponse),
+        marks = marks.map { it.toResponse() },
+        marksOff = marksOff.map { ApiMarkOff(it.mark.toResponse(), ApiMarkOff.Cause.valueOf(it.cause.name)) },
+        joinable = place in listed.joinable,
+        typeFacts =
+            typeFacts.map { (kind, facts) ->
+                ApiTypeFacts(ApiObstacleType.valueOf(kind.name), facts.map { ApiObstacleFact.valueOf(it.name) })
+            },
+        blockers = listed.blockers[place].orEmpty().map { ApiProblemKind.valueOf(it.name) },
+        notices = listed.notices[place].orEmpty().map { ApiNoticeKind.valueOf(it.name) },
+        name = name,
+        mark = mark?.toResponse(),
+        areaInFile = areaInFile,
+        measuredArea = measuredArea?.let { DraftShapeMeasuredArea(it.squareMetres, DraftShapeMeasuredArea.Unit.M2) },
+        measuredPerimeter =
+            measuredPerimeter?.let { DraftShapeMeasuredPerimeter(it.metres, DraftShapeMeasuredPerimeter.Unit.M) },
+        measuredLength = measuredLength?.let { DraftShapeMeasuredLength(it.metres, DraftShapeMeasuredLength.Unit.M) },
+        obstacle = if (mark == Mark.OBSTACLE) facts() else null,
+        match = match?.toResponse(listed.overlaps[place], listed.distances[place]),
+    )
 
 private fun Length.toClosingLength() = DraftShapeClosingLength(metres, DraftShapeClosingLength.Unit.M)
 

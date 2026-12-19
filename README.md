@@ -73,7 +73,7 @@ sets each one up.
 | Path                                       | Holds                                                            |
 | ------------------------------------------ | ---------------------------------------------------------------- |
 | `backend/`                                 | Gradle build: convention plugins and the Spring Boot application |
-| `web/`                                     | Next.js app on `@rensaar/ui`                                     |
+| `web/`                                     | Next.js app on `packages/ui` and `@rensaar/ui`                   |
 | `packages/ui/`                             | This product's own components and their Storybook                |
 | `packages/api-client/`                     | The TypeScript client generated from `contracts/`                |
 | `contracts/`                               | The OpenAPI contracts                                            |

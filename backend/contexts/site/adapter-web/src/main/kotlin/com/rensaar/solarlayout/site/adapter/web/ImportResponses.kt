@@ -87,6 +87,7 @@ internal fun ImportReview.toResponse() =
         overlaps = overlaps.map { ApiOverlap(it.places.toList(), it.area.toDefectArea()) },
         splitPlots = splitPlots.map { it.toResponse() },
         linesToCheck = linesToCheck.sorted(),
+        fewestPointsToJoin = SiteImport.FEWEST_POINTS_TO_JOIN,
         readiness = readiness.toResponse(),
         version = import.version,
         createdAt = import.createdAt.utc(),
