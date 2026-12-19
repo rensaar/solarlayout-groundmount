@@ -13,8 +13,8 @@ import {
   DescriptionList,
   DescriptionTerm,
   EmptyState,
-  SiteBoundaryArt,
 } from "@rensaar/ui";
+import { SiteBoundaryArt } from "@solarlayout/ui/site/site-boundary-art";
 import { fill, formatDate } from "@/application/projects/view";
 import { formatArea, formatLength } from "@/application/site/view";
 import { messages } from "@/lib/messages";

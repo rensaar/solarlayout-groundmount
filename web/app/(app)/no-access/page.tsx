@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Button, SiteBoundaryArt } from "@rensaar/ui";
+import { Button } from "@rensaar/ui";
+import { SiteBoundaryArt } from "@solarlayout/ui/site/site-boundary-art";
 import { MessagePage } from "@/components/page";
 import { messages } from "@/lib/messages";
 

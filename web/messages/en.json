@@ -1062,13 +1062,6 @@
       "taller": "Make the panel taller",
       "shorter": "Make the panel shorter"
     },
-    "announce": {
-      "marked": {
-        "one": "{name} marked as {use}.",
-        "many": "# shapes marked as {use}.",
-        "left": "# not marked."
-      }
-    },
     "legend": {
       "changes": "Changes",
       "unchanged": "Unchanged",
@@ -1096,7 +1089,6 @@
       }
     },
     "site": {
-      "tab": "Site",
       "section": {
         "site": "Site",
         "plots": "Plots",
@@ -1123,7 +1115,17 @@
         "overlaps": "Overlaps {name} · {area}"
       },
       "obstacle": {
-        "height": "Height {height}"
+        "height": "Height {height}",
+        "types": {
+          "tree": "Trees",
+          "building": "Buildings",
+          "water-body": "Water bodies",
+          "stream": "Streams",
+          "canal": "Canals",
+          "road": "Roads",
+          "transmission-line": "Transmission lines",
+          "other": "Others"
+        }
       },
       "voltage": {
         "title": "{name}: voltage not known.",
@@ -1152,18 +1154,16 @@
         "width": "Width",
         "voltage": "Voltage",
         "notKnown": "Not known",
-        "current": "Current",
-        "setback": "Setback",
-        "setbackDefault": "Default for {what}"
+        "current": "Current"
       }
     },
     "revisions": {
-      "tab": "Revisions",
       "label": "Site revisions",
       "title": "Revision {number}",
       "current": "Current",
       "downloadTip": "Download the original file",
       "download": "Download {file}, the original file of revision {number}",
+      "file": "{type} · {size} · {coordinateSystem}",
       "accuracy": "Accuracy {accuracy}",
       "surveyed": "Surveyed {date}",
       "accuracySurveyed": "Accuracy {accuracy} · surveyed {date}",

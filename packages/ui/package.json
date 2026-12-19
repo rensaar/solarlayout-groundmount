@@ -11,7 +11,10 @@
     "./site/review-layout": "./src/site/review-layout/index.ts",
     "./site/shape-details": "./src/site/shape-details/index.ts",
     "./site/shape-list": "./src/site/shape-list/index.ts",
-    "./site/site-map": "./src/site/site-map/index.ts"
+    "./site/site-boundary-art": "./src/site/site-boundary-art/index.ts",
+    "./site/site-map": "./src/site/site-map/index.ts",
+    "./site/site-revisions": "./src/site/site-revisions/index.ts",
+    "./site/site-summary": "./src/site/site-summary/index.ts"
   },
   "scripts": {
     "storybook": "storybook dev -p 6007",

@@ -6,7 +6,6 @@ import {
   RecordLink,
   RecordList,
   RecordListItem,
-  SiteBoundaryArt,
   Table,
   TableBody,
   TableCell,
@@ -15,6 +14,7 @@ import {
   TableRow,
   TableWrap,
 } from "@rensaar/ui";
+import { SiteBoundaryArt } from "@solarlayout/ui/site/site-boundary-art";
 import { fill, formatDate, formatMegawatts } from "@/application/projects/view";
 import { CursorPager } from "@/components/cursor-pager";
 import type { Project, ProjectPage } from "@/domain/project";

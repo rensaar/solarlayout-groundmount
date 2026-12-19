@@ -13,10 +13,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  SiteRevisions,
-  SiteSummary,
   ToastViewport,
-  type SiteRevision,
 } from "@rensaar/ui";
 import { ReviewBar, ReviewLayout } from "@solarlayout/ui/site/review-layout";
 import {
@@ -25,6 +22,11 @@ import {
   type SiteMapLayers,
   type SiteShape,
 } from "@solarlayout/ui/site/site-map";
+import {
+  type SiteRevision,
+  SiteRevisions,
+} from "@solarlayout/ui/site/site-revisions";
+import { SiteSummary } from "@solarlayout/ui/site/site-summary";
 import {
   originalFileOf,
   startSiteEdit,
@@ -35,10 +37,8 @@ import { messages } from "@/lib/messages";
 import { projectPath, reviewPath } from "@/lib/routes";
 import { ChangeInProgress } from "./change-in-progress";
 import { LandUpload } from "./land-upload";
-import { siteLabels } from "./site-labels";
 
 const p = messages.site.page;
-const labels = siteLabels();
 
 const LAYERS: SiteMapLayers = {
   ground: "imagery",
@@ -171,7 +171,7 @@ export function SiteView({
                   </div>
                 ) : null}
                 <SiteSummary
-                  labels={labels}
+                  words={messages.site}
                   shapes={shapes}
                   area={area}
                   outerEdge={outerEdge}
@@ -196,7 +196,7 @@ export function SiteView({
             count: revisions.length,
             content: (
               <SiteRevisions
-                labels={labels}
+                words={messages.site}
                 revisions={revisions}
                 onDownload={(revision) => void download(revision)}
               />
