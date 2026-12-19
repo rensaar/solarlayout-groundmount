@@ -585,6 +585,16 @@ Q59 is the wording as Arun Patra revised it the same day. Before that, the pages
 
 The reason: more than 1 open draft is confusing and invites trouble. For now the product has a single licence and a single user. Drafts for several people are looked at again when full B2B teams arrive, by a new ADR. Q63 is [ADR 043](../../adr/043-one-change-in-progress-per-project.md).
 
+### Who measures the land
+
+The site page showed 4,491.1 ha for the 1 plot of a site of 4,481.6 ha, with a note about shared land that was not there. The browser had measured the plot by another method than the domain. Arun Patra answered on 19 Dec 2026, through the DDD session.
+
+| ID  | Date        | Answer                                                                                                                                                        |
+| --- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q64 | 19 Dec 2026 | "The domain measures every figure the screens show: a plot's area and perimeter, a line's length, an obstacle's area or length. The screens measure nothing." |
+
+How it is measured is [ADR 041](../../adr/041-site-geometry-in-wgs84-measured-on-a-local-plane.md).
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.

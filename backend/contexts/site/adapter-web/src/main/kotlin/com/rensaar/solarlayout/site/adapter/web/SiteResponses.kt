@@ -5,10 +5,13 @@ import com.rensaar.solarlayout.application.PresignedUpload
 import com.rensaar.solarlayout.site.adapter.web.api.BuildableAreaPreview
 import com.rensaar.solarlayout.site.adapter.web.api.BuildableAreaPreviewArea
 import com.rensaar.solarlayout.site.adapter.web.api.Download
+import com.rensaar.solarlayout.site.adapter.web.api.ObstacleArea
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleHeight
+import com.rensaar.solarlayout.site.adapter.web.api.ObstacleLength
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleWidth
 import com.rensaar.solarlayout.site.adapter.web.api.PlotArea
 import com.rensaar.solarlayout.site.adapter.web.api.PlotPerimeter
+import com.rensaar.solarlayout.site.adapter.web.api.SiteRevisionPlotAreaSum
 import com.rensaar.solarlayout.site.adapter.web.api.SiteRevisionSummaryArea
 import com.rensaar.solarlayout.site.adapter.web.api.SiteRevisionSummaryPerimeter
 import com.rensaar.solarlayout.site.adapter.web.api.Upload
@@ -18,6 +21,7 @@ import com.rensaar.solarlayout.site.application.SiteOverview
 import com.rensaar.solarlayout.site.application.SiteRevisionSummary
 import com.rensaar.solarlayout.site.domain.Obstacle
 import com.rensaar.solarlayout.site.domain.Plot
+import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.adapter.web.api.LineCurrent as ApiLineCurrent
 import com.rensaar.solarlayout.site.adapter.web.api.Obstacle as ApiObstacle
 import com.rensaar.solarlayout.site.adapter.web.api.Plot as ApiPlot
@@ -60,12 +64,15 @@ internal fun GetSiteRevision.Result.toResponse(): ApiSiteRevision {
         number = summary.number,
         createdAt = summary.createdAt,
         area = summary.area,
+        plotAreaSum =
+            SiteRevisionPlotAreaSum(revision.plotAreaSum.squareMetres, SiteRevisionPlotAreaSum.Unit.M2),
+        plotsShareLand = revision.plotsShareLand,
         perimeter = summary.perimeter,
         centroid = summary.centroid,
         timeZone = summary.timeZone,
         source = summary.source,
         plots = revision.plots.map { it.toResponse() },
-        obstacles = revision.obstacles.map { it.toResponse(it.id in linesToCheck) },
+        obstacles = revision.obstacles.map { it.toResponse(revision, it.id in linesToCheck) },
     )
 }
 
@@ -87,15 +94,19 @@ private fun Plot.toResponse() =
         geometry = shape.toGeometry(),
     )
 
-private fun Obstacle.toResponse(voltageToCheck: Boolean) =
-    ApiObstacle(
-        id = id.toString(),
-        name = name,
-        type = facts.type.toResponse(),
-        height = ObstacleHeight(facts.height.metres, ObstacleHeight.Unit.M),
-        voltageToCheck = voltageToCheck,
-        geometry = shape.toGeometry(),
-        lineVoltage = facts.type.lineVoltage?.toResponse(),
-        lineCurrent = facts.type.lineCurrent?.let { ApiLineCurrent.valueOf(it.name) },
-        width = facts.width?.let { ObstacleWidth(it.metres, ObstacleWidth.Unit.M) },
-    )
+private fun Obstacle.toResponse(
+    revision: SiteRevision,
+    voltageToCheck: Boolean,
+) = ApiObstacle(
+    id = id.toString(),
+    name = name,
+    type = facts.type.toResponse(),
+    height = ObstacleHeight(facts.height.metres, ObstacleHeight.Unit.M),
+    voltageToCheck = voltageToCheck,
+    geometry = shape.toGeometry(),
+    lineVoltage = facts.type.lineVoltage?.toResponse(),
+    lineCurrent = facts.type.lineCurrent?.let { ApiLineCurrent.valueOf(it.name) },
+    width = facts.width?.let { ObstacleWidth(it.metres, ObstacleWidth.Unit.M) },
+    area = revision.areaOf(this)?.let { ObstacleArea(it.squareMetres, ObstacleArea.Unit.M2) },
+    length = revision.lengthOf(this)?.let { ObstacleLength(it.metres, ObstacleLength.Unit.M) },
+)

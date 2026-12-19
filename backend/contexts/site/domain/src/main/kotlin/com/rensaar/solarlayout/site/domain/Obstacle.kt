@@ -20,6 +20,23 @@ enum class ObstacleKind(
     OTHER,
 }
 
+/** A fact that only some obstacle types take. Each type takes a height too. */
+enum class ObstacleFact { LINE_VOLTAGE, LINE_CURRENT, WIDTH }
+
+/** The [facts] that an obstacle of this [kind] takes besides its height; never none. */
+data class TypeFacts(
+    val kind: ObstacleKind,
+    val facts: List<ObstacleFact>,
+)
+
+/** The facts that an obstacle of this kind takes when it is drawn as [shape] (Q23, Q34, Q35). */
+internal fun ObstacleKind.factsDrawnAs(shape: Shape): List<ObstacleFact> =
+    when {
+        this == ObstacleKind.TRANSMISSION_LINE -> listOf(ObstacleFact.LINE_VOLTAGE, ObstacleFact.LINE_CURRENT)
+        drawnAsCentreline && shape is LineShape -> listOf(ObstacleFact.WIDTH)
+        else -> emptyList()
+    }
+
 /** The kind of current a transmission line carries. */
 enum class LineCurrent { AC, DC }
 

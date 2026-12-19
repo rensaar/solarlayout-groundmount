@@ -33,6 +33,7 @@ import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.Source
 import com.rensaar.solarlayout.site.domain.SplitPlot
 import com.rensaar.solarlayout.site.domain.UploadedLand
+import com.rensaar.solarlayout.site.domain.canJoin
 import com.rensaar.solarlayout.site.domain.flaggedLines
 import com.rensaar.solarlayout.site.domain.matchCandidates
 import com.rensaar.solarlayout.site.domain.matchDistances
@@ -242,20 +243,23 @@ class ListDraftShapes(
     )
 
     /**
-     * The [page], with the places of its [linesToCheck], by place the
-     * [notices] of the import's readiness about each shape on it (Q29, Q47),
-     * and by place the [overlaps] of its matches with areas and the
-     * [distances] of those with lines and points.
+     * The [page], with the places of its [linesToCheck] and of the shapes
+     * that are [joinable], by place the [blockers] and the [notices] of the
+     * import's readiness about each shape on it (Q29, Q46, Q47), and by place
+     * the [overlaps] of its matches with areas and the [distances] of those
+     * with lines and points.
      */
     data class Result(
         val page: Page<DraftShape>,
         val linesToCheck: Set<Int>,
+        val joinable: Set<Int>,
+        val blockers: Map<Int, List<ProblemKind>>,
         val notices: Map<Int, List<NoticeKind>>,
         val overlaps: Map<Int, Double>,
         val distances: Map<Int, Length>,
     )
 
-    /** Reads the whole import, as the readiness that gives each shape its notices needs every shape. */
+    /** Reads the whole import, as the readiness that gives each shape its blockers and notices needs every shape. */
     override fun execute(
         actor: Actor,
         command: Query,
@@ -279,6 +283,13 @@ class ListDraftShapes(
             Result(
                 page,
                 readiness.shapesWith(null, NoticeKind.LINE_TO_CHECK) intersect onPage,
+                page.items
+                    .filter { import.canJoin(it) }
+                    .map { it.place }
+                    .toSet(),
+                readiness.blockers
+                    .filter { it.place in onPage }
+                    .groupBy({ checkNotNull(it.place) }, { it.kind }),
                 readiness.notices
                     .filter { it.place in onPage }
                     .groupBy({ checkNotNull(it.place) }, { it.kind }),

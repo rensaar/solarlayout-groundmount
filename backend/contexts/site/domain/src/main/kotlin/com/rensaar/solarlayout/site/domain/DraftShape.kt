@@ -51,8 +51,10 @@ data class Part(
     val area: Area,
 )
 
-/** The area of [this], measured on a plane centred on it. */
-private fun AreaShape.measured() = Area(LocalPlane.centredOn(listOf(this)).polygonOf(this).area)
+/** [this] on a plane centred on it, to measure it. */
+private fun AreaShape.onItsPlane() = LocalPlane.centredOn(listOf(this)).polygonOf(this)
+
+private fun AreaShape.measured() = Area(onItsPlane().area)
 
 /** 1 point, line or area in a draft, as uploaded and as repaired, with what the user said about it. */
 data class DraftShape(
@@ -108,11 +110,33 @@ data class DraftShape(
     private val checkedParts: List<BoundaryCheck.Part>
         get() = if (stateOf(DefectKind.SELF_CROSSING) == null) emptyList() else check(gapClosed = true)?.parts.orEmpty()
 
-    /** The area that the product measures, for a shape drawn or marked as an area. */
-    val measuredArea: Area?
+    /** What is measured as an area: a shape drawn or marked as one, without an open defect. */
+    private val measuredShape: AreaShape? get() = plotShape.takeIf { uploaded is AreaShape || mark == Mark.PLOT }
+
+    /** The area that the product measures, without holes, for a shape drawn or marked as an area. */
+    val measuredArea: Area? get() = measuredShape?.measured()
+
+    /** The length of the outer boundary, for a shape that has a [measuredArea]. */
+    val measuredPerimeter: Length? get() = measuredShape?.let { Length(it.onItsPlane().exteriorRing.length) }
+
+    /** The length of a line that is not marked as a plot (Q64). */
+    val measuredLength: Length?
         get() {
-            val area = plotShape.takeIf { uploaded is AreaShape || mark == Mark.PLOT } ?: return null
-            return area.measured()
+            if (uploaded !is LineShape || mark == Mark.PLOT) return null
+            return Length(LocalPlane.centredOn(listOf(uploaded)).geometryOf(uploaded).length)
+        }
+
+    /**
+     * The facts that each obstacle type takes for this shape, besides a
+     * height. Only the types that take one, and none for a shape that cannot
+     * be an obstacle.
+     */
+    val typeFacts: List<TypeFacts>
+        get() {
+            if (cannotBe(Mark.OBSTACLE) != null) return emptyList()
+            return ObstacleKind.entries
+                .map { TypeFacts(it, it.factsDrawnAs(uploaded)) }
+                .filter { it.facts.isNotEmpty() }
         }
 
     /** The marks it can take (Q56). */
@@ -228,7 +252,7 @@ data class DraftShape(
         violations.throwIfAny()
         if (obstacle == null) return named
         val type = obstacle.kind?.let { ObstacleType.of(it, obstacle.lineVoltage, obstacle.lineCurrent) }
-        val hasWidth = type?.kind?.drawnAsCentreline == true && uploaded is LineShape
+        val hasWidth = type != null && ObstacleFact.WIDTH in type.kind.factsDrawnAs(uploaded)
         return named.copy(type = type, height = obstacle.height, width = obstacle.width.takeIf { hasWidth })
     }
 

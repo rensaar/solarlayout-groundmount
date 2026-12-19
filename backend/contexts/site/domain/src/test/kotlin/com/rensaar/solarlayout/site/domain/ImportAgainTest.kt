@@ -426,20 +426,25 @@ class ImportAgainTest {
 
     @Test
     fun `a draft from the current revision needs nothing but a change of names and facts`() {
-        val current = revision(field, obstacles = listOf(obstacle(roadLine)))
+        val current =
+            revision(
+                field,
+                obstacles = listOf(obstacle(roadLine), obstacle(Drawn.point(5, 5), Drawn.facts(ObstacleKind.TREE))),
+            )
         val draft =
             NewImports(
                 Drawn.ids,
                 names,
             ).fromCurrentRevision(ProjectToChange(Drawn.tenant, Drawn.project, null), current, Drawn.user, now)
 
-        draft.changesAgainst(current).map { it.kind } shouldContainExactly listOf(UNCHANGED, UNCHANGED)
+        draft.changesAgainst(current).map { it.kind } shouldContainExactly listOf(UNCHANGED, UNCHANGED, UNCHANGED)
         val land = draft.describe(1, "North field", null, now).confirm(1, now).land
         land.plots shouldContainExactly listOf(ConfirmedPlot(current.plots.single().id, "North field", field))
-        land.obstacles.single().id shouldBe current.obstacles.single().id
+        land.obstacles.map { it.id } shouldContainExactly current.obstacles.map { it.id }
         land.source.editedFrom shouldBe 1
         land.source.file.shouldBeNull()
 
+        draft.shapes.filter(draft::canJoin).shouldBeEmpty()
         for (change in listOf<(SiteImport) -> Unit>(
             { it.mark(1, Mark.LEFT_OUT) },
             { it.markAsNew(1) },

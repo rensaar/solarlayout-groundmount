@@ -239,6 +239,7 @@ paths:
                 overlaps: []
                 splitPlots: []
                 linesToCheck: []
+                fewestPointsToJoin: 3
                 readiness:
                   blockers:
                     - kind: no-plot
@@ -342,6 +343,7 @@ paths:
                     splitPlots: []
                     linesToCheck:
                       - 1
+                    fewestPointsToJoin: 3
                     readiness:
                       blockers:
                         - kind: open-defect
@@ -399,6 +401,7 @@ paths:
                     splitPlots: []
                     linesToCheck:
                       - 1
+                    fewestPointsToJoin: 3
                     readiness:
                       blockers: []
                       notices:
@@ -470,10 +473,24 @@ paths:
                       height:
                         value: 25
                         unit: m
+                    measuredLength:
+                      value: 1532
+                      unit: m
                     voltageToCheck: true
                     marks: [plot, obstacle, left-out]
                     marksOff: []
-                    notices: []
+                    joinable: false
+                    typeFacts:
+                      - type: stream
+                        facts: [width]
+                      - type: canal
+                        facts: [width]
+                      - type: road
+                        facts: [width]
+                      - type: transmission-line
+                        facts: [line-voltage, line-current]
+                    blockers: []
+                    notices: [line-to-check]
                     defects: []
                   - place: 3
                     name: P3_A
@@ -486,8 +503,16 @@ paths:
                     measuredArea:
                       value: 380000
                       unit: m2
+                    measuredPerimeter:
+                      value: 2610
+                      unit: m
                     marks: [plot, obstacle, left-out]
                     marksOff: []
+                    joinable: false
+                    typeFacts:
+                      - type: transmission-line
+                        facts: [line-voltage, line-current]
+                    blockers: []
                     notices: []
                     defects:
                       - kind: self-crossing
@@ -503,11 +528,13 @@ paths:
                     mark: plot
                     joinedFrom: []
                     voltageToCheck: false
-                    measuredArea:
-                      value: 52000
-                      unit: m2
                     marks: [plot, obstacle, left-out]
                     marksOff: []
+                    joinable: false
+                    typeFacts:
+                      - type: transmission-line
+                        facts: [line-voltage, line-current]
+                    blockers: [open-defect]
                     notices: []
                     defects:
                       - kind: other
@@ -768,6 +795,7 @@ paths:
                 overlaps: []
                 splitPlots: []
                 linesToCheck: []
+                fewestPointsToJoin: 3
                 readiness:
                   blockers:
                     - kind: open-defect
@@ -883,6 +911,7 @@ paths:
                 splitPlots: []
                 linesToCheck:
                   - 1
+                fewestPointsToJoin: 3
                 readiness:
                   blockers:
                     - kind: open-defect
@@ -1007,6 +1036,7 @@ paths:
                 splitPlots: []
                 linesToCheck:
                   - 1
+                fewestPointsToJoin: 3
                 readiness:
                   blockers:
                     - kind: open-defect
@@ -1131,6 +1161,7 @@ paths:
                 splitPlots: []
                 linesToCheck:
                   - 1
+                fewestPointsToJoin: 3
                 readiness:
                   blockers:
                     - kind: open-defect
@@ -1255,6 +1286,7 @@ paths:
                 splitPlots: []
                 linesToCheck:
                   - 1
+                fewestPointsToJoin: 3
                 readiness:
                   blockers:
                     - kind: open-defect
@@ -1371,6 +1403,7 @@ paths:
                 splitPlots: []
                 linesToCheck:
                   - 1
+                fewestPointsToJoin: 3
                 readiness:
                   blockers:
                     - kind: open-defect
@@ -1503,6 +1536,7 @@ paths:
                 overlaps: []
                 splitPlots: []
                 linesToCheck: []
+                fewestPointsToJoin: 3
                 readiness:
                   blockers:
                     - kind: open-defect
@@ -1685,6 +1719,7 @@ paths:
                 splitPlots: []
                 linesToCheck:
                   - 1
+                fewestPointsToJoin: 3
                 readiness:
                   blockers:
                     - kind: open-defect
@@ -1876,6 +1911,10 @@ paths:
                 area:
                   value: 1124000
                   unit: m2
+                plotAreaSum:
+                  value: 1124000
+                  unit: m2
+                plotsShareLand: false
                 perimeter:
                   value: 9120
                   unit: m
@@ -1896,10 +1935,10 @@ paths:
                   - id: plot_01kc7v2m3n4p5q6r7s8t9v0w22
                     name: P1
                     area:
-                      value: 46100
+                      value: 1124000
                       unit: m2
                     perimeter:
-                      value: 880
+                      value: 9120
                       unit: m
                     geometry:
                       type: Polygon
@@ -1915,6 +1954,9 @@ paths:
                     lineCurrent: ac
                     height:
                       value: 25
+                      unit: m
+                    length:
+                      value: 1532
                       unit: m
                     voltageToCheck: true
                     geometry:
@@ -2252,6 +2294,30 @@ components:
       enum:
         - ac
         - dc
+    ObstacleFact:
+      type: string
+      description: >-
+        A fact of an obstacle that only some types take. A transmission line takes a line voltage, or "not known", and a line current. A road, stream or canal drawn as a line takes a width.
+      enum:
+        - line-voltage
+        - line-current
+        - width
+    TypeFacts:
+      type: object
+      description: >-
+        The facts that 1 obstacle type takes for a shape, besides its height.
+      additionalProperties: false
+      required:
+        - type
+        - facts
+      properties:
+        type:
+          $ref: "#/components/schemas/ObstacleType"
+        facts:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/ObstacleFact"
     DefectKind:
       type: string
       description: What is wrong with a shape in the file. Other means that the shape can only be left out.
@@ -2792,6 +2858,7 @@ components:
         - overlaps
         - splitPlots
         - linesToCheck
+        - fewestPointsToJoin
         - readiness
         - version
         - createdAt
@@ -2846,6 +2913,11 @@ components:
             type: integer
             format: int32
             minimum: 1
+        fewestPointsToJoin:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The smallest number of points that can be joined into a plot. They must also lie in different places, or joining is refused with too-few-points.
         readiness:
           $ref: "#/components/schemas/Readiness"
         version:
@@ -2948,6 +3020,9 @@ components:
         - defects
         - marks
         - marksOff
+        - joinable
+        - typeFacts
+        - blockers
         - notices
       properties:
         place:
@@ -2982,8 +3057,14 @@ components:
           type: string
           description: The area as the file states it. Information only.
         measuredArea:
-          description: The area the product measures, for an area or a plot without an open defect.
+          description: The area on the ground, without its holes, for an area or a plot. Absent while its boundary has an open defect.
           $ref: "./shared.yaml#/components/schemas/Area"
+        measuredPerimeter:
+          description: The length of its outer boundary on the ground. Given with measuredArea.
+          $ref: "./shared.yaml#/components/schemas/Length"
+        measuredLength:
+          description: The length on the ground of a line that is not marked as a plot.
+          $ref: "./shared.yaml#/components/schemas/Length"
         obstacle:
           $ref: "#/components/schemas/ObstacleDescription"
         match:
@@ -3006,6 +3087,19 @@ components:
           description: The marks it cannot take, 1 for each of plot and obstacle that marks leaves out, with why. Left-out is never off.
           items:
             $ref: "#/components/schemas/MarkOff"
+        joinable:
+          type: boolean
+          description: True for a point that can be joined with others into a plot. Never true in a closed import, or in a draft that started from the current revision, whose shapes are fixed (Q29, Q36).
+        typeFacts:
+          type: array
+          description: The facts that each obstacle type takes for this shape, besides the height that every type takes. A type that takes no other is not listed, and neither is any type for a shape that cannot be an obstacle. A fact that a new type does not take is cleared.
+          items:
+            $ref: "#/components/schemas/TypeFacts"
+        blockers:
+          type: array
+          description: The reasons of the import's readiness that stop the confirmation and are about this shape. Never no-plot or out-of-date, which have no shape.
+          items:
+            $ref: "#/components/schemas/ProblemKind"
         notices:
           type: array
           description: The notices of the import's readiness that are about this shape, such as joined-plot for joined points not accepted yet (Q29, Q47). Never removed, which has no shape.
@@ -3368,6 +3462,8 @@ components:
         - number
         - createdAt
         - area
+        - plotAreaSum
+        - plotsShareLand
         - perimeter
         - centroid
         - timeZone
@@ -3389,6 +3485,12 @@ components:
         area:
           description: The land inside the plots. Land that plots share counts once.
           $ref: "./shared.yaml#/components/schemas/Area"
+        plotAreaSum:
+          description: The areas of its plots added up. Land that plots share counts once for each of them, so this can be more than the area.
+          $ref: "./shared.yaml#/components/schemas/Area"
+        plotsShareLand:
+          type: boolean
+          description: True when 2 of its plots share more than 1 m² of land. Less than that is an error of drawing.
         perimeter:
           description: The length of the outer edge of the plots together. Plots within 1 m of each other count as joined.
           $ref: "./shared.yaml#/components/schemas/Length"
@@ -3466,6 +3568,12 @@ components:
           $ref: "./shared.yaml#/components/schemas/Length"
         width:
           description: The width of a road, stream or canal drawn as a line.
+          $ref: "./shared.yaml#/components/schemas/Length"
+        area:
+          description: Its area on the ground, without its holes, when it is drawn as an area.
+          $ref: "./shared.yaml#/components/schemas/Area"
+        length:
+          description: Its length on the ground, when it is drawn as a line.
           $ref: "./shared.yaml#/components/schemas/Length"
         voltageToCheck:
           type: boolean

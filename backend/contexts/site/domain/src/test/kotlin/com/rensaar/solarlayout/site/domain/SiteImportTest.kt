@@ -140,6 +140,56 @@ class SiteImportTest {
     }
 
     @Test
+    fun `a line has a length until it is a plot, which has an area and a perimeter (Q64)`() {
+        val fence = line(0 to 0, 100 to 0, 100 to 50, 0 to 50, 0 to 1)
+        val draft = draft(fence, point(5, 5))
+        val plot = draft.mark(1, Mark.PLOT)[1]
+
+        draft[1].measuredLength.shouldNotBeNull().metres shouldBe (299.0 plusOrMinus 0.01)
+        draft[1].measuredArea.shouldBeNull()
+        draft[1].measuredPerimeter.shouldBeNull()
+        plot.measuredLength.shouldBeNull()
+        plot.measuredArea.shouldNotBeNull().squareMetres shouldBe (5_000.0 plusOrMinus 0.1)
+        plot.measuredPerimeter.shouldNotBeNull().metres shouldBe (300.0 plusOrMinus 0.01)
+        draft[2].measuredLength.shouldBeNull()
+    }
+
+    @Test
+    fun `a boundary that is open or crosses itself has no area or perimeter until that is resolved`() {
+        val open = AreaShape(Drawn.path(0 to 0, 200 to 0, 200 to 200, 0 to 200, 0 to 150))
+        val draft = draft(open)
+        val closed = draft.resolve(1, Resolution.CloseWithStraightLine, null, now)
+
+        draft[1].measuredArea.shouldBeNull()
+        draft[1].measuredPerimeter.shouldBeNull()
+        closed[1].measuredPerimeter.shouldNotBeNull().metres shouldBe (800.0 plusOrMinus 0.01)
+    }
+
+    @Test
+    fun `only a line may have a width, only a transmission line a voltage, and a joined plot no facts`() {
+        val lineFacts =
+            TypeFacts(ObstacleKind.TRANSMISSION_LINE, listOf(ObstacleFact.LINE_VOLTAGE, ObstacleFact.LINE_CURRENT))
+        val wide =
+            listOf(ObstacleKind.STREAM, ObstacleKind.CANAL, ObstacleKind.ROAD).map {
+                TypeFacts(it, listOf(ObstacleFact.WIDTH))
+            }
+        val points = draft(point(0, 0), point(300, 0), point(300, 300))
+
+        draft(road)[1].typeFacts shouldContainExactlyInAnyOrder wide + lineFacts
+        draft(field)[1].typeFacts shouldContainExactly listOf(lineFacts)
+        points[1].typeFacts shouldContainExactly listOf(lineFacts)
+        points[4].typeFacts.shouldBeEmpty()
+    }
+
+    @Test
+    fun `only a point can be joined, and only in a draft that is still open`() {
+        val draft = draft(field, road, point(5, 5))
+
+        draft.shapes.filter(draft::canJoin).map { it.place } shouldContainExactly listOf(3)
+        draft.discard(now).let { it.shapes.filter(it::canJoin) }.shouldBeEmpty()
+    }
+
+    @Test
     fun `fewer than 3 points open as a draft without a plot, and so do points beside another shape`() {
         draft(point(0, 0), point(10, 0)).shapes shouldHaveSize 2
         draft(point(0, 0), point(10, 0), point(10, 10), road).shapes shouldHaveSize 4

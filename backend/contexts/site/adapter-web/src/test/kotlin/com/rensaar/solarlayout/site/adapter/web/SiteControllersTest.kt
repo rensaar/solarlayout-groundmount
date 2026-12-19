@@ -35,6 +35,7 @@ import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import org.hamcrest.Matchers.closeTo
 import org.hamcrest.Matchers.contains
+import org.hamcrest.Matchers.empty
 import org.hamcrest.Matchers.everyItem
 import org.hamcrest.Matchers.greaterThan
 import org.hamcrest.Matchers.startsWith
@@ -133,6 +134,13 @@ class SiteControllersTest {
             header { string("ETag", "\"2\"") }
             jsonPath("$.marked.plots") { value(1) }
         }
+        read("/v1/site-imports/$import/shapes").andExpect {
+            jsonPath("$.items[0].blockers") { value(empty<String>()) }
+            jsonPath("$.items[0].measuredPerimeter.value") { isNumber() }
+            jsonPath("$.items[1].blockers") { value(contains("no-type", "no-height")) }
+            jsonPath("$.items[1].measuredLength.value") { isNumber() }
+            jsonPath("$.items[1].typeFacts[?(@.type == 'road')].facts[*]") { value(contains("width")) }
+        }
         val facts = """{"name": "Line", "obstacle": {"type": "transmission-line",
             "height": {"value": 30.0, "unit": "m"}}}"""
         review(import, 2, "shapes/2/describe", facts).andExpect { jsonPath("$.linesToCheck") { value(contains(2)) } }
@@ -152,6 +160,8 @@ class SiteControllersTest {
             jsonPath("$.obstacles[0].lineVoltage") { doesNotExist() }
             jsonPath("$.obstacles[0].voltageToCheck") { value(true) }
             jsonPath("$.obstacles[0].geometry.type") { value("LineString") }
+            jsonPath("$.obstacles[0].length.value") { isNumber() }
+            jsonPath("$.obstacles[0].area") { doesNotExist() }
         }
         read("/v1/sites/$id/revisions").andExpect { jsonPath("$.items[*].number") { value(contains(1)) } }
         read("/v1/sites/$id/revisions/1/original-file").andExpect { jsonPath("$.fileName") { value("land.kml") } }
@@ -420,6 +430,7 @@ class SiteControllersTest {
         review(import, 0, "join-points", """{"selection": {"nameStart": "p"}}""").andExpect {
             jsonPath("$.shapes.joinedPlots") { value(1) }
             jsonPath("$.shapes.areas") { value(0) }
+            jsonPath("$.fewestPointsToJoin") { value(3) }
         }
         read("/v1/site-imports/$import/shapes").andExpect {
             jsonPath("$.items[4].name") { value(names.nameOf(Mark.PLOT, 1)) }
@@ -429,6 +440,7 @@ class SiteControllersTest {
             // Joined points make plots only, and a point is no plot.
             jsonPath("$.items[4].marks") { value(contains("plot", "left-out")) }
             jsonPath("$.items[1].marks") { value(contains("obstacle", "left-out")) }
+            jsonPath("$.items[*].joinable") { value(contains(false, true, true, true, false)) }
         }
     }
 

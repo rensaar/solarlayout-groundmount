@@ -200,7 +200,16 @@ data class SiteImport(
     }
 
     fun discard(at: Instant): SiteImport = change(at) { shapes }.copy(state = ImportState.DISCARDED)
+
+    companion object {
+        /** The fewest points that make a plot. They must lie in different places too (Q29). */
+        const val FEWEST_POINTS_TO_JOIN = 3
+    }
 }
+
+/** Whether [shape] can be joined with others into a plot: a point, while the draft takes new shapes (Q29, Q36). */
+fun SiteImport.canJoin(shape: DraftShape): Boolean =
+    state == ImportState.DRAFT && source.editedFrom == null && shape.uploaded is PointShape
 
 /** The import with other shapes. Fails unless it is still a draft. */
 private fun SiteImport.change(
@@ -245,13 +254,11 @@ private fun joinedPlot(
 ): DraftShape? {
     val points = selected.filter { it.uploaded is PointShape }
     val corners = points.flatMap { it.uploaded.positions }
-    if (corners.toSet().size < TRIANGLE) return null
+    if (corners.toSet().size < SiteImport.FEWEST_POINTS_TO_JOIN) return null
     val plot =
         DraftShape(place, null, emptyList(), AreaShape(corners + corners.first()), joinedFrom = points.map { it.place })
     return plot.checked(plot.check())
 }
-
-private const val TRIANGLE = 3
 
 /** A project has a change in progress, its draft [importId], so a second is refused (ADR 043). */
 class ChangeInProgress(
