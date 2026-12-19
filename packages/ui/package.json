@@ -9,6 +9,7 @@
     "./map-base": "./src/map-base/index.ts",
     "./site/import-summary": "./src/site/import-summary/index.ts",
     "./site/review-layout": "./src/site/review-layout/index.ts",
+    "./site/shape-details": "./src/site/shape-details/index.ts",
     "./site/shape-list": "./src/site/shape-list/index.ts",
     "./site/site-map": "./src/site/site-map/index.ts"
   },

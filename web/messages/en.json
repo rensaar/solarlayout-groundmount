@@ -851,7 +851,47 @@
       "markOff": {
         "pointNotPlot": "A point cannot be a plot.",
         "joinedPointsPlotOnly": "Joined points can only be a plot."
-      }
+      },
+      "label": "Shape details",
+      "selected": "{count} shapes selected",
+      "zoomTo": "Zoom to {name}",
+      "zoomToSelection": "Zoom to the selection",
+      "joinedFrom": "From {count} points",
+      "notMarkedMany": "Not marked: they are left out when you confirm.",
+      "problems": "Problems",
+      "plots": {
+        "one": "Plot",
+        "many": "Plots"
+      },
+      "obstacles": {
+        "one": "Obstacle",
+        "many": "Obstacles"
+      },
+      "area": "Area",
+      "perimeter": "Perimeter",
+      "type": "Type",
+      "chooseType": "Choose a type",
+      "height": "Height",
+      "width": "Width",
+      "optional": "Optional",
+      "widthHelp": "Height 0 means on the surface. The width is added before the setback, half on each side of the line.",
+      "voltage": "Voltage",
+      "notKnown": "Not known",
+      "voltageNotKnown": "Voltage not known",
+      "current": "Current",
+      "currents": {
+        "AC": "AC",
+        "DC": "DC"
+      },
+      "cleared": {
+        "voltage": "voltage ({value} kV)",
+        "voltageNotKnown": "voltage (not known)",
+        "current": "current ({value})",
+        "width": "width ({value} m)"
+      },
+      "undo": "Undo",
+      "increase": "Increase",
+      "decrease": "Decrease"
     },
     "fix": {
       "openBoundary": {
@@ -862,7 +902,10 @@
       "crossing": {
         "title": "The boundary crosses itself.",
         "body": "The loop is {area}, more than the {limit} that is removed by itself.",
-        "keep": "Keep part {part} · {area}"
+        "keep": "Keep part {part} · {area}",
+        "choice": "The part to keep",
+        "larger": "the larger part",
+        "action": "Keep part {part}"
       },
       "repairDone": {
         "hole": "Repaired: a hole that crossed the outer edge was cut at the edge.",
@@ -872,7 +915,10 @@
       },
       "joinedPlot": {
         "title": "Check this plot.",
-        "body": "It joins {first} to {last} in file order, and closes from {last} back to {first} ({closing}). The points stay in the draft as uploaded."
+        "body": "It joins {first} to {last} in file order, and closes from {last} back to {first} ({closing}). The points stay in the draft as uploaded.",
+        "accept": "Accept as plot",
+        "change": "Change points",
+        "leaveOut": "Leave the points out"
       },
       "other": {
         "tooFewCorners": {
@@ -903,13 +949,19 @@
       "proposedMatch": {
         "title": "Proposed: {name}, corrected.",
         "body": "It overlaps the current {name} by {overlap}. Confirm, choose another, or mark it as new.",
-        "bodyDistance": "It lies within {distance} of the current {name}. Confirm, choose another, or mark it as new."
+        "bodyDistance": "It lies within {distance} of the current {name}. Confirm, choose another, or mark it as new.",
+        "confirm": "Confirm match",
+        "another": "Choose another",
+        "markAsNew": "Mark as new"
       },
       "choosingMatch": {
+        "title": "Choose the shape that replaces {name}.",
         "status": "Choose the shape that replaces {name}",
         "body": "Click or tap a shape on the map, or pick a row in the list. Each shows how much it overlaps {name} now.",
-        "bodyDistance": "Click or tap a shape on the map, or pick a row in the list. Each shows its largest distance from {name} now."
-      }
+        "bodyDistance": "Click or tap a shape on the map, or pick a row in the list. Each shows its largest distance from {name} now.",
+        "cancel": "Cancel"
+      },
+      "show": "Show"
     },
     "confirmImport": {
       "title": "Confirm this import?",
@@ -1134,6 +1186,16 @@
         "added": "Added",
         "removed": "Removed",
         "corrected": "Corrected"
+      },
+      "type": {
+        "tree": "Tree",
+        "building": "Building",
+        "water-body": "Water body",
+        "stream": "Stream",
+        "canal": "Canal",
+        "road": "Road",
+        "transmission-line": "Transmission line",
+        "other": "Other"
       }
     },
     "list": {
