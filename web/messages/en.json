@@ -1174,6 +1174,7 @@
       "current": "Current",
       "downloadTip": "Download the original file",
       "download": "Download {file}, the original file of revision {number}",
+      "file": "{type} · {size} · {coordinateSystem}",
       "accuracy": "Accuracy {accuracy}",
       "surveyed": "Surveyed {date}",
       "accuracySurveyed": "Accuracy {accuracy} · surveyed {date}",
