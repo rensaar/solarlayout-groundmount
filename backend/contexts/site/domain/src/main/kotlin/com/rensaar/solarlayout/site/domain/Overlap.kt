@@ -59,4 +59,4 @@ internal fun landWithout(
 ): Geometry = OverlayNGRobust.overlay(land, other, OverlayNG.DIFFERENCE)
 
 /** In square metres. */
-internal const val DRAWING_ERROR = 1.0
+private const val DRAWING_ERROR = 1.0

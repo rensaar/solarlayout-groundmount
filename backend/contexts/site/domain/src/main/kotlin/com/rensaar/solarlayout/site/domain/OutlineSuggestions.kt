@@ -93,14 +93,12 @@ private fun cleanOutline(
 /**
  * The outer boundary of land drawn as [outlines] that lie within 1 m of each
  * other (Q43, Q72). Land that they enclose and none of them covers stays a
- * hole, unless it is an error of drawing of up to 1 m² (A30).
+ * hole, unless it is only a gap between them (A51).
  */
 internal fun outerBoundaryOf(outlines: List<Outline>): AreaShape {
     val land = Land(outlines.map { it.shape })
     val boundary = land.plane.areasOf(land.pieces.maxBy { it.area }).single()
-    val holes =
-        boundary.holes.filter { land.plane.polygonOf(AreaShape(it)).area > DRAWING_ERROR }
-    return AreaShape(boundary.outer, holes)
+    return AreaShape(boundary.outer, boundary.holes.filterNot { land.isGap(it) })
 }
 
 /**

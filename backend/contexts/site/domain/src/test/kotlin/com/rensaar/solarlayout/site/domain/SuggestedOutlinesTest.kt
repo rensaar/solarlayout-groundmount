@@ -103,21 +103,19 @@ class SuggestedOutlinesTest {
     }
 
     @Test
-    fun `land that the boundary encloses stays a hole, unless it is an error of drawing (A51)`() {
-        fun holesAround(size: Number): Int {
-            val edge = 100 + size.toDouble()
-            val draft =
-                draft(
-                    rectangle(0, 0, 100, edge),
-                    rectangle(100, 0, size, 50),
-                    rectangle(100, 50 + size.toDouble(), size, 50),
-                    rectangle(edge, 0, 100, edge),
-                )
+    fun `land that the boundary encloses stays a hole, unless it is up to 1 m wide on average (A51)`() {
+        // 2 areas that share an edge, with a notch of these corners left out of the first along it.
+        fun holesAround(vararg notch: Pair<Number, Number>): Int {
+            val west = path(0 to 0, 50 to 0, 50 to 40, *notch, 50 to 60, 50 to 100, 0 to 100, 0 to 0)
+            val draft = draft(AreaShape(west), rectangle(50, 0, 50, 100))
             return draft.shapeOf(draft.suggestedOutlines.single()).holes.size
         }
 
-        holesAround(20) shouldBe 1
-        holesAround(0.9) shouldBe 0
+        holesAround(30 to 40, 30 to 60) shouldBe 1
+        // Long and narrow, but wider than 1 m from end to end.
+        holesAround(48.8 to 40, 48.8 to 60) shouldBe 1
+        // A wedge, 1.3 m wide at 1 end.
+        holesAround(48.7 to 40) shouldBe 0
     }
 
     @Test
@@ -251,5 +249,12 @@ class SuggestedOutlinesTest {
                 // Its 2 plots hold only lines and points, which are not read here.
                 "Bellary.kmz" to emptyList(),
             )
+    }
+
+    @Test
+    fun `the gaps between real parcels leave no holes in their outer boundary (A51)`() {
+        val draft = draft(*SampleFiles.areas("Budharmora.kmz").toTypedArray())
+
+        draft.shapeOf(draft.suggestedOutlines.single()).holes.shouldBeEmpty()
     }
 }
