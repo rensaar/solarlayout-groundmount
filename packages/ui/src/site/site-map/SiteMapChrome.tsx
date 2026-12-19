@@ -6,6 +6,7 @@ import {
   MousePointer2,
   Tag,
 } from "lucide-react";
+import { space } from "@rensaar/tokens";
 import {
   Button,
   type CanvasLegendItem,
@@ -64,6 +65,10 @@ export function PickStatus({
   );
 }
 
+// The menu is placed from its button, and has to hang from the chrome round it.
+const CHROME_SPACE = Number.parseFloat(space["space-1"]);
+const MENU_GAP = Number.parseFloat(space["space-2"]);
+
 /** What is drawn, at the map's top right. */
 export function LayersMenu({
   layers,
@@ -85,16 +90,19 @@ export function LayersMenu({
   return (
     <TooltipProvider>
       <Menu>
-        <ToolHint label={words.title} side="left">
-          <MenuTrigger asChild>
-            <ToolButton
-              icon={Layers}
-              label={words.title}
-              className="rounded-md glass-chrome"
-            />
-          </MenuTrigger>
-        </ToolHint>
-        <MenuContent align="end" aria-label={words.title}>
+        <div className="inline-flex rounded-md p-1 glass-chrome">
+          <ToolHint label={words.title} side="left">
+            <MenuTrigger asChild>
+              <ToolButton icon={Layers} label={words.title} />
+            </MenuTrigger>
+          </ToolHint>
+        </div>
+        <MenuContent
+          align="end"
+          alignOffset={-CHROME_SPACE}
+          sideOffset={CHROME_SPACE + MENU_GAP}
+          aria-label={words.title}
+        >
           <MapGroundChoice
             ground={layers.ground}
             onChange={(ground) => {

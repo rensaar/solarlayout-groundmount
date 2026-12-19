@@ -537,7 +537,9 @@
         "tooFar": "{name} · more than {limit} from {current}"
       },
       "toResolve": "{count} to resolve",
-      "more": "More"
+      "more": "More",
+      "details": "Details",
+      "allShapes": "All shapes"
     },
     "page": {
       "title": "Site",
@@ -610,9 +612,54 @@
       },
       "hidden": {
         "one": "# item in the file is not shown",
-        "many": "# items in the file are not shown"
+        "many": "# items in the file are not shown",
+        "kind": {
+          "image-overlay": {
+            "one": "# image overlay",
+            "many": "# image overlays"
+          },
+          "model": {
+            "one": "# 3D model",
+            "many": "# 3D models"
+          },
+          "track": {
+            "one": "# recorded GPS track",
+            "many": "# recorded GPS tracks"
+          },
+          "link": {
+            "one": "# link to another file",
+            "many": "# links to other files"
+          }
+        },
+        "neverFollowed": "never followed"
       },
-      "label": "Import summary"
+      "label": "Import summary",
+      "count": {
+        "shapes": {
+          "one": "# shape",
+          "many": "# shapes"
+        },
+        "plot": {
+          "one": "# plot",
+          "many": "# plots"
+        },
+        "obstacle": {
+          "one": "# obstacle",
+          "many": "# obstacles"
+        },
+        "unmarked": {
+          "one": "# not marked",
+          "many": "# not marked"
+        },
+        "left-out": {
+          "one": "# left out",
+          "many": "# left out"
+        },
+        "repairs": {
+          "one": "# repair",
+          "many": "# repairs"
+        }
+      }
     },
     "confirm": {
       "blocked": {
@@ -870,6 +917,7 @@
       "cancel": "Cancel",
       "confirm": "Confirm import",
       "body": "Confirming makes revision {revision} of the site from {file}.",
+      "bodyNoFile": "Confirming makes revision {revision} of the site.",
       "close": "Close"
     },
     "map": {
