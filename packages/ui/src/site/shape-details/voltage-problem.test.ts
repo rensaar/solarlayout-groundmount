@@ -1,24 +1,23 @@
 import { expect, it } from "vitest";
-import type { SiteShape } from "../site-map";
+import type { SiteShape, VoltageToCheck } from "../site-map";
 import { voltageProblem } from "./voltage-problem";
 
 const words = {
   voltageNotKnown: { title: "not known", body: "" },
   voltageAboveTable: { title: "above", body: "" },
 };
-const line = (voltage?: number, voltageToCheck = true): SiteShape => ({
+const line = (voltageToCheck?: VoltageToCheck): SiteShape => ({
   id: "1",
   name: "1",
   use: "obstacle",
   geometry: { type: "Point", coordinates: [77.6, 15.2] },
-  voltage,
   voltageToCheck,
 });
 const said = (...lines: SiteShape[]) => voltageProblem(lines, words)?.title;
 
-it("says why the API asks to check a voltage, and nothing when it does not", () => {
-  expect(said(line())).toBe("not known");
-  expect(said(line(1_500))).toBe("above");
-  expect(said(line(), line(1_500))).toBeUndefined();
-  expect(said(line(undefined, false))).toBeUndefined();
+it("says the API's reason to check a voltage, when the lines share 1", () => {
+  expect(said(line("not-known"), line("not-known"))).toBe("not known");
+  expect(said(line("above-table"))).toBe("above");
+  expect(said(line("not-known"), line("above-table"))).toBeUndefined();
+  expect(said(line())).toBeUndefined();
 });

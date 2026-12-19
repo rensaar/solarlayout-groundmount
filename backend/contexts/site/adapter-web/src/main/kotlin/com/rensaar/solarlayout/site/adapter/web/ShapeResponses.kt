@@ -23,6 +23,7 @@ import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.ObstacleType
 import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.SiteImport
+import com.rensaar.solarlayout.site.domain.VoltageToCheck
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShape as ApiDraftShape
 import com.rensaar.solarlayout.site.adapter.web.api.FactsTaken as ApiFactsTaken
 import com.rensaar.solarlayout.site.adapter.web.api.LineCurrent as ApiLineCurrent
@@ -33,15 +34,16 @@ import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescription as ApiOb
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleFact as ApiObstacleFact
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleType as ApiObstacleType
 import com.rensaar.solarlayout.site.adapter.web.api.ProblemKind as ApiProblemKind
+import com.rensaar.solarlayout.site.adapter.web.api.VoltageToCheck as ApiVoltageToCheck
 
 // The contract's shapes of a draft's points, lines and areas, in a list and
 // on a map (contracts/site.yaml).
 
 /**
  * The shape on the page that is [listed], with what the list found about it:
- * the marks it can take and those it cannot, whether it can be joined, its
- * blockers and notices, and the overlap or the distance of its match when
- * that is known.
+ * the marks it can take and those it cannot, whether it can be joined, why
+ * its voltage is to check, its blockers and notices, and the overlap or the
+ * distance of its match when that is known.
  */
 internal fun DraftShape.toResponse(listed: ListDraftShapes.Result) =
     ApiDraftShape(
@@ -50,7 +52,6 @@ internal fun DraftShape.toResponse(listed: ListDraftShapes.Result) =
         kind = kind(),
         joinedFrom = joinedFrom,
         closingLength = closingLength?.toClosingLength(),
-        voltageToCheck = place in listed.linesToCheck,
         defects = defects.map(Defect::toResponse),
         marks = marks.map { it.toResponse() },
         marksOff = marksOff.map { ApiMarkOff(it.mark.toResponse(), ApiMarkOff.Cause.valueOf(it.cause.name)) },
@@ -61,6 +62,7 @@ internal fun DraftShape.toResponse(listed: ListDraftShapes.Result) =
             },
         blockers = listed.blockers[place].orEmpty().map { ApiProblemKind.valueOf(it.name) },
         notices = listed.notices[place].orEmpty().map { ApiNoticeKind.valueOf(it.name) },
+        voltageToCheck = listed.voltagesToCheck[place]?.toResponse(),
         name = name,
         mark = mark?.toResponse(),
         areaInFile = areaInFile,
@@ -86,6 +88,8 @@ private fun DraftShape.facts() =
 internal fun Voltage.toResponse() = ObstacleDescriptionLineVoltage(volts, ObstacleDescriptionLineVoltage.Unit.V)
 
 internal fun ObstacleType.toResponse() = ApiObstacleType.valueOf(kind.name)
+
+internal fun VoltageToCheck.toResponse() = ApiVoltageToCheck.valueOf(name)
 
 internal fun Mark.toResponse() = ApiMark.valueOf(name)
 

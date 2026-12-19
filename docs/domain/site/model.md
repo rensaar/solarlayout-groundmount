@@ -351,7 +351,7 @@ classDiagram
 - **Where they live:** Detailed Design needs these defaults too, so they may move in phase 7.
 - **Changed defaults:** the preview is not stored, so it follows the table as soon as the table changes.
 - **Between plots within 1 m:** the gap itself belongs to no plot, so it is not part of the preview.
-- **Flagged lines:** the flag follows from the voltage and the table, so it is not stored. It shows in the review, in the obstacle list and with the preview.
+- **Flagged lines:** the flag follows from the voltage and the table, so it is not stored. It says why: the voltage is not known, or is above the highest of its kind in the table. It shows in the review, in the obstacle list and with the preview.
 
 Site also gives a default per obstacle type for whether a cable may cross (Q8, Q15). Nothing in phase 5 uses it, so it is not drawn. It is recorded with O1 and is added when Detailed Design needs it.
 

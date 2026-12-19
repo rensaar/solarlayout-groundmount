@@ -947,8 +947,8 @@
         "title": "{name}: voltage not known."
       },
       "voltageAboveTable": {
-        "title": "{name}: voltage above the highest in the table.",
-        "body": "The table has no setback for a line of this voltage. It takes the largest AC setback in the table."
+        "title": "{name}: voltage above the highest for its current in the table.",
+        "body": "The table has no setback for this line. It takes the largest AC setback in the table."
       },
       "proposedMatch": {
         "title": "Proposed: {name}, corrected.",

@@ -17,5 +17,6 @@ export type {
   ShapeStatus,
   ShapeUse,
   SiteShape,
+  VoltageToCheck,
 } from "./types";
 export type { SiteMapWords } from "./words";

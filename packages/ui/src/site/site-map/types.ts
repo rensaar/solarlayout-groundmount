@@ -16,6 +16,12 @@ export type ObstacleType =
   | "transmission-line"
   | "other";
 
+/**
+ * Why a line's voltage is to check: it is not known, or it is above the
+ * highest of the line's own kind, AC or DC, in the default setbacks.
+ */
+export type VoltageToCheck = "not-known" | "above-table";
+
 /** A fact that only some obstacle types take. Every type takes a height. */
 export type ObstacleFact = "line-voltage" | "line-current" | "width";
 
@@ -61,8 +67,8 @@ export interface SiteShape {
   voltage?: number;
   /** A transmission line's. */
   current?: "AC" | "DC";
-  /** The voltage is not known, or is above the highest in the default setbacks. */
-  voltageToCheck?: boolean;
+  /** Why its voltage is to check. Without one, there is nothing to check. */
+  voltageToCheck?: VoltageToCheck;
   /** The facts that each obstacle type takes on this shape. A type that is not listed takes only a height. */
   factsTaken?: readonly {
     type: ObstacleType;

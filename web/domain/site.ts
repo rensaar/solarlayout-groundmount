@@ -42,6 +42,13 @@ export type ObstacleType =
   | "road"
   | "transmission-line"
   | "other";
+/**
+ * Why a line's voltage is to check: it is not known, or it is above the
+ * highest of the line's own kind, AC or DC, in the default setbacks. Absent
+ * when there is nothing to check.
+ */
+export type VoltageToCheck = "not-known" | "above-table";
+
 /** A fact that only some obstacle types take. Every type takes a height. */
 export type ObstacleFact = "line-voltage" | "line-current" | "width";
 export type LineCurrent = "ac" | "dc";
@@ -251,8 +258,7 @@ export interface DraftShape {
   match?: Match;
   /** For a joined plot: from its last point back to its first. */
   closingLength?: Length;
-  /** The voltage is not known, or is above the highest in the default setbacks. */
-  voltageToCheck: boolean;
+  voltageToCheck?: VoltageToCheck;
   /** Whether it can be joined with others into a plot. */
   joinable: boolean;
   /** The facts each obstacle type takes on it. A type that is absent takes only a height. */
@@ -319,7 +325,7 @@ export interface Obstacle {
   area?: Area;
   /** For an obstacle drawn as a line. */
   length?: Length;
-  voltageToCheck: boolean;
+  voltageToCheck?: VoltageToCheck;
   geometry: Geometry;
 }
 

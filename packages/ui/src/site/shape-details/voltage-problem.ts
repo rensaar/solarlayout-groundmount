@@ -1,19 +1,21 @@
-import type { SiteShape } from "../site-map";
+import type { SiteShape, VoltageToCheck } from "../site-map";
 import type { VoltageWords } from "./words";
 
+const PANEL: Record<VoltageToCheck, keyof VoltageWords> = {
+  "not-known": "voltageNotKnown",
+  "above-table": "voltageAboveTable",
+};
+
 /**
- * What to say about lines whose voltage the API asks to check: it is not
- * known, or it is above the highest in the default setbacks. Undefined when
- * the API does not ask, or asks for a different reason on each.
+ * What to say about lines whose voltage is to check, by the reason the API
+ * gives. Undefined without a reason, or when the lines do not share 1.
  */
 export function voltageProblem(
   shapes: readonly SiteShape[],
   words: VoltageWords,
 ): { title: string; body: string } | undefined {
-  if (!shapes.every((shape) => shape.voltageToCheck)) return undefined;
-  if (shapes.every((shape) => shape.voltage === undefined))
-    return words.voltageNotKnown;
-  return shapes.every((shape) => shape.voltage !== undefined)
-    ? words.voltageAboveTable
+  const reason = shapes[0]?.voltageToCheck;
+  return reason && shapes.every((shape) => shape.voltageToCheck === reason)
+    ? words[PANEL[reason]]
     : undefined;
 }

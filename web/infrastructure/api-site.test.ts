@@ -154,7 +154,6 @@ describe("apiSite", () => {
       folder: [],
       kind: "area",
       joinedFrom: [],
-      voltageToCheck: false,
       defects: [],
       marks: ["plot", "obstacle", "left-out"],
       marksOff: [],

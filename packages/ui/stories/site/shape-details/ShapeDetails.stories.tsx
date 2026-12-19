@@ -118,7 +118,7 @@ export const Plot = meta.story({
 export const ChangingTheType = meta.story({
   args: {
     shapes: [
-      { ...POWER_LINE, voltage: 132, current: "DC", voltageToCheck: false },
+      { ...POWER_LINE, voltage: 132, current: "DC", voltageToCheck: undefined },
     ],
   },
   play: async ({ args, canvasElement }) => {
@@ -172,9 +172,18 @@ export const VoltageNotKnown = meta.story({
   },
 });
 
-/** A voltage above the highest in the table is to check too, and is not called unknown. */
+/** A voltage above the highest of its kind in the table is to check too, and is not called unknown. */
 export const VoltageAboveTable = meta.story({
-  args: { shapes: [{ ...POWER_LINE, name: "North line", voltage: 1_500 }] },
+  args: {
+    shapes: [
+      {
+        ...POWER_LINE,
+        name: "North line",
+        voltage: 1_500,
+        voltageToCheck: "above-table",
+      },
+    ],
+  },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
     await expect(

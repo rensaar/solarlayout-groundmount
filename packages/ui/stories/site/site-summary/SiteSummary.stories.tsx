@@ -173,7 +173,7 @@ export const NothingToFlag = meta.story({
         ? {
             ...shape,
             voltage: 132,
-            voltageToCheck: false,
+            voltageToCheck: undefined,
             statuses: undefined,
           }
         : { ...shape, overlaps: undefined },

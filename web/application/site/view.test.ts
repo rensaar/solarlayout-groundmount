@@ -90,7 +90,7 @@ describe("the confirmed site", () => {
           name: "TL",
           type: "transmission-line",
           height: { value: 30, unit: "m" },
-          voltageToCheck: true,
+          voltageToCheck: "not-known",
           geometry: square,
         },
         {
@@ -100,7 +100,6 @@ describe("the confirmed site", () => {
           lineVoltage: { value: 220_000, unit: "V" },
           lineCurrent: "dc",
           height: { value: 30, unit: "m" },
-          voltageToCheck: false,
           geometry: square,
         },
       ],

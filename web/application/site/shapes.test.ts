@@ -53,7 +53,6 @@ const fact = (place: number, facts: Partial<DraftShape> = {}): DraftShape => ({
   folder: [],
   kind: "area",
   joinedFrom: [],
-  voltageToCheck: false,
   defects: [],
   marks: ["plot", "obstacle", "left-out"],
   marksOff: [],
@@ -96,7 +95,7 @@ describe("a draft's shapes on the map", () => {
       [
         fact(1, { blockers: ["no-height"] }),
         fact(2, { blockers: ["no-type", "open-defect"] }),
-        fact(3, { voltageToCheck: true }),
+        fact(3, { voltageToCheck: "not-known" }),
         // It has no height either, and the API does not ask for one.
         fact(4, { blockers: ["unanswered-match"] }),
       ],

@@ -120,7 +120,7 @@ export const POWER_LINE: SiteShape = {
   id: "power-line",
   length: 806,
   current: "AC",
-  voltageToCheck: true,
+  voltageToCheck: "not-known",
   statuses: ["to-check"],
   factsTaken: LINE_FACTS,
   name: "132 kV line",

@@ -476,7 +476,7 @@ paths:
                     measuredLength:
                       value: 1532
                       unit: m
-                    voltageToCheck: true
+                    voltageToCheck: not-known
                     marks: [plot, obstacle, left-out]
                     marksOff: []
                     joinable: false
@@ -499,7 +499,6 @@ paths:
                     kind: area
                     mark: plot
                     joinedFrom: []
-                    voltageToCheck: false
                     measuredArea:
                       value: 380000
                       unit: m2
@@ -527,7 +526,6 @@ paths:
                     kind: area
                     mark: plot
                     joinedFrom: []
-                    voltageToCheck: false
                     marks: [plot, obstacle, left-out]
                     marksOff: []
                     joinable: false
@@ -1958,7 +1956,7 @@ paths:
                     length:
                       value: 1532
                       unit: m
-                    voltageToCheck: true
+                    voltageToCheck: not-known
                     geometry:
                       type: LineString
                       coordinates:
@@ -3006,6 +3004,13 @@ components:
         width:
           description: The width of a road, stream or canal that the file draws as a line.
           $ref: "./shared.yaml#/components/schemas/Length"
+    VoltageToCheck:
+      type: string
+      description: >-
+        Why the user is asked to check a transmission line's voltage: it is not known, or it is above the highest of the line's own kind, AC or DC, in the default setbacks. The line then takes the largest AC setback. Absent when there is nothing to check.
+      enum:
+        - not-known
+        - above-table
     DraftShape:
       type: object
       description: >-
@@ -3016,7 +3021,6 @@ components:
         - folder
         - kind
         - joinedFrom
-        - voltageToCheck
         - defects
         - marks
         - marksOff
@@ -3070,8 +3074,7 @@ components:
         match:
           $ref: "#/components/schemas/Match"
         voltageToCheck:
-          type: boolean
-          description: True for a transmission line whose voltage is not known, or is above the highest in the default setbacks.
+          $ref: "#/components/schemas/VoltageToCheck"
         defects:
           type: array
           description: What was wrong with it in the file.
@@ -3548,7 +3551,6 @@ components:
         - name
         - type
         - height
-        - voltageToCheck
         - geometry
       properties:
         id:
@@ -3576,8 +3578,7 @@ components:
           description: Its length on the ground, when it is drawn as a line.
           $ref: "./shared.yaml#/components/schemas/Length"
         voltageToCheck:
-          type: boolean
-          description: True for a transmission line whose voltage is not known, or is above the highest in the default setbacks.
+          $ref: "#/components/schemas/VoltageToCheck"
         geometry:
           $ref: "#/components/schemas/Geometry"
     BuildableAreaPreview:

@@ -17,32 +17,32 @@ class SetbackRulesTest {
 
     @ParameterizedTest
     @CsvSource(
-        "220,  AC, 17.5, false",
+        "220,  AC, 17.5,",
         // Not in the table: the next higher voltage of the same kind.
-        "100,  AC, 11.0, false",
-        "320,  DC, 26.0, false",
+        "100,  AC, 11.0,",
+        "320,  DC, 26.0,",
         // Above the highest of its kind, or not known: the largest AC setback.
-        "1500, AC, 44.5, true",
-        "1100, DC, 44.5, true",
-        ",     AC, 44.5, true",
-        ",     DC, 44.5, true",
+        "1500, AC, 44.5, ABOVE_TABLE",
+        "1000, DC, 44.5, ABOVE_TABLE",
+        ",     AC, 44.5, NOT_KNOWN",
+        ",     DC, 44.5, NOT_KNOWN",
     )
     fun `a line's setback comes from its voltage and its kind of current`(
         kilovolts: Double?,
         current: LineCurrent,
         metres: Double,
-        flagged: Boolean,
+        toCheck: VoltageToCheck?,
     ) {
         val type = ObstacleType.of(TRANSMISSION_LINE, kilovolts?.let { Voltage(it * 1_000) }, current)
 
         rules.defaultFor(type) shouldBe Length(metres)
-        rules.isFlagged(type) shouldBe flagged
+        rules.voltageToCheck(type) shouldBe toCheck
     }
 
     @Test
     fun `any other obstacle's setback comes from its kind, and is not flagged`() {
         rules.defaultFor(ObstacleType.of(ObstacleKind.CANAL)) shouldBe Length(10.0)
-        rules.isFlagged(ObstacleType.of(ObstacleKind.CANAL)) shouldBe false
+        rules.voltageToCheck(ObstacleType.of(ObstacleKind.CANAL)) shouldBe null
         rules.defaultForPlotBoundary() shouldBe Length(5.0)
     }
 
@@ -56,9 +56,9 @@ class SetbackRulesTest {
                 .describe(1, "A", ObstacleDescription(TRANSMISSION_LINE), Drawn.now)
                 .describe(2, "B", ObstacleDescription(TRANSMISSION_LINE, Voltage(220_000.0)), Drawn.now)
 
-        draft.flaggedLines(rules).map { it.place } shouldBe listOf(1)
+        draft.shapes.voltagesToCheck(rules) shouldBe mapOf(1 to VoltageToCheck.NOT_KNOWN)
         // A line that is left out needs no setback.
-        draft.mark(1, Mark.LEFT_OUT).flaggedLines(rules) shouldBe emptyList()
+        draft.mark(1, Mark.LEFT_OUT).shapes.voltagesToCheck(rules) shouldBe emptyMap()
     }
 
     @Test

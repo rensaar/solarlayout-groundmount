@@ -56,21 +56,20 @@ const facts = (shape: SiteShape) =>
   );
 
 describe("the record of an obstacle", () => {
-  it("says a voltage is not known only for a line the API flags", () => {
+  it("says a voltage is not known only when the API says so", () => {
     const line = obstacle({
       obstacleType: "transmission-line",
       current: "DC",
-      voltageToCheck: true,
+      voltageToCheck: "not-known",
     });
 
     expect(facts(line)).toMatchObject({
       [record.voltage]: [record.notKnown],
       [record.current]: [words.details.currents.DC],
     });
-    // Above the highest in the default setbacks: flagged, and known.
-    expect(facts({ ...line, voltage: 1_500 })).toMatchObject({
-      [record.voltage]: ["1500 kV"],
-    });
+    expect(
+      facts({ ...line, voltage: 1_500, voltageToCheck: "above-table" }),
+    ).toMatchObject({ [record.voltage]: ["1500 kV"] });
   });
 
   it("has only the facts and the size it was given", () => {

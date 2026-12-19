@@ -67,11 +67,11 @@ export function recordOf(shape: SiteShape, words: SiteRecordWords): Fact[] {
           {
             term: record.voltage,
             values:
-              shape.voltage !== undefined
-                ? [`${String(shape.voltage)} kV`]
-                : shape.voltageToCheck
-                  ? [record.notKnown]
-                  : [],
+              shape.voltageToCheck === "not-known"
+                ? [record.notKnown]
+                : shape.voltage === undefined
+                  ? []
+                  : [`${String(shape.voltage)} kV`],
           },
           {
             term: record.current,
