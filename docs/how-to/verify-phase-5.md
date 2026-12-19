@@ -27,7 +27,7 @@ curl -i http://localhost:8080/v1/sites/uploads/limits
 
 ## 3. A project with no site
 
-Sign in, create a project named `Budharmora` and open it. Its **Site** section says **No site yet**, 1 line on what a site is, and a drop zone for a **KML or KMZ land file, up to 25 MB**. The limit is the setting `solarlayout.site.land-file-max-size` in `application.yaml` (Q52).
+Sign in and create a project named `Budharmora`. The new project opens. Its **Site** section says **No site yet**, 1 line on what a site is, and a drop zone for a **KML or KMZ land file, up to 25 MB**. The limit is the setting `solarlayout.site.land-file-max-size` in `application.yaml` (Q52).
 
 ## 4. An unreadable file is refused
 

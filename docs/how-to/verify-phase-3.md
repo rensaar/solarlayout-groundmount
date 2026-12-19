@@ -34,7 +34,7 @@ With no projects in your organisation, `/projects` shows an empty state: the tit
 Press **New project**. The form at `/projects/new` has Name, Contracted capacity (AC) in MW, Description and Notes.
 
 - Press **Create project** with the name empty: the backend refuses it, and the error shows under Name. A name over 120 characters gets an error that names the bound, 120.
-- Enter `Bhadla Phase 2` and `50`, and press **Create project**. The app returns to `/projects`, which lists the project: `Bhadla Phase 2`, `50 MW`, `14 Dec 2026`. The header now shows **New project**.
+- Enter `Bhadla Phase 2` and `50`, and press **Create project**. The app opens the new project. Select **Projects**: the list shows `Bhadla Phase 2`, `50 MW`, `14 Dec 2026`. The header now shows **New project**.
 
 The button is disabled while the request runs. Each attempt carries its own `Idempotency-Key`; a request resent with the same key, as after a dropped connection, gets the first answer back and makes no second project (`ProjectApiTest`).
 

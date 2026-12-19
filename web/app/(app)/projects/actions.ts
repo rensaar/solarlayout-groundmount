@@ -5,6 +5,7 @@ import { fill, powerOf } from "@/application/projects/view";
 import type { FieldProblem } from "@/application/projects/ports";
 import type { ProjectInput } from "@/domain/project";
 import { messages } from "@/lib/messages";
+import { projectPath } from "@/lib/routes";
 import {
   firstErrors,
   idempotencyKeySchema,
@@ -86,7 +87,7 @@ export async function createProject(
   if (!input || !key.success) return { errors, fields };
 
   const outcome = await projects.createProject(input, key.data);
-  if (outcome.ok) redirect("/projects");
+  if (outcome.ok) redirect(projectPath(outcome.project.id));
   if (outcome.reason === "invalid")
     return { errors: problemsByField(outcome.problems), fields };
   return { errors: { form: m.denied }, fields };
