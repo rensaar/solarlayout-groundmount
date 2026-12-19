@@ -463,7 +463,7 @@ export function ImportReview({
         open={confirming}
         onOpenChange={setConfirming}
         revision={nextRevision}
-        file={file ?? ""}
+        file={file}
         readiness={draft.readiness}
         onConfirm={() =>
           startTransition(async () => {

@@ -21,8 +21,8 @@ export interface ConfirmImportDialogProps {
   onOpenChange: (open: boolean) => void;
   /** The revision that confirming makes. */
   revision: number;
-  /** The imported file's name. */
-  file: string;
+  /** The imported file's name. A draft of names and facts has none. */
+  file?: string;
   /** From the API: how many shapes are left out, and plots and obstacles removed. */
   readiness: Readiness;
   /** Confirm import was pressed. The dialog closes. */
@@ -57,7 +57,14 @@ export function ConfirmImportDialog({
           <DialogDescription asChild>
             <div className="grid gap-2">
               <p>
-                {fill(confirmImport.body, { revision: String(revision), file })}
+                {file === undefined
+                  ? fill(confirmImport.bodyNoFile, {
+                      revision: String(revision),
+                    })
+                  : fill(confirmImport.body, {
+                      revision: String(revision),
+                      file,
+                    })}
               </p>
               {leftOut > 0 ? <p>{plural(leftOut, confirm.leftOut)}</p> : null}
               {removed > 0 ? <p>{plural(removed, confirm.removed)}</p> : null}

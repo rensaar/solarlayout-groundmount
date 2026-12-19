@@ -47,6 +47,8 @@ export interface ConfirmImportWords {
   confirmImport: {
     title: string;
     body: string;
+    /** For a draft of names and facts, which has no file. */
+    bodyNoFile: string;
     revisionNote: string;
     cancel: string;
     confirm: string;

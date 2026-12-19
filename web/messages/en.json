@@ -917,6 +917,7 @@
       "cancel": "Cancel",
       "confirm": "Confirm import",
       "body": "Confirming makes revision {revision} of the site from {file}.",
+      "bodyNoFile": "Confirming makes revision {revision} of the site.",
       "close": "Close"
     },
     "map": {

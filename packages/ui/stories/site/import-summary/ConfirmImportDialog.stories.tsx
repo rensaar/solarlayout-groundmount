@@ -6,6 +6,7 @@ import { ConfirmImportDialog } from "../../../src/site/import-summary";
 import { words } from "../../words";
 
 const { confirm, confirmImport } = words;
+const FILE = "Solapur.kmz";
 
 const meta = preview.meta({
   title: "Site/Confirm import dialog",
@@ -15,7 +16,7 @@ const meta = preview.meta({
     open: true,
     onOpenChange: fn(),
     revision: 4,
-    file: "Solapur.kmz",
+    file: FILE,
     readiness: {
       blockers: [],
       notices: [
@@ -42,7 +43,7 @@ export const LeftOutAndRemoved = meta.story({
       name: confirmImport.title,
     });
     await expect(sentences(dialog)).toEqual([
-      fill(confirmImport.body, { revision: "4", file: args.file }),
+      fill(confirmImport.body, { revision: "4", file: FILE }),
       plural(1_180, confirm.leftOut),
       plural(2, confirm.removed),
       confirmImport.revisionNote,
@@ -55,11 +56,14 @@ export const LeftOutAndRemoved = meta.story({
   },
 });
 
-/** Every shape is marked and nothing is removed: no sentence for either. */
-export const NothingLost = meta.story({
-  args: { readiness: { blockers: [], notices: [] } },
+/** A draft of names and facts: no file to name, and nothing left out or removed. */
+export const NoFile = meta.story({
+  args: { file: undefined, readiness: { blockers: [], notices: [] } },
   play: async () => {
     const dialog = await screen.findByRole("dialog");
-    await expect(sentences(dialog)).toHaveLength(2);
+    await expect(sentences(dialog)).toEqual([
+      fill(confirmImport.bodyNoFile, { revision: "4" }),
+      confirmImport.revisionNote,
+    ]);
   },
 });
