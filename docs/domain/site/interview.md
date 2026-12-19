@@ -729,7 +729,7 @@ With these rules, the sample files give:
 | `Bellary.kmz`        | 2 outlines of 261.1 and 138.5 ha, 24 m apart                                                                                                                   |
 | `Salgar.kmz`         | 1 outer boundary of 6,730 ha, around the 4 villages. The 2 patches and 2,132 parcels are inside                                                                |
 | `lakhusar_input.kmz` | 11 outlines: 1,602.7 ha (Boundary 1 of the cleaned file), 1,321.1 ha (its Boundary 2, from the 2 halves), then 9 of at most 4.7 ha. The first 2 lie 16 m apart |
-| `Budharmora.kmz`     | 1 outer boundary of 24.4 ha, around the 8 parcels                                                                                                              |
+| `Budharmora.kmz`     | 1 outer boundary of 24.5 ha, around the 8 parcels                                                                                                              |
 | `Egypt.kmz`          | 1 outline of 36.0 ha                                                                                                                                           |
 
 The other sample files hold separate plots with nothing but points inside, or only points, so they get no suggestion.
