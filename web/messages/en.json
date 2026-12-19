@@ -1123,7 +1123,17 @@
         "overlaps": "Overlaps {name} · {area}"
       },
       "obstacle": {
-        "height": "Height {height}"
+        "height": "Height {height}",
+        "types": {
+          "tree": "Trees",
+          "building": "Buildings",
+          "water-body": "Water bodies",
+          "stream": "Streams",
+          "canal": "Canals",
+          "road": "Roads",
+          "transmission-line": "Transmission lines",
+          "other": "Others"
+        }
       },
       "voltage": {
         "title": "{name}: voltage not known.",

@@ -1,0 +1,50 @@
+import type { Plural } from "../../lib/words";
+import type { ObstacleType } from "../site-map";
+
+/** The part of the app's catalog that a record's facts show. */
+export interface SiteRecordWords {
+  site: {
+    record: {
+      area: string;
+      perimeter: string;
+      holes: string;
+      none: string;
+      overlaps: string;
+      type: string;
+      length: string;
+      height: string;
+      width: string;
+      voltage: string;
+      notKnown: string;
+      current: string;
+    };
+  };
+  shape: { type: Record<ObstacleType, string> };
+  details: {
+    head: { separator: string };
+    currents: { AC: string; DC: string };
+  };
+}
+
+/** The part of the app's catalog that the site's summary shows. */
+export interface SiteSummaryWords extends SiteRecordWords {
+  site: SiteRecordWords["site"] & {
+    section: { site: string; plots: string; obstacles: string };
+    area: { text: string; note: string };
+    outerEdge: string;
+    plots: string;
+    obstacles: string;
+    preview: { title: string; switch: string; body: string };
+    plot: { perimeter: string; holes: Plural; overlaps: string };
+    obstacle: {
+      height: string;
+      /** The name of a group: "Transmission lines". */
+      types: Record<ObstacleType, string>;
+    };
+    voltage: { title: string; body: string };
+    show: { text: string; label: string };
+    editFacts: string;
+    selected: { plot: string; obstacle: string; from: string; clear: string };
+  };
+  details: SiteRecordWords["details"] & { plot: string; obstacle: string };
+}
