@@ -4,7 +4,7 @@ The aggregates of the Site context, what they hold and the rules they keep. The 
 
 ## Site
 
-Status: Agreed, 18 Dec 2026, Arun Patra
+Status: Agreed, 19 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram
@@ -39,6 +39,7 @@ classDiagram
       ObstacleId id
       name
       shape
+      derived area in m² or length in m
     }
     class ObstacleFacts {
       <<value object>>

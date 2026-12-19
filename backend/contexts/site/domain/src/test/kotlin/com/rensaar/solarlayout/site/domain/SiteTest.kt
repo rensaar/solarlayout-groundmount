@@ -112,7 +112,7 @@ class SiteTest {
 
         revision.area shouldBeAbout 19_000.0
         revision.perimeter shouldBeAbout 580.0
-        revision.plotAreaSum shouldBeAbout 20_000.0
+        revision.sumOfPlotAreas shouldBeAbout 20_000.0
         revision.plotsShareLand shouldBe true
     }
 

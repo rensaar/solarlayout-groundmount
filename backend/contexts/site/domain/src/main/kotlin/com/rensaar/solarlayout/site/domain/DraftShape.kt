@@ -131,11 +131,11 @@ data class DraftShape(
      * height. Only the types that take one, and none for a shape that cannot
      * be an obstacle.
      */
-    val typeFacts: List<TypeFacts>
+    val factsTaken: List<FactsTaken>
         get() {
             if (cannotBe(Mark.OBSTACLE) != null) return emptyList()
             return ObstacleKind.entries
-                .map { TypeFacts(it, it.factsDrawnAs(uploaded)) }
+                .map { FactsTaken(it, it.factsDrawnAs(uploaded)) }
                 .filter { it.facts.isNotEmpty() }
         }
 

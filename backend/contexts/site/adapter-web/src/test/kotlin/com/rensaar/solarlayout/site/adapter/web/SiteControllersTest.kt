@@ -139,7 +139,7 @@ class SiteControllersTest {
             jsonPath("$.items[0].measuredPerimeter.value") { isNumber() }
             jsonPath("$.items[1].blockers") { value(contains("no-type", "no-height")) }
             jsonPath("$.items[1].measuredLength.value") { isNumber() }
-            jsonPath("$.items[1].typeFacts[?(@.type == 'road')].facts[*]") { value(contains("width")) }
+            jsonPath("$.items[1].factsTaken[?(@.type == 'road')].facts[*]") { value(contains("width")) }
         }
         val facts = """{"name": "Line", "obstacle": {"type": "transmission-line",
             "height": {"value": 30.0, "unit": "m"}}}"""

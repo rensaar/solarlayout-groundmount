@@ -480,7 +480,7 @@ paths:
                     marks: [plot, obstacle, left-out]
                     marksOff: []
                     joinable: false
-                    typeFacts:
+                    factsTaken:
                       - type: stream
                         facts: [width]
                       - type: canal
@@ -509,7 +509,7 @@ paths:
                     marks: [plot, obstacle, left-out]
                     marksOff: []
                     joinable: false
-                    typeFacts:
+                    factsTaken:
                       - type: transmission-line
                         facts: [line-voltage, line-current]
                     blockers: []
@@ -531,7 +531,7 @@ paths:
                     marks: [plot, obstacle, left-out]
                     marksOff: []
                     joinable: false
-                    typeFacts:
+                    factsTaken:
                       - type: transmission-line
                         facts: [line-voltage, line-current]
                     blockers: [open-defect]
@@ -1911,7 +1911,7 @@ paths:
                 area:
                   value: 1124000
                   unit: m2
-                plotAreaSum:
+                sumOfPlotAreas:
                   value: 1124000
                   unit: m2
                 plotsShareLand: false
@@ -2302,7 +2302,7 @@ components:
         - line-voltage
         - line-current
         - width
-    TypeFacts:
+    FactsTaken:
       type: object
       description: >-
         The facts that 1 obstacle type takes for a shape, besides its height.
@@ -3021,7 +3021,7 @@ components:
         - marks
         - marksOff
         - joinable
-        - typeFacts
+        - factsTaken
         - blockers
         - notices
       properties:
@@ -3090,11 +3090,11 @@ components:
         joinable:
           type: boolean
           description: True for a point that can be joined with others into a plot. Never true in a closed import, or in a draft that started from the current revision, whose shapes are fixed (Q29, Q36).
-        typeFacts:
+        factsTaken:
           type: array
           description: The facts that each obstacle type takes for this shape, besides the height that every type takes. A type that takes no other is not listed, and neither is any type for a shape that cannot be an obstacle. A fact that a new type does not take is cleared.
           items:
-            $ref: "#/components/schemas/TypeFacts"
+            $ref: "#/components/schemas/FactsTaken"
         blockers:
           type: array
           description: The reasons of the import's readiness that stop the confirmation and are about this shape. Never no-plot or out-of-date, which have no shape.
@@ -3462,7 +3462,7 @@ components:
         - number
         - createdAt
         - area
-        - plotAreaSum
+        - sumOfPlotAreas
         - plotsShareLand
         - perimeter
         - centroid
@@ -3485,7 +3485,7 @@ components:
         area:
           description: The land inside the plots. Land that plots share counts once.
           $ref: "./shared.yaml#/components/schemas/Area"
-        plotAreaSum:
+        sumOfPlotAreas:
           description: The areas of its plots added up. Land that plots share counts once for each of them, so this can be more than the area.
           $ref: "./shared.yaml#/components/schemas/Area"
         plotsShareLand:

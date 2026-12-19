@@ -72,7 +72,7 @@ data class SiteRevision(
     private val plane by lazy { LocalPlane(centroid) }
 
     /** The areas of the plots added up, so land that they share counts for each of them (Q28). */
-    val plotAreaSum: Area get() = Area(plots.sumOf { it.area.squareMetres })
+    val sumOfPlotAreas: Area get() = Area(plots.sumOf { it.area.squareMetres })
 
     /** Whether 2 plots share land, more than an error of drawing (A30). */
     val plotsShareLand: Boolean
