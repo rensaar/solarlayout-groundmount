@@ -764,7 +764,7 @@ paths:
         - site-outlines
       summary: List the suggested outlines
       description: >-
-        The outlines that may be the site's boundary, largest first, 1 page at a time: land that touches, overlaps or lies within 1 m is 1 outline, its outer boundary (Q72), and an outline that stands alone is listed when it holds other areas or lines (Q69). An outline is an area, or is joined from lines or areas. 1 inside another suggested outline is not listed. They are worked out once, when the draft starts, so a mark does not change them. Empty for a draft that started from the current revision. Needs site:read.
+        The outlines that may be the site's boundary, largest first, 1 page at a time: land that touches, overlaps or lies within 1 m is 1 outline, its outer boundary (Q72), a clean area that stands alone is listed, whatever it holds (Q76), and a closed line when it holds other areas or lines (Q69). An outline is an area, or is joined from lines or areas. 1 inside another suggested outline is not listed. They are worked out once, when the draft starts, so a mark does not change them. Empty for a draft that started from the current revision. Needs site:read.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/Cursor"
         - $ref: "./shared.yaml#/components/parameters/Limit"
