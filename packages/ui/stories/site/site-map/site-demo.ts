@@ -2,7 +2,8 @@ import type { MapPosition } from "../../../src/map-base";
 import type { ShapeGeometry, SiteShape } from "../../../src/site/site-map";
 
 // The site the design cards draw. Places are written as the card has them,
-// across and down, and turned into longitude and latitude here.
+// across and down, and turned into longitude and latitude here. The figures,
+// and what is to check, stand for the API's answers.
 
 const WEST = 77.6;
 const NORTH = 15.2;
@@ -35,8 +36,18 @@ export const point = (x: number, y: number): ShapeGeometry => ({
   coordinates: at(x, y),
 });
 
+/** What the API says a shape drawn as a line takes, for each obstacle type. */
+const LINE_FACTS: SiteShape["factsTaken"] = [
+  { type: "stream", facts: ["width"] },
+  { type: "canal", facts: ["width"] },
+  { type: "road", facts: ["width"] },
+  { type: "transmission-line", facts: ["line-voltage", "line-current"] },
+];
+
 export const PLOT_1: SiteShape = {
   id: "plot-1",
+  area: 28_100,
+  perimeter: 689,
   name: "Plot 1",
   folder: ["Boundaries"],
   use: "plot",
@@ -60,6 +71,8 @@ export const PLOT_1: SiteShape = {
 
 export const PLOT_2: SiteShape = {
   id: "plot-2",
+  area: 17_500,
+  perimeter: 534,
   name: "Plot 2",
   folder: ["Boundaries"],
   use: "plot",
@@ -73,6 +86,8 @@ export const PLOT_2: SiteShape = {
 
 export const PLOT_3: SiteShape = {
   id: "plot-3",
+  area: 12_600,
+  perimeter: 457,
   name: "Plot 3",
   folder: ["Boundaries"],
   use: "plot",
@@ -86,6 +101,9 @@ export const PLOT_3: SiteShape = {
 
 export const PUMP_HOUSE: SiteShape = {
   id: "pump-house",
+  area: 1_160,
+  perimeter: 137,
+  statuses: ["to-check"],
   name: "Pump house",
   folder: ["Obstacles"],
   use: "obstacle",
@@ -100,6 +118,11 @@ export const PUMP_HOUSE: SiteShape = {
 
 export const POWER_LINE: SiteShape = {
   id: "power-line",
+  length: 806,
+  current: "AC",
+  voltageToCheck: "not-known",
+  statuses: ["to-check"],
+  factsTaken: LINE_FACTS,
   name: "132 kV line",
   folder: ["Obstacles"],
   label: "132 kV line · voltage not known",
@@ -111,6 +134,8 @@ export const POWER_LINE: SiteShape = {
 
 export const CANAL: SiteShape = {
   id: "canal",
+  length: 402,
+  factsTaken: LINE_FACTS,
   name: "Canal",
   folder: ["Obstacles"],
   use: "obstacle",
@@ -122,6 +147,7 @@ export const CANAL: SiteShape = {
 /** An edge that was never closed: 60 m between its ends. */
 export const OPEN_BOUNDARY: SiteShape = {
   id: "polygon-0412",
+  length: 122,
   name: "Polygon 0412",
   folder: ["Survey 2019"],
   use: "unmarked",
@@ -134,12 +160,14 @@ const unmarked = (
   id: string,
   name: string,
   geometry: ShapeGeometry,
+  rest: Partial<SiteShape> = {},
 ): SiteShape => ({
   id,
   name,
   folder: ["Survey 2019"],
   use: "unmarked",
   geometry,
+  ...rest,
 });
 
 export const SITE: SiteShape[] = [
@@ -160,6 +188,8 @@ export const SITE: SiteShape[] = [
   },
   {
     id: "old-fence",
+    area: 2_300,
+    perimeter: 197,
     name: "Old fence",
     folder: ["Boundaries"],
     use: "left-out",
@@ -180,6 +210,7 @@ export const SITE: SiteShape[] = [
       [895, 334],
       [832, 343],
     ]),
+    { area: 1_800, perimeter: 170 },
   ),
   unmarked(
     "polygon-0414",
@@ -190,6 +221,7 @@ export const SITE: SiteShape[] = [
       [885, 444],
       [805, 450],
     ]),
+    { area: 2_250, perimeter: 191 },
   ),
   ...[
     [565, 149],
@@ -198,7 +230,9 @@ export const SITE: SiteShape[] = [
     [878, 177],
     [905, 223],
   ].map(([x = 0, y = 0], i) =>
-    unmarked(`point-${String(i + 1)}`, `BP-0${String(i + 1)}`, point(x, y)),
+    unmarked(`point-${String(i + 1)}`, `BP-0${String(i + 1)}`, point(x, y), {
+      joinable: true,
+    }),
   ),
   ...[
     [65, 177],

@@ -158,7 +158,7 @@ class SiteControllersTest {
             jsonPath("$.plots[0].geometry.coordinates[0].length()") { value(5) }
             jsonPath("$.obstacles[0].type") { value("transmission-line") }
             jsonPath("$.obstacles[0].lineVoltage") { doesNotExist() }
-            jsonPath("$.obstacles[0].voltageToCheck") { value(true) }
+            jsonPath("$.obstacles[0].voltageToCheck") { value("not-known") }
             jsonPath("$.obstacles[0].geometry.type") { value("LineString") }
             jsonPath("$.obstacles[0].length.value") { isNumber() }
             jsonPath("$.obstacles[0].area") { doesNotExist() }

@@ -1,4 +1,5 @@
 import { fill } from "../../lib/words";
+import type { MapPosition } from "../../map-base";
 import {
   anchorOf,
   areaOf,
@@ -6,10 +7,9 @@ import {
   contains,
   cornerOf,
   distance,
-  type MapPosition,
   middleOf,
   rings,
-} from "../../map-base";
+} from "../../map-base/geometry";
 import type {
   ShapeChange,
   ShapeGeometry,
@@ -27,28 +27,9 @@ export type MarkerKind = ShapeStatus | Exclude<ShapeChange, "unchanged">;
 
 const ORDER: readonly ShapeStatus[] = ["defect", "to-check", "repair"];
 
-/** An obstacle without a type or a height, which the confirmation needs. */
-export const lacksFacts = (shape: SiteShape): boolean =>
-  shape.use === "obstacle" &&
-  (shape.obstacleType === undefined || shape.height === undefined);
-
-/** A line that may be at any voltage: its setback is a guess until it is given. */
-export const lacksVoltage = (shape: SiteShape): boolean =>
-  shape.use === "obstacle" &&
-  shape.obstacleType === "transmission-line" &&
-  shape.voltage === undefined;
-
-/**
- * Everything to look at on a shape, the most urgent first: what the app says,
- * and the facts an obstacle lacks.
- */
-export function statusesOf(shape: SiteShape): ShapeStatus[] {
-  const incomplete = lacksFacts(shape) || lacksVoltage(shape);
-  return ORDER.filter(
-    (s) =>
-      shape.statuses?.includes(s) === true || (s === "to-check" && incomplete),
-  );
-}
+/** Everything to look at on a shape, the most urgent first. */
+export const statusesOf = (shape: SiteShape): ShapeStatus[] =>
+  ORDER.filter((status) => shape.statuses?.includes(status));
 
 /** The one marker the map gives a shape, or none. */
 export function markerOf(

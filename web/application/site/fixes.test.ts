@@ -11,10 +11,12 @@ function shape(facts: Partial<DraftShape>): DraftShape {
     folder: [],
     kind: "area",
     joinedFrom: [],
-    voltageToCheck: false,
     defects: [],
     marks: ["plot", "obstacle", "left-out"],
     marksOff: [],
+    joinable: false,
+    factsTaken: [],
+    blockers: [],
     notices: [],
     ...facts,
   };

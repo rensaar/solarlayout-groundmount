@@ -33,14 +33,15 @@ import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.Source
 import com.rensaar.solarlayout.site.domain.SplitPlot
 import com.rensaar.solarlayout.site.domain.UploadedLand
+import com.rensaar.solarlayout.site.domain.VoltageToCheck
 import com.rensaar.solarlayout.site.domain.canJoin
-import com.rensaar.solarlayout.site.domain.flaggedLines
 import com.rensaar.solarlayout.site.domain.matchCandidates
 import com.rensaar.solarlayout.site.domain.matchDistances
 import com.rensaar.solarlayout.site.domain.matchOverlaps
 import com.rensaar.solarlayout.site.domain.overlaps
 import com.rensaar.solarlayout.site.domain.readiness
 import com.rensaar.solarlayout.site.domain.splitPlots
+import com.rensaar.solarlayout.site.domain.voltagesToCheck
 import java.time.LocalDate
 
 /**
@@ -67,7 +68,7 @@ internal fun SiteStores.review(
     import = import,
     overlaps = import.overlaps(),
     splitPlots = startedFrom?.let(import::splitPlots).orEmpty(),
-    linesToCheck = import.flaggedLines(setbackRules()).map { it.place }.toSet(),
+    linesToCheck = import.shapes.voltagesToCheck(setbackRules()).keys,
     changes = startedFrom?.let(import::changesAgainst),
     readiness = readinessOf(import, startedFrom),
 )
@@ -243,15 +244,15 @@ class ListDraftShapes(
     )
 
     /**
-     * The [page], with the places of its [linesToCheck] and of the shapes
-     * that are [joinable], by place the [blockers] and the [notices] of the
-     * import's readiness about each shape on it (Q29, Q46, Q47), and by place
-     * the [overlaps] of its matches with areas and the [distances] of those
+     * The [page], with the places of the shapes that are [joinable], by place
+     * the [voltagesToCheck] of its lines, by place the [blockers] and the
+     * [notices] of the import's readiness about each shape on it (Q29, Q46,
+     * Q47), and by place the [overlaps] of its matches with areas and the [distances] of those
      * with lines and points.
      */
     data class Result(
         val page: Page<DraftShape>,
-        val linesToCheck: Set<Int>,
+        val voltagesToCheck: Map<Int, VoltageToCheck>,
         val joinable: Set<Int>,
         val blockers: Map<Int, List<ProblemKind>>,
         val notices: Map<Int, List<NoticeKind>>,
@@ -282,7 +283,7 @@ class ListDraftShapes(
             val onPage = page.items.map { it.place }.toSet()
             Result(
                 page,
-                readiness.shapesWith(null, NoticeKind.LINE_TO_CHECK) intersect onPage,
+                page.items.voltagesToCheck(stores.setbackRules()),
                 page.items
                     .filter { import.canJoin(it) }
                     .map { it.place }

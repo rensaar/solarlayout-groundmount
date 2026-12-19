@@ -21,7 +21,7 @@ const CONFIRMED = SITE.filter(
 ).map((shape) => ({
   ...shape,
   height: shape.height ?? 4,
-  statuses: undefined,
+  statuses: shape.voltageToCheck ? shape.statuses : undefined,
   ...(shape.id === PLOT_2.id
     ? { overlaps: [{ id: PLOT_3.id, name: PLOT_3.name, area: 4_000 }] }
     : {}),
@@ -61,9 +61,10 @@ const meta = preview.meta({
   args: {
     words,
     shapes: CONFIRMED,
-    area: 69_000,
+    area: 54_200,
+    sumOfPlotAreas: 58_200,
     outerEdge: 1_304,
-    buildable: { area: 54_000, shown: false, onShownChange: fn() },
+    buildable: { area: 41_000, shown: false, onShownChange: fn() },
     onSelect: fn(),
     onClear: fn(),
     onShow: fn(),
@@ -169,10 +170,16 @@ export const NothingToFlag = meta.story({
   args: {
     shapes: CONFIRMED.filter(({ id }) => id !== PLOT_3.id).map((shape) =>
       shape.obstacleType === "transmission-line"
-        ? { ...shape, voltage: 132 }
+        ? {
+            ...shape,
+            voltage: 132,
+            voltageToCheck: undefined,
+            statuses: undefined,
+          }
         : { ...shape, overlaps: undefined },
     ),
-    area: 0,
+    area: 45_600,
+    sumOfPlotAreas: undefined,
   },
   play: async ({ args, canvasElement }) => {
     const c = within(canvasElement);
@@ -180,7 +187,9 @@ export const NothingToFlag = meta.story({
       ({ obstacleType }) => obstacleType === "transmission-line",
     );
     await expect(
-      c.queryByText(fill(site.voltage.title, { name: line?.name ?? "" })),
+      c.queryByText(
+        fill(words.fix.voltageNotKnown.title, { name: line?.name ?? "" }),
+      ),
     ).not.toBeInTheDocument();
   },
 });

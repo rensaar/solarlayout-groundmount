@@ -34,22 +34,12 @@ import {
 import { formatCount } from "../../lib/count";
 import { useMergedRefs } from "../../lib/refs";
 import { fill, listed, plural } from "../../lib/words";
-import { areaOf } from "../../map-base";
 import { MapSwatch, type ObstacleType, type SiteShape } from "../site-map";
-import {
-  formatArea,
-  formatLength,
-  lengthOf,
-  sizeOf,
-} from "../site-map/describe";
+import { formatArea, formatLength, sizeGiven } from "../site-map/describe";
 import { OBSTACLES } from "../site-map/map-icons";
-import {
-  factsLost,
-  type ShapeFacts,
-  takesVoltage,
-  takesWidth,
-} from "./obstacle-facts";
+import { factsCleared, type ShapeFacts, takes } from "./obstacle-facts";
 import { ShapeProblem } from "./ShapeProblem";
+import { voltageProblem } from "./voltage-problem";
 import type { ShapeDetailsWords } from "./words";
 
 /** A mark the API may allow a shape: its `marks`. */
@@ -113,24 +103,29 @@ function describe(shape: SiteShape, { details }: ShapeDetailsWords): string {
         fill(details.joinedFrom, {
           count: formatCount(shape.joinedFrom.length),
         }),
-        sizeOf(geometry),
+        sizeGiven(shape),
         perimeterOf(shape),
       ]
     : geometry.type === "Point"
       ? [shape.folder?.at(-1), details.kind.point]
       : geometry.type === "Polygon"
-        ? [shape.folder?.at(-1), details.kind.area, sizeOf(geometry)]
+        ? [shape.folder?.at(-1), details.kind.area, sizeGiven(shape)]
         : [
             shape.folder?.at(-1),
-            fill(plural(parts, details.lineParts), {
-              length: formatLength(lengthOf(geometry)),
-            }),
+            ...(shape.length === undefined
+              ? // A line marked as a plot has an area, once it is closed.
+                [details.kind.line, sizeGiven(shape)]
+              : [
+                  fill(plural(parts, details.lineParts), {
+                    length: formatLength(shape.length),
+                  }),
+                ]),
           ];
   return said.filter(Boolean).join(details.head.separator);
 }
 
-const perimeterOf = (shape: SiteShape) =>
-  formatLength(lengthOf(shape.geometry));
+const perimeterOf = ({ perimeter }: SiteShape) =>
+  perimeter === undefined ? undefined : formatLength(perimeter);
 
 /**
  * What is selected on the map or in the list: what it is for, its facts, and
@@ -352,11 +347,14 @@ function NameField({
 
 function PlotSection({ shapes, only, onChange, words }: SectionProps) {
   const { details } = words;
-  const area = shared(shapes, (s) => formatArea(areaOf(s.geometry)));
-  const stated = shared(shapes, (s) =>
-    s.fileArea === undefined ? undefined : formatArea(s.fileArea),
+  const area = shared(shapes, (s) =>
+    s.area === undefined ? undefined : formatArea(s.area),
   );
+  const stated = shared(shapes, (s) => s.areaInFile);
   const perimeter = shared(shapes, perimeterOf);
+  // A plot whose boundary is still open has no measured area, only what its
+  // file states.
+  const given = ({ value, mixed }: typeof area) => mixed || value !== undefined;
   const overlaps = shapes.length === 1 ? (only.overlaps ?? []) : [];
   return (
     <InspectorSection title={plural(shapes.length, details.plots)}>
@@ -364,12 +362,14 @@ function PlotSection({ shapes, only, onChange, words }: SectionProps) {
         <NameField only={only} onChange={onChange} words={words} />
       ) : null}
       <DescriptionList size="sm">
-        <DescriptionItem>
-          <DescriptionTerm>{details.area}</DescriptionTerm>
-          <DescriptionDetails numeric>
-            {area.value ?? details.mixed}
-          </DescriptionDetails>
-        </DescriptionItem>
+        {given(area) ? (
+          <DescriptionItem>
+            <DescriptionTerm>{details.area}</DescriptionTerm>
+            <DescriptionDetails numeric>
+              {area.value ?? details.mixed}
+            </DescriptionDetails>
+          </DescriptionItem>
+        ) : null}
         {stated.value !== undefined ? (
           <DescriptionItem>
             <DescriptionTerm>{details.areaInFile}</DescriptionTerm>
@@ -378,12 +378,14 @@ function PlotSection({ shapes, only, onChange, words }: SectionProps) {
             </DescriptionDetails>
           </DescriptionItem>
         ) : null}
-        <DescriptionItem>
-          <DescriptionTerm>{details.perimeter}</DescriptionTerm>
-          <DescriptionDetails numeric>
-            {perimeter.value ?? details.mixed}
-          </DescriptionDetails>
-        </DescriptionItem>
+        {given(perimeter) ? (
+          <DescriptionItem>
+            <DescriptionTerm>{details.perimeter}</DescriptionTerm>
+            <DescriptionDetails numeric>
+              {perimeter.value ?? details.mixed}
+            </DescriptionDetails>
+          </DescriptionItem>
+        ) : null}
         {overlaps.length > 0 ? (
           <DescriptionItem>
             <DescriptionTerm>{details.overlaps}</DescriptionTerm>
@@ -415,14 +417,16 @@ function clearedWords(
   { cleared }: ShapeDetailsWords["details"],
 ): string[] {
   return [
-    ...(facts.current === undefined
-      ? []
-      : [
+    ...("voltage" in facts
+      ? [
           facts.voltage === undefined
             ? cleared.voltageNotKnown
             : fill(cleared.voltage, { value: String(facts.voltage) }),
-          fill(cleared.current, { value: facts.current }),
-        ]),
+        ]
+      : []),
+    ...(facts.current === undefined
+      ? []
+      : [fill(cleared.current, { value: facts.current })]),
     ...(facts.width === undefined
       ? []
       : [fill(cleared.width, { value: String(facts.width) })]),
@@ -435,33 +439,29 @@ function ObstacleSection({ shapes, only, onChange, words }: SectionProps) {
   const height = shared(shapes, (s) => s.height);
   const width = shared(shapes, (s) => s.width);
   const voltage = shared(shapes, (s) => s.voltage);
-  const current = shared(shapes, (s) => s.current ?? "AC");
+  const current = shared(shapes, (s) => s.current);
   const steps = {
     incrementLabel: details.increase,
     decrementLabel: details.decrease,
   };
-  const wide = shapes.every((s) => takesWidth(s));
-  const electric = takesVoltage(type.value);
-  const notKnown = electric && !voltage.mixed && voltage.value === undefined;
+  const wide = shapes.every((s) => takes(s, "width"));
+  const hasVoltage = shapes.every((s) => takes(s, "line-voltage"));
+  const hasCurrent = shapes.every((s) => takes(s, "line-current"));
+  const notKnown = hasVoltage && !voltage.mixed && voltage.value === undefined;
+  const toCheck = voltageProblem(shapes, words.fix);
   /** "Voltage not known" was unticked, and the voltage is still to be typed. */
   const [giving, setGiving] = useState(false);
   const [cleared, setCleared] = useState<Cleared>();
 
   const changeType = (next: ObstacleType) => {
-    const lost = shapes.length === 1 ? factsLost(only, next) : undefined;
-    const facts: ShapeFacts = { obstacleType: next };
-    if (!takesVoltage(next)) {
-      facts.voltage = undefined;
-      facts.current = undefined;
-    }
-    if (!shapes.every((s) => takesWidth(s, next))) facts.width = undefined;
+    const gone = shapes.length === 1 ? factsCleared(only, next) : undefined;
     setGiving(false);
     setCleared(
-      lost && only.obstacleType
-        ? { from: only.obstacleType, facts: lost }
+      gone && only.obstacleType
+        ? { from: only.obstacleType, facts: gone }
         : undefined,
     );
-    onChange(facts);
+    onChange({ obstacleType: next });
   };
 
   const gone = cleared ? clearedWords(cleared.facts, details) : [];
@@ -489,52 +489,54 @@ function ObstacleSection({ shapes, only, onChange, words }: SectionProps) {
             ))}
           </Select>
         </Field>
-        {electric ? (
-          <>
-            <Field label={details.voltage}>
-              <NumberInput
-                {...steps}
-                size="sm"
-                unit="kV"
-                min={0}
-                value={voltage.value ?? null}
-                mixed={voltage.mixed}
-                placeholder={
-                  voltage.mixed
-                    ? details.mixed
-                    : giving
-                      ? undefined
-                      : details.notKnown
-                }
-                disabled={notKnown && !giving}
-                onValueCommit={(next) => {
-                  if (next === (voltage.value ?? null)) return;
-                  setGiving(false);
-                  onChange({ voltage: next ?? undefined });
-                }}
-              />
-            </Field>
-            <SegmentedControl
-              label={details.current}
-              value={current.value ?? ""}
-              onValueChange={(next) => {
-                onChange({ current: next as "AC" | "DC" });
+        {hasVoltage ? (
+          <Field label={details.voltage}>
+            <NumberInput
+              {...steps}
+              size="sm"
+              unit="kV"
+              min={0}
+              value={voltage.value ?? null}
+              mixed={voltage.mixed}
+              placeholder={
+                voltage.mixed
+                  ? details.mixed
+                  : giving
+                    ? undefined
+                    : details.notKnown
+              }
+              disabled={notKnown && !giving}
+              onValueCommit={(next) => {
+                if (next === (voltage.value ?? null)) return;
+                setGiving(false);
+                onChange({ voltage: next ?? undefined });
               }}
-            >
-              <Segment value="AC">{details.currents.AC}</Segment>
-              <Segment value="DC">{details.currents.DC}</Segment>
-            </SegmentedControl>
-            <Checkbox
-              className="col-span-full"
-              checked={notKnown && !giving}
-              onCheckedChange={(checked) => {
-                setGiving(!checked);
-                if (checked && !notKnown) onChange({ voltage: undefined });
-              }}
-            >
-              {details.voltageNotKnown}
-            </Checkbox>
-          </>
+            />
+          </Field>
+        ) : null}
+        {hasCurrent ? (
+          <SegmentedControl
+            label={details.current}
+            value={current.value ?? ""}
+            onValueChange={(next) => {
+              onChange({ current: next as "AC" | "DC" });
+            }}
+          >
+            <Segment value="AC">{details.currents.AC}</Segment>
+            <Segment value="DC">{details.currents.DC}</Segment>
+          </SegmentedControl>
+        ) : null}
+        {hasVoltage ? (
+          <Checkbox
+            className="col-span-full"
+            checked={notKnown && !giving}
+            onCheckedChange={(checked) => {
+              setGiving(!checked);
+              if (checked && !notKnown) onChange({ voltage: undefined });
+            }}
+          >
+            {details.voltageNotKnown}
+          </Checkbox>
         ) : null}
         <Field label={details.height}>
           <NumberInput
@@ -575,16 +577,16 @@ function ObstacleSection({ shapes, only, onChange, words }: SectionProps) {
         ) : null}
       </InspectorFields>
       {wide ? <p className="text-sm text-muted">{details.widthHelp}</p> : null}
-      {notKnown ? (
+      {toCheck ? (
         <ShapeProblem
           kind="to-check"
           title={
             shapes.length === 1
-              ? fill(words.fix.voltageNotKnown.title, { name: only.name })
+              ? fill(toCheck.title, { name: only.name })
               : undefined
           }
         >
-          {words.fix.voltageNotKnown.body}
+          {toCheck.body}
         </ShapeProblem>
       ) : null}
       {cleared ? (

@@ -49,8 +49,8 @@ const VOLTS_PER_KILOVOLT = 1000;
 /**
  * A shape's name and facts after a change in its details, as the API takes
  * them: the API replaces them all, so a fact the change leaves alone is sent
- * as it is, and one it sets to nothing is left out. Whether a fact fits the
- * obstacle's type is the backend's to say.
+ * as it is, and one it sets to nothing is left out. The backend drops a fact
+ * that the obstacle's type does not take.
  */
 export function descriptionOf(
   shape: SiteShape,
@@ -97,12 +97,16 @@ export function siteShapes(
     name: plot.name,
     geometry: plot.geometry as SiteShape["geometry"],
     use: "plot",
+    area: plot.area.value,
+    perimeter: plot.perimeter.value,
   }));
   const obstacles = revision.obstacles.map((obstacle): SiteShape => ({
     id: obstacle.id,
     name: obstacle.name,
     geometry: obstacle.geometry as SiteShape["geometry"],
     use: "obstacle",
+    area: obstacle.area?.value,
+    length: obstacle.length?.value,
     obstacleType: obstacle.type,
     height: obstacle.height.value,
     width: obstacle.width?.value,
@@ -116,6 +120,7 @@ export function siteShapes(
         : obstacle.lineCurrent === "dc"
           ? "DC"
           : "AC",
+    voltageToCheck: obstacle.voltageToCheck,
     statuses: obstacle.voltageToCheck ? ["to-check"] : undefined,
   }));
   return [...plots, ...obstacles];

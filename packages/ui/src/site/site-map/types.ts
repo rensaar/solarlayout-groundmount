@@ -16,6 +16,15 @@ export type ObstacleType =
   | "transmission-line"
   | "other";
 
+/**
+ * Why a line's voltage is to check: it is not known, or it is above the
+ * highest of the line's own kind, AC or DC, in the default setbacks.
+ */
+export type VoltageToCheck = "not-known" | "above-table";
+
+/** A fact that only some obstacle types take. Every type takes a height. */
+export type ObstacleFact = "line-voltage" | "line-current" | "width";
+
 /** What needs attention. The map marks the first a shape has, in this order. */
 export type ShapeStatus = "defect" | "to-check" | "repair";
 
@@ -28,7 +37,11 @@ export type ShapeChange =
   /** A proposed match that the person has still to answer. */
   | "match";
 
-/** One shape of a site, or of a file being imported. */
+/**
+ * One shape of a site, or of a file being imported. Every figure and every
+ * rule in it is the API's: nothing is measured from the geometry or worked out
+ * here, and what the API leaves out is not shown.
+ */
 export interface SiteShape {
   id: string;
   name: string;
@@ -36,24 +49,36 @@ export interface SiteShape {
   use: ShapeUse;
   /** The file's folders it is in, outermost first. */
   folder?: readonly string[];
-  /** What an obstacle is. Without one, it is marked as something to check. */
+  /** The measured area, in square metres. */
+  area?: number;
+  /** Metres round a measured area's outside edge. */
+  perimeter?: number;
+  /** A line's measured length, in metres. */
+  length?: number;
+  /** The area the file states, as the file writes it. For information. */
+  areaInFile?: string;
+  /** What an obstacle is. */
   obstacleType?: ObstacleType;
-  /** An obstacle's height in metres, 0 on the surface. Without one, it is something to check. */
+  /** An obstacle's height in metres, 0 on the surface. */
   height?: number;
   /** In metres, for a road, stream or canal drawn as a line. */
   width?: number;
-  /** A transmission line's, in kV. Without one it isn't known, which is something to check. */
+  /** A transmission line's, in kV. Without one it isn't known. */
   voltage?: number;
-  /** A transmission line's. Default AC. */
+  /** A transmission line's. */
   current?: "AC" | "DC";
-  /** The area the file states, in square metres. For information. */
-  fileArea?: number;
+  /** Why its voltage is to check. Without one, there is nothing to check. */
+  voltageToCheck?: VoltageToCheck;
+  /** The facts that each obstacle type takes on this shape. A type that is not listed takes only a height. */
+  factsTaken?: readonly {
+    type: ObstacleType;
+    facts: readonly ObstacleFact[];
+  }[];
+  /** It can be joined with others into a plot. */
+  joinable?: boolean;
   /** The plots this one overlaps, and the land they share in square metres. */
   overlaps?: readonly { id: string; name: string; area: number }[];
-  /**
-   * What the person should look at, besides missing facts, which are found
-   * here. The list shows all, the map one.
-   */
+  /** What the person should look at. The list shows all, the map one. */
   statuses?: readonly ShapeStatus[];
   /** The open part: the gap to close, or where the edge crosses itself. */
   defect?: ShapeGeometry;

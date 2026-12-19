@@ -64,7 +64,7 @@ fun SiteImport.readiness(
             startedFrom?.let(::splitPlots).orEmpty().flatMap { split ->
                 split.unmarked.map { Notice(NoticeKind.SPLIT_PLOT, it) }
             } +
-            flaggedLines(rules).map { Notice(NoticeKind.LINE_TO_CHECK, it.place) } +
+            shapes.voltagesToCheck(rules).keys.map { Notice(NoticeKind.LINE_TO_CHECK, it) } +
             shapes
                 .filter { it.joinedFrom.isNotEmpty() && it.mark == null }
                 .map { Notice(NoticeKind.JOINED_PLOT, it.place) } +

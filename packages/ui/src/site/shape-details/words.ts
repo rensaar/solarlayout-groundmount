@@ -39,6 +39,12 @@ export interface FixWords {
   details: { leaveOut: string };
 }
 
+/** Why a line's voltage is to check. */
+export interface VoltageWords {
+  voltageNotKnown: Panel;
+  voltageAboveTable: Panel;
+}
+
 /** The part of the app's catalog that the details show. */
 export interface ShapeDetailsWords {
   details: {
@@ -97,7 +103,7 @@ export interface ShapeDetailsWords {
     use: Record<ShapeUse, string>;
     type: Record<ObstacleType, string>;
   };
-  fix: { voltageNotKnown: Panel };
+  fix: VoltageWords;
   /** An obstacle's type in a sentence: "canal". */
   map: { say: { obstacle: Record<ObstacleType, string> } };
 }

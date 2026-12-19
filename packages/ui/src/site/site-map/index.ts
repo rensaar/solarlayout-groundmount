@@ -10,11 +10,13 @@ export {
 } from "./SiteMap";
 export type { SiteMapLayers } from "./SiteMapChrome";
 export type {
+  ObstacleFact,
   ObstacleType,
   ShapeChange,
   ShapeGeometry,
   ShapeStatus,
   ShapeUse,
   SiteShape,
+  VoltageToCheck,
 } from "./types";
 export type { SiteMapWords } from "./words";

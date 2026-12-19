@@ -18,7 +18,8 @@ import com.rensaar.solarlayout.site.domain.SetbackRules
 import com.rensaar.solarlayout.site.domain.Site
 import com.rensaar.solarlayout.site.domain.SiteId
 import com.rensaar.solarlayout.site.domain.SiteRevision
-import com.rensaar.solarlayout.site.domain.flaggedLines
+import com.rensaar.solarlayout.site.domain.VoltageToCheck
+import com.rensaar.solarlayout.site.domain.voltagesToCheck
 
 /** A site, with its current revision in short. */
 data class SiteOverview(
@@ -123,10 +124,10 @@ class GetSiteRevision(
         val number: Int,
     )
 
-    /** The revision, and the lines whose voltage to check. */
+    /** The revision, and the lines whose voltage to check, with the reason. */
     data class Result(
         val revision: SiteRevision,
-        val linesToCheck: Set<ObstacleId>,
+        val voltagesToCheck: Map<ObstacleId, VoltageToCheck>,
     )
 
     override fun execute(
@@ -135,13 +136,11 @@ class GetSiteRevision(
     ): Result =
         ports.transactions.read {
             val revision = stores.revisions.find(command.siteId, command.number) ?: throw notFound(command)
-            Result(revision, revision.linesToCheck(stores.setbackRules()))
+            Result(revision, revision.voltagesToCheck(stores.setbackRules()))
         }
 
     private fun notFound(query: Query) = NotFound("revision ${query.number} of site ${query.siteId}")
 }
-
-private fun SiteRevision.linesToCheck(rules: SetbackRules) = flaggedLines(rules).map { it.id }.toSet()
 
 /** The land left to build on in 1 revision, with the default setbacks as they are now. */
 class GetBuildableAreaPreview(
@@ -170,7 +169,7 @@ class GetBuildableAreaPreview(
                         ?: throw NotFound("revision ${command.number} of site ${command.siteId}")
                 revision to stores.setbackRules()
             }
-        return Result(BuildableAreaPreview.of(revision, rules), revision.linesToCheck(rules))
+        return Result(BuildableAreaPreview.of(revision, rules), revision.voltagesToCheck(rules).keys)
     }
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { contains, type MapPosition, type MapTokens } from "../../map-base";
-import { describeShape, formatArea, formatLength, sizeOf } from "./describe";
+import type { MapPosition, MapTokens } from "../../map-base";
+import { contains } from "../../map-base/geometry";
+import { describeShape, formatArea, formatLength } from "./describe";
 import { extentOf, featuresOf, type SiteMapView, statusesOf } from "./map-data";
 import { selectionFit } from "./map-shapes";
 import { legendOf } from "./SiteMapChrome";
@@ -113,7 +114,7 @@ describe("where things sit", () => {
     expect(contains(house.geometry, label.geometry.coordinates)).toBe(false);
   });
 
-  it("gives a line in parts one label and one marker, on its longest part, and the length of every part", () => {
+  it("gives a line in parts one label and one marker, on its longest part", () => {
     const line = shape({
       use: "obstacle",
       obstacleType: "transmission-line",
@@ -142,8 +143,6 @@ describe("where things sit", () => {
       expect(at?.[0]).toBeCloseTo(0.01);
       expect(at?.[1]).toBeCloseTo(0.002);
     }
-    // 0.005° of latitude is 556 m.
-    expect(sizeOf(line.geometry)).toBe("556 m");
   });
 
   it("puts a defect's marker at the defect, and a joined plot's in the middle", () => {
@@ -202,12 +201,6 @@ describe("markers", () => {
     expect(featureOf(s, "status")?.properties.icon).toBe("marker-defect");
   });
 
-  it("asks to check an obstacle with no type", () => {
-    const s = shape({ use: "obstacle" });
-    expect(featureOf(s, "status")?.properties.icon).toBe("marker-to-check");
-    expect(featureOf(s, "type")).toBeUndefined();
-  });
-
   it("keeps an obstacle's type beside its status", () => {
     const s = shape({
       use: "obstacle",
@@ -262,17 +255,20 @@ it("counts only marked shapes as unchanged in the Changes legend", () => {
   ]);
 });
 
-it("describes a shape with its kind, its size and all that is open", () => {
-  expect(
-    describeShape(
-      shape({
-        name: "Pump house",
-        use: "obstacle",
-        obstacleType: "building",
-        statuses: ["repair", "to-check"],
-        change: "match",
-      }),
-      say,
-    ),
-  ).toBe("Pump house, a house, 1.2 ha, look, mended, same?");
+it("describes a shape with its kind, the size it is given and all that is open", () => {
+  // The square itself covers 1.2 ha: only the size given is said.
+  const house = shape({
+    name: "Pump house",
+    use: "obstacle",
+    obstacleType: "building",
+    area: 45_000,
+    statuses: ["repair", "to-check"],
+    change: "match",
+  });
+  expect(describeShape(house, say)).toBe(
+    "Pump house, a house, 4.5 ha, look, mended, same?",
+  );
+  expect(describeShape({ ...house, area: undefined }, say)).toBe(
+    "Pump house, a house, look, mended, same?",
+  );
 });

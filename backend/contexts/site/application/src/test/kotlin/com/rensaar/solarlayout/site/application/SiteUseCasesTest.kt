@@ -33,6 +33,7 @@ import com.rensaar.solarlayout.site.domain.SetbackRules
 import com.rensaar.solarlayout.site.domain.SiteId
 import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.TimeZones
+import com.rensaar.solarlayout.site.domain.VoltageToCheck
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -184,16 +185,12 @@ class SiteUseCasesTest {
         described.linesToCheck shouldBe setOf(2)
         site.listShapes(member, ListDraftShapes.Query(draft.id, after = 1, limit = 10)).apply {
             page.items.map { it.place } shouldContainExactly listOf(2)
-            linesToCheck shouldBe setOf(2)
+            voltagesToCheck shouldBe mapOf(2 to VoltageToCheck.NOT_KNOWN)
         }
         val confirmed = site.confirm(member, described.import.ref())
         val revision = site.getRevision(member, GetSiteRevision.Query(confirmed.site.id, 1))
-        revision.linesToCheck shouldBe
-            setOf(
-                revision.revision.obstacles
-                    .single()
-                    .id,
-            )
+        val line = revision.revision.obstacles.single()
+        revision.voltagesToCheck shouldBe mapOf(line.id to VoltageToCheck.NOT_KNOWN)
     }
 
     @Test
@@ -330,7 +327,7 @@ class SiteUseCasesTest {
 
         described.changes?.map { it.corrected } shouldBe listOf(emptySet(), setOf(Correction.FACTS))
         val after = site.getRevision(member, GetSiteRevision.Query(confirmed.site.id, 2))
-        after.linesToCheck.shouldBeEmpty()
+        after.voltagesToCheck shouldBe emptyMap()
         after.revision.source.editedFrom shouldBe 1
         after.revision.source.addedBy shouldBe member.userId
         after.revision.plots shouldContainExactly before.plots

@@ -1,4 +1,5 @@
-import { anchorOf, cornerOf, type MapPosition, rings } from "../../map-base";
+import type { MapPosition } from "../../map-base";
+import { anchorOf, cornerOf, rings } from "../../map-base/geometry";
 import type { ShapeGeometry, SiteShape } from "./types";
 
 /** What a fix would do, shown before anyone presses it. */

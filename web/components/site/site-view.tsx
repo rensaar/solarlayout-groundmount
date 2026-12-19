@@ -55,6 +55,8 @@ export interface SiteViewProps {
   shapes: SiteShape[];
   /** In square metres. */
   area: number;
+  /** In square metres, and only when plots share land. */
+  sumOfPlotAreas?: number;
   /** In metres. */
   outerEdge: number;
   revisions: SiteRevision[];
@@ -78,6 +80,7 @@ export function SiteView({
   siteId,
   shapes,
   area,
+  sumOfPlotAreas,
   outerEdge,
   revisions,
   buildable,
@@ -174,6 +177,7 @@ export function SiteView({
                   words={messages.site}
                   shapes={shapes}
                   area={area}
+                  sumOfPlotAreas={sumOfPlotAreas}
                   outerEdge={outerEdge}
                   buildable={{
                     area: buildable.area,

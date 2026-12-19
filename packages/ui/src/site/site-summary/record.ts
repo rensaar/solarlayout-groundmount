@@ -1,12 +1,6 @@
 import { formatCount } from "../../lib/count";
-import { areaOf, rings } from "../../map-base";
 import type { SiteShape } from "../site-map";
-import {
-  formatArea,
-  formatLength,
-  lengthOf,
-  sizeOf,
-} from "../site-map/describe";
+import { formatArea, formatLength } from "../site-map/describe";
 import type { SiteRecordWords } from "./words";
 
 /** A line of a record, with a value or several, one below the other. */
@@ -19,68 +13,72 @@ export interface Fact {
 const metres = (n: number | undefined) =>
   n === undefined ? [] : [`${String(n)} m`];
 
+/** How many holes are drawn in an area. */
+export const holesIn = ({ geometry }: SiteShape): number =>
+  geometry.type === "Polygon" ? geometry.coordinates.length - 1 : 0;
+
 /** What a plot or an obstacle has to say. A fact it does not have is left out. */
 export function recordOf(shape: SiteShape, words: SiteRecordWords): Fact[] {
   const { record } = words.site;
-  const { geometry, obstacleType: type } = shape;
-  if (shape.use === "plot") {
-    const holes = rings(geometry).length - 1;
-    return [
-      {
-        term: record.area,
-        values: [formatArea(areaOf(geometry))],
-        numeric: true,
-      },
-      {
-        term: record.perimeter,
-        values: [formatLength(lengthOf(geometry))],
-        numeric: true,
-      },
-      {
-        term: record.holes,
-        values: [holes > 0 ? formatCount(holes) : record.none],
-      },
-      {
-        term: record.overlaps,
-        values: (shape.overlaps ?? []).map((other) =>
-          [other.name, formatArea(other.area)].join(
-            words.details.head.separator,
-          ),
-        ),
-      },
-    ].filter(({ values }) => values.length > 0);
-  }
-  const size = sizeOf(geometry);
-  const line =
-    geometry.type === "LineString" || geometry.type === "MultiLineString";
-  return [
-    { term: record.type, values: type ? [words.shape.type[type]] : [] },
-    {
-      term: geometry.type === "Polygon" ? record.area : record.length,
-      values: size === undefined ? [] : [size],
-      numeric: true,
-    },
-    { term: record.height, values: metres(shape.height), numeric: true },
-    {
-      term: record.width,
-      values: line ? metres(shape.width) : [],
-      numeric: true,
-    },
-    ...(type === "transmission-line"
+  const type = shape.obstacleType;
+  const area = {
+    term: record.area,
+    values: shape.area === undefined ? [] : [formatArea(shape.area)],
+    numeric: true,
+  };
+  const facts: Fact[] =
+    shape.use === "plot"
       ? [
+          area,
           {
-            term: record.voltage,
+            term: record.perimeter,
+            values:
+              shape.perimeter === undefined
+                ? []
+                : [formatLength(shape.perimeter)],
+            numeric: true,
+          },
+          {
+            term: record.holes,
             values: [
-              shape.voltage === undefined
-                ? record.notKnown
-                : `${String(shape.voltage)} kV`,
+              holesIn(shape) > 0 ? formatCount(holesIn(shape)) : record.none,
             ],
           },
           {
-            term: record.current,
-            values: [words.details.currents[shape.current ?? "AC"]],
+            term: record.overlaps,
+            values: (shape.overlaps ?? []).map((other) =>
+              [other.name, formatArea(other.area)].join(
+                words.details.head.separator,
+              ),
+            ),
           },
         ]
-      : []),
-  ].filter(({ values }) => values.length > 0);
+      : [
+          { term: record.type, values: type ? [words.shape.type[type]] : [] },
+          area,
+          {
+            term: record.length,
+            values:
+              shape.length === undefined ? [] : [formatLength(shape.length)],
+            numeric: true,
+          },
+          { term: record.height, values: metres(shape.height), numeric: true },
+          { term: record.width, values: metres(shape.width), numeric: true },
+          {
+            term: record.voltage,
+            values:
+              shape.voltageToCheck === "not-known"
+                ? [record.notKnown]
+                : shape.voltage === undefined
+                  ? []
+                  : [`${String(shape.voltage)} kV`],
+          },
+          {
+            term: record.current,
+            values: shape.current
+              ? [words.details.currents[shape.current]]
+              : [],
+          },
+        ];
+  return facts.filter(({ values }) => values.length > 0);
 }

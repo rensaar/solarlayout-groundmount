@@ -15,15 +15,23 @@ data class DefaultSetback(
     val lineCurrent: LineCurrent? = null,
 )
 
-/** The obstacles in the draft that the [rules] flag, for the user to check the voltage of. */
-fun SiteImport.flaggedLines(rules: SetbackRules): List<DraftShape> = shapes.flaggedLines(rules)
+/** Why the user is asked to check a line's voltage. The line takes the largest AC setback until then. */
+enum class VoltageToCheck {
+    NOT_KNOWN,
 
-/** The obstacles among these shapes that the [rules] flag. */
-fun List<DraftShape>.flaggedLines(rules: SetbackRules): List<DraftShape> =
-    filter { it.mark == Mark.OBSTACLE && it.type?.let(rules::isFlagged) == true }
+    /** Above the highest voltage of the line's own kind, AC or DC, in the default setbacks. */
+    ABOVE_TABLE,
+}
 
-/** The obstacles of the revision that the [rules] flag. */
-fun SiteRevision.flaggedLines(rules: SetbackRules): List<Obstacle> = obstacles.filter { rules.isFlagged(it.facts.type) }
+/** The lines among these shapes whose voltage the user is asked to check, by place, with the reason. */
+fun List<DraftShape>.voltagesToCheck(rules: SetbackRules): Map<Int, VoltageToCheck> =
+    filter { it.mark == Mark.OBSTACLE }
+        .mapNotNull { shape -> shape.type?.let(rules::voltageToCheck)?.let { shape.place to it } }
+        .toMap()
+
+/** The lines of the revision whose voltage the user is asked to check, with the reason. */
+fun SiteRevision.voltagesToCheck(rules: SetbackRules): Map<ObstacleId, VoltageToCheck> =
+    obstacles.mapNotNull { line -> rules.voltageToCheck(line.facts.type)?.let { line.id to it } }.toMap()
 
 /** The setbacks that apply until a design overrides them, looked up in the [defaults] that the system holds. */
 class SetbackRules(
@@ -54,8 +62,13 @@ class SetbackRules(
             else -> byKind.getValue(type.kind).distance
         }
 
-    /** True for a line that takes the largest AC setback because its voltage is not known or is above the table. */
-    fun isFlagged(type: ObstacleType): Boolean = type.kind == ObstacleKind.TRANSMISSION_LINE && rowFor(type) == null
+    /** Why a line takes the largest AC setback, for the user to check its voltage. Null for any other obstacle. */
+    fun voltageToCheck(type: ObstacleType): VoltageToCheck? =
+        when {
+            type.kind != ObstacleKind.TRANSMISSION_LINE || rowFor(type) != null -> null
+            type.lineVoltage == null -> VoltageToCheck.NOT_KNOWN
+            else -> VoltageToCheck.ABOVE_TABLE
+        }
 
     /** The row for a line's voltage, or for the next higher one of the same kind. */
     private fun rowFor(line: ObstacleType): DefaultSetback? {

@@ -1,12 +1,11 @@
 import type { Map as MapLibre } from "maplibre-gl";
 import {
-  areaOf,
   closeFit,
-  contains,
   type FitPadding,
   type MapPosition,
   type MapTokens,
 } from "../../map-base";
+import { areaOf, contains } from "../../map-base/geometry";
 import { MARKER_IMAGES } from "./map-icons";
 import { hatchImage, markerImage, tagImage } from "./map-images";
 import { HIT } from "./map-style";

@@ -1,6 +1,5 @@
-import { areaOf, lineLength, rings } from "../../map-base";
 import { statusesOf } from "./map-data";
-import type { ShapeGeometry, SiteShape } from "./types";
+import type { SiteShape } from "./types";
 import type { SiteMapWords } from "./words";
 
 const HECTARE = 10_000;
@@ -40,20 +39,10 @@ export function formatDistance(metres: number): string {
   return `${tenths.format(metres)} m`;
 }
 
-/** Metres along a line and all its parts, or round an area's outside edge. */
-export function lengthOf(geometry: ShapeGeometry): number {
-  const parts = rings(geometry);
-  return (geometry.type === "MultiLineString" ? parts : parts.slice(0, 1))
-    .map(lineLength)
-    .reduce((sum, length) => sum + length, 0);
-}
-
-/** A shape's size in words: an area, a length, or nothing for a point. */
-export function sizeOf(geometry: ShapeGeometry): string | undefined {
-  if (geometry.type === "Point") return undefined;
-  return geometry.type === "Polygon"
-    ? formatArea(areaOf(geometry))
-    : formatLength(lengthOf(geometry));
+/** The size a shape was given, in words: its area, or else its length. */
+export function sizeGiven({ area, length }: SiteShape): string | undefined {
+  if (area !== undefined) return formatArea(area);
+  return length === undefined ? undefined : formatLength(length);
 }
 
 /** One shape as the live region says it: "Plot 2, plot, 18.6 ha". */
@@ -66,7 +55,7 @@ export function describeShape(
     shape.use === "obstacle" && shape.obstacleType
       ? words.obstacle[shape.obstacleType]
       : words.use[shape.use],
-    sizeOf(shape.geometry),
+    sizeGiven(shape),
     ...statusesOf(shape).map((status) => words.status[status]),
     shape.change === "match" ? words.match : undefined,
   ]

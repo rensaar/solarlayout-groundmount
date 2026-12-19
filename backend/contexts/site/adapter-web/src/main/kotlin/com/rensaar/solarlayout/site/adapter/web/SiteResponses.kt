@@ -22,6 +22,7 @@ import com.rensaar.solarlayout.site.application.SiteRevisionSummary
 import com.rensaar.solarlayout.site.domain.Obstacle
 import com.rensaar.solarlayout.site.domain.Plot
 import com.rensaar.solarlayout.site.domain.SiteRevision
+import com.rensaar.solarlayout.site.domain.VoltageToCheck
 import com.rensaar.solarlayout.site.adapter.web.api.LineCurrent as ApiLineCurrent
 import com.rensaar.solarlayout.site.adapter.web.api.Obstacle as ApiObstacle
 import com.rensaar.solarlayout.site.adapter.web.api.Plot as ApiPlot
@@ -72,7 +73,7 @@ internal fun GetSiteRevision.Result.toResponse(): ApiSiteRevision {
         timeZone = summary.timeZone,
         source = summary.source,
         plots = revision.plots.map { it.toResponse() },
-        obstacles = revision.obstacles.map { it.toResponse(revision, it.id in linesToCheck) },
+        obstacles = revision.obstacles.map { it.toResponse(revision, voltagesToCheck[it.id]) },
     )
 }
 
@@ -96,13 +97,13 @@ private fun Plot.toResponse() =
 
 private fun Obstacle.toResponse(
     revision: SiteRevision,
-    voltageToCheck: Boolean,
+    voltageToCheck: VoltageToCheck?,
 ) = ApiObstacle(
     id = id.toString(),
     name = name,
     type = facts.type.toResponse(),
     height = ObstacleHeight(facts.height.metres, ObstacleHeight.Unit.M),
-    voltageToCheck = voltageToCheck,
+    voltageToCheck = voltageToCheck?.toResponse(),
     geometry = shape.toGeometry(),
     lineVoltage = facts.type.lineVoltage?.toResponse(),
     lineCurrent = facts.type.lineCurrent?.let { ApiLineCurrent.valueOf(it.name) },
