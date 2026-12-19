@@ -13,16 +13,17 @@ ifneq ($(PROFILE),)
 include profiles/$(PROFILE).env
 endif
 WEB_PORT ?= 3000
+STORYBOOK_PORT ?= 6007
 DATABASE_NAME ?= $(POSTGRES_DB)
 export
 
 GRADLE := ./backend/gradlew -p backend
 
 .DEFAULT_GOAL := help
-.PHONY: help dev dev-agent verify test new-context db-reset db-reset-agent db-up db-create dev-backend dev-web
+.PHONY: help dev dev-agent verify test storybook storybook-agent new-context db-reset db-reset-agent db-up db-create dev-backend dev-web
 
 help: ## List the targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
 
 dev: db-up db-create ## Start the database, then the backend and the web app together
 	@$(MAKE) --no-print-directory -j 2 dev-backend dev-web
@@ -35,17 +36,28 @@ verify: ## Every check: formatting, guardrails, lint, types, all tests (runs on 
 	pnpm lint:contracts
 	pnpm lint:voice
 	./scripts/check-migrations.sh
+	./scripts/check-library-version.sh
 	$(GRADLE) check
 	pnpm --filter @solarlayout/api-client generate
 	pnpm --filter @solarlayout/api-client typecheck
+	pnpm --filter @solarlayout/ui lint
+	pnpm --filter @solarlayout/ui typecheck
+	pnpm --filter @solarlayout/ui test
 	pnpm --filter web lint
 	pnpm --filter web typecheck
 	pnpm --filter web test
 	pnpm --filter web test:e2e
 
-test: ## Unit and integration tests only: backend and web, no browser
+test: ## Unit and integration tests only: backend, product components and web, no browser
 	$(GRADLE) test
+	pnpm --filter @solarlayout/ui test --project unit
 	pnpm --filter web test
+
+storybook: ## The product components of packages/ui, on http://localhost:6007
+	pnpm --filter @solarlayout/ui storybook --port $(STORYBOOK_PORT)
+
+storybook-agent: ## The same, on the agent profile's port 6107, for Claude Code
+	@$(MAKE) --no-print-directory storybook PROFILE=agent
 
 new-context: ## Scaffold a bounded context: make new-context NAME=site-survey (docs/how-to/add-a-context.md)
 	@./scripts/new-context.sh "$(NAME)"

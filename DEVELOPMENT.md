@@ -91,16 +91,18 @@ over Gradle, pnpm or Docker Compose, with no logic of its own. The Makefile
 reads `.env` and exports its values, so the backend and Compose see the same
 settings.
 
-| Target                         | What it does                                                                                                                                      | When                                 |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `make help`                    | Lists the targets                                                                                                                                 | Any time                             |
-| `make dev`                     | Starts the database and waits until it is healthy, then runs the backend and the web app side by side                                             | Daily work                           |
-| `make verify`                  | Prettier, the [guardrails](#guardrails), backend `check` (ktlint, detekt, tests), the API client, web lint, types, unit tests, Playwright and axe | Before a push; the hook runs it      |
-| `make test`                    | Backend tests and web unit tests, without a browser                                                                                               | While working on logic               |
-| `make db-reset`                | Deletes the local database volume and starts an empty database                                                                                    | To start again from nothing          |
-| `make dev-agent`               | `make dev` on the agent profile's ports and database ([Local profiles](#local-profiles))                                                          | For Claude Code only                 |
-| `make db-reset-agent`          | Empties the agent profile's database only                                                                                                         | For Claude Code only                 |
-| `make new-context NAME=<name>` | Scaffolds a bounded context: its 4 modules, its contract, and their registration ([Add a context](docs/how-to/add-a-context.md))                  | When the architecture adds a context |
+| Target                         | What it does                                                                                                                                                                                                  | When                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `make help`                    | Lists the targets                                                                                                                                                                                             | Any time                                |
+| `make dev`                     | Starts the database and waits until it is healthy, then runs the backend and the web app side by side                                                                                                         | Daily work                              |
+| `make verify`                  | Prettier, the [guardrails](#guardrails), backend `check` (ktlint, detekt, tests), the API client, the product components (lint, types, unit and story tests), web lint, types, unit tests, Playwright and axe | Before a push; the hook runs it         |
+| `make test`                    | Backend tests, and the unit tests of the product components and the web app, without a browser                                                                                                                | While working on logic                  |
+| `make storybook`               | The product components on <http://localhost:6007>, with made-up data ([Product components](#product-components))                                                                                              | While building or reviewing a component |
+| `make db-reset`                | Deletes the local database volume and starts an empty database                                                                                                                                                | To start again from nothing             |
+| `make dev-agent`               | `make dev` on the agent profile's ports and database ([Local profiles](#local-profiles))                                                                                                                      | For Claude Code only                    |
+| `make storybook-agent`         | `make storybook` on the agent profile's port, 6107 ([Local profiles](#local-profiles))                                                                                                                        | For Claude Code                         |
+| `make db-reset-agent`          | Empties the agent profile's database only                                                                                                                                                                     | For Claude Code only                    |
+| `make new-context NAME=<name>` | Scaffolds a bounded context: its 4 modules, its contract, and their registration ([Add a context](docs/how-to/add-a-context.md))                                                                              | When the architecture adds a context    |
 
 To run one side only: `./backend/gradlew -p backend :bootstrap:bootRun` for
 the backend (with the `.env` values exported) or `pnpm --filter web dev` for
@@ -169,12 +171,14 @@ newer stable releases where one exists.
 | ---------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Next.js, `eslint-config-next`                              | 16.5.1                 | As the reference app                                                                                                                              |
 | React                                                      | 19.3.1                 | As the reference app                                                                                                                              |
-| `@rensaar/ui`, `@rensaar/tokens`, `@rensaar/eslint-config` | ^2.2.0, ^2.2.0, ^2.1.0 | From GitHub Packages only ([ADR 019](docs/adr/019-rensaar-ui-and-voice-enforced.md), [ADR 035](docs/adr/035-web-design-system-and-clerk-look.md)) |
+| `@rensaar/ui`, `@rensaar/tokens`, `@rensaar/eslint-config` | ^3.6.0, ^2.4.5, ^2.2.0 | From GitHub Packages only ([ADR 019](docs/adr/019-rensaar-ui-and-voice-enforced.md), [ADR 035](docs/adr/035-web-design-system-and-clerk-look.md)) |
 | Tailwind CSS                                               | 4.3.5                  | With `@rensaar/ui/theme.css`                                                                                                                      |
 | TypeScript                                                 | 6.0.3                  | 7.0.2 exists, but `typescript-eslint` (through `eslint-config-next`) supports only versions below 6.1                                             |
 | ESLint                                                     | 10.17.0                | The library's `app()` preset and the reference app's layers                                                                                       |
 | Vitest                                                     | 5.1.2                  | Unit tests for view logic; an empty run passes until the first test file exists                                                                   |
 | Playwright, `@axe-core/playwright`                         | 1.66.0, 4.14.1         | Key screens at 1280 px in both themes; `@layout` tests at 360, 768 and 1280 px                                                                    |
+| Storybook                                                  | 11.0.7                 | The product components in `packages/ui`, with its Vitest and accessibility addons                                                                 |
+| MapLibre GL                                                | 6.22.0                 | The site map. A dependency of `packages/ui` only, at the version that `@rensaar/ui` has, so that 1 copy is installed                              |
 | Prettier                                                   | 3.10.3                 | The whole repository except the backend, which ktlint formats                                                                                     |
 | husky, lint-staged                                         | 9.1.7, 17.7.0          | Git hooks, as in `rensaar-ui`                                                                                                                     |
 | lucide-react                                               | 1.91.0                 | Icons, through the library's `Icon` wrapper                                                                                                       |
@@ -187,6 +191,10 @@ peer range of TypeScript 5, so `pnpm install` reports an unmet peer. It only
 generates a `.d.ts`-style file and runs correctly with TypeScript 6;
 `make verify` type-checks its output.
 
+**Versions that `web` and `packages/ui` share** are set once, in the `catalog`
+of `pnpm-workspace.yaml`. Both write `catalog:` in their `package.json`. To
+upgrade `@rensaar/ui`, change it there.
+
 pnpm installs no release younger than 1 day (`minimumReleaseAge`). The
 `@rensaar/*` packages are exempt in `pnpm-workspace.yaml`, as in the
 reference app.
@@ -194,7 +202,7 @@ reference app.
 ## Editor setup
 
 VS Code and Cursor read the shared settings in `.vscode/`, which recommend the
-extensions below, format with Prettier on save and point ESLint at `web/`.
+extensions below, format with Prettier on save and point ESLint at `web/` and `packages/ui/`.
 
 | Extension                                                             | For                                                  |
 | --------------------------------------------------------------------- | ---------------------------------------------------- |
@@ -249,6 +257,7 @@ skipped (`CLAUDE.md`, "Never weaken a check").
 | `backend/`             | The Gradle build: `build-logic/` (convention plugins), `shared-kernel/`, `contexts/<context>/<layer>/`, `web-support/`, `test-support/` and `bootstrap/` (the Spring Boot app and its wiring). [`backend/CLAUDE.md`](backend/CLAUDE.md) |
 | `contracts/`           | The OpenAPI 3.1 contracts, 1 per context, and `shared.yaml` ([ADR 018](docs/adr/018-rest-contract-first-api.md))                                                                                                                        |
 | `packages/api-client/` | The TypeScript client generated from `contracts/`; the generated file is git-ignored                                                                                                                                                    |
+| `packages/ui/`         | This product's own components and their Storybook ([below](#product-components), [`packages/ui/CLAUDE.md`](packages/ui/CLAUDE.md), [ADR 045](docs/adr/045-product-components-live-in-this-repository.md))                               |
 | `web/`                 | The Next.js app. [`web/CLAUDE.md`](web/CLAUDE.md)                                                                                                                                                                                       |
 | `scripts/`             | The guardrail scripts that `make verify` runs                                                                                                                                                                                           |
 | `tools/voice-lint/`    | The pinned copy of the voice linter ([ADR 024](docs/adr/024-vendored-voice-linter.md))                                                                                                                                                  |
@@ -260,13 +269,44 @@ skipped (`CLAUDE.md`, "Never weaken a check").
 
 `docs/how-to/` holds a walkthrough per phase, `verify-phase-<n>.md`: what the phase built and how to see each part running. Each phase adds its own. It also holds the guides for everyday changes, each built on the project context:
 
-| Guide                                             | For                                                                   |
-| ------------------------------------------------- | --------------------------------------------------------------------- |
-| [Add a context](docs/how-to/add-a-context.md)     | A new bounded context, from `make new-context` to its screens         |
-| [Add an endpoint](docs/how-to/add-an-endpoint.md) | A new endpoint, or a new field on a resource, from contract to screen |
-| [Add a migration](docs/how-to/add-a-migration.md) | A schema change                                                       |
-| [Add a string](docs/how-to/add-a-string.md)       | Any word a person or an API client reads                              |
-| [Model a domain](docs/learn/model-a-domain.md)    | A context's domain model, from issue to agreed model, before its code |
+| Guide                                                             | For                                                                            |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [Add a context](docs/how-to/add-a-context.md)                     | A new bounded context, from `make new-context` to its screens                  |
+| [Add an endpoint](docs/how-to/add-an-endpoint.md)                 | A new endpoint, or a new field on a resource, from contract to screen          |
+| [Add a migration](docs/how-to/add-a-migration.md)                 | A schema change                                                                |
+| [Add a string](docs/how-to/add-a-string.md)                       | Any word a person or an API client reads                                       |
+| [Add a product component](docs/how-to/add-a-product-component.md) | A component that knows about plots, obstacles or anything else of this product |
+| [Model a domain](docs/learn/model-a-domain.md)                    | A context's domain model, from issue to agreed model, before its code          |
+
+### Product components
+
+`packages/ui` (`@solarlayout/ui`) holds the components that know about this
+product, such as the site map. `web` uses them from source: there is nothing
+to build or publish.
+
+| Command                                             | What it does                                                               |
+| --------------------------------------------------- | -------------------------------------------------------------------------- |
+| `make storybook`                                    | Storybook on <http://localhost:6007>                                       |
+| `make storybook-agent`                              | The same on port 6107, for Claude Code ([Local profiles](#local-profiles)) |
+| `pnpm --filter @solarlayout/ui test`                | Unit tests, then the stories as tests in Chromium, with axe                |
+| `pnpm --filter @solarlayout/ui test --project unit` | The unit tests only                                                        |
+| `pnpm --filter @solarlayout/ui lint`                | ESLint, with the package's boundary                                        |
+| `pnpm --filter @solarlayout/ui typecheck`           | TypeScript, with the catalog's words and the map's tokens                  |
+
+Storybook needs no `.env`, database, backend or sign-in. Its toolbar changes
+the theme and the width (360, 768 and 1280 px). The story tests need
+Playwright's Chromium, which the end-to-end tests also use.
+
+**The map over imagery.** In Storybook the map is on the plain ground. To see
+the "Over imagery" story over real imagery, start Storybook with a tile
+address, key included, in `STORYBOOK_MAP_TILES`. Never write that address in a
+file, and never build a Storybook for others with it set: the key is then in
+the build. The simpler way is the site page in `make dev`.
+
+**When the library is upgraded,** change its version in `pnpm-workspace.yaml`,
+keep `maplibre-gl` in `packages/ui/package.json` at the version that
+`@rensaar/ui` has for as long as the library holds the map too, and compare
+Storybook before and after, in both themes.
 
 ### Backend convention plugins
 
@@ -297,15 +337,18 @@ openApiContract {
 `make verify` runs each check below. Each fails the build; none has a
 baseline or an ignore list.
 
-| Check                     | Catches                                                                                                                                                                                           | Where                                             |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Redocly                   | A contract that is invalid or breaks `recommended-strict`                                                                                                                                         | `redocly.yaml`                                    |
-| Voice lint                | A product string that breaks Rensaar Voice V1, in `web/messages/*.json` and every backend `messages/*.properties`                                                                                 | `scripts/voice-lint-catalogs.py`                  |
-| Migrations                | A change, rename or deletion of a Flyway migration that `main` already has                                                                                                                        | `scripts/check-migrations.sh`                     |
-| Konsist                   | Spring, JPA or Jackson in a domain; Spring other than `@Transactional`, JPA or an adapter in an application layer; 1 context's adapter using another's; native SQL; an entity without `@TenantId` | `KonsistArchitectureTest` in `backend/bootstrap`  |
-| ArchUnit, Spring Modulith | The same layer rules on compiled classes; cycles; a context reaching into another's internals                                                                                                     | `BytecodeArchitectureTest` in `backend/bootstrap` |
-| Contract tests            | A controller whose request or response differs from its contract                                                                                                                                  | `ApiContract` in each `adapter-web` test          |
-| ESLint                    | A layer import the wrong way; literal text in JSX; a hex, `rgb()`-style, px or `-[…]` value in any string                                                                                         | `web/eslint.config.mjs`                           |
+| Check                          | Catches                                                                                                                                                                                           | Where                                             |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Redocly                        | A contract that is invalid or breaks `recommended-strict`                                                                                                                                         | `redocly.yaml`                                    |
+| Voice lint                     | A product string that breaks Rensaar Voice V1, in `web/messages/*.json` and every backend `messages/*.properties`                                                                                 | `scripts/voice-lint-catalogs.py`                  |
+| Migrations                     | A change, rename or deletion of a Flyway migration that `main` already has                                                                                                                        | `scripts/check-migrations.sh`                     |
+| Konsist                        | Spring, JPA or Jackson in a domain; Spring other than `@Transactional`, JPA or an adapter in an application layer; 1 context's adapter using another's; native SQL; an entity without `@TenantId` | `KonsistArchitectureTest` in `backend/bootstrap`  |
+| ArchUnit, Spring Modulith      | The same layer rules on compiled classes; cycles; a context reaching into another's internals                                                                                                     | `BytecodeArchitectureTest` in `backend/bootstrap` |
+| Contract tests                 | A controller whose request or response differs from its contract                                                                                                                                  | `ApiContract` in each `adapter-web` test          |
+| ESLint                         | A layer import the wrong way; literal text in JSX; a hex, `rgb()`-style, px or `-[…]` value in any string                                                                                         | `web/eslint.config.mjs`                           |
+| ESLint, product components     | Next.js, Clerk, the API client or `web` in `packages/ui`; a library part passed on; a written word; a raw colour or size; a style name the theme does not have; `map-base` using `site`           | `packages/ui/eslint.config.mjs`                   |
+| TypeScript, product components | A word that the catalog lacks; a map colour or size that the tokens do not have                                                                                                                   | `packages/ui`, `web`                              |
+| 1 library version              | `web` and `packages/ui` with different copies of `@rensaar/ui`, `@rensaar/tokens`, React or the icons                                                                                             | `scripts/check-library-version.sh`                |
 
 Each Konsist rule also runs on a planted violation in
 `backend/bootstrap/src/test/resources/architecture-fixtures/`, so a rule that
@@ -412,12 +455,13 @@ the same time ([ADR 029](docs/adr/029-local-profiles-for-a-person-and-an-agent.m
 `make dev` is the person's; `make dev-agent` is Claude Code's, with the
 overrides in [`profiles/agent.env`](profiles/agent.env).
 
-|                      | `make dev`    | `make dev-agent`                           |
-| -------------------- | ------------- | ------------------------------------------ |
-| Web                  | 3000          | 3100                                       |
-| Backend              | 8080          | 8180                                       |
-| Database             | `solarlayout` | `solarlayout_agent`, in the same container |
-| Next.js build folder | `web/.next`   | `web/.next-agent`                          |
+|                      | `make dev`                  | `make dev-agent`                           |
+| -------------------- | --------------------------- | ------------------------------------------ |
+| Web                  | 3000                        | 3100                                       |
+| Backend              | 8080                        | 8180                                       |
+| Storybook            | 6007, with `make storybook` | 6107, with `make storybook-agent`          |
+| Database             | `solarlayout`               | `solarlayout_agent`, in the same container |
+| Next.js build folder | `web/.next`                 | `web/.next-agent`                          |
 
 - Both read `.env` for secrets. The profile file holds none.
 - The first `make dev-agent` creates `solarlayout_agent` and Flyway migrates
@@ -438,6 +482,7 @@ was provisioned in `solarlayout_agent` only.
 | `pnpm install`: E401 for `@rensaar/*`                                           | `NPM_TOKEN` is empty in this shell, or the token has expired. GitHub lists the token as "Expired" under Settings, Developer settings, Tokens (classic). Regenerate it and store it again (`PACKAGE-ACCESS.md`, step 2, with `-U`), then open a new terminal                                                       |
 | `make dev` or `make db-reset`: "Set POSTGRES_PASSWORD in .env", or another name | `.env` is missing or a value is empty. Copy `.env.example` to `.env` and fill it in; compare it with `.env.example` after a pull                                                                                                                                                                                  |
 | Compose: port 5432 already allocated                                            | Another Postgres is running. Stop it, or set another `POSTGRES_PORT` in `.env`                                                                                                                                                                                                                                    |
+| `make storybook`: "Port 6007 is not available"                                  | Storybook is already running, perhaps in another terminal. Open <http://localhost:6007>, or stop it and start again. Claude Code uses 6107 ([Local profiles](#local-profiles))                                                                                                                                    |
 | Gradle wrapper: "Downloading … gradle-9.9.4-bin.zip failed: timeout"            | The JVM cannot reach the download host, which `curl` may still reach. Download the zip with `curl -L`, check its SHA-256 against `distributionSha256Sum` in `gradle-wrapper.properties`, and copy it into the folder the wrapper created under `~/.gradle/wrapper/dists/gradle-9.9.4-bin/`. Run the wrapper again |
 | Backend tests: "Could not find a valid Docker environment"                      | Docker is not running. Start it and check with `docker info`                                                                                                                                                                                                                                                      |
 | Lint: `no-restricted-imports` with a layer message                              | An import points outward. Move the code to the right layer ([`web/CLAUDE.md`](web/CLAUDE.md))                                                                                                                                                                                                                     |

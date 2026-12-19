@@ -7,7 +7,8 @@
   "typescript.tsdk": "web/node_modules/typescript/lib",
   "typescript.enablePromptUseWorkspaceTsdk": true,
   "eslint.workingDirectories": [
-    { "directory": "web", "changeProcessCWD": true }
+    { "directory": "web", "changeProcessCWD": true },
+    { "directory": "packages/ui", "changeProcessCWD": true }
   ],
   "tailwindCSS.experimental.configFile": "web/app/globals.css",
   "files.associations": {

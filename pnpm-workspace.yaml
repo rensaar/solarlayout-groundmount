@@ -2,10 +2,28 @@ packages:
   - web
   - packages/*
 
+# What web and packages/ui both use, set once, so that 1 version of each is
+# installed (ADR 045). `make verify` checks it.
+catalog:
+  "@rensaar/eslint-config": ^2.2.0
+  "@rensaar/tokens": ^2.4.5
+  "@rensaar/ui": ^3.6.0
+  "@types/node": 26.6.12
+  "@types/react": 19.3.3
+  "@types/react-dom": 19.3.0
+  eslint: 10.17.0
+  lucide-react: 1.91.0
+  react: 19.3.1
+  react-dom: 19.3.1
+  tailwindcss: 4.3.5
+  typescript: 6.0.3
+  vitest: 5.1.2
+
 # Dependency install scripts: none needed (sharp's prebuilt binary is used;
 # core-js, from @clerk/ui, only prints a banner).
 allowBuilds:
   core-js: false
+  esbuild: false
   sharp: false
   unrs-resolver: false
 

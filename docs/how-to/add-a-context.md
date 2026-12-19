@@ -57,7 +57,7 @@ Follow [Add an endpoint](add-an-endpoint.md), contract first. When the context h
 
 ## 7. Add the screens
 
-Copy the layers of the project screens in `web/`: `domain/project.ts`, `application/projects/`, `infrastructure/api-projects.ts`, `server/projects.ts`, `app/(app)/projects/` and `components/projects/`. Every word comes from `web/messages/en.json` ([Add a string](add-a-string.md)). Protect the new routes in `web/proxy.ts`, add the section to `components/app-sidebar.tsx`, and add a test to `web/e2e/pages.spec.ts` for each key screen, with an `@layout` test where the layout changes with width.
+Copy the layers of the project screens in `web/`: `domain/project.ts`, `application/projects/`, `infrastructure/api-projects.ts`, `server/projects.ts`, `app/(app)/projects/` and `components/projects/`. A component that can be shown with made-up data, such as a map or a drawing, goes in `packages/ui` ([Add a product component](add-a-product-component.md)). Every word comes from `web/messages/en.json` ([Add a string](add-a-string.md)). Protect the new routes in `web/proxy.ts`, add the section to `components/app-sidebar.tsx`, and add a test to `web/e2e/pages.spec.ts` for each key screen, with an `@layout` test where the layout changes with width.
 
 ## 8. Check
 

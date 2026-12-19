@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SiteShape } from "@rensaar/ui/map";
+import type { SiteShape } from "@solarlayout/ui/site/site-map";
 import {
   descriptionOf,
   formatArea,

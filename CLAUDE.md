@@ -122,9 +122,10 @@ the code differs, stop and ask.
   A part that an unrelated product could use unchanged is a library finding:
   record it and fix it in `rensaar-ui`, never with a lookalike here. A
   component that knows about this product belongs in `packages/ui`, built from
-  `@rensaar/ui`. Never add one to the library. The package arrives with step 3
-  of [issue 65](https://github.com/rensaar/solarlayout-groundmount/issues/65):
-  until then, ask before building a new product component.
+  `@rensaar/ui`: follow
+  [Add a product component](docs/how-to/add-a-product-component.md) and
+  [`packages/ui/CLAUDE.md`](packages/ui/CLAUDE.md). Never add one to the
+  library.
 - **The reference app** (`rensaar-ui-ref-impl-app`) is the template for the
   web app's setup, routes, layers and tests. Business rules live in the
   backend only.
@@ -165,7 +166,9 @@ Never create or change Clerk users yourself; ask.
 
 The person runs `make dev` (ports 3000 and 8080). You run only
 `make dev-agent` (ports 3100 and 8180, database `solarlayout_agent`), so both
-stacks run at once: [DEVELOPMENT.md, "Local profiles"](DEVELOPMENT.md#local-profiles).
+stacks run at once. Storybook is the same: `make storybook` (6007) is the
+person's, and you run only `make storybook-agent` (6107):
+[DEVELOPMENT.md, "Local profiles"](DEVELOPMENT.md#local-profiles).
 Stop only the processes you started, by task or process ID. Never stop
 processes by a name pattern (`pkill -f`).
 

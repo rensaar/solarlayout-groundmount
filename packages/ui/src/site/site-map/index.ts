@@ -1,0 +1,20 @@
+// A site on the map: its plots, its obstacles and what is not marked yet.
+export type { MarkerKind, SiteMapView } from "./map-data";
+export type { Buildable, SiteMapPick, SiteMapPreview } from "./map-overlay";
+export { MapSwatch, type MapSwatchOf, type MapSwatchProps } from "./MapSwatch";
+export {
+  SiteMap,
+  type SiteMapHandle,
+  type SiteMapProps,
+  type SiteMapTool,
+} from "./SiteMap";
+export type { SiteMapLayers } from "./SiteMapChrome";
+export type {
+  ObstacleType,
+  ShapeChange,
+  ShapeGeometry,
+  ShapeStatus,
+  ShapeUse,
+  SiteShape,
+} from "./types";
+export type { SiteMapWords } from "./words";

@@ -5,15 +5,15 @@ utility-scale solar plants, built to grow into wind, BESS and EMS. It is a
 Kotlin and Spring Boot modular monolith with a Next.js web app, on Postgres
 with PostGIS, with Clerk for sign-in.
 
-| Read                                                                                 | For                                                                 |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| [Architecture](docs/architecture/software-architecture.md)                           | The design, the bounded contexts and the build sequence             |
-| [`DEVELOPMENT.md`](DEVELOPMENT.md)                                                   | Machine set-up, every `make` target, versions, troubleshooting      |
-| [How-tos](docs/how-to/)                                                              | Each phase running on your machine, and guides for everyday changes |
-| [Domain models](docs/domain/README.md)                                               | Each bounded context's language, model and rules                    |
-| [Learn](docs/learn/README.md)                                                        | DDD, hexagonal architecture and Mermaid, for newcomers              |
-| [ADRs](docs/adr/README.md)                                                           | The settled decisions                                               |
-| [root](CLAUDE.md), [backend](backend/CLAUDE.md) and [web](web/CLAUDE.md) `CLAUDE.md` | The standing rules, for people and for Claude Code                  |
+| Read                                                                                                                              | For                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| [Architecture](docs/architecture/software-architecture.md)                                                                        | The design, the bounded contexts and the build sequence             |
+| [`DEVELOPMENT.md`](DEVELOPMENT.md)                                                                                                | Machine set-up, every `make` target, versions, troubleshooting      |
+| [How-tos](docs/how-to/)                                                                                                           | Each phase running on your machine, and guides for everyday changes |
+| [Domain models](docs/domain/README.md)                                                                                            | Each bounded context's language, model and rules                    |
+| [Learn](docs/learn/README.md)                                                                                                     | DDD, hexagonal architecture and Mermaid, for newcomers              |
+| [ADRs](docs/adr/README.md)                                                                                                        | The settled decisions                                               |
+| [root](CLAUDE.md), [backend](backend/CLAUDE.md), [web](web/CLAUDE.md) and [product components](packages/ui/CLAUDE.md) `CLAUDE.md` | The standing rules, for people and for Claude Code                  |
 
 ## From clone to running app
 
@@ -52,7 +52,15 @@ sets each one up.
    ports 3100 and 8180 and its own database
    ([Local profiles](DEVELOPMENT.md#local-profiles)).
 
-4. Run every check, as the pre-push hook does:
+4. To see the product components, such as the site map, with made-up data,
+   open their Storybook at <http://localhost:6007>. It needs no database,
+   backend or sign-in:
+
+   ```bash
+   make storybook
+   ```
+
+5. Run every check, as the pre-push hook does:
 
    ```bash
    make verify
@@ -66,6 +74,9 @@ sets each one up.
 | ------------------------------------------ | ---------------------------------------------------------------- |
 | `backend/`                                 | Gradle build: convention plugins and the Spring Boot application |
 | `web/`                                     | Next.js app on `@rensaar/ui`                                     |
+| `packages/ui/`                             | This product's own components and their Storybook                |
+| `packages/api-client/`                     | The TypeScript client generated from `contracts/`                |
+| `contracts/`                               | The OpenAPI contracts                                            |
 | `docs/`                                    | Architecture, ADRs, domain models, how-tos and guides            |
 | `fixtures/`                                | Sample files for the parsers ([README](fixtures/README.md))      |
 | `Makefile`, `compose.yaml`, `package.json` | Entry points, local database, pnpm workspace                     |

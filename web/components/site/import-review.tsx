@@ -25,12 +25,12 @@ import {
 } from "@rensaar/ui";
 import {
   SiteMap,
-  type MapPick,
-  type MapPreview,
-  type MapView,
   type SiteMapHandle,
+  type SiteMapPick,
+  type SiteMapPreview,
+  type SiteMapView,
   type SiteShape,
-} from "@rensaar/ui/map";
+} from "@solarlayout/ui/site/site-map";
 import { ConfirmImportDialog } from "@rensaar/ui/import-summary";
 import type { ShapeMarkOff } from "@rensaar/ui/shape-details";
 import { fill } from "@/application/projects/view";
@@ -144,9 +144,9 @@ export function ImportReview({
   const [confirming, setConfirming] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const [failure, setFailure] = useState<string>();
-  const [preview, setPreview] = useState<MapPreview>();
+  const [preview, setPreview] = useState<SiteMapPreview>();
   const [choosing, setChoosing] = useState<Choosing>();
-  const [view, setView] = useState<MapView>("use");
+  const [view, setView] = useState<SiteMapView>("use");
   // Against a current site, the map's Changes view shows what confirming
   // does, removed plots and obstacles included.
   const againstSite = draft.startedFrom !== undefined;
@@ -251,7 +251,7 @@ export function ImportReview({
 
   const nameOf = (id: string) => byId.get(id)?.name ?? "";
   const current = choosing ? land[choosing.land] : undefined;
-  const pickOnMap: MapPick | undefined = choosing && {
+  const pickOnMap: SiteMapPick | undefined = choosing && {
     prompt:
       labels["fix.choosingMatch.status"]?.({ name: current?.name ?? "" }) ?? "",
     current: current && {
@@ -430,7 +430,7 @@ export function ImportReview({
         bar={bar}
         map={
           <SiteMap
-            labels={labels}
+            words={messages.site}
             className="h-full"
             mapRef={mapRef}
             shapes={mapShapes}

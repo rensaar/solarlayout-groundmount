@@ -44,7 +44,9 @@ import { messages } from "@/lib/messages";
 <Field label={messages.projects.form.name}>
 ```
 
-The map and review components of `@rensaar/ui` take their words from the catalog too, under `site`, through `siteLabels()`. The library's own words are defaults. To change a sentence, change the catalog: it needs no design change and no library release ([ADR 044](../adr/044-the-app-owns-its-words.md)). A key that the library adds must be added to the catalog, or a test fails.
+The site map (`packages/ui`) takes its words from the catalog as data: `words={messages.site}`. The typecheck fails when the catalog lacks a word that it needs.
+
+The review components of `@rensaar/ui` take their words from the catalog too, under `site`, through `siteLabels()`. The library's own words are defaults. To change a sentence, change the catalog: it needs no design change and no library release ([ADR 044](../adr/044-the-app-owns-its-words.md)). A key that the library adds must be added to the catalog, or a test fails.
 
 A value goes into a string through a `{placeholder}`, filled with `fill` from `web/application/projects/view.ts`: `"Use at most {limit} characters."`. Never build a sentence from pieces: word order differs between languages.
 

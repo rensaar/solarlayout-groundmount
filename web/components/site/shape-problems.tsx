@@ -8,7 +8,7 @@ import {
   ProposedMatch,
   RepairDone,
 } from "@rensaar/ui";
-import type { MapPreview, SiteShape } from "@rensaar/ui/map";
+import type { SiteMapPreview, SiteShape } from "@solarlayout/ui/site/site-map";
 import { fill } from "@/application/projects/view";
 import { fixesOf, type Fix } from "@/application/site/fixes";
 import { formatLength, type CurrentLand } from "@/application/site/view";
@@ -61,7 +61,7 @@ export function ShapeProblems({
   onLeaveOut: () => void;
   onMark: (use: "plot") => void;
   /** What a fix would do, drawn on the map, or nothing. */
-  onPreview: (preview?: MapPreview) => void;
+  onPreview: (preview?: SiteMapPreview) => void;
   /** Choose another shape for this plot or obstacle. */
   onChooseMatch: (land: string) => void;
   /** Choose again the points that make this joined plot. */
@@ -208,7 +208,7 @@ export function hasProblems(facts: DraftShape, parts: readonly Part[]) {
 
 // The straight line that would close an open boundary: from its last point
 // back to its first.
-function closingOf(shape: SiteShape, gap: number): MapPreview | undefined {
+function closingOf(shape: SiteShape, gap: number): SiteMapPreview | undefined {
   const { geometry } = shape;
   if (geometry.type !== "LineString") return undefined;
   const first = geometry.coordinates[0];
@@ -229,7 +229,7 @@ function keepingOf(
   fix: Extract<Fix, { kind: "crossing" }>,
   parts: readonly Part[],
   id: string,
-): MapPreview | undefined {
+): SiteMapPreview | undefined {
   const kept = fix.parts.find((it) => String(it.index) === id);
   const dropped = fix.parts.find((it) => String(it.index) !== id);
   const keep = kept && parts[kept.index];

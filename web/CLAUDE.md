@@ -13,14 +13,18 @@ you use a Next.js API.
 - Before building or restyling a screen, read the brand book and the
   component's card in `rensaar-ui/design/web-ds/`, the pinned copy of the
   Rensaar Web Design System, and say its version. Build only from
-  `@rensaar/ui` and the theme utilities in `@rensaar/ui/theme.css`. The
+  `@rensaar/ui`, `@solarlayout/ui` and the theme utilities in
+  `@rensaar/ui/theme.css`. The
   `rensaar-design-system` plugin is for print: do not use it here.
 - No hex, rgb, px or arbitrary Tailwind values in square brackets, no new
   colours, no emoji. Clerk's look is the library's `clerkAppearance`: style
   nothing of Clerk's here. A missing part that any product could use is a
   library finding, fixed in `rensaar-ui`, never a lookalike here. A component
   that knows about this product never goes to the library
-  ([ADR 045](../docs/adr/045-product-components-live-in-this-repository.md)).
+  ([ADR 045](../docs/adr/045-product-components-live-in-this-repository.md)):
+  if it can be shown with made-up data it goes in `packages/ui`
+  ([Add a product component](../docs/how-to/add-a-product-component.md)), and
+  if it needs a route, a session or the API it stays here.
   Record a finding in
   [`docs/library-findings.md`](../docs/library-findings.md).
 - Write each string for the person who reads it on that screen, in that
@@ -32,6 +36,8 @@ you use a Next.js API.
   component through `lib/messages.ts`, never as a literal. Library components
   with built-in words (`ThemeSwitch`, `SkipLink`) get them from the catalog
   too.
+- A component of `@solarlayout/ui` takes its words as data:
+  `words={messages.site}`. The typecheck fails when the catalog lacks one.
 - The app owns its words
   ([ADR 044](../docs/adr/044-the-app-owns-its-words.md)). The library's
   `SITE_WORDS` are defaults: the catalog may say something else under the same
