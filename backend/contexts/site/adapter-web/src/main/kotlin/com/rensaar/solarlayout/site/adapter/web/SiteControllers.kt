@@ -146,7 +146,7 @@ class SiteImportsController(
                     )
                 nextPage(SiteImportsApi.PATH_LIST_DRAFT_SHAPES, importId, cursorOf(it.place), limit, more)
             }
-        return ResponseEntity.ok(DraftShapePage(page.items.map { it.toResponse(listed) }, next))
+        return ResponseEntity.ok(DraftShapePage(page.items.map { it.toResponse(listed.facts) }, next))
     }
 
     override fun listSiteChanges(
@@ -193,7 +193,7 @@ class SiteImportsController(
     ): ResponseEntity<DraftMap> {
         val query = GetDraftMap.Query(SiteImportId.parse(importId), filterOf(blocker, notice, insidePlot))
         val map = site.getMap(CurrentActor.get(), query)
-        return ResponseEntity.ok().contentType(GEO_JSON).body(map.import.toMap(map.shapes, map.overlaps, map.distances))
+        return ResponseEntity.ok().contentType(GEO_JSON).body(map.import.toMap(map.shapes, map.facts))
     }
 
     override fun listShapesInMapArea(

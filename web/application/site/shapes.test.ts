@@ -34,51 +34,49 @@ const line = {
 
 const feature = (
   place: number,
-  properties: Partial<DraftFeature["properties"]> = {},
+  facts: Partial<DraftShape> = {},
   geometry: DraftFeature["geometry"] = square,
+  repaired?: DraftFeature["geometry"],
 ): DraftFeature => ({
   id: place,
   geometry,
   properties: {
-    place,
-    folder: [],
-    kind: "area",
-    defects: [],
-    ...properties,
+    shape: {
+      place,
+      folder: [],
+      kind: "area",
+      joinedFrom: [],
+      defects: [],
+      marks: ["plot", "obstacle", "left-out"],
+      marksOff: [],
+      joinable: false,
+      factsTaken: [],
+      blockers: [],
+      notices: [],
+      ...facts,
+    },
+    repaired,
   },
-});
-
-const fact = (place: number, facts: Partial<DraftShape> = {}): DraftShape => ({
-  place,
-  folder: [],
-  kind: "area",
-  joinedFrom: [],
-  defects: [],
-  marks: ["plot", "obstacle", "left-out"],
-  marksOff: [],
-  joinable: false,
-  factsTaken: [],
-  blockers: [],
-  notices: [],
-  ...facts,
 });
 
 describe("a draft's shapes on the map", () => {
   it("draw a repaired shape as repaired, and say what the person should look at", () => {
-    const [repaired, open] = draftShapes(
+    const [repaired, open, undone] = draftShapes(
       [
-        feature(1, {
-          repaired: closed,
-          defects: [{ kind: "gap", state: "repaired" }],
-        }),
+        feature(
+          1,
+          { defects: [{ kind: "gap", state: "repaired" }] },
+          square,
+          closed,
+        ),
         feature(2, {
           defects: [
             { kind: "self-crossing", state: "repaired" },
             { kind: "other", state: "open", reason: "hole-cannot-be-cut" },
           ],
         }),
+        feature(3, { defects: [{ kind: "gap", state: "undone" }] }),
       ],
-      [],
       [],
     );
 
@@ -86,18 +84,17 @@ describe("a draft's shapes on the map", () => {
     expect(repaired?.statuses).toEqual(["repair"]);
     expect(open?.geometry).toEqual(square);
     expect(open?.statuses).toEqual(["defect", "repair"]);
+    expect(undone?.statuses).toEqual(["defect"]);
   });
 
   it("ask to check what the API says is missing, and nothing else", () => {
-    const obstacle = { mark: "obstacle", obstacleType: "tree" } as const;
     const shapes = draftShapes(
-      [1, 2, 3, 4].map((place) => feature(place, obstacle)),
       [
-        fact(1, { blockers: ["no-height"] }),
-        fact(2, { blockers: ["no-type", "open-defect"] }),
-        fact(3, { voltageToCheck: "not-known" }),
+        feature(1, { blockers: ["no-height"] }),
+        feature(2, { blockers: ["no-type", "open-defect"] }),
+        feature(3, { voltageToCheck: "not-known" }),
         // It has no height either, and the API does not ask for one.
-        fact(4, { blockers: ["unanswered-match"] }),
+        feature(4, { blockers: ["unanswered-match"] }),
       ],
       [],
     );
@@ -110,25 +107,23 @@ describe("a draft's shapes on the map", () => {
     ]);
   });
 
-  it("carry an obstacle's facts from the list, in the units the map shows", () => {
+  it("carry an obstacle's facts in the units the map shows", () => {
     const [tl] = draftShapes(
       [
         feature(
           1,
-          { mark: "obstacle", obstacleType: "transmission-line", kind: "line" },
+          {
+            mark: "obstacle",
+            kind: "line",
+            obstacle: {
+              type: "transmission-line",
+              height: { value: 25, unit: "m" },
+              lineVoltage: { value: 132_000, unit: "V" },
+              lineCurrent: "dc",
+            },
+          },
           line,
         ),
-      ],
-      [
-        fact(1, {
-          kind: "line",
-          obstacle: {
-            type: "transmission-line",
-            height: { value: 25, unit: "m" },
-            lineVoltage: { value: 132_000, unit: "V" },
-            lineCurrent: "dc",
-          },
-        }),
       ],
       [],
     );
@@ -147,7 +142,6 @@ describe("a draft's shapes on the map", () => {
         feature(1, { name: "A", mark: "plot" }),
         feature(2, { name: "B", mark: "plot" }),
       ],
-      [],
       [{ places: [1, 2], area: { value: 40, unit: "m2" } }],
     );
 
@@ -163,7 +157,6 @@ describe("the shapes the Changes view draws", () => {
       feature(2, { match: { id: "plot_2", state: "proposed", overlap: 0.9 } }),
       feature(3),
     ],
-    [],
     [],
   );
   const land = {

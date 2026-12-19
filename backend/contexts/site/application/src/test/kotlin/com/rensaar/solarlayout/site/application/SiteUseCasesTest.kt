@@ -242,7 +242,7 @@ class SiteUseCasesTest {
         described.linesToCheck shouldBe setOf(2)
         site.listShapes(member, ListDraftShapes.Query(draft.id, after = 1, limit = 10)).apply {
             page.items.map { it.place } shouldContainExactly listOf(2)
-            voltagesToCheck shouldBe mapOf(2 to VoltageToCheck.NOT_KNOWN)
+            facts.voltagesToCheck shouldBe mapOf(2 to VoltageToCheck.NOT_KNOWN)
         }
         val confirmed = site.confirm(member, described.import.ref())
         val revision = site.getRevision(member, GetSiteRevision.Query(confirmed.site.id, 1))
@@ -316,10 +316,10 @@ class SiteUseCasesTest {
         val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, plot.id)).candidates
 
         // The corrected triangle is 2 thirds of the plot's.
-        listed.overlaps.keys shouldBe setOf(1)
-        listed.overlaps.getValue(1) shouldBe (2.0 / 3 plusOrMinus 0.001)
-        mapped.overlaps shouldBe listed.overlaps
-        candidates.map { it.place to it.overlap } shouldContainExactly listOf(1 to listed.overlaps.getValue(1))
+        listed.facts.overlaps.keys shouldBe setOf(1)
+        listed.facts.overlaps.getValue(1) shouldBe (2.0 / 3 plusOrMinus 0.001)
+        mapped.facts.overlaps shouldBe listed.facts.overlaps
+        candidates.map { it.place to it.overlap } shouldContainExactly listOf(1 to listed.facts.overlaps.getValue(1))
         shouldThrow<NotFound> { site.listCandidates(member, ListMatchCandidates.Query(draft.id, PlotId.next(ids))) }
     }
 
@@ -333,11 +333,14 @@ class SiteUseCasesTest {
         val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, line.id)).candidates
 
         // 0.00002° of latitude is about 2.2 m.
-        listed.distances.keys shouldBe setOf(1)
-        listed.distances.getValue(1).metres shouldBe (2.2 plusOrMinus 0.05)
-        listed.overlaps.keys.shouldBeEmpty()
-        mapped.distances shouldBe listed.distances
-        candidates.map { it.place to it.distance } shouldContainExactly listOf(1 to listed.distances.getValue(1))
+        listed.facts.distances.keys shouldBe setOf(1)
+        listed.facts.distances
+            .getValue(1)
+            .metres shouldBe (2.2 plusOrMinus 0.05)
+        listed.facts.overlaps.keys
+            .shouldBeEmpty()
+        mapped.facts.distances shouldBe listed.facts.distances
+        candidates.map { it.place to it.distance } shouldContainExactly listOf(1 to listed.facts.distances.getValue(1))
     }
 
     @Test

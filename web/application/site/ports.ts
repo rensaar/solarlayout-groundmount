@@ -3,7 +3,6 @@ import type {
   BuildableAreaPreview,
   Download,
   DraftMap,
-  DraftShape,
   LandFileUpload,
   Mark,
   MatchCandidates,
@@ -111,9 +110,8 @@ export interface SiteBackend {
   changeInProgress(projectId: string): Promise<SiteImportOverview | null>;
   /** The import, or null when the caller's organisation has none with this ID. */
   findImport(importId: string): Promise<SiteImport | null>;
+  /** Every shape of the draft in 1 read, with its facts. */
   map(importId: string, filter?: ShapeFilter): Promise<DraftMap>;
-  /** Every shape of the draft with its facts, read page by page. */
-  shapes(importId: string, filter?: ShapeFilter): Promise<DraftShape[]>;
   mark(
     draft: DraftRef,
     selection: Selection,

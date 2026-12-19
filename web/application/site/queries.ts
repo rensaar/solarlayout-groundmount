@@ -42,19 +42,19 @@ export async function review(
   if (found === null) return null;
   const { siteId, startedFrom } = found;
   const fromSite = siteId !== undefined && startedFrom !== undefined;
-  const [map, facts, from, changes] = await Promise.all([
+  const [map, from, changes] = await Promise.all([
     site.map(importId),
-    site.shapes(importId),
     fromSite ? site.revision(siteId, startedFrom) : null,
     fromSite ? site.changes(importId) : [],
   ]);
+  const facts = map.features.map((it) => it.properties.shape);
   return {
     import: found,
-    shapes: draftShapes(map.features, facts, found.overlaps),
+    shapes: draftShapes(map.features, found.overlaps),
     facts: Object.fromEntries(facts.map((it) => [String(it.place), it])),
     parts: Object.fromEntries(
-      map.features.flatMap(({ properties }) =>
-        properties.parts ? [[String(properties.place), properties.parts]] : [],
+      map.features.flatMap(({ id, properties }) =>
+        properties.parts ? [[String(id), properties.parts]] : [],
       ),
     ),
     land: Object.fromEntries([
@@ -108,7 +108,7 @@ export async function listed(
         : [{ notice: filter as NoticeKind }];
   const maps = await Promise.all(filters.map((it) => site.map(draft.id, it)));
   const places = new Set(
-    maps.flatMap((map) => map.features.map((it) => it.properties.place)),
+    maps.flatMap((map) => map.features.map((it) => it.id)),
   );
   return [...places].map(String);
 }

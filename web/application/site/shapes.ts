@@ -2,7 +2,6 @@ import type { ShapeStatus, SiteShape } from "@solarlayout/ui/site/site-map";
 import type {
   Area,
   BlockerKind,
-  Defect,
   DraftFeature,
   DraftShape,
   Geometry,
@@ -13,35 +12,20 @@ import type { CurrentLand } from "./view";
 const VOLTS_IN_A_KILOVOLT = 1000;
 
 /**
- * A draft's shapes as the map and the list show them. The map read gives
- * each shape as uploaded, its mark and its defects; the list read gives the
- * facts a person adds, such as an obstacle's height. They meet at the shape's
- * place in the file, which is also its id on the map. Nothing here decides a
- * rule: the API measures each shape, and says what it lacks and what it takes.
+ * A draft's shapes as the map and the list show them. A shape's place in the
+ * file is its id on the map. Nothing here decides a rule: the API measures
+ * each shape, and says what it lacks and what it takes.
  */
 export function draftShapes(
   features: readonly DraftFeature[],
-  facts: readonly DraftShape[],
   overlaps: readonly { places: number[]; area: Area }[],
 ): SiteShape[] {
-  const byPlace = new Map(facts.map((it) => [it.place, it]));
   const names = new Map(
-    features.map((it) => [it.properties.place, it.properties.name ?? ""]),
+    features.map((it) => [it.id, it.properties.shape.name ?? ""]),
   );
   return features.map(({ geometry, properties }) => {
-    const {
-      place,
-      name,
-      folder,
-      mark,
-      obstacleType,
-      match,
-      defects,
-      repaired,
-    } = properties;
-    const listed = byPlace.get(place);
-    const obstacle = listed?.obstacle;
-    const joinedFrom = listed?.joinedFrom ?? [];
+    const { shape, repaired } = properties;
+    const { place, obstacle } = shape;
     const shared = overlaps
       .filter((it) => it.places.includes(place))
       .flatMap((it) =>
@@ -55,15 +39,15 @@ export function draftShapes(
       );
     return {
       id: String(place),
-      name: name ?? "",
+      name: shape.name ?? "",
       geometry: shown(repaired ?? geometry),
-      use: mark ?? "unmarked",
-      folder,
-      area: listed?.measuredArea?.value,
-      perimeter: listed?.measuredPerimeter?.value,
-      length: listed?.measuredLength?.value,
-      areaInFile: listed?.areaInFile,
-      obstacleType: obstacle?.type ?? obstacleType,
+      use: shape.mark ?? "unmarked",
+      folder: shape.folder,
+      area: shape.measuredArea?.value,
+      perimeter: shape.measuredPerimeter?.value,
+      length: shape.measuredLength?.value,
+      areaInFile: shape.areaInFile,
+      obstacleType: obstacle?.type,
       height: obstacle?.height?.value,
       width: obstacle?.width?.value,
       voltage:
@@ -72,13 +56,14 @@ export function draftShapes(
           : obstacle.lineVoltage.value / VOLTS_IN_A_KILOVOLT,
       current:
         obstacle?.lineCurrent === "dc" ? "DC" : obstacle?.lineCurrent && "AC",
-      voltageToCheck: listed?.voltageToCheck,
-      factsTaken: listed?.factsTaken,
-      joinable: listed?.joinable,
+      voltageToCheck: shape.voltageToCheck,
+      factsTaken: shape.factsTaken,
+      joinable: shape.joinable,
       overlaps: shared.length > 0 ? shared : undefined,
-      statuses: statusesOf(defects, listed),
-      joinedFrom: joinedFrom.length > 0 ? joinedFrom.map(String) : undefined,
-      change: match?.state === "proposed" ? "match" : undefined,
+      statuses: statusesOf(shape),
+      joinedFrom:
+        shape.joinedFrom.length > 0 ? shape.joinedFrom.map(String) : undefined,
+      change: shape.match?.state === "proposed" ? "match" : undefined,
     } satisfies SiteShape;
   });
 }
@@ -86,14 +71,12 @@ export function draftShapes(
 /** The blockers that ask for a fact of an obstacle. The others have their own marks. */
 const FACTS_MISSING: readonly BlockerKind[] = ["no-type", "no-height"];
 
-function statusesOf(defects: readonly Defect[], listed?: DraftShape) {
+function statusesOf({ defects, voltageToCheck, blockers }: DraftShape) {
   const statuses: ShapeStatus[] = [];
-  if (defects.some((it) => it.state === "open")) statuses.push("defect");
+  if (defects.some((it) => it.state === "open" || it.state === "undone"))
+    statuses.push("defect");
   if (defects.some((it) => it.state === "repaired")) statuses.push("repair");
-  if (
-    listed?.voltageToCheck ||
-    listed?.blockers.some((it) => FACTS_MISSING.includes(it))
-  )
+  if (voltageToCheck || blockers.some((it) => FACTS_MISSING.includes(it)))
     statuses.push("to-check");
   return statuses.length > 0 ? statuses : undefined;
 }

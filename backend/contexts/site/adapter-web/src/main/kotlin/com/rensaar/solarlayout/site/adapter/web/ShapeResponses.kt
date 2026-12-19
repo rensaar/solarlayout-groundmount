@@ -14,7 +14,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionLineVolta
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionWidth
 import com.rensaar.solarlayout.site.adapter.web.api.Part
 import com.rensaar.solarlayout.site.adapter.web.api.ShapeKind
-import com.rensaar.solarlayout.site.application.ListDraftShapes
+import com.rensaar.solarlayout.site.application.ShapeFacts
 import com.rensaar.solarlayout.site.domain.AreaShape
 import com.rensaar.solarlayout.site.domain.Defect
 import com.rensaar.solarlayout.site.domain.DraftShape
@@ -24,7 +24,6 @@ import com.rensaar.solarlayout.site.domain.ObstacleType
 import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.VoltageToCheck
-import com.rensaar.solarlayout.site.domain.closingLengths
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShape as ApiDraftShape
 import com.rensaar.solarlayout.site.adapter.web.api.FactsTaken as ApiFactsTaken
 import com.rensaar.solarlayout.site.adapter.web.api.LineCurrent as ApiLineCurrent
@@ -42,29 +41,29 @@ import com.rensaar.solarlayout.site.adapter.web.api.VoltageToCheck as ApiVoltage
 // on a map (contracts/site.yaml).
 
 /**
- * The shape on the page that is [listed], with what the list found about it:
+ * The shape with the [facts] that the import finds about it:
  * the marks it can take and those it cannot, whether it can be joined, why
  * its voltage is to check, its blockers and notices, and the overlap or the
  * distance of its match when that is known.
  */
-internal fun DraftShape.toResponse(listed: ListDraftShapes.Result) =
+internal fun DraftShape.toResponse(facts: ShapeFacts) =
     ApiDraftShape(
         place = place,
         folder = folder,
         kind = kind(),
         joinedFrom = joinedFrom,
-        closingLength = listed.closingLengths[place]?.toClosingLength(),
+        closingLength = facts.closingLengths[place]?.toClosingLength(),
         defects = defects.map(Defect::toResponse),
         marks = marks.map { it.toResponse() },
         marksOff = marksOff.map { ApiMarkOff(it.mark.toResponse(), ApiMarkOffCause.valueOf(it.cause.name)) },
-        joinable = place in listed.joinable,
+        joinable = place in facts.joinable,
         factsTaken =
-            factsTaken.map { (kind, facts) ->
-                ApiFactsTaken(ApiObstacleType.valueOf(kind.name), facts.map { ApiObstacleFact.valueOf(it.name) })
+            factsTaken.map { (kind, taken) ->
+                ApiFactsTaken(ApiObstacleType.valueOf(kind.name), taken.map { ApiObstacleFact.valueOf(it.name) })
             },
-        blockers = listed.blockers[place].orEmpty().map { ApiProblemKind.valueOf(it.name) },
-        notices = listed.notices[place].orEmpty().map { ApiNoticeKind.valueOf(it.name) },
-        voltageToCheck = listed.voltagesToCheck[place]?.toResponse(),
+        blockers = facts.blockers[place].orEmpty().map { ApiProblemKind.valueOf(it.name) },
+        notices = facts.notices[place].orEmpty().map { ApiNoticeKind.valueOf(it.name) },
+        voltageToCheck = facts.voltagesToCheck[place]?.toResponse(),
         name = name,
         mark = mark?.toResponse(),
         areaInFile = areaInFile,
@@ -72,13 +71,13 @@ internal fun DraftShape.toResponse(listed: ListDraftShapes.Result) =
         measuredPerimeter =
             measuredPerimeter?.let { DraftShapeMeasuredPerimeter(it.metres, DraftShapeMeasuredPerimeter.Unit.M) },
         measuredLength = measuredLength?.let { DraftShapeMeasuredLength(it.metres, DraftShapeMeasuredLength.Unit.M) },
-        obstacle = if (mark == Mark.OBSTACLE) facts() else null,
-        match = match?.toResponse(listed.overlaps[place], listed.distances[place]),
+        obstacle = if (mark == Mark.OBSTACLE) obstacleFacts() else null,
+        match = match?.toResponse(facts.overlaps[place], facts.distances[place]),
     )
 
 private fun Length.toClosingLength() = DraftShapeClosingLength(metres, DraftShapeClosingLength.Unit.M)
 
-private fun DraftShape.facts() =
+private fun DraftShape.obstacleFacts() =
     ApiObstacleDescription(
         type = type?.toResponse(),
         lineVoltage = type?.lineVoltage?.toResponse(),
@@ -102,39 +101,20 @@ private fun DraftShape.kind() =
         is AreaShape -> ShapeKind.AREA
     }
 
-/**
- * The [shapes] of the import, as GeoJSON, with the import's version, and by
- * place the [overlaps] and [distances] of their matches.
- */
+/** The [shapes] of the import as GeoJSON, each with its [facts], and the import's version. */
 internal fun SiteImport.toMap(
     shapes: List<DraftShape>,
-    overlaps: Map<Int, Double>,
-    distances: Map<Int, Length>,
-): DraftMap {
-    val closingLengths = closingLengths()
-    val features = shapes.map { it.toFeature(overlaps[it.place], distances[it.place], closingLengths[it.place]) }
-    return DraftMap(DraftMap.Type.FEATURE_COLLECTION, version, features)
-}
+    facts: ShapeFacts,
+) = DraftMap(DraftMap.Type.FEATURE_COLLECTION, version, shapes.map { it.toFeature(facts) })
 
-private fun DraftShape.toFeature(
-    overlap: Double?,
-    distance: Length?,
-    closingLength: Length?,
-) = DraftFeature(
-    DraftFeature.Type.FEATURE,
-    place,
-    uploaded.toGeometry(),
-    DraftProperties(
-        place = place,
-        folder = folder,
-        kind = kind(),
-        defects = defects.map(Defect::toResponse),
-        name = name,
-        mark = mark?.toResponse(),
-        obstacleType = type?.toResponse(),
-        match = match?.toResponse(overlap, distance),
-        closingLength = closingLength?.toClosingLength(),
-        repaired = repaired?.toGeometry(),
-        parts = parts.map { Part(it.shape.toGeometry(), it.area.toDefectArea()) }.ifEmpty { null },
-    ),
-)
+private fun DraftShape.toFeature(facts: ShapeFacts) =
+    DraftFeature(
+        DraftFeature.Type.FEATURE,
+        place,
+        uploaded.toGeometry(),
+        DraftProperties(
+            shape = toResponse(facts),
+            repaired = repaired?.toGeometry(),
+            parts = parts.map { Part(it.shape.toGeometry(), it.area.toDefectArea()) }.ifEmpty { null },
+        ),
+    )

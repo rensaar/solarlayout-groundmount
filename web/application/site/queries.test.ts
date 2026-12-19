@@ -8,7 +8,7 @@ const mapOf = (...places: number[]): DraftMap => ({
   features: places.map((place) => ({
     id: place,
     geometry: { type: "Point", coordinates: [0, 0] },
-    properties: { place, folder: [], kind: "point", defects: [] },
+    properties: {} as DraftMap["features"][number]["properties"],
   })),
 });
 

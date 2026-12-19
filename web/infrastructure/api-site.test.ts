@@ -159,35 +159,4 @@ describe("apiSite", () => {
       blockers,
     });
   });
-
-  it("reads every page of a draft's shapes", async () => {
-    const shape = (place: number) => ({
-      place,
-      folder: [],
-      kind: "area",
-      joinedFrom: [],
-      defects: [],
-      marks: ["plot", "obstacle", "left-out"],
-      marksOff: [],
-      joinable: false,
-      factsTaken: [],
-      blockers: [],
-      notices: [],
-    });
-    const { site, sent } = answering(
-      {
-        status: 200,
-        body: {
-          items: [shape(1)],
-          next: "/v1/site-imports/simp_01/shapes?cursor=abc&limit=200",
-        },
-      },
-      { status: 200, body: { items: [shape(2)] } },
-    );
-
-    const shapes = await site.shapes("simp_01");
-
-    expect(shapes.map((it) => it.place)).toEqual([1, 2]);
-    expect(new URL(sent[1]!.url).searchParams.get("cursor")).toBe("abc");
-  });
 });

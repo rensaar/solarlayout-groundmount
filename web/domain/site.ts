@@ -55,7 +55,7 @@ export type LineCurrent = "ac" | "dc";
 export type DefectKind = "gap" | "self-crossing" | "crossing-hole" | "other";
 export type OtherReason =
   "too-few-corners" | "hole-cannot-be-cut" | "loop-in-a-hole";
-export type DefectState = "open" | "repaired" | "resolved";
+export type DefectState = "open" | "undone" | "repaired" | "resolved";
 export type ImportState = "draft" | "confirmed" | "discarded";
 export type MatchState = "identical" | "proposed" | "confirmed";
 export type ChangeKind = "added" | "removed" | "corrected" | "unchanged";
@@ -241,7 +241,7 @@ export interface SiteImportOverview {
   updatedAt: string;
 }
 
-/** 1 shape of a draft, with its facts, as the list read gives it. */
+/** 1 shape of a draft, with its facts. */
 export interface DraftShape {
   place: number;
   name?: string;
@@ -281,17 +281,9 @@ export interface DraftFeature {
   id: number;
   geometry: Geometry;
   properties: {
-    place: number;
-    name?: string;
-    folder: string[];
-    kind: ShapeKind;
-    mark?: Mark;
-    obstacleType?: ObstacleType;
-    match?: Match;
-    defects: Defect[];
+    shape: DraftShape;
     repaired?: Geometry;
     parts?: Part[];
-    closingLength?: Length;
   };
 }
 

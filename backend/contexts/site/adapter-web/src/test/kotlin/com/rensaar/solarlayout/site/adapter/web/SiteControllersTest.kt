@@ -126,7 +126,7 @@ class SiteControllersTest : SiteWebTest() {
             jsonPath("$.next") { doesNotExist() }
         }
         read("/v1/site-imports/$import/map").andExpect {
-            jsonPath("$.features[0].properties.match.state") { value("confirmed") }
+            jsonPath("$.features[0].properties.shape.match.state") { value("confirmed") }
         }
     }
 
@@ -151,7 +151,7 @@ class SiteControllersTest : SiteWebTest() {
             jsonPath("$.items[0].match.distance") { doesNotExist() }
         }
         read("/v1/site-imports/$import/map").andExpect {
-            jsonPath("$.features[1].properties.match.distance.value") { value(closeTo(2.2, 0.05)) }
+            jsonPath("$.features[1].properties.shape.match.distance.value") { value(closeTo(2.2, 0.05)) }
         }
         read("/v1/site-imports/$import/match-candidates/$line").andExpect {
             jsonPath("$.items[*].place") { value(contains(2)) }
@@ -294,10 +294,10 @@ class SiteControllersTest : SiteWebTest() {
         read("/v1/site-imports/$import/map").andExpect {
             header { string("Content-Type", startsWith("application/geo+json")) }
             jsonPath("$.features[0].geometry.type") { value("LineString") }
-            jsonPath("$.features[0].properties.defects[0].kind") { value("gap") }
-            jsonPath("$.features[0].properties.defects[0].gapLimit.value") { value(100.0) }
+            jsonPath("$.features[0].properties.shape.defects[0].kind") { value("gap") }
+            jsonPath("$.features[0].properties.shape.defects[0].gapLimit.value") { value(100.0) }
             jsonPath("$.features[1].id") { value(2) }
-            jsonPath("$.features[1].properties.defects[0].loopLimit.value") { value(1.0) }
+            jsonPath("$.features[1].properties.shape.defects[0].loopLimit.value") { value(1.0) }
             jsonPath("$.features[1].properties.parts.length()") { value(2) }
             jsonPath("$.features[1].properties.parts[0].geometry.type") { value("Polygon") }
             jsonPath("$.features[1].properties.parts[*].area.value") { value(everyItem(greaterThan(0.0))) }
@@ -324,7 +324,7 @@ class SiteControllersTest : SiteWebTest() {
             jsonPath("$.defects[0].reason") { value("too-few-corners") }
         }
         read("/v1/site-imports/$import/map").andExpect {
-            jsonPath("$.features[0].properties.defects[0].reason") { value("too-few-corners") }
+            jsonPath("$.features[0].properties.shape.defects[0].reason") { value("too-few-corners") }
         }
     }
 
@@ -432,7 +432,7 @@ class SiteControllersTest : SiteWebTest() {
             jsonPath("$.items[*].place") { value(contains(2)) }
         }
         read("/v1/site-imports/$import/map?blocker=open-defect").andExpect {
-            jsonPath("$.features[*].properties.place") { value(contains(1)) }
+            jsonPath("$.features[*].properties.shape.place") { value(contains(1)) }
         }
 
         mvc.post("/v1/site-imports/$import/confirm") { change(null, 2) }.andExpect {

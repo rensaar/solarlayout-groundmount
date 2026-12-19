@@ -595,7 +595,7 @@ paths:
         - site-imports
       summary: Get an import's map
       description: >-
-        Every shape of the import in 1 read, as GeoJSON in WGS 84, for a map. The geometry is the shape as uploaded; a repair and the parts to choose from are beside it. A blocker or a notice from the import's readiness limits it to the shapes it is about. Sent compressed to a client that accepts gzip. Needs site:read.
+        Every shape of the import in 1 read, as GeoJSON in WGS 84, for a map, each with the facts that the list of shapes gives. The geometry is the shape as uploaded; a repair and the parts to choose from are beside it. A blocker or a notice from the import's readiness limits it to the shapes it is about. Sent compressed to a client that accepts gzip. Needs site:read.
       parameters:
         - name: blocker
           in: query
@@ -636,11 +636,32 @@ paths:
                         - [75.91, 17.66]
                         - [75.92, 17.67]
                     properties:
-                      place: 1
-                      name: TL
-                      folder: []
-                      kind: line
-                      defects: []
+                      shape:
+                        place: 1
+                        name: TL
+                        folder: []
+                        kind: line
+                        mark: obstacle
+                        joinedFrom: []
+                        obstacle:
+                          type: transmission-line
+                          lineCurrent: ac
+                          height:
+                            value: 25
+                            unit: m
+                        measuredLength:
+                          value: 1532
+                          unit: m
+                        voltageToCheck: not-known
+                        marks: [plot, obstacle, left-out]
+                        marksOff: []
+                        joinable: false
+                        factsTaken:
+                          - type: transmission-line
+                            facts: [line-voltage, line-current]
+                        blockers: []
+                        notices: [line-to-check]
+                        defects: []
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"
         "403":
@@ -3873,41 +3894,11 @@ components:
         What a map shows about a shape.
       additionalProperties: false
       required:
-        - place
-        - folder
-        - kind
-        - defects
+        - shape
       properties:
-        place:
-          type: integer
-          format: int32
-          minimum: 1
-          description: Its place in the file's order.
-        name:
-          type: string
-          description: Its name.
-        folder:
-          type: array
-          description: The folders it lies in, from the outermost.
-          items:
-            type: string
-            maxLength: 1000
-        kind:
-          $ref: "#/components/schemas/ShapeKind"
-        mark:
-          $ref: "#/components/schemas/Mark"
-        obstacleType:
-          $ref: "#/components/schemas/ObstacleType"
-        match:
-          $ref: "#/components/schemas/Match"
-        closingLength:
-          description: For a plot joined from points, the distance from its last point back to its first, where it is closed at any distance.
-          $ref: "./shared.yaml#/components/schemas/Length"
-        defects:
-          type: array
-          description: What was wrong with it in the file.
-          items:
-            $ref: "#/components/schemas/Defect"
+        shape:
+          description: The shape with its facts, as the list of shapes gives it.
+          $ref: "#/components/schemas/DraftShape"
         repaired:
           description: The shape after its repairs, when it has any.
           $ref: "#/components/schemas/Geometry"

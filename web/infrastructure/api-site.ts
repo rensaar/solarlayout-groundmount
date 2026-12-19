@@ -5,7 +5,6 @@ import {
   type ConfirmOutcome,
   type DraftRef,
   type ReviewOutcome,
-  type ShapeFilter,
   type SiteBackend,
   type StartOutcome,
 } from "@/application/site/ports";
@@ -13,7 +12,6 @@ import type {
   BlockerKind,
   BuildableAreaPreview,
   DraftMap,
-  DraftShape,
   MatchCandidate,
   NotCandidate,
   Site,
@@ -118,26 +116,6 @@ export function apiSite(client: ApiClient): SiteBackend {
       );
       if (data === undefined) throw new ApiError(response.status, error);
       return data as DraftMap;
-    },
-
-    async shapes(importId, filter: ShapeFilter = {}) {
-      const items: DraftShape[] = [];
-      let cursor: string | undefined;
-      do {
-        const { data, error, response } = await api.GET(
-          "/v1/site-imports/{importId}/shapes",
-          {
-            params: {
-              path: { importId },
-              query: { ...filter, cursor, limit: PAGE },
-            },
-          },
-        );
-        if (data === undefined) throw new ApiError(response.status, error);
-        items.push(...(data.items as DraftShape[]));
-        cursor = cursorOf(data.next);
-      } while (cursor !== undefined);
-      return items;
     },
 
     async mark(draft, selection, mark) {
