@@ -125,7 +125,7 @@ classDiagram
 
 ## Site import
 
-Status: Proposed
+Status: Agreed, 20 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram
