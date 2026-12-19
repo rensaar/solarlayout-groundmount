@@ -764,7 +764,7 @@ paths:
         - site-outlines
       summary: List the suggested outlines
       description: >-
-        The outlines that may be the site's boundary, largest first, 1 page at a time: each clean outline in the file that holds other areas or lines (Q69). An outline is an area, or is joined from the lines of 1 folder. 1 inside another suggested outline is not listed. They are worked out once, when the draft starts, so a mark does not change them. Empty for a draft that started from the current revision. Needs site:read.
+        The outlines that may be the site's boundary, largest first, 1 page at a time: land that touches, overlaps or lies within 1 m is 1 outline, its outer boundary (Q72), and an outline that stands alone is listed when it holds other areas or lines (Q69). An outline is an area, or is joined from lines or areas. 1 inside another suggested outline is not listed. They are worked out once, when the draft starts, so a mark does not change them. Empty for a draft that started from the current revision. Needs site:read.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/Cursor"
         - $ref: "./shared.yaml#/components/parameters/Limit"
@@ -939,7 +939,7 @@ paths:
         - site-outlines
       summary: Accept suggested outlines as plots
       description: >-
-        Marks each outline as a plot, with the checks of any shape marked as a plot (Q68). An outline joined from lines becomes 1 shape more, after the file's shapes, and its lines stay as uploaded. When the project has a site, the plot is matched with its plots like any other shape. The response is the import's new summary. Needs site:manage.
+        Marks each outline as a plot, with the checks of any shape marked as a plot (Q68). A joined outline becomes 1 shape more, after the file's shapes, and the shapes it is joined from stay as uploaded. When the project has a site, the plot is matched with its plots like any other shape. The response is the import's new summary. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IfMatch"
       requestBody:
@@ -3094,7 +3094,7 @@ components:
     MarkOffCause:
       type: string
       description: >-
-        Why a shape cannot take a mark, as for a shape that is not a candidate. point-not-plot: a point is not a plot. joined-not-obstacle: a shape joined from points or lines makes a plot only. only-left-out: it can only be left out (Q56).
+        Why a shape cannot take a mark, as for a shape that is not a candidate. point-not-plot: a point is not a plot. joined-not-obstacle: a shape joined from other shapes makes a plot only. only-left-out: it can only be left out (Q56).
       enum:
         - point-not-plot
         - joined-not-obstacle
@@ -3118,7 +3118,7 @@ components:
     NotCandidateCause:
       type: string
       description: >-
-        Why a shape cannot be chosen. kind: an obstacle drawn as a line or a point takes only a shape of the same kind, and 1 drawn as an area only an area. point-not-plot: a point is not a plot. joined-not-obstacle: a shape joined from points or lines makes a plot only. no-overlap: it shares no land with the area. too-far: it lies further than the limit from the line or point. only-left-out: it can only be left out (Q56).
+        Why a shape cannot be chosen. kind: an obstacle drawn as a line or a point takes only a shape of the same kind, and 1 drawn as an area only an area. point-not-plot: a point is not a plot. joined-not-obstacle: a shape joined from other shapes makes a plot only. no-overlap: it shares no land with the area. too-far: it lies further than the limit from the line or point. only-left-out: it can only be left out (Q56).
       enum:
         - kind
         - point-not-plot
@@ -3269,7 +3269,7 @@ components:
     ShapeCounts:
       type: object
       description: >-
-        How many shapes the file holds, and how many plots were joined from its points or lines.
+        How many shapes the file holds, and how many plots were joined from its shapes.
       additionalProperties: false
       required:
         - points
@@ -3296,11 +3296,11 @@ components:
           type: integer
           format: int32
           minimum: 0
-          description: Plots joined from points or lines. They follow the file's shapes.
+          description: Plots joined from other shapes. They follow the file's shapes.
     MarkCounts:
       type: object
       description: >-
-        How many shapes are marked as plots and obstacles, and how many a confirmation leaves out. A point or line that a marked plot was joined from is not left out.
+        How many shapes are marked as plots and obstacles, and how many a confirmation leaves out. A shape that a marked plot was joined from is not left out.
       additionalProperties: false
       required:
         - plots
@@ -3403,19 +3403,19 @@ components:
           type: integer
           format: int32
           minimum: 1
-          description: The shape's place in the file's order. Absent for an outline joined from lines until it is accepted.
+          description: The shape's place in the file's order. Absent for a joined outline until it is accepted.
         name:
           type: string
-          description: The name of its shape in the draft. Absent when the file gives none, until the shape gets a default name such as Plot 1. An outline joined from lines has none until it is accepted (A49).
+          description: The name of its shape in the draft. Absent when the file gives none, until the shape gets a default name such as Plot 1. A joined outline has none until it is accepted (A49).
         folder:
           type: array
-          description: The folders it lies in, from the outermost.
+          description: The folders it lies in, from the outermost. For a joined outline, the ones that all its shapes share.
           items:
             type: string
             maxLength: 1000
         joinedFrom:
           type: array
-          description: The places of the lines it is joined from. Empty for an area.
+          description: The places of the lines and areas it is joined from. Empty for an outline that is 1 shape.
           items:
             type: integer
             format: int32
@@ -3468,7 +3468,7 @@ components:
     ShapesInside:
       type: object
       description: >-
-        How many shapes inside 1 plot have no mark yet. A shape is inside when at least 95% of its area or length is, and a point when it lies in the plot (A43). The lines or points that the plot was joined from do not count.
+        How many shapes inside 1 plot have no mark yet. A shape is inside when at least 95% of its area or length is, and a point when it lies in the plot (A43). The shapes that the plot was joined from do not count. A plot with 1 point alone inside is not listed.
       additionalProperties: false
       required:
         - place
@@ -3802,7 +3802,7 @@ components:
             $ref: "#/components/schemas/Defect"
         marks:
           type: array
-          description: The marks it can take. A point is not a plot, a shape joined from points or lines makes a plot only, and a shape that can only be left out takes left-out alone (Q56). Marking it otherwise is refused with cannot-be-that.
+          description: The marks it can take. A point is not a plot, a shape joined from other shapes makes a plot only, and a shape that can only be left out takes left-out alone (Q56). Marking it otherwise is refused with cannot-be-that.
           items:
             $ref: "#/components/schemas/Mark"
         marksOff:
@@ -4337,7 +4337,7 @@ components:
       description: >-
         What the user should know before confirming. A notice never stops the confirmation.
         unmarked: a shape outside each plot that nobody has marked, which is left out.
-        inside-plot: a shape inside a plot that nobody has marked, which is left out. It is not counted as unmarked too.
+        inside-plot: a shape inside a plot that nobody has marked, which is left out. It is not counted as unmarked too. 1 point alone inside a plot has neither notice.
         split-plot: an unmarked piece of a plot that the new file splits; its land is lost unless the user marks it.
         line-to-check: a transmission line whose voltage is not known, or is above the highest in the default setbacks.
         joined-plot: a plot joined from points that the user has not accepted, which is left out.
