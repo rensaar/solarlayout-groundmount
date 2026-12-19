@@ -3399,7 +3399,7 @@ components:
           description: The shape's place in the file's order. Absent for an outline joined from lines until it is accepted.
         name:
           type: string
-          description: Its name in the file. An outline joined from lines has none until it is accepted, and then gets a default name such as Plot 1 (A49).
+          description: The name of its shape in the draft. Absent when the file gives none, until the shape gets a default name such as Plot 1. An outline joined from lines has none until it is accepted (A49).
         folder:
           type: array
           description: The folders it lies in, from the outermost.
@@ -3967,7 +3967,7 @@ components:
           type: array
           description: The shapes at these places.
           minItems: 1
-          maxItems: 1000
+          maxItems: 100000
           items:
             type: integer
             format: int32
