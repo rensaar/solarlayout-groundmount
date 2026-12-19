@@ -107,6 +107,45 @@ export const Draft = meta.story({
   },
 });
 
+/** A row opens its shape; its checkbox only selects it. The keyboard stays on the row. */
+export const Checkboxes = meta.story({
+  play: async ({ args, canvasElement }) => {
+    const c = within(canvasElement);
+    const box = (name: string) =>
+      c.getByRole("checkbox", { name: fill(list.select, { name }) });
+    const folder = c.getByRole("checkbox", {
+      name: fill(list.selectFolder, { name: "Boundaries" }),
+    });
+    const user = userEvent.setup();
+
+    // The space round the box is its label.
+    await user.click(box("Plot 2").closest("label") ?? box("Plot 2"));
+    await expect(args.onSelectedIdsChange).toHaveBeenCalledTimes(1);
+    await expect(box("Plot 2")).toBeChecked();
+    await expect(folder).toBePartiallyChecked();
+    await expect(args.onShow).not.toHaveBeenCalled();
+    await expect(c.getByRole("treeitem", { name: /^Plot 2,/ })).toHaveFocus();
+
+    // With Shift, every shape from the last one used. The folder stays mixed.
+    await user.keyboard("{Shift>}");
+    await user.click(folder);
+    await user.click(box("Plot 3"));
+    await user.keyboard("{/Shift}");
+    await expect(args.onSelectedIdsChange).toHaveBeenLastCalledWith(
+      ["plot-2", "plot-1", "plot-3"],
+      true,
+    );
+    await expect(folder).toBePartiallyChecked();
+
+    // Then the whole folder, and nothing.
+    await user.click(folder);
+    await expect(folder).toBeChecked();
+    await user.click(folder);
+    await expect(folder).not.toBeChecked();
+    await expect(box("Plot 2")).not.toBeChecked();
+  },
+});
+
 /** With the import summary above it, as the review shows it. */
 export const WithTheSummary = meta.story({
   args: {

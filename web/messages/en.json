@@ -1204,6 +1204,8 @@
       "filters": "Show shapes",
       "removeFilter": "Remove filter: {filter}",
       "selectAll": "Select all {count}",
+      "select": "Select {name}",
+      "selectFolder": "Select the shapes in {name}",
       "some": "{shown} of {total}",
       "expand": "Expand {name}",
       "collapse": "Collapse {name}",

@@ -36,6 +36,9 @@ export interface ShapeListWords {
     filters: string;
     removeFilter: string;
     selectAll: string;
+    /** A row's checkbox. */
+    select: string;
+    selectFolder: string;
     some: string;
     expand: string;
     collapse: string;

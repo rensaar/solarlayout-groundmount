@@ -17,7 +17,7 @@ import { ChevronDown, Folder, FolderOpen, Search } from "lucide-react";
 import { component } from "@rensaar/tokens";
 import {
   Button,
-  CheckboxMark,
+  Checkbox,
   cn,
   EmptyState,
   Icon,
@@ -416,8 +416,10 @@ export function ShapeList({
     return true;
   };
 
-  function handleClick(event: MouseEvent, row: ListRow) {
+  function handleClick(event: MouseEvent<HTMLElement>, row: ListRow) {
     setVisited(row.key);
+    // A click on the checkbox leaves the keyboard on its row.
+    event.currentTarget.focus({ preventScroll: true });
     if (pick) open(row);
     else if (event.shiftKey) extend(row);
     else if (isBox(event) || event.metaKey || event.ctrlKey) tick(row);
@@ -811,7 +813,8 @@ export function ShapeList({
           />
         </span>
         {pick ? null : (
-          <Tick
+          <RowCheckbox
+            label={fill(list.selectFolder, { name: row.name })}
             checked={on === row.ids.length}
             indeterminate={on > 0 && on < row.ids.length}
           />
@@ -829,7 +832,12 @@ export function ShapeList({
     return (
       <>
         <span className="size-icon-md shrink-0" />
-        {pick ? null : <Tick checked={ticks && selected.has(shape.id)} />}
+        {pick ? null : (
+          <RowCheckbox
+            label={fill(list.select, { name: shape.name })}
+            checked={ticks && selected.has(shape.id)}
+          />
+        )}
         <MapSwatch size="sm" of={swatchOf(shape)} />
         <span className="min-w-0 flex-1 truncate">{shape.name}</span>{" "}
         {pick ? (
@@ -857,11 +865,41 @@ export function ShapeList({
   }
 }
 
-/** A box to click. The row says what is chosen, and Space ticks it. */
-function Tick(props: { checked: boolean; indeterminate?: boolean }) {
+/**
+ * A row's checkbox, for a pointer: the row keeps the keyboard, where Space
+ * does the same. The row takes the click, with its Shift, and ticks.
+ */
+function RowCheckbox({
+  label,
+  checked,
+  indeterminate = false,
+}: {
+  label: string;
+  checked: boolean;
+  indeterminate?: boolean;
+}) {
   return (
-    <span data-part="check" className="flex shrink-0 cursor-pointer touch-area">
-      <CheckboxMark {...props} />
+    <span
+      data-part="check"
+      className="flex shrink-0"
+      // A click on the label comes again from the input: the row takes that one.
+      onClick={(event) => {
+        if (!(event.target instanceof HTMLInputElement))
+          event.stopPropagation();
+      }}
+    >
+      <Checkbox
+        className="touch-area"
+        tabIndex={-1}
+        checked={checked}
+        indeterminate={indeterminate}
+        // The browser clears the dash on a click, even when some stay unticked.
+        onChange={(event) => {
+          event.currentTarget.indeterminate = indeterminate;
+        }}
+      >
+        <span className="sr-only">{label}</span>
+      </Checkbox>
     </span>
   );
 }

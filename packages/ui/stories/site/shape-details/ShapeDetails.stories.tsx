@@ -1,5 +1,5 @@
 import { type ComponentProps, useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, mocked, userEvent, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { fill } from "../../../src/lib/words";
 import {
@@ -121,11 +121,10 @@ export const ChangingTheType = meta.story({
     const c = within(canvasElement);
     const type = c.getByRole("combobox", { name: details.type });
     await userEvent.selectOptions(type, shapeWords.type.canal);
-    await expect(args.onChange).toHaveBeenLastCalledWith({
-      obstacleType: "canal",
-      voltage: undefined,
-      current: undefined,
-    });
+    // The cleared facts are named, not left out: the page sends them on.
+    await expect(mocked(args.onChange).mock.lastCall).toStrictEqual([
+      { obstacleType: "canal", voltage: undefined, current: undefined },
+    ]);
     await expect(
       c.queryByRole("textbox", { name: details.voltage }),
     ).not.toBeInTheDocument();
