@@ -324,13 +324,63 @@ class ImportAgainTest {
     }
 
     @Test
-    fun `land that touches a plot, or shares up to 1 m² with it, is not proposed as it`() {
+    fun `an area is proposed only when it covers at least half of the plot or the obstacle (Q65)`() {
+        val pond = obstacle(rectangle(300, 300, 20, 20), Drawn.facts(ObstacleKind.WATER_BODY))
+        val current = revision(field, obstacles = listOf(pond))
+
+        val halves = draft(rectangle(49.9, 0, 100, 100), rectangle(309.9, 300, 20, 20), current = current)
+        val less = draft(rectangle(50.1, 0, 100, 100), rectangle(310.1, 300, 20, 20), current = current)
+
+        halves.shapes.map { it.match?.state } shouldContainExactly listOf(PROPOSED, PROPOSED)
+        less.shapes.map { it.match } shouldContainExactly listOf(null, null)
+        // The user can still choose a shape that covers less.
+        val plot = current.plots.single()
+        less.confirmMatch(1, plot.id, current)[1].match shouldBe Match(plot.id, CONFIRMED)
+    }
+
+    @Test
+    fun `pieces that cover at least half of a plot together propose the largest of them (Q67)`() {
+        val current = revision(field)
+        val plot = current.plots.single()
+        val (south, north) = rectangle(0, 0, 100, 45) to rectangle(0, 54, 100, 46)
+
+        draft(south, north, current = current).shapes.map { it.match } shouldContainExactly
+            listOf(null, Match(plot.id, PROPOSED))
+        draft(south, rectangle(0, 54, 100, 4), current = current).shapes.map { it.match } shouldContainExactly
+            listOf(null, null)
+        // The same piece drawn twice covers its land once.
+        draft(south, south, current = current).shapes.map { it.match } shouldContainExactly listOf(null, null)
+        // A piece is drawn as an area (A35), so lines do not add up.
+        draft(
+            LineShape(south.outer),
+            LineShape(north.outer),
+            current = current,
+        ).shapes.map { it.match } shouldContainExactly
+            listOf(null, null)
+    }
+
+    @Test
+    fun `small areas inside a plot that cover little of it are neither proposed nor its pieces (Q65, A35)`() {
         val current = revision(field)
 
-        draft(rectangle(100, 0, 100, 100), current = current)[1].match.shouldBeNull()
-        // 5 mm over 100 m is 0.5 m², an error of drawing. 5 cm is 5 m².
-        draft(rectangle(99.995, 0, 100, 100), current = current)[1].match.shouldBeNull()
-        draft(rectangle(99.95, 0, 100, 100), current = current)[1].match?.state shouldBe PROPOSED
+        val draft = draft(rectangle(10, 10, 8, 10), rectangle(40, 40, 8, 10), current = current)
+
+        draft.shapes.map { it.match } shouldContainExactly listOf(null, null)
+        draft.splitPlots(current).shouldBeEmpty()
+        draft.readiness(1, current, rules).notices shouldContain Notice(NoticeKind.REMOVED)
+    }
+
+    @Test
+    fun `a piece that the user closes counts with the other pieces`() {
+        val current = revision(rectangle(0, 0, 400, 400))
+        val openPiece = AreaShape(path(0 to 210, 400 to 210, 400 to 400, 0 to 400))
+        val draft = draft(rectangle(0, 0, 400, 180), openPiece, current = current)
+
+        val closed = draft.resolve(2, Resolution.CloseWithStraightLine, current, now)
+
+        draft.shapes.map { it.match } shouldContainExactly listOf(null, null)
+        closed.shapes.map { it.match } shouldContainExactly
+            listOf(null, Match(current.plots.single().id, PROPOSED))
     }
 
     @Test

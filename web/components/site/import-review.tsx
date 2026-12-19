@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { flushSync } from "react-dom";
 import {
   Button,
   Dialog,
@@ -21,6 +22,7 @@ import {
   type SiteMapPreview,
   type SiteMapView,
   type SiteShape,
+  type SweptArea,
 } from "@solarlayout/ui/site/site-map";
 import {
   ConfirmImportDialog,
@@ -34,11 +36,17 @@ import {
   type ShapeMarkOff,
 } from "@solarlayout/ui/site/shape-details";
 import { ShapeList, type ShapeFilter } from "@solarlayout/ui/site/shape-list";
-import { fill } from "@/application/projects/view";
-import { pickTagOf, type PickTag } from "@/application/site/fixes";
+import {
+  outlineName,
+  SuggestedOutlines,
+} from "@solarlayout/ui/site/suggested-outlines";
+import { fill, plural } from "@/application/projects/view";
+import { pickTagOf, resolvedIn, type PickTag } from "@/application/site/fixes";
+import { selectionOf, type Swept } from "@/application/site/selection";
 import { removedIds, withChanges } from "@/application/site/shapes";
 import {
   descriptionOf,
+  formatArea,
   formatLength,
   type CurrentLand,
 } from "@/application/site/view";
@@ -49,18 +57,23 @@ import type {
   MatchCandidates,
   ShapeKind,
   Part,
+  PassedOver,
   SiteImport,
+  SuggestedOutline,
 } from "@/domain/site";
 import {
+  acceptOutlines,
   confirmImport,
   describeShape,
   discardImport,
   joinPoints,
+  leaveOutRest,
   listedShapes,
   markShapes,
   confirmMatch,
   matchCandidates,
   type ReviewStep,
+  shapesInMapArea,
 } from "@/app/(app)/projects/site-actions";
 import { siteImagery } from "@/lib/imagery";
 import { messages } from "@/lib/messages";
@@ -115,6 +128,7 @@ export function ImportReview({
   parts,
   land,
   changes,
+  outlines,
 }: {
   projectId: string;
   draft: SiteImport;
@@ -127,6 +141,8 @@ export function ImportReview({
   land: Record<string, CurrentLand>;
   /** What confirming does to each plot and obstacle. Empty for a project with no site. */
   changes: SiteChange[];
+  /** The outlines that may be the site's boundary, largest first. */
+  outlines: SuggestedOutline[];
   /** The revision that confirming makes. */
 }) {
   const router = useRouter();
@@ -136,7 +152,20 @@ export function ImportReview({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [filter, setFilter] = useState<ShapeFilter>("all");
   const [filteredIds, setFilteredIds] = useState<string[]>();
-  const [panel, setPanel] = useState("shapes");
+  /** The plot that the inside-plot filter is about, by its id. */
+  const [insideId, setInsideId] = useState<string>();
+  const swept = useRef<Swept>(undefined);
+  const sweeps = useRef(0);
+  const [chosen, setChosen] = useState<number[]>([]);
+  /** The outline last shown on the map. */
+  const [shownOutline, setShownOutline] = useState<number>();
+  const [passedOver, setPassedOver] = useState<PassedOver[]>();
+  // A boundary still to accept is the first thing to look at.
+  const [panel, setPanel] = useState(
+    outlines.some((it) => !it.accepted && !it.cannotAccept)
+      ? "outlines"
+      : "shapes",
+  );
   const [blocked, setBlocked] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [discarding, setDiscarding] = useState(false);
@@ -173,13 +202,17 @@ export function ImportReview({
   useEffect(() => {
     if (USE_FILTERS.includes(filter)) return;
     let latest = true;
-    void listedShapes({ importId: draft.id, filter }).then((ids) => {
+    void listedShapes({
+      importId: draft.id,
+      filter,
+      ...(filter === "inside-plot" ? { insidePlot: Number(insideId) } : {}),
+    }).then((ids) => {
       if (latest) setFilteredIds(ids);
     });
     return () => {
       latest = false;
     };
-  }, [draft.id, draft.version, filter]);
+  }, [draft.id, draft.version, filter, insideId]);
 
   const byId = useMemo(
     () => new Map(shapes.map((it) => [it.id, it])),
@@ -208,6 +241,7 @@ export function ImportReview({
           break;
         }
         version = result.version;
+        if (result.passedOver?.length) setPassedOver(result.passedOver);
       }
       router.refresh();
     });
@@ -216,7 +250,12 @@ export function ImportReview({
   function mark(ids: readonly string[], use: SiteShape["use"]) {
     if (use === "unmarked" || ids.length === 0) return;
     change((version) =>
-      markShapes({ ...ref, version, places: ids.map(Number), mark: use }),
+      markShapes({
+        ...ref,
+        version,
+        selection: selectionOf(ids, shapes, draft.version, swept.current),
+        mark: use,
+      }),
     );
   }
 
@@ -239,6 +278,25 @@ export function ImportReview({
   function select(ids: string[]) {
     setPreview(undefined);
     setSelectedIds(ids.filter((id) => byId.has(id)));
+  }
+
+  /** Selects what the backend finds in a map area: the shapes wholly inside it. */
+  function sweep(area: SweptArea, how: "only" | "add" | "remove") {
+    sweeps.current += 1;
+    const turn = sweeps.current;
+    startTransition(async () => {
+      const ids = await shapesInMapArea({ importId: draft.id, area });
+      // A later area was drawn while this one was on its way.
+      if (turn !== sweeps.current) return;
+      const found = new Set(ids);
+      setPreview(undefined);
+      if (how === "only") swept.current = { area, ids, version: draft.version };
+      setSelectedIds((now) => {
+        if (how === "only") return ids;
+        const others = now.filter((id) => !found.has(id));
+        return how === "add" ? [...others, ...ids] : others;
+      });
+    });
   }
 
   function chooseMatch(landId: string) {
@@ -279,20 +337,33 @@ export function ImportReview({
     onCancel: () => setChoosing(undefined),
   };
 
-  function narrow(next: ShapeFilter) {
-    if (next === filter) return;
+  function narrow(next: ShapeFilter, plotId?: string) {
+    if (next === filter && plotId === insideId) return;
     setFilter(next);
+    setInsideId(plotId);
     setFilteredIds(undefined);
   }
 
-  function confirm() {
-    if (toResolve > 0) {
+  /** Moves to the summary, which says what stops the confirmation. */
+  function showBlocked() {
+    // The summary takes the focus only once its panel is shown.
+    flushSync(() => {
       setBlocked(true);
       setPanel("shapes");
-      summaryRef.current?.focus();
-      return;
-    }
-    setConfirming(true);
+    });
+    summaryRef.current?.focus();
+  }
+
+  function confirm() {
+    if (toResolve > 0) showBlocked();
+    else setConfirming(true);
+  }
+
+  function showToResolve() {
+    const place = resolvedIn(draft, outlines);
+    if (place === "summary") return showBlocked();
+    setPanel(place);
+    if (place === "shapes") narrow("to-resolve");
   }
 
   const bar = (
@@ -310,10 +381,7 @@ export function ImportReview({
       onBack={() => router.push(projectPath(projectId))}
       backLabel={r.back}
       toResolve={toResolve}
-      onToResolve={() => {
-        setPanel("shapes");
-        narrow("to-resolve");
-      }}
+      onToResolve={showToResolve}
       secondary={{
         label: r.discard,
         menuLabel: r.discardMenu,
@@ -326,6 +394,13 @@ export function ImportReview({
       }}
     />
   );
+
+  const insidePlots = draft.shapesInside.map(({ place, ...it }) => ({
+    ...it,
+    id: String(place),
+    name: nameOf(String(place)),
+  }));
+  const inside = insidePlots.find((it) => it.id === insideId);
 
   const list = (
     <ShapeList
@@ -345,7 +420,31 @@ export function ImportReview({
       }
       fewestPointsToJoin={draft.fewestPointsToJoin}
       filter={filter}
-      onFilterChange={narrow}
+      onFilterChange={(next) => narrow(next)}
+      insidePlot={
+        insideId === undefined
+          ? undefined
+          : {
+              name: nameOf(insideId),
+              // A plot with nothing left to mark inside is no longer listed.
+              count: inside ? inside.areas + inside.lines + inside.points : 0,
+            }
+      }
+      filterAction={
+        filter === "inside-plot" ? (
+          <Button
+            size="sm"
+            disabled={pending}
+            onClick={() =>
+              change((version) =>
+                leaveOutRest({ ...ref, version, place: Number(insideId) }),
+              )
+            }
+          >
+            {r.leaveOutRest}
+          </Button>
+        ) : undefined
+      }
       pick={pickOnMap}
       filteredIds={filteredIds}
       readiness={draft.readiness}
@@ -356,7 +455,9 @@ export function ImportReview({
           ref={summaryRef}
           shapes={shapes}
           readiness={draft.readiness}
-          onFilter={narrow}
+          onFilter={(kind) => narrow(kind)}
+          insidePlots={insidePlots}
+          onShowInside={(plotId) => narrow("inside-plot", plotId)}
           notShown={draft.notShown}
           {...(againstSite ? { onShowRemoved: showRemoved } : {})}
           compact
@@ -366,6 +467,48 @@ export function ImportReview({
       }
       className="h-full"
     />
+  );
+
+  const outlinesShown = outlines.map((it) => ({
+    ...it,
+    area: formatArea(it.area),
+    joinedFrom: it.joinedFrom.length,
+    cannotAccept: it.cannotAccept && r.outlineOnlyLeftOut,
+  }));
+  const outlinesPanel = (
+    <SuggestedOutlines
+      words={messages.site}
+      outlines={outlinesShown}
+      chosen={chosen}
+      onChosenChange={setChosen}
+      onAccept={(numbers) => {
+        setChosen([]);
+        setShownOutline(undefined);
+        change((version) => acceptOutlines({ ...ref, version, numbers }));
+      }}
+      onShow={(number) => {
+        const it = outlines.find((other) => other.number === number);
+        setShownOutline(number);
+        if (it) mapRef.current?.zoomToGeometry(it.geometry);
+      }}
+      pending={pending}
+      className="h-full"
+    />
+  );
+  // Drawn while the outlines are looked at: the chosen ones and the one shown.
+  const onMap = useMemo(
+    () =>
+      panel === "outlines"
+        ? outlines
+            .filter(
+              (it) => chosen.includes(it.number) || it.number === shownOutline,
+            )
+            .map((it) => ({
+              geometry: it.geometry,
+              label: outlineName(messages.site, it),
+            }))
+        : undefined,
+    [panel, outlines, chosen, shownOutline],
   );
 
   const one = selected.length === 1 ? selected[0] : undefined;
@@ -406,6 +549,13 @@ export function ImportReview({
     />
   ) : undefined;
 
+  const shapesPanel = {
+    id: "shapes",
+    label: r.shapesTab,
+    count: shapes.length,
+    content: list,
+  };
+
   return (
     <>
       <ReviewLayout
@@ -422,6 +572,8 @@ export function ImportReview({
             selectedIds={selectedIds}
             onSelectedIdsChange={select}
             {...(againstSite ? { view, onViewChange: setView } : {})}
+            onSweep={sweep}
+            outlines={onMap}
             onMark={(use) => mark(selectedIds, use)}
             imagery={siteImagery}
             preview={preview}
@@ -429,14 +581,19 @@ export function ImportReview({
             toasts={<ToastViewport within="map" />}
           />
         }
-        panels={[
-          {
-            id: "shapes",
-            label: r.shapesTab,
-            count: shapes.length,
-            content: list,
-          },
-        ]}
+        panels={
+          outlines.length > 0
+            ? [
+                {
+                  id: "outlines",
+                  label: messages.site.outlines.tab,
+                  count: outlines.length,
+                  content: outlinesPanel,
+                },
+                shapesPanel,
+              ]
+            : [shapesPanel]
+        }
         panel={panel}
         onPanelChange={setPanel}
         details={
@@ -466,6 +623,23 @@ export function ImportReview({
         dismissLabel={messages.states.close}
       >
         {r.failed}
+      </Toast>
+
+      <Toast
+        tone="warning"
+        open={passedOver !== undefined}
+        onOpenChange={(open) => {
+          if (!open) setPassedOver(undefined);
+        }}
+        description={passedOver
+          ?.map((it) => plural(it.count, r.passedOver.cause[it.cause]))
+          .join(" ")}
+        dismissLabel={messages.states.close}
+      >
+        {plural(
+          (passedOver ?? []).reduce((sum, it) => sum + it.count, 0),
+          r.passedOver.title,
+        )}
       </Toast>
 
       {draft.nextRevision === undefined ? null : (

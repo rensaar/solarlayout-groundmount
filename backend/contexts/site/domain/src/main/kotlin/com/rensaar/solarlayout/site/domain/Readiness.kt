@@ -34,8 +34,11 @@ data class Notice(
 )
 
 enum class NoticeKind {
-    /** A shape that nobody has marked, which is left out. */
+    /** A shape outside each plot that nobody has marked, which is left out. */
     UNMARKED,
+
+    /** A shape inside a plot that nobody has marked, which is left out (Q71). */
+    INSIDE_PLOT,
 
     /** An unmarked piece of a plot that the new file splits. */
     SPLIT_PLOT,
@@ -59,8 +62,12 @@ fun SiteImport.readiness(
     startedFrom: SiteRevision?,
     rules: SetbackRules,
 ): Readiness {
+    val inside = shapesInside.flatMap { it.places }.toSet()
+    val alone = allInside.flatMap { it.places }.toSet() - inside
     val notices =
-        leftOut.filter { it.mark == null }.map { Notice(NoticeKind.UNMARKED, it.place) } +
+        unmarked.filter { it.place !in alone }.map {
+            Notice(if (it.place in inside) NoticeKind.INSIDE_PLOT else NoticeKind.UNMARKED, it.place)
+        } +
             startedFrom?.let(::splitPlots).orEmpty().flatMap { split ->
                 split.unmarked.map { Notice(NoticeKind.SPLIT_PLOT, it) }
             } +

@@ -25,8 +25,18 @@ enum class DefectState {
     /** The system repaired it by itself. The user sees it, and can undo it. */
     REPAIRED,
 
+    /**
+     * The user undid the repair, so the defect is open again for that reason
+     * (Q66). Each rule about an open defect holds for it too.
+     */
+    UNDONE,
+
     /** The user resolved it. */
     RESOLVED,
+    ;
+
+    /** True while the user must still resolve it, or leave the shape out. */
+    val isOpen get() = this == OPEN || this == UNDONE
 }
 
 /** Why a shape has an [DefectKind.OTHER] defect, which leaves the user only to leave it out (Q50, Q51, Q53). */
@@ -88,7 +98,7 @@ data class Defect(
     }
 }
 
-/** How the user resolves an open defect. Leaving the shape out is the other way: [SiteImport.mark]. */
+/** How the user resolves an open or undone defect. Leaving the shape out is the other way: [SiteImport.mark]. */
 sealed interface Resolution {
     /** Closes a gap of any size with a straight line. */
     data object CloseWithStraightLine : Resolution

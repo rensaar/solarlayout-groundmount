@@ -479,9 +479,9 @@ The review also agreed that a recorded GPS track is listed as not shown, so the 
 
 On 18 Dec 2026, in its [review of pull request 31](https://github.com/rensaar/solarlayout-groundmount/pull/31#issuecomment-7821223265), the DDD session suggested that the review names the pieces of a split plot that nobody has marked. A shape that is not marked is left out (Q26), so a quick confirmation could lose part of a plot's land unnoticed. Building it needed 1 choice that no answer covers:
 
-| ID  | Assumption                                                                                                                                                                                                                    | What would prove it wrong                                                                   |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| A35 | A piece of a split plot is an area in the new file that nobody has marked, and that covers more than 1 m² of the land that the plot loses. An area inside the corrected plot, such as a pond, is not a piece (Q26, Q31, A30). | Files draw a piece as an open line, or the review names areas that are no part of the plot. |
+| ID  | Assumption                                                                                                                                                                                                                                                                                                                                                                         | What would prove it wrong                                                                   |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| A35 | A piece of a split plot is an area in the new file that nobody has marked, and that covers more than 1 m² of the land that the plot loses. Pieces are counted only for a plot that is matched, proposed or confirmed: a plot with no match is removed, and shows only the removed notice (Q55). An area inside the corrected plot, such as a pond, is not a piece (Q26, Q31, A30). | Files draw a piece as an open line, or the review names areas that are no part of the plot. |
 
 ### Readiness, from the review of the UI library
 
@@ -595,6 +595,166 @@ The site page showed 4,491.1 ha for the 1 plot of a site of 4,481.6 ha, with a n
 
 How it is measured is [ADR 041](../../adr/041-site-geometry-in-wgs84-measured-on-a-local-plane.md).
 
+### Proposed matches and undone repairs
+
+In the hand test of the import ([issue 49](https://github.com/rensaar/solarlayout-groundmount/issues/49#issuecomment-7869621354)), the raw Lakhusar file was imported after its cleaned copy was confirmed. A hatch triangle of 0.81 ha was proposed as the corrected Boundary 1, a plot of 1,602 ha, and 731 hatch triangles were counted as pieces of split plots. In other files, a repair that the user undid was shown with a reason that was not true, such as a gap of 40 m that is "more than the 100 m that closes by itself". Arun Patra answered both on 19 Dec 2026, through the DDD session. The work is [issue 78](https://github.com/rensaar/solarlayout-groundmount/issues/78).
+
+| ID  | Date        | Answer                                                                                                                                                                            |
+| --- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q65 | 19 Dec 2026 | "A shape is proposed as a corrected plot or obstacle only if it covers at least half of the current one. Otherwise nothing is proposed, and the user can still choose any shape." |
+| Q66 | 19 Dec 2026 | "A repair that the user undoes has its own state, undone: the defect is open again because the user undid the repair, and the screen says so."                                    |
+
+Q65 narrows Q24 and Q39 for areas. An obstacle drawn as a line or a point is still proposed by distance (Q39). "Any shape" means any shape that A38 allows, including 1 that covers less than half, and the user starts from the removed plot or obstacle. The DDD session agreed this reading on 19 Dec 2026.
+
+Read alone, Q65 would propose nothing for a plot that splits into pieces of less than half each, against Q31. Arun Patra answered that too, on 19 Dec 2026, through the DDD session:
+
+| ID  | Date        | Answer                                                                                                                                                                                       |
+| --- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q67 | 19 Dec 2026 | "When a plot is split into pieces, the largest piece is still proposed as the corrected plot if the pieces together cover at least half of the plot. The plot then keeps its ID (Q24, Q31)." |
+
+The pieces are the shapes in the new file that each share more than 1 m² with the plot (A30). 2 pieces of 45% each propose the larger one. The hatch triangles of the raw Lakhusar file cover about 1.6% of Boundary 1 together, so nothing is proposed.
+
+The DDD session refined A35 in the same review: pieces of a split plot are counted only for a plot that has a match. This is not Arun Patra's answer, so A35 stays an assumption.
+
+Q66 says what undoing a repair does. Undoing a choice of the user's own (A29) needed 1 more assumption, which the DDD session agreed on 19 Dec 2026:
+
+| ID  | Assumption                                                                                                                                                                                                                   | What would prove it wrong                                                                    |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| A40 | When the user undoes a choice of their own, such as a gap closed with a straight line, the defect goes back to the state it had before that choice: undone when the user had undone a repair, and open otherwise (Q66, A29). | Engineers expect each undo to show as undone, also where nothing was repaired automatically. |
+
+### The site boundary
+
+Arun Patra set a goal for the import on 19 Dec 2026: "the KMZ contains the cadastrals, but the KMZ was given by the user and its intended site area was the land that the boundary contains. Our system should not be worried about what was inside." Nobody can work through thousands of small plots 1 by 1. These are the answers of the same day, through the DDD session:
+
+| ID  | Date        | Answer                                                                                                                                                                                                                                          |
+| --- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q68 | 19 Dec 2026 | "The site boundary is a plot. No new concept. The import suggests which outlines to mark as plots."                                                                                                                                             |
+| Q69 | 19 Dec 2026 | "The import suggests every clean outline that holds other shapes, including an outline joined from the line pieces of 1 folder, largest first, with its name, folder and area. It never guesses from names. The user ticks the ones they want." |
+| Q70 | 19 Dec 2026 | "When the user accepts an outline as a plot, the shapes inside it are left out together and counted once, not 1 by 1. Obstacles inside still matter, and are listed for the user to mark."                                                      |
+| Q71 | 19 Dec 2026 | "Nothing inside an accepted plot is left out unseen. 1 notice says how many areas are inside the plot and opens their list on the map. The user marks what matters, such as ponds, and then leaves the rest out in 1 step."                     |
+
+Q71 replaces the words "left out together" in Q70: the shapes inside are left out in 1 step, by the user. It came from a check on 2 files. Leaving out each area inside a plot at once would have hidden both ponds in `Balaton.kmz`, and 12 of the 17 ponds in `Solapur.kmz`.
+
+The DDD session agreed these assumptions on 19 Dec 2026:
+
+| ID  | Assumption                                                                                                                                                                                                                                                                                                                | What would prove it wrong                                                                       |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| A41 | Replaced by Q72 on 20 Dec 2026. It said that an outline drawn as pieces that touch is suggested as the pieces, as drawn.                                                                                                                                                                                                  | Proved wrong in the hand test, by raw Lakhusar and Salgar.                                      |
+| A42 | Only areas and lines count as the other shapes that a closed line holds. A point does not, because many parcels hold their own label. An outline inside another suggested outline is not suggested. Q76 replaces the rest of this: a drawn area is suggested whatever it holds.                                           | The intended boundary is a closed line that holds only points, or lies inside a larger outline. |
+| A43 | A shape is inside an outline or a plot when at least 95% of its area, or of its length for a line, lies inside. A point is inside when it lies in it (Q69, Q71).                                                                                                                                                          | In a real file, a shape that is 5% outside a plot belongs to the land beyond it.                |
+| A44 | Lines of 1 folder are joined where their ends meet, within 1 mm. The joined line is then closed when its gap is within the gap limit (Q18). An outline is clean when no defect is left open in it after the automatic repairs. When the user accepts it, it gets the checks of any shape marked as a plot (Q40, Q69).     | A file draws a boundary with several gaps, or in lines of more than 1 folder.                   |
+| A45 | A line drawn twice in 1 folder counts once when lines are joined. The largest outline in raw Lakhusar, Boundary 1 of the cleaned file, is closed by 220 lines, and then its first 2 lines are drawn again (Q69).                                                                                                          | In a real file, a repeated line has its own meaning.                                            |
+| A46 | There is no smallest size for a suggested outline. A small 1 comes last, because the largest comes first (Q69).                                                                                                                                                                                                           | A file suggests so many small outlines that the list is no help.                                |
+| A47 | The notice of Q71 counts the areas, lines and points inside a plot. It is about each plot of a draft from a file, also 1 that the user marked without a suggestion. It counts the shapes that have no mark yet, and ends when each has 1. Those shapes are not counted again in the notice of shapes not marked.          | People want the notice only for a suggested outline, or miss the shapes in the other notice.    |
+| A48 | The suggestions are worked out once, from the file, when the draft starts. Marking a shape does not change them, so accepting an outline does not bring up the smaller ones inside it.                                                                                                                                    | People leave out a large outline and expect the next ones inside it to be suggested.            |
+| A49 | An outline joined from lines has no name of its own. When it is accepted, it gets a name by the rule for a plot without a name, such as "Plot 1" (A20, Q57), and its folder is shown beside it. Folder names from CAD, such as "Polyline [1DD2E]" in raw Lakhusar, say nothing to the user. The user can change the name. | Files come whose folders carry real names, such as "Boundary 1", that users expect to keep.     |
+
+The lines that an accepted outline was joined from stay in the draft as uploaded, as points do (Q29). They are parts of the plot, so they count neither as inside it nor as left out. An accepted outline is matched with the current revision like any other shape (Q24, Q65), so a corrected boundary that the new file draws in pieces can keep its ID.
+
+The DDD session gave these rules on 19 Dec 2026, in its reviews of the contract and the backend. A49 is an assumption.
+
+- **Accepted:** an outline is accepted while its shape is marked as a plot, however that happened. It is worked out from the mark and not kept apart, so it ends when the mark changes.
+- **Name:** A49. It first took the name of the folder, until the real file showed what those names are.
+- **Not acceptable:** an outline whose shape can only be left out, after its repair was undone, cannot be accepted (Q56). The list of outlines says so, with the cause, so that the screen does not offer it.
+- **A single closed line:** it is suggested as that line, with its own name. Accepting it marks the line as a plot and adds no shape.
+- **A shape inside 2 plots:** it is in the list of each plot, and it counts once in the notice's total. Leaving out the rest of 1 plot leaves it out for the other plot too.
+
+A read-only test with these rules, on 19 Dec 2026, gave the results below. Q72 changed them on 20 Dec 2026 ([the hand test](#the-hand-test-of-the-site-boundary)).
+
+| File                 | Suggested                                                                                                                                                                                                                                | Areas inside each 1, in order     |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `Balaton.kmz`        | 1 outline of 23.4 ha                                                                                                                                                                                                                     | 2, both ponds                     |
+| `Solapur.kmz`        | Its 6 plots, 149.0 to 20.9 ha                                                                                                                                                                                                            | 2, 5, 1, 6, 1 and 2: the 17 ponds |
+| `Bellary.kmz`        | 2 outlines of 261.1 and 138.5 ha                                                                                                                                                                                                         | None, only lines and points       |
+| `Salgar.kmz`         | 6 outlines: 4 villages of 3,103.0 to 1,172.6 ha, then 2 of 1,011.9 and 650.5 ha                                                                                                                                                          | 1,179, 335, 297, 321, 346 and 161 |
+| `lakhusar_input.kmz` | 15 outlines: 1 of 1,602.3 ha (Boundary 1 of the cleaned file), 2 of 661.5 and 659.6 ha (the halves of its Boundary 2), then 12 of at most 4.7 ha. 13 are closed as drawn, and 2 small ones by the gap limit, over gaps of 71 m and 60 m. | 375, 151 and 214 for the first 3  |
+
+`Kudlugi.kmz`, `Budharmora.kmz` and the cleaned Lakhusar file hold plots with nothing but points inside, so they get no suggestion.
+
+2 effects of these rules are for Arun Patra to look at in the hand test, before the work is merged:
+
+- **A notice for 1 label point.** Each of the 8 parcels in `Budharmora.kmz` holds its own label, so each gets a notice (A47).
+- **A small plot proposed as a boundary.** When a new file holds only the small plots inside a boundary, and they cover at least half of it together, the largest small plot is proposed as the corrected boundary (Q67). The user can refuse it.
+
+### The hand test of the site boundary
+
+Arun Patra tested the import by hand on 20 Dec 2026, on 7 sample files, in 16 steps ([pull request 79](https://github.com/rensaar/solarlayout-groundmount/pull/79)). These are Arun Patra's words on which land is 1 boundary:
+
+| File                 | What the import suggested               | Arun Patra's words                                                                                                                                                                                                                           |
+| -------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Solapur.kmz`        | 6 outlines                              | "Yes, it shows all 6 plots."                                                                                                                                                                                                                 |
+| `Salgar.kmz`         | 6 outlines: 4 villages, then 2 patches  | "outside boundary is the one. That I would say which makes most sense for the auto detected, auto suggested kind of thing." "If they do not want it, if they want to select certain areas, they could just go ahead and select manual mode." |
+| `Bellary.kmz`        | 2 outlines                              | "yes we want tehse two."                                                                                                                                                                                                                     |
+| `lakhusar_input.kmz` | 15 outlines                             | "Outline 3 and Outline 2 share teh same edge and should have been one plot. If we see closely, Outline 1 is sperated from outline 2 by some spacing and hence those two are seperte."                                                        |
+| `Budharmora.kmz`     | None. Its 8 parcels were marked by hand | "it looks like everything in this plot, if you see, is all coming under one big outer boundary. So that is what could have been suggested"                                                                                                   |
+
+On the notices for the 8 parcels of `Budharmora.kmz`, each about its own label point, Arun Patra said: "It is just way too much noise."
+
+2 more statements from the test are Working statements:
+
+- The parcels in a file such as `Budharmora.kmz` are the land of different owners, which a developer, an IPP or an EPC may have contracted or taken on a lease.
+- Of a review that needs so many steps, Arun Patra said: "this process has become way too complex", and of the split plot: "I found it very difficult to follow the flow". The split plot is not accepted as it works now. The review becomes a wizard, designed first, in [issue 81](https://github.com/rensaar/solarlayout-groundmount/issues/81).
+
+Arun Patra's answers, through the DDD session:
+
+| ID  | Date        | Answer                                                                                                                                                       |
+| --- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Q72 | 20 Dec 2026 | "Land that touches, or lies within 1 m, is suggested as 1 outer boundary. Land further apart stays separate. The separate pieces stay available by hand."    |
+| Q73 | 20 Dec 2026 | "In Salgar, the suggestion is the 1 outer boundary of the villages. The 2 Acre Patch areas are chosen by hand only."                                         |
+| Q74 | 20 Dec 2026 | "Order: fix PR #79, Arun retests briefly, it merges. Then the review wizard (#81), designed first. Then auto mode (#80), as the wizard's first step."        |
+| Q75 | 20 Dec 2026 | "Land with no boundary drawn around it is not part of the site, and the app does nothing with it. If the user wants it, they draw its boundary in the file." |
+| Q76 | 20 Dec 2026 | "Every clean area that is not inside another outline is suggested, whether or not it holds anything."                                                        |
+
+The 1 m in Q72 is the one in Q43. Q72 replaces A41, for plain parcels too, and A42 where parcels hold only points.
+
+Q75 closes O57, on the hatched land south of Boundary 1 in raw Lakhusar. Arun Patra first said: "I think that is legitimate area that we are missing." A check of the file on 20 Dec 2026 found:
+
+- The land is about 123 ha. By the file's legend, about 82 ha is general land, 32 ha is leased and 2.5 ha is SC/ST land. A note on the leased part says "Approx 1/3 (19 acre) part remaining for Lease".
+- Only the lines of parcels and of a road enclose it, with gaps of less than 0.5 m. No boundary is drawn around it.
+- The line that the legend calls "Phase Boundary" leaves it out, and so does the cleaned file.
+
+It is also decided that the app gets no way to choose land that only parcel lines enclose, in the review wizard or elsewhere.
+
+Q76 changes Q69 and closes O56. A closed line must still hold other areas or lines (A50), so that arrows and small boxes stay out. Arun Patra asked in the retest: "so if KMZ has a clean boundary, perfectly valid, with nothing else inside it, will not be considered by our app as a valid boundary at all?" Of `Bellary.kmz`: "yes, bellary would need to show 3 , right?"
+
+A count on the 14 real public sample files, on the same day, gave 7 files more suggestions: the cleaned Lakhusar file 2, `Kudlugi.kmz` 6, `KORETI.kml` 7, `Kanotiya.kmz`, `Karni-Nagar.kmz` and `Thoombali.kmz` 1 each, where each had none, and `Bellary.kmz` 3 in place of 2. The third is `Bellary PS`, of 37.5 ha. A point in that file is called "Proposed Bellary PS", which does not say what PS means. The other 7 files give the same suggestions as before.
+
+The DDD session narrowed the notice of Q71 and A47 on the same day, after the words on noise: a plot gets no notice when the only thing inside it is 1 point. The point is still left out, and confirming still counts it (Q26).
+
+These changes needed 4 more assumptions, which the DDD session reviewed on 20 Dec 2026:
+
+| ID  | Assumption                                                                                                                                                                                                                                                                                                                                                                                                                                                     | What would prove it wrong                                                                                          |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| A50 | A closed line is land only when it holds other areas or lines, as Q69 says of an outline. Drawn areas are always land. CAD files also draw arrowheads and the frames of notes as closed lines. In raw Lakhusar, 1 arrowhead of 0.8 ha touches Boundary 2 and would have become a spike on it. The DDD session agreed this on 20 Dec 2026.                                                                                                                      | A file draws plain parcels as closed lines, and they are not joined.                                               |
+| A51 | Land that the outer boundary encloses and no outline covers is filled when it is up to 1 m wide on average, the distance of Q43. The average width is the area over half the length of the edge. A sliver between parcels can be just over 1 m wide in places, and its average width shows that it is a gap in the drawing. Wider land stays a hole, because it was not drawn as part of the land. A filled gap gets no boundary setback around it (Q27, Q30). | A real excluded parcel has an average width of less than 1 m. A square of up to 2 m, such as 1 around a well, has. |
+| A52 | A plot gets no notice when the only thing inside it is 1 point, because that is the label of a parcel. This narrows A47.                                                                                                                                                                                                                                                                                                                                       | A file holds 1 point in a plot that matters, such as a well, and the user misses it.                               |
+| A53 | An obstacle drawn as an area across the boundary, with less than 95% of it inside, joins the land that it touches. The user can still mark the pieces by hand. No sample file has 1.                                                                                                                                                                                                                                                                           | A real file has a large obstacle area across its boundary.                                                         |
+| A54 | When the boundary itself is not clean, or its lines do not close, a clean area drawn in it, such as a pond, stands alone and is suggested (Q76). When the boundary is an area with a defect, the user is led to that defect first. The DDD session accepted this for now on 20 Dec 2026, and [issue 80](https://github.com/rensaar/solarlayout-groundmount/issues/80) takes it up again.                                                                       | Users accept such an area as a plot by mistake.                                                                    |
+
+The DDD session asked for the width in A51, so that slivers between parcels are filled. `Budharmora.kmz` has 2, of 11.2 m² and 3.5 m². They are wedges, 1.11 m and just over 1.00 m wide at their widest, and 0.95 m and 0.78 m wide on average. The widest point would have kept both, so the average is used, as the DDD session agreed on the same day.
+
+An outline that larger ones cover by 95% together is inside them, and is no part of the boundary (A43). That is how the 2 patches of Salgar, which lie across its villages, are left for the user to choose.
+
+With these rules, the sample files give:
+
+| File                 | Suggested                                                                                                                                                      |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Balaton.kmz`        | 1 outline of 23.4 ha                                                                                                                                           |
+| `Solapur.kmz`        | Its 6 plots. P3_A and P3_B lie 4.68 m apart, so they stay 2                                                                                                    |
+| `Bellary.kmz`        | 2 outlines of 261.1 and 138.5 ha, 24 m apart                                                                                                                   |
+| `Salgar.kmz`         | 1 outer boundary of 6,730 ha, around the 4 villages. The 2 patches and 2,132 parcels are inside                                                                |
+| `lakhusar_input.kmz` | 11 outlines: 1,602.7 ha (Boundary 1 of the cleaned file), 1,321.1 ha (its Boundary 2, from the 2 halves), then 9 of at most 4.7 ha. The first 2 lie 16 m apart |
+| `Budharmora.kmz`     | 1 outer boundary of 24.5 ha, around the 8 parcels                                                                                                              |
+| `Egypt.kmz`          | 1 outline of 36.0 ha                                                                                                                                           |
+
+The other sample files hold separate plots with nothing but points inside, or only points, so they get no suggestion.
+
+### Shapes that a mark passes over
+
+The hand test also showed that marking many shapes at once passed over some of them in silence. The DDD session's answer of 19 Dec 2026 is a rule of the review, not Arun Patra's words: the answer to a mark says how many shapes were passed over, by cause. The causes are those of a mark that a shape cannot take: a point is not a plot, joined points are not an obstacle, and a shape can only be left out (A27, Q29, Q56). A27 stands: a map area takes only the shapes that lie wholly inside it.
+
+The DDD session added 1 rule on 19 Dec 2026, also not in Arun Patra's words: a map area takes only shapes on layers that are switched on. A shape marked as left out is not selected while the map hides the shapes left out, because the user cannot see that it would change.
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.
@@ -612,6 +772,8 @@ Arun Patra owns every question here. "When" says which phase needs the answer.
 | O23 | Does Plant Sizing report a land shortfall without stopping the work (A3)?                                                                                                                                                                                                                                                                                                                                                                                                                                               | Not a Site decision                                                           | Outside Site                                          |
 | O46 | For Equipment Catalog: its revisions are entities inside `EquipmentItem`. A design will pin 1, so does a revision become its own aggregate, as it did in Site?                                                                                                                                                                                                                                                                                                                                                          | Not a Site decision. Recorded here until Equipment Catalog has its own folder | Outside Site. Phase 7                                 |
 | O53 | A KML file can hold a recorded GPS track (`gx:Track`), which none of the 22 sample files has. It is listed as not shown. Is it to be read as a line?                                                                                                                                                                                                                                                                                                                                                                    | A user who walked a boundary with a GPS may have only this in the file.       | When a real file has one                              |
+| O58 | Is a boundary to be suggested from points named in running order, as `bw` to `bw49` in `Bijabagri.kml` (B18)? Arun Patra: "I expect the app to suggest this boundary by itself, without you selecting the points".                                                                                                                                                                                                                                                                                                      | The user selects 49 points by hand now                                        | Parked: issue 80, after a check on all sample files   |
+| O59 | Are small boxes that belong to a drawing, such as the legend table in raw Lakhusar, to be left out of the suggestions, and by which rule? Arun Patra: "it's best not to suggest it those things in the auto mode".                                                                                                                                                                                                                                                                                                      | 7 of the 11 outlines suggested there are boxes of the table (A46)             | Parked: issue 80, after a check on all sample files   |
 
 ### Closed questions
 
@@ -641,6 +803,8 @@ Arun Patra owns every question here. "When" says which phase needs the answer.
 | O30 | What the user can do in review                                                                         | Q19       |
 | O31 | Who checks the thin slice                                                                              | Q20       |
 | O55 | The reason for an outer boundary that encloses no area                                                 | Q53       |
+| O56 | Whether an area that stands alone and holds only points is suggested                                   | Q76       |
+| O57 | Whether hatched land with no boundary drawn around it belongs to the site                              | Q75       |
 | O32 | A voltage that is not in the table. AC and DC continue in O43.                                         | Q22       |
 | O33 | A road, stream or canal drawn as a line                                                                | Q23       |
 | O34 | Whether a corrected plot keeps its ID. Splits and merges continue in O40.                              | Q24       |
@@ -675,3 +839,6 @@ Arun Patra owns every question here. "When" says which phase needs the answer.
 | 18 Dec 2026 | The Site and Site import diagrams in model.md, at commit 7242dd6, with `ObstacleFacts`, `Change` and `SplitPlot` drawn: "Arun Patra agrees the Site and Site import diagrams again, 18 Dec 2026, with ObstacleFacts, Change and SplitPlot drawn", in the DDD review. [Pull request 50](https://github.com/rensaar/solarlayout-groundmount/pull/50).                                          | Arun Patra |
 | 19 Dec 2026 | The Site import diagram in lifecycle.md, at commit 9e7ea2e, with the note that a draft starts only when the project has no other open draft (Q58): "Arun agrees the Site import lifecycle diagram again, with the note that a draft starts only when the project has no other open draft", in the DDD review. [Pull request 62](https://github.com/rensaar/solarlayout-groundmount/pull/62). | Arun Patra |
 | 19 Dec 2026 | The Site diagram in model.md, with 1 more line on Obstacle, "derived area in m² or length in m", as Plot already shows its derived area and perimeter (Q64). Agreed in the DDD review of [pull request 73](https://github.com/rensaar/solarlayout-groundmount/pull/73).                                                                                                                      | Arun Patra |
+| 20 Dec 2026 | The Site import diagram in model.md, with the suggested outlines (Q68 to Q76) and the defect state undone (Q66). Agreed after the hand test, in [pull request 79](https://github.com/rensaar/solarlayout-groundmount/pull/79).                                                                                                                                                               | Arun Patra |
+| 20 Dec 2026 | The Site import lifecycle in lifecycle.md, with the suggested outlines. Agreed after the hand test, in [pull request 79](https://github.com/rensaar/solarlayout-groundmount/pull/79).                                                                                                                                                                                                        | Arun Patra |
+| 20 Dec 2026 | The flow "Import a KMZ and create the site" in sequences.md, with the suggested outlines. Agreed after the hand test, in [pull request 79](https://github.com/rensaar/solarlayout-groundmount/pull/79).                                                                                                                                                                                      | Arun Patra |

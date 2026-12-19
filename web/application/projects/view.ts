@@ -46,3 +46,14 @@ export function fill(
     name in values ? String(values[name]) : whole,
   );
 }
+
+/** A count in words, with # for the number: "3 points". */
+export function plural(
+  count: number,
+  words: { one: string; many: string },
+): string {
+  return (count === 1 ? words.one : words.many).replace(
+    "#",
+    count.toLocaleString("en-IN"),
+  );
+}

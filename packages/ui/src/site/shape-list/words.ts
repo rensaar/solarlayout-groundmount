@@ -26,7 +26,9 @@ export type FilterKey =
   | "noHeight"
   | "splitPlot"
   | "lineToCheck"
-  | "joinedPlot";
+  | "joinedPlot"
+  | "insidePlot"
+  | "unmarkedOutside";
 
 /** The part of the app's catalog that the list of shapes shows. */
 export interface ShapeListWords {

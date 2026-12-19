@@ -39,6 +39,12 @@ enum class Refusal {
 
     /** The shape has no proposed match, or the current revision has no such plot or obstacle. */
     NO_SUCH_MATCH,
+
+    /** The import suggests no outline with this number. */
+    NO_SUCH_OUTLINE,
+
+    /** Only a plot has shapes inside it to leave out. */
+    NOT_A_PLOT,
 }
 
 /** A confirmed or discarded import does not change. */

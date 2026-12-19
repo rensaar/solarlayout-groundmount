@@ -12,6 +12,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.MatchCandidateDistance
 import com.rensaar.solarlayout.site.adapter.web.api.MatchCandidates
 import com.rensaar.solarlayout.site.adapter.web.api.NotCandidate
 import com.rensaar.solarlayout.site.adapter.web.api.NotCandidateLimit
+import com.rensaar.solarlayout.site.adapter.web.api.ShapesInMapArea
 import com.rensaar.solarlayout.site.adapter.web.api.SiteChangePage
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImportPage
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImportsApi
@@ -28,6 +29,7 @@ import com.rensaar.solarlayout.site.application.GetSiteRevision
 import com.rensaar.solarlayout.site.application.ImportReview
 import com.rensaar.solarlayout.site.application.ListDraftShapes
 import com.rensaar.solarlayout.site.application.ListMatchCandidates
+import com.rensaar.solarlayout.site.application.ListShapesInMapArea
 import com.rensaar.solarlayout.site.application.ListSiteChanges
 import com.rensaar.solarlayout.site.application.ListSiteImports
 import com.rensaar.solarlayout.site.application.ListSiteRevisions
@@ -36,6 +38,7 @@ import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.application.StartLandFileUpload
 import com.rensaar.solarlayout.site.domain.ChangeKind
 import com.rensaar.solarlayout.site.domain.ImportState
+import com.rensaar.solarlayout.site.domain.Position
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.SiteId
 import com.rensaar.solarlayout.site.domain.SiteImportId
@@ -125,19 +128,25 @@ class SiteImportsController(
         importId: String,
         blocker: ApiProblemKind?,
         notice: ApiNoticeKind?,
+        insidePlot: Int?,
         cursor: String?,
         limit: Int,
     ): ResponseEntity<DraftShapePage> {
-        val filter = filterOf(blocker, notice)
+        val filter = filterOf(blocker, notice, insidePlot)
         val query = ListDraftShapes.Query(SiteImportId.parse(importId), cursor?.let(::numberIn), limit, filter)
         val listed = site.listShapes(CurrentActor.get(), query)
         val page = listed.page
         val next =
             page.items.lastOrNull()?.takeIf { page.hasMore }?.let {
-                val more = mapOf("blocker" to blocker?.value, "notice" to notice?.value)
+                val more =
+                    mapOf(
+                        "blocker" to blocker?.value,
+                        "notice" to notice?.value,
+                        "insidePlot" to insidePlot?.toString(),
+                    )
                 nextPage(SiteImportsApi.PATH_LIST_DRAFT_SHAPES, importId, cursorOf(it.place), limit, more)
             }
-        return ResponseEntity.ok(DraftShapePage(page.items.map { it.toResponse(listed) }, next))
+        return ResponseEntity.ok(DraftShapePage(page.items.map { it.toResponse(listed.facts) }, next))
     }
 
     override fun listSiteChanges(
@@ -180,10 +189,24 @@ class SiteImportsController(
         importId: String,
         blocker: ApiProblemKind?,
         notice: ApiNoticeKind?,
+        insidePlot: Int?,
     ): ResponseEntity<DraftMap> {
-        val query = GetDraftMap.Query(SiteImportId.parse(importId), filterOf(blocker, notice))
+        val query = GetDraftMap.Query(SiteImportId.parse(importId), filterOf(blocker, notice, insidePlot))
         val map = site.getMap(CurrentActor.get(), query)
-        return ResponseEntity.ok().contentType(GEO_JSON).body(map.import.toMap(map.shapes, map.overlaps, map.distances))
+        return ResponseEntity.ok().contentType(GEO_JSON).body(map.import.toMap(map.shapes, map.facts))
+    }
+
+    override fun listShapesInMapArea(
+        west: Double,
+        south: Double,
+        east: Double,
+        north: Double,
+        importId: String,
+        leftOut: Boolean,
+    ): ResponseEntity<ShapesInMapArea> {
+        val area = mapAreaOf(Position(west, south), Position(east, north), leftOut, field = "south")
+        val query = ListShapesInMapArea.Query(SiteImportId.parse(importId), area)
+        return ResponseEntity.ok(ShapesInMapArea(site.listInMapArea(CurrentActor.get(), query)))
     }
 
     override fun listMatchCandidates(
@@ -274,7 +297,7 @@ private fun addressOf(
     id: Any,
 ) = UriComponentsBuilder.fromPath(path).buildAndExpand(id).toUriString()
 
-private fun nextPage(
+internal fun nextPage(
     path: String,
     id: String,
     cursor: String,

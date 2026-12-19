@@ -78,6 +78,7 @@ export function ShapeProblems({
             words={messages.site}
             gap={fix.gap}
             limit={fix.limit}
+            undone={fix.undone}
             onShow={onShow}
             onPreview={(on) =>
               onPreview(on ? closingOf(shape, fix.gap) : undefined)
@@ -104,6 +105,7 @@ export function ShapeProblems({
               { id: String(fix.parts[1].index), ...fix.parts[1] },
             ]}
             limit={fix.limit}
+            undone={fix.undone}
             onChoose={(id) => onPreview(keepingOf(shape, fix, parts, id))}
             onShow={onShow}
             onKeep={(id) =>

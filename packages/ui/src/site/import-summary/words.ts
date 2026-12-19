@@ -25,6 +25,14 @@ export interface ImportSummaryWords {
       lineToCheck: Plural;
       joinedPlot: Plural;
       unmarked: Plural;
+      /** In place of `unmarked`, once the shapes inside plots have their own lines. */
+      unmarkedOutside: Plural;
+      insidePlot: {
+        text: string;
+        areas: Plural;
+        lines: Plural;
+        points: Plural;
+      };
     };
     hidden: Plural & {
       kind: Record<NotShownKind, Plural>;

@@ -33,7 +33,12 @@ internal fun Readiness.toResponse() =
 internal fun filterOf(
     blocker: ApiProblemKind?,
     notice: ApiNoticeKind?,
-) = ShapeFilter(blocker?.let { ProblemKind.valueOf(it.name) }, notice?.let { NoticeKind.valueOf(it.name) })
+    insidePlot: Int?,
+) = ShapeFilter(
+    blocker?.let { ProblemKind.valueOf(it.name) },
+    notice?.let { NoticeKind.valueOf(it.name) },
+    insidePlot,
+)
 
 /** Reads the `blocker` query parameter in the contract's form, such as `no-type`. */
 @Component

@@ -1,35 +1,10 @@
 package com.rensaar.solarlayout.site.adapter.web
 
 import com.jayway.jsonpath.JsonPath
-import com.rensaar.solarlayout.application.Actor
-import com.rensaar.solarlayout.application.fakes.FakePorts
-import com.rensaar.solarlayout.application.fakes.FakeStorage
-import com.rensaar.solarlayout.application.fakes.actor
 import com.rensaar.solarlayout.application.fakes.ids
-import com.rensaar.solarlayout.application.fakes.tickingClock
-import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.site.application.FakeLandFileReader
-import com.rensaar.solarlayout.site.application.FakeSiteImports
-import com.rensaar.solarlayout.site.application.FakeSites
-import com.rensaar.solarlayout.site.application.GetLandFileLimits
-import com.rensaar.solarlayout.site.application.LandFileLimit
-import com.rensaar.solarlayout.site.application.LandFiles
-import com.rensaar.solarlayout.site.application.SiteRules
-import com.rensaar.solarlayout.site.application.SiteStores
-import com.rensaar.solarlayout.site.application.SiteUseCases
-import com.rensaar.solarlayout.site.application.StartLandFileUpload
-import com.rensaar.solarlayout.site.application.fakeSetbacks
-import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.ObstacleId
-import com.rensaar.solarlayout.site.domain.ProjectId
-import com.rensaar.solarlayout.testing.ApiContract
-import com.rensaar.solarlayout.web.ApiJson
-import com.rensaar.solarlayout.web.CurrentActor
-import com.rensaar.solarlayout.web.GenericProblems
-import com.rensaar.solarlayout.web.InputProblemsAdvice
-import com.rensaar.solarlayout.web.ProblemDetailsAdvice
-import com.rensaar.solarlayout.web.ProblemFactory
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
@@ -39,70 +14,15 @@ import org.hamcrest.Matchers.empty
 import org.hamcrest.Matchers.everyItem
 import org.hamcrest.Matchers.greaterThan
 import org.hamcrest.Matchers.startsWith
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
-import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.autoconfigure.SpringBootApplication
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
-import org.springframework.context.annotation.Bean
-import org.springframework.context.annotation.Import
-import org.springframework.http.MediaType
-import org.springframework.test.web.servlet.MockHttpServletRequestDsl
-import org.springframework.test.web.servlet.MockMvc
-import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
-import org.springframework.test.web.servlet.request.RequestPostProcessor
-import java.time.ZoneId
 
-/**
- * The site endpoints with the real use cases over in-memory sites and
- * storage: each exchange matches the contract, and each failure becomes its
- * problem.
- */
-@WebMvcTest(
-    LandUploadsController::class,
-    SiteImportsController::class,
-    SiteReviewController::class,
-    SitesController::class,
-)
-@Import(
-    SiteProblemsAdvice::class,
-    BlockerConverter::class,
-    NoticeConverter::class,
-    ImportStateConverter::class,
-    SiteProblems::class,
-    CatalogNames::class,
-    ProblemDetailsAdvice::class,
-    InputProblemsAdvice::class,
-    ProblemFactory::class,
-    GenericProblems::class,
-    ApiJson::class,
-)
-class SiteControllersTest {
-    @Autowired private lateinit var mvc: MockMvc
-
-    @Autowired private lateinit var imports: FakeSiteImports
-
-    @Autowired private lateinit var sites: FakeSites
-
-    @Autowired private lateinit var storage: FakeStorage
-
-    private val contract = ApiContract("site")
-
-    // The fakes stand in for Hibernate's tenant filter: each test sees its member's tenant.
-    @BeforeEach
-    fun forgetSites() {
-        imports.rows.clear()
-        sites.rows.clear()
-        sites.revisions.clear()
-        imports.tenant = member.tenantId
-        sites.tenant = member.tenantId
-    }
-
+/** The site endpoints: each exchange matches the contract, and each failure becomes its problem. */
+class SiteControllersTest : SiteWebTest() {
     @Test
     fun `an uploaded file becomes a draft with its address, ETag, counts and source`() {
         val key = upload("$SQUARE\n$LINE\npoint p 75,25")
@@ -132,7 +52,7 @@ class SiteControllersTest {
         review(import, 0, "mark", """{"selection": {"places": [1]}, "mark": "plot"}""")
         review(import, 1, "mark", """{"selection": {"nameStart": "l"}, "mark": "obstacle"}""").andExpect {
             header { string("ETag", "\"2\"") }
-            jsonPath("$.marked.plots") { value(1) }
+            jsonPath("$.import.marked.plots") { value(1) }
         }
         read("/v1/site-imports/$import/shapes").andExpect {
             jsonPath("$.items[0].blockers") { value(empty<String>()) }
@@ -206,7 +126,7 @@ class SiteControllersTest {
             jsonPath("$.next") { doesNotExist() }
         }
         read("/v1/site-imports/$import/map").andExpect {
-            jsonPath("$.features[0].properties.match.state") { value("confirmed") }
+            jsonPath("$.features[0].properties.shape.match.state") { value("confirmed") }
         }
     }
 
@@ -231,7 +151,7 @@ class SiteControllersTest {
             jsonPath("$.items[0].match.distance") { doesNotExist() }
         }
         read("/v1/site-imports/$import/map").andExpect {
-            jsonPath("$.features[1].properties.match.distance.value") { value(closeTo(2.2, 0.05)) }
+            jsonPath("$.features[1].properties.shape.match.distance.value") { value(closeTo(2.2, 0.05)) }
         }
         read("/v1/site-imports/$import/match-candidates/$line").andExpect {
             jsonPath("$.items[*].place") { value(contains(2)) }
@@ -267,7 +187,7 @@ class SiteControllersTest {
             jsonPath("$.splitPlots[0].unmarked") { value(contains(2)) }
         }
         review(import, 0, "mark", """{"selection": {"places": [2]}, "mark": "plot"}""").andExpect {
-            jsonPath("$.splitPlots.length()") { value(0) }
+            jsonPath("$.import.splitPlots.length()") { value(0) }
         }
     }
 
@@ -374,10 +294,10 @@ class SiteControllersTest {
         read("/v1/site-imports/$import/map").andExpect {
             header { string("Content-Type", startsWith("application/geo+json")) }
             jsonPath("$.features[0].geometry.type") { value("LineString") }
-            jsonPath("$.features[0].properties.defects[0].kind") { value("gap") }
-            jsonPath("$.features[0].properties.defects[0].gapLimit.value") { value(100.0) }
+            jsonPath("$.features[0].properties.shape.defects[0].kind") { value("gap") }
+            jsonPath("$.features[0].properties.shape.defects[0].gapLimit.value") { value(100.0) }
             jsonPath("$.features[1].id") { value(2) }
-            jsonPath("$.features[1].properties.defects[0].loopLimit.value") { value(1.0) }
+            jsonPath("$.features[1].properties.shape.defects[0].loopLimit.value") { value(1.0) }
             jsonPath("$.features[1].properties.parts.length()") { value(2) }
             jsonPath("$.features[1].properties.parts[0].geometry.type") { value("Polygon") }
             jsonPath("$.features[1].properties.parts[*].area.value") { value(everyItem(greaterThan(0.0))) }
@@ -404,7 +324,7 @@ class SiteControllersTest {
             jsonPath("$.defects[0].reason") { value("too-few-corners") }
         }
         read("/v1/site-imports/$import/map").andExpect {
-            jsonPath("$.features[0].properties.defects[0].reason") { value("too-few-corners") }
+            jsonPath("$.features[0].properties.shape.defects[0].reason") { value("too-few-corners") }
         }
     }
 
@@ -478,12 +398,15 @@ class SiteControllersTest {
         "join-points | {\"selection\": {\"places\": [3]}} | 422 | too-few-points",
         "shapes/1/resolve | {\"closeWithStraightLine\": true} | 422 | no-such-defect",
         "shapes/1/describe | {\"name\": \"A\", \"obstacle\": {\"type\": \"tree\"}} | 422 | not-an-obstacle",
+        "accept-outlines | {\"numbers\": [9]} | 422 | no-such-outline",
+        "shapes/1/leave-out-rest | | 422 | not-a-plot",
+        "shapes/9/leave-out-rest | | 404 | not-found",
         "shapes/9/describe | {\"name\": \"A\"} | 404 | not-found",
         delimiter = '|',
     )
     fun `a change that the draft does not allow is a problem`(
         change: String,
-        body: String,
+        body: String?,
         status: Int,
         code: String,
     ) {
@@ -501,15 +424,15 @@ class SiteControllersTest {
         val import = start("$OPEN_SQUARE\n$LINE")
         review(import, 0, "mark", """{"selection": {"places": [1]}, "mark": "plot"}""")
         review(import, 1, "mark", """{"selection": {"places": [2]}, "mark": "obstacle"}""").andExpect {
-            jsonPath("$.readiness.blockers[*].kind") { value(contains("open-defect", "no-type", "no-height")) }
-            jsonPath("$.readiness.blockers[*].count") { value(contains(1, 1, 1)) }
+            jsonPath("$.import.readiness.blockers[*].kind") { value(contains("open-defect", "no-type", "no-height")) }
+            jsonPath("$.import.readiness.blockers[*].count") { value(contains(1, 1, 1)) }
         }
         // The shapes behind a blocker come from the list and the map, filtered by its kind.
         read("/v1/site-imports/$import/shapes?blocker=no-type").andExpect {
             jsonPath("$.items[*].place") { value(contains(2)) }
         }
         read("/v1/site-imports/$import/map?blocker=open-defect").andExpect {
-            jsonPath("$.features[*].properties.place") { value(contains(1)) }
+            jsonPath("$.features[*].properties.shape.place") { value(contains(1)) }
         }
 
         mvc.post("/v1/site-imports/$import/confirm") { change(null, 2) }.andExpect {
@@ -631,120 +554,5 @@ class SiteControllersTest {
             status { isPreconditionFailed() }
             match(contract.matches())
         }
-    }
-
-    /** Starts an upload and PUTs [text] to storage, as the browser does; returns its key. */
-    private fun upload(text: String): String {
-        val target =
-            mvc
-                .post("/v1/sites/uploads") { json("""{"fileName": "land.kml", "sizeBytes": ${text.length + 1}}""") }
-                .andExpect {
-                    status { isCreated() }
-                    match(contract.matches())
-                }
-        return JsonPath.read<String>(body(target), "$.key").also { storage.put(it, text.encodeToByteArray()) }
-    }
-
-    private fun startBody(key: String) = """{"file": {"key": "$key", "fileName": "land.kml"}}"""
-
-    private fun start(text: String): String {
-        val started = mvc.post("/v1/projects/$project/site-imports") { json(startBody(upload(text))) }
-        return JsonPath.read(body(started.andExpect { status { isCreated() } }), "$.id")
-    }
-
-    /** Confirms a site of 1 plot; returns the plot's ID. */
-    private fun confirmedPlot(): String {
-        val import = start(SQUARE)
-        review(import, 0, "mark", """{"selection": {"places": [1]}, "mark": "plot"}""")
-        val site = JsonPath.read<String>(body(review(import, 1, "confirm")), "$.id")
-        return JsonPath.read(body(read("/v1/sites/$site/revisions/1")), "$.plots[0].id")
-    }
-
-    private fun review(
-        import: String,
-        version: Long,
-        change: String,
-        body: String? = null,
-    ) = mvc.post("/v1/site-imports/$import/$change") { change(body, version) }.andExpect {
-        status { isOk() }
-        match(contract.matches())
-    }
-
-    private fun read(path: String) =
-        mvc.get(path) { with(signedIn(reader)) }.andExpect {
-            status { isOk() }
-            match(contract.matches())
-        }
-
-    private fun MockHttpServletRequestDsl.change(
-        body: String?,
-        version: Long,
-    ) {
-        if (body == null) with(signedIn(member)) else json(body)
-        header("If-Match", "\"$version\"")
-    }
-
-    private fun MockHttpServletRequestDsl.json(body: String) {
-        with(signedIn(member))
-        contentType = MediaType.APPLICATION_JSON
-        content = body
-    }
-
-    private fun body(result: ResultActionsDsl): String = result.andReturn().response.contentAsString
-
-    private fun signedIn(actor: Actor) =
-        RequestPostProcessor { it.also { request -> CurrentActor.bind(request, actor) } }
-
-    private companion object {
-        val LIMIT = LandFileLimit(5_000)
-        const val SQUARE = "area a 75,25 75.01,25 75.01,25.01 75,25.01 75,25"
-        const val CORRECTED_SQUARE = "area a 75,25 75.01,25 75.01,25.009 75,25.009 75,25"
-        const val SPLIT_SQUARE =
-            "area w 75,25 75.006,25 75.006,25.01 75,25.01 75,25\n" +
-                "area e 75.006,25 75.01,25 75.01,25.01 75.006,25.01 75.006,25"
-        const val EDIT = """{"fromCurrentRevision": true}"""
-        const val OPEN_SQUARE = "area o 75,25 75.01,25 75.01,25.01 75,25.01"
-        const val BOW_TIE = "area b 75,25 75.01,25.01 75.01,25 75,25.01 75,25"
-        const val LINE = "line l 75,25.005 75.01,25.005"
-        const val FLAT = "area f 75,25 75.01,25 75,25"
-
-        val project = ProjectId.next(ids)
-        val member = actor(permissions = setOf(Permission.SITE_READ, Permission.SITE_MANAGE))
-        val reader = actor(permissions = setOf(Permission.SITE_READ), tenantId = member.tenantId)
-        val names: DefaultNames = CatalogNames()
-    }
-
-    @SpringBootApplication
-    class TestApplication {
-        private val ports = FakePorts(tickingClock()).common
-
-        @Bean
-        fun imports() = FakeSiteImports()
-
-        @Bean
-        fun sites() = FakeSites()
-
-        @Bean
-        fun storage() = FakeStorage()
-
-        @Bean
-        fun startLandFileUpload(storage: FakeStorage) = StartLandFileUpload(storage, ports, LIMIT)
-
-        @Bean
-        fun getLandFileLimits() = GetLandFileLimits(LIMIT)
-
-        @Bean
-        fun siteUseCases(
-            imports: FakeSiteImports,
-            sites: FakeSites,
-            storage: FakeStorage,
-            names: DefaultNames,
-        ) = SiteUseCases(
-            SiteStores(imports, sites, sites, fakeSetbacks),
-            LandFiles(storage, FakeLandFileReader()),
-            { _, id -> id == project },
-            SiteRules(names) { ZoneId.of("Asia/Kolkata") },
-            ports,
-        )
     }
 }

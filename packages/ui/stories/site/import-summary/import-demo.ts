@@ -1,4 +1,8 @@
-import type { NotShown, Readiness } from "../../../src/site/import-summary";
+import type {
+  InsidePlot,
+  NotShown,
+  Readiness,
+} from "../../../src/site/import-summary";
 import type { SiteShape } from "../../../src/site/site-map";
 import { point, SITE } from "../site-map/site-demo";
 
@@ -38,6 +42,19 @@ export const NOT_READY: Readiness = {
     { kind: "removed", count: 2 },
   ],
 };
+
+export const WITH_INSIDE: Readiness = {
+  ...NOT_READY,
+  notices: [
+    { kind: "unmarked", count: 21 },
+    { kind: "inside-plot", count: 1_152 },
+  ],
+};
+
+export const INSIDE: readonly InsidePlot[] = [
+  { id: "plot-1", name: "Plot 1", areas: 375, lines: 1, points: 0 },
+  { id: "plot-3", name: "Plot 3", areas: 0, lines: 730, points: 46 },
+];
 
 export const OUT_OF_DATE: Readiness = {
   ...NOT_READY,

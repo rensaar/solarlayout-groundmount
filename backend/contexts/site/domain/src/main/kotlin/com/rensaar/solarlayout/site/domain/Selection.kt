@@ -20,12 +20,17 @@ sealed interface Selection {
         override fun selects(shape: DraftShape): Boolean = shape.folder.take(path.size) == path
     }
 
-    /** Each shape that lies wholly inside a rectangle on the map. */
+    /**
+     * Each shape that the map shows and that lies wholly inside a rectangle
+     * on it. Without [leftOut], the map hides the shapes left out.
+     */
     data class MapArea(
         val southWest: Position,
         val northEast: Position,
+        val leftOut: Boolean = true,
     ) : Selection {
-        override fun selects(shape: DraftShape): Boolean = shape.uploaded.positions.all(::contains)
+        override fun selects(shape: DraftShape): Boolean =
+            (leftOut || shape.mark != Mark.LEFT_OUT) && shape.uploaded.positions.all(::contains)
 
         private fun contains(position: Position) =
             position.latitude in southWest.latitude..northEast.latitude && isBetween(position.longitude)

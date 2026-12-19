@@ -15,12 +15,14 @@ import com.rensaar.solarlayout.site.domain.DefectKind
 import com.rensaar.solarlayout.site.domain.LandId
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.ObstacleDescription
+import com.rensaar.solarlayout.site.domain.PassedOver
 import com.rensaar.solarlayout.site.domain.Refusal
 import com.rensaar.solarlayout.site.domain.Resolution
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteRevision
+import com.rensaar.solarlayout.site.domain.passedOver
 import java.time.Instant
 
 /** The draft that a change is for, at the version the client last read. */
@@ -86,20 +88,33 @@ class Drafts(
 /** Marks shapes as plot, obstacle or left out. */
 class MarkShapes(
     private val drafts: Drafts,
-) : UseCase<MarkShapes.Command, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
+) : UseCase<MarkShapes.Command, MarkShapes.Result>(Access.Requires(Permission.SITE_MANAGE)) {
     data class Command(
         val draft: DraftRef,
         val selection: Selection,
         val mark: Mark,
     )
 
+    /** The [review] after the change, and the shapes of the selection that were [passedOver], by cause (A27). */
+    data class Result(
+        val review: ImportReview,
+        val passedOver: List<PassedOver>,
+    ) {
+        val import get() = review.import
+    }
+
     override fun execute(
         actor: Actor,
         command: Command,
-    ): ImportReview =
-        drafts.change(actor, command.draft, "shapes-marked") {
-            it.draft.mark(command.selection, command.mark, drafts.names, it.at)
-        }
+    ): Result {
+        var passedOver = emptyList<PassedOver>()
+        val review =
+            drafts.change(actor, command.draft, "shapes-marked") {
+                passedOver = it.draft.passedOver(command.selection, command.mark)
+                it.draft.mark(command.selection, command.mark, drafts.names, it.at)
+            }
+        return Result(review, passedOver)
+    }
 }
 
 /** Joins points into 1 plot. */

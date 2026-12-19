@@ -8,7 +8,7 @@ const mapOf = (...places: number[]): DraftMap => ({
   features: places.map((place) => ({
     id: place,
     geometry: { type: "Point", coordinates: [0, 0] },
-    properties: { place, folder: [], kind: "point", defects: [] },
+    properties: {} as DraftMap["features"][number]["properties"],
   })),
 });
 
@@ -18,7 +18,9 @@ const backend = (answers: Record<string, number[]>) => {
   const site = {
     map: (_: string, filter?: ShapeFilter) => {
       asked.push(filter ?? {});
-      const key = filter?.blocker ?? filter?.notice ?? "all";
+      const key = filter?.insidePlot
+        ? `inside-${String(filter.insidePlot)}`
+        : (filter?.blocker ?? filter?.notice ?? "all");
       return Promise.resolve(mapOf(...(answers[key] ?? [])));
     },
   } as unknown as SiteBackend;
@@ -53,5 +55,15 @@ describe("the shapes a filter lists", () => {
       { blocker: "open-defect" },
       { blocker: "no-height" },
     ]);
+  });
+
+  it("are, for inside a plot, the ones inside that plot and not another", async () => {
+    const { site, asked } = backend({ "inside-7": [8, 9] });
+
+    await expect(listed(site, draft, "inside-plot", 7)).resolves.toEqual([
+      "8",
+      "9",
+    ]);
+    expect(asked).toEqual([{ insidePlot: 7 }]);
   });
 });

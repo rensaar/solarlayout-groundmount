@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@rensaar/ui";
 import { fill, plural } from "../../lib/words";
-import { noticeCount, type Readiness } from "./readiness";
+import { leftOutCount, noticeCount, type Readiness } from "./readiness";
 import type { ConfirmImportWords } from "./words";
 
 export interface ConfirmImportDialogProps {
@@ -45,7 +45,7 @@ export function ConfirmImportDialog({
   onConfirm,
 }: ConfirmImportDialogProps) {
   const { confirm, confirmImport } = words;
-  const leftOut = noticeCount(readiness, "unmarked");
+  const leftOut = leftOutCount(readiness);
   const removed = noticeCount(readiness, "removed");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

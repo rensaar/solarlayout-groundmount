@@ -66,17 +66,12 @@ import { MARKER_IMAGES } from "./map-icons";
 import {
   type Buildable,
   overlayOf,
+  type SiteMapOutline,
   type SiteMapPick,
   type SiteMapPreview,
   taggedOf,
 } from "./map-overlay";
-import {
-  addImages,
-  type ScreenBox,
-  selectionFit,
-  shapesIn,
-  shapeUnder,
-} from "./map-shapes";
+import { addImages, selectionFit, shapeUnder } from "./map-shapes";
 import { OVERLAY, SHAPES, siteStyle } from "./map-style";
 import { GLYPH_STROKE } from "./MapSwatch";
 import {
@@ -85,10 +80,20 @@ import {
   PickStatus,
   type SiteMapLayers,
 } from "./SiteMapChrome";
-import type { ShapeUse, SiteShape } from "./types";
+import type { ShapeGeometry, ShapeUse, SiteShape } from "./types";
 import type { SiteMapWords } from "./words";
 
 export type SiteMapTool = "pan" | "select";
+
+/** A rectangle drawn on the map, by its edges in degrees. West lies east of east across the 180th meridian. */
+export interface SweptArea {
+  /** Whether the map shows the shapes left out: hidden ones are not to be selected. */
+  leftOut: boolean;
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+}
 
 /** What a page can ask of its map. */
 export interface SiteMapHandle {
@@ -96,6 +101,8 @@ export interface SiteMapHandle {
   fit: () => void;
   /** Fly to these shapes. */
   zoomTo: (ids: readonly string[]) => void;
+  /** Fly to something that is not one of the shapes, such as a suggested outline. */
+  zoomToGeometry: (geometry: ShapeGeometry) => void;
   focus: () => void;
   /**
    * Starts Select mode on a phone, where the bulk bar is on the map. Call it
@@ -112,6 +119,12 @@ export interface SiteMapProps extends Omit<
   shapes: readonly SiteShape[];
   selectedIds: readonly string[];
   onSelectedIdsChange: (ids: string[]) => void;
+  /**
+   * An area was drawn with Select area. Which shapes it selects is a rule, so
+   * the page asks for them and passes them back as `selectedIds`. Give it
+   * wherever the tools are on.
+   */
+  onSweep?: (area: SweptArea, how: "only" | "add" | "remove") => void;
   /** Pan and Select area. Off where people only look. Default true. */
   tools?: boolean;
   /** The tool in use, when the page needs to know or to change it. */
@@ -134,6 +147,8 @@ export interface SiteMapProps extends Omit<
   pick?: SiteMapPick;
   /** What a fix would do. */
   preview?: SiteMapPreview;
+  /** Outlines drawn over the shapes with their names, such as the suggested ones being chosen. Keep the same array while it is the same. */
+  outlines?: readonly SiteMapOutline[];
   /**
    * The bulk bar for phones: on a narrow map it takes the tools' place while
    * shapes are being selected.
@@ -202,11 +217,28 @@ interface Press {
   timer?: number;
 }
 
-interface Box {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
+/** Where a drag began, and where it is now. */
+interface Marquee {
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+}
+
+/**
+ * The drawn area on the screen. Its sides run north and east, so on a turned
+ * map it is turned too: what is drawn is exactly what is asked for.
+ */
+function marqueeBox({ from, to }: Marquee, bearing: number) {
+  const turn = (bearing * Math.PI) / 180;
+  const [x, y] = [to.x - from.x, to.y - from.y];
+  const width = Math.abs(x * Math.cos(turn) - y * Math.sin(turn));
+  const height = Math.abs(x * Math.sin(turn) + y * Math.cos(turn));
+  return {
+    left: (from.x + to.x - width) / 2,
+    top: (from.y + to.y - height) / 2,
+    width,
+    height,
+    rotate: `${String(-bearing)}deg`,
+  };
 }
 
 /**
@@ -219,6 +251,7 @@ export function SiteMap({
   shapes,
   selectedIds,
   onSelectedIdsChange,
+  onSweep,
   tools = true,
   tool: toolProp,
   onToolChange,
@@ -231,6 +264,7 @@ export function SiteMap({
   onMark,
   pick,
   preview,
+  outlines,
   bar,
   toasts,
   noMapDescription,
@@ -307,7 +341,7 @@ export function SiteMap({
   const [hovered, setHovered] = useState<string>();
   /** The shape reached with [ and ]. */
   const [stepped, setStepped] = useState<string>();
-  const [marquee, setMarquee] = useState<Box>();
+  const [marquee, setMarquee] = useState<Marquee>();
   const [said, setSaid] = useState("");
   const press = useRef<Press | null>(null);
   const pointers = useRef(new Set<number>());
@@ -345,11 +379,22 @@ export function SiteMap({
         selected: chosen,
         named,
         preview,
+        outlines,
         pick,
         buildable: previewing ? buildable : undefined,
       }),
     );
-  }, [map, byId, chosen, named, preview, pick, previewing, buildable]);
+  }, [
+    map,
+    byId,
+    chosen,
+    named,
+    preview,
+    outlines,
+    pick,
+    previewing,
+    buildable,
+  ]);
 
   const previewed = preview?.shape;
   const drawn = useRef(new Set<string>());
@@ -462,6 +507,23 @@ export function SiteMap({
     };
   });
 
+  const flyTo = useCallback(
+    (drawn: readonly ShapeGeometry[], marked = false) => {
+      const bounds = boundsOf(drawn);
+      if (!map || !own.current || !bounds) return;
+      const t = readMapTokens(own.current);
+      fitTo(map, drawn, {
+        ...selectionFit(
+          fitPadding(own.current, t, compact, true),
+          t,
+          marked,
+          (bounds[1] + bounds[3]) / 2,
+        ),
+        duration: FLIGHT,
+      });
+    },
+    [map, compact],
+  );
   const fly = useCallback(
     (ids?: readonly string[]) => {
       if (!map || !own.current) return;
@@ -480,24 +542,14 @@ export function SiteMap({
       }
       const those = ids.flatMap((id) => byId.get(id) ?? []);
       const drawn = those.flatMap((s) => extentOf(s, view));
-      const bounds = boundsOf(drawn);
-      if (!bounds) return;
       const marked = those.some(
         (s) =>
           markerOf(s, view) !== undefined ||
           (s.use === "obstacle" && s.obstacleType !== undefined),
       );
-      fitTo(map, drawn, {
-        ...selectionFit(
-          fitPadding(own.current, t, compact, true),
-          t,
-          marked,
-          (bounds[1] + bounds[3]) / 2,
-        ),
-        duration: FLIGHT,
-      });
+      flyTo(drawn, marked);
     },
-    [map, byId, view, compact],
+    [map, byId, view, compact, flyTo],
   );
   useImperativeHandle(
     mapRef,
@@ -508,12 +560,15 @@ export function SiteMap({
       zoomTo: (ids) => {
         fly(ids);
       },
+      zoomToGeometry: (geometry) => {
+        flyTo([geometry]);
+      },
       focus: () => surface.current?.focus(),
       startSelecting: () => {
         begin.current?.();
       },
     }),
-    [fly],
+    [fly, flyTo],
   );
   const zoomBy = (by: number) => {
     map?.easeTo({ zoom: map.getZoom() + by, duration: FLIGHT });
@@ -545,20 +600,22 @@ export function SiteMap({
       onSelectedIdsChange(selectedIds.filter((other) => other !== shape.id));
   };
 
-  const sweep = (box: Box, how: "only" | "add" | "remove") => {
+  const sweep = ({ from, to }: Marquee, how: "only" | "add" | "remove") => {
     if (!map) return;
-    const corners: ScreenBox = [
-      [box.left, box.top],
-      [box.left + box.width, box.top + box.height],
+    const [a, b] = [
+      map.unproject([from.x, from.y]),
+      map.unproject([to.x, to.y]),
     ];
-    const found = new Set(shapesIn(map, corners));
-    if (how === "remove")
-      onSelectedIdsChange(selectedIds.filter((id) => !found.has(id)));
-    else
-      onSelectedIdsChange([
-        ...(how === "add" ? selectedIds.filter((id) => !found.has(id)) : []),
-        ...shapes.filter((s) => found.has(s.id)).map((s) => s.id),
-      ]);
+    onSweep?.(
+      {
+        west: Math.min(a.lng, b.lng),
+        south: Math.min(a.lat, b.lat),
+        east: Math.max(a.lng, b.lng),
+        north: Math.max(a.lat, b.lat),
+        leftOut: layers.leftOut,
+      },
+      how,
+    );
   };
 
   /** Whether a drag draws an area instead of moving the map. */
@@ -664,13 +721,7 @@ export function SiteMap({
       setHovered(undefined);
       if (now.sweeping) event.currentTarget.setPointerCapture(event.pointerId);
     }
-    if (now.sweeping)
-      setMarquee({
-        left: Math.min(now.x, at.x),
-        top: Math.min(now.y, at.y),
-        width: Math.abs(at.x - now.x),
-        height: Math.abs(at.y - now.y),
-      });
+    if (now.sweeping) setMarquee({ from: { x: now.x, y: now.y }, to: at });
   };
 
   const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -922,7 +973,7 @@ export function SiteMap({
             data-marquee=""
             className="pointer-events-none absolute map-marquee"
             // Where the drag is.
-            style={marquee}
+            style={marqueeBox(marquee, camera?.bearing ?? 0)}
           />
         ) : null}
       </div>

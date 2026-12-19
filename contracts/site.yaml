@@ -21,6 +21,8 @@ tags:
     description: Start a draft from a land file or from the current revision, and read it.
   - name: site-review
     description: Review a draft, then confirm or discard it.
+  - name: site-outlines
+    description: The outlines that a draft suggests as plots, and the shapes inside its plots.
   - name: sites
     description: A project's site and its revisions.
 paths:
@@ -238,7 +240,9 @@ paths:
                 notShown: []
                 overlaps: []
                 splitPlots: []
+                shapesInside: []
                 linesToCheck: []
+                suggestedOutlines: 5
                 fewestPointsToJoin: 3
                 nextRevision: 1
                 readiness:
@@ -342,8 +346,15 @@ paths:
                     notShown: []
                     overlaps: []
                     splitPlots: []
+                    shapesInside:
+                      - place: 3
+                        name: P3_A
+                        points: 0
+                        lines: 0
+                        areas: 17
                     linesToCheck:
                       - 1
+                    suggestedOutlines: 5
                     fewestPointsToJoin: 3
                     nextRevision: 1
                     readiness:
@@ -352,7 +363,9 @@ paths:
                           count: 1
                       notices:
                         - kind: unmarked
-                          count: 18
+                          count: 1
+                        - kind: inside-plot
+                          count: 17
                         - kind: line-to-check
                           count: 1
                     version: 3
@@ -401,15 +414,24 @@ paths:
                     notShown: []
                     overlaps: []
                     splitPlots: []
+                    shapesInside:
+                      - place: 3
+                        name: P3_A
+                        points: 0
+                        lines: 0
+                        areas: 17
                     linesToCheck:
                       - 1
+                    suggestedOutlines: 5
                     fewestPointsToJoin: 3
                     nextRevision: 1
                     readiness:
                       blockers: []
                       notices:
                         - kind: unmarked
-                          count: 18
+                          count: 1
+                        - kind: inside-plot
+                          count: 17
                         - kind: line-to-check
                           count: 1
                     version: 4
@@ -453,6 +475,14 @@ paths:
           description: Only the shapes with this notice. With blocker too, only the shapes with both.
           schema:
             $ref: "#/components/schemas/NoticeKind"
+        - name: insidePlot
+          in: query
+          required: false
+          description: Only the shapes inside the plot at this place that have no mark yet, as shapesInside counts them. None when the shape there is not a plot.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
         - $ref: "./shared.yaml#/components/parameters/Cursor"
         - $ref: "./shared.yaml#/components/parameters/Limit"
       responses:
@@ -565,7 +595,7 @@ paths:
         - site-imports
       summary: Get an import's map
       description: >-
-        Every shape of the import in 1 read, as GeoJSON in WGS 84, for a map. The geometry is the shape as uploaded; a repair and the parts to choose from are beside it. A blocker or a notice from the import's readiness limits it to the shapes it is about. Sent compressed to a client that accepts gzip. Needs site:read.
+        Every shape of the import in 1 read, as GeoJSON in WGS 84, for a map, each with the facts that the list of shapes gives. The geometry is the shape as uploaded; a repair and the parts to choose from are beside it. A blocker or a notice from the import's readiness limits it to the shapes it is about. Sent compressed to a client that accepts gzip. Needs site:read.
       parameters:
         - name: blocker
           in: query
@@ -579,6 +609,14 @@ paths:
           description: Only the shapes with this notice. With blocker too, only the shapes with both.
           schema:
             $ref: "#/components/schemas/NoticeKind"
+        - name: insidePlot
+          in: query
+          required: false
+          description: Only the shapes inside the plot at this place that have no mark yet, as shapesInside counts them. None when the shape there is not a plot.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
       responses:
         "200":
           description: The shapes as a GeoJSON feature collection.
@@ -598,11 +636,182 @@ paths:
                         - [75.91, 17.66]
                         - [75.92, 17.67]
                     properties:
-                      place: 1
-                      name: TL
-                      folder: []
-                      kind: line
-                      defects: []
+                      shape:
+                        place: 1
+                        name: TL
+                        folder: []
+                        kind: line
+                        mark: obstacle
+                        joinedFrom: []
+                        obstacle:
+                          type: transmission-line
+                          lineCurrent: ac
+                          height:
+                            value: 25
+                            unit: m
+                        measuredLength:
+                          value: 1532
+                          unit: m
+                        voltageToCheck: not-known
+                        marks: [plot, obstacle, left-out]
+                        marksOff: []
+                        joinable: false
+                        factsTaken:
+                          - type: transmission-line
+                            facts: [line-voltage, line-current]
+                        blockers: []
+                        notices: [line-to-check]
+                        defects: []
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/shapes-in-map-area:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+    get:
+      operationId: listShapesInMapArea
+      tags:
+        - site-imports
+      summary: List the shapes in a map area
+      description: >-
+        The places of the shapes that lie wholly inside a rectangle on the map, in the file's order (A27). They are the shapes that a change takes when its selection is the same mapArea, so a map can show them as selected first. With leftOut false, the shapes marked as left out are not among them. The west edge may lie east of the east edge, across the 180th meridian. Needs site:read.
+      parameters:
+        - name: west
+          in: query
+          required: true
+          description: The west edge, in degrees.
+          schema:
+            type: number
+            format: double
+            minimum: -180
+            maximum: 180
+        - name: south
+          in: query
+          required: true
+          description: The south edge, in degrees.
+          schema:
+            type: number
+            format: double
+            minimum: -90
+            maximum: 90
+        - name: east
+          in: query
+          required: true
+          description: The east edge, in degrees.
+          schema:
+            type: number
+            format: double
+            minimum: -180
+            maximum: 180
+        - name: north
+          in: query
+          required: true
+          description: The north edge, in degrees.
+          schema:
+            type: number
+            format: double
+            minimum: -90
+            maximum: 90
+        - name: leftOut
+          in: query
+          required: false
+          description: Whether the map shows the shapes left out. When false, they are not selected.
+          schema:
+            type: boolean
+            default: true
+      responses:
+        "200":
+          description: The shapes inside the rectangle.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShapesInMapArea"
+              example:
+                places: [3, 5]
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/suggested-outlines:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+    get:
+      operationId: listSuggestedOutlines
+      tags:
+        - site-outlines
+      summary: List the suggested outlines
+      description: >-
+        The outlines that may be the site's boundary, largest first, 1 page at a time: land that touches, overlaps or lies within 1 m is 1 outline, its outer boundary (Q72), a clean area that stands alone is listed, whatever it holds (Q76), and a closed line when it holds other areas or lines (Q69). An outline is an area, or is joined from lines or areas. 1 inside another suggested outline is not listed. They are worked out once, when the draft starts, so a mark does not change them. Empty for a draft that started from the current revision. Needs site:read.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/Cursor"
+        - $ref: "./shared.yaml#/components/parameters/Limit"
+      responses:
+        "200":
+          description: 1 page of outlines.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuggestedOutlinePage"
+              example:
+                items:
+                  - number: 1
+                    place: 3
+                    name: P3_A
+                    folder:
+                      - Plots
+                    joinedFrom: []
+                    area:
+                      value: 380000
+                      unit: m2
+                    accepted: true
+                    geometry:
+                      type: Polygon
+                      coordinates:
+                        - - [75.91, 17.66]
+                          - [75.916, 17.66]
+                          - [75.916, 17.6654]
+                          - [75.91, 17.6654]
+                          - [75.91, 17.66]
+                  - number: 2
+                    folder:
+                      - Survey
+                      - Boundary
+                    joinedFrom: [1, 2]
+                    area:
+                      value: 209000
+                      unit: m2
+                    accepted: false
+                    geometry:
+                      type: Polygon
+                      coordinates:
+                        - - [75.92, 17.66]
+                          - [75.924, 17.66]
+                          - [75.924, 17.6644]
+                          - [75.92, 17.6644]
+                          - [75.92, 17.66]
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"
         "403":
@@ -688,7 +897,7 @@ paths:
         - site-imports
       summary: List the shapes that may be a plot or obstacle
       description: >-
-        The draft's shapes that may be a plot or obstacle of the revision that the import started from, as for a proposal. For an area, the shapes that share more than 1 m² of land with it, each with how much of it they cover, largest first. For an obstacle that is a line or a point, the shapes of the same kind within 10 m, each with its distance, nearest first; between 2 lines, the largest distance counts (Q39). The user chooses 1 of them with confirm-match. Every other shape of the draft is listed apart, with why it cannot be chosen (A38). A plot or obstacle that the revision does not have is not found. Needs site:read.
+        The draft's shapes that may be a plot or obstacle of the revision that the import started from, whether or not 1 was proposed. An area is proposed only when it covers at least half of the plot or obstacle, or is the largest piece of a plot whose pieces cover at least half of it together (Q65, Q67). For an area, the shapes that share more than 1 m² of land with it, each with how much of it they cover, largest first. For an obstacle that is a line or a point, the shapes of the same kind within 10 m, each with its distance, nearest first; between 2 lines, the largest distance counts (Q39). The user chooses 1 of them with confirm-match. Every other shape of the draft is listed apart, with why it cannot be chosen (A38). A plot or obstacle that the revision does not have is not found. Needs site:read.
       responses:
         "200":
           description: The shapes to choose from.
@@ -716,7 +925,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/ValidationProblem"
         default:
           $ref: "./shared.yaml#/components/responses/Problem"
-  /v1/site-imports/{importId}/mark:
+  /v1/site-imports/{importId}/accept-outlines:
     parameters:
       - name: importId
         in: path
@@ -725,12 +934,12 @@ paths:
         schema:
           $ref: "#/components/schemas/SiteImportId"
     post:
-      operationId: markDraftShapes
+      operationId: acceptOutlines
       tags:
-        - site-review
-      summary: Mark shapes
+        - site-outlines
+      summary: Accept suggested outlines as plots
       description: >-
-        Marks each selected shape as a plot, an obstacle or left out. A line marked as a plot is checked as a boundary. Shapes that cannot be it, such as points for a plot, are passed over, unless no other shape is selected. The response is the import's new summary. Needs site:manage.
+        Marks each outline as a plot, with the checks of any shape marked as a plot (Q68). A joined outline becomes 1 shape more, after the file's shapes, and the shapes it is joined from stay as uploaded. When the project has a site, the plot is matched with its plots like any other shape. The response is the import's new summary. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IfMatch"
       requestBody:
@@ -738,12 +947,9 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/MarkShapes"
+              $ref: "#/components/schemas/AcceptOutlines"
             example:
-              selection:
-                folder:
-                  - Plots
-              mark: plot
+              numbers: [1, 2]
       responses:
         "200":
           description: The import's summary after the change.
@@ -795,7 +1001,14 @@ paths:
                 notShown: []
                 overlaps: []
                 splitPlots: []
+                shapesInside:
+                  - place: 3
+                    name: P3_A
+                    points: 0
+                    lines: 0
+                    areas: 17
                 linesToCheck: []
+                suggestedOutlines: 5
                 fewestPointsToJoin: 3
                 nextRevision: 1
                 readiness:
@@ -804,7 +1017,9 @@ paths:
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 19
+                      count: 2
+                    - kind: inside-plot
+                      count: 17
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -825,7 +1040,255 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "422":
           description: >-
+            The request breaks a rule (validation-failed), the import suggests no outline with 1 of the numbers (no-such-outline), or an outline can only be left out since its repair was undone (cannot-be-that).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ReviewProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/mark:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+    post:
+      operationId: markDraftShapes
+      tags:
+        - site-review
+      summary: Mark shapes
+      description: >-
+        Marks each selected shape as a plot, an obstacle or left out. A line marked as a plot is checked as a boundary. Shapes that cannot be it, such as points for a plot, are passed over, unless no other shape is selected. The response is the import's new summary, with how many shapes were passed over, by cause. Needs site:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkShapes"
+            example:
+              selection:
+                folder:
+                  - Plots
+              mark: plot
+      responses:
+        "200":
+          description: The import's summary after the change, and the shapes passed over.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarkedShapes"
+              example:
+                import:
+                  id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
+                  projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                  state: draft
+                  source:
+                    date: "2026-12-17T09:30:00Z"
+                    addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+                    coordinateSystem: WGS 84
+                    file:
+                      name: Solapur.kmz
+                      sizeBytes: 21874
+                      sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                      type: kmz
+                  shapes:
+                    points: 0
+                    lines: 2
+                    areas: 23
+                    joinedPlots: 0
+                  marked:
+                    plots: 6
+                    obstacles: 0
+                    leftOut: 19
+                  defects:
+                    - place: 3
+                      name: P3_A
+                      kind: self-crossing
+                      state: repaired
+                      loop:
+                        value: 0.29
+                        unit: m2
+                      loopLimit:
+                        value: 1
+                        unit: m2
+                    - place: 5
+                      name: P5
+                      kind: other
+                      state: open
+                      reason: hole-cannot-be-cut
+                  notShown: []
+                  overlaps: []
+                  splitPlots: []
+                  shapesInside:
+                    - place: 3
+                      name: P3_A
+                      points: 0
+                      lines: 0
+                      areas: 17
+                  linesToCheck: []
+                  suggestedOutlines: 5
+                  fewestPointsToJoin: 3
+                  nextRevision: 1
+                  readiness:
+                    blockers:
+                      - kind: open-defect
+                        count: 1
+                    notices:
+                      - kind: unmarked
+                        count: 2
+                      - kind: inside-plot
+                        count: 17
+                  version: 1
+                  createdAt: "2026-12-17T09:30:00Z"
+                  updatedAt: "2026-12-17T09:31:00Z"
+                passedOver:
+                  - cause: only-left-out
+                    count: 1
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
             The request breaks a rule (validation-failed), or none of the selected shapes can be marked so (cannot-be-that).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ReviewProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/shapes/{place}/leave-out-rest:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+      - name: place
+        in: path
+        required: true
+        description: The plot's place in the file's order, from 1.
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+    post:
+      operationId: leaveOutRest
+      tags:
+        - site-outlines
+      summary: Leave out the rest inside a plot
+      description: >-
+        Marks each shape inside the plot that has no mark yet as left out, in 1 step (Q71). The shapes that the user has marked, such as ponds, stay as they are. The response is the import's new summary. Needs site:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: The import's summary after the change.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteImport"
+              example:
+                id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
+                projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                state: draft
+                source:
+                  date: "2026-12-17T09:30:00Z"
+                  addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+                  coordinateSystem: WGS 84
+                  file:
+                    name: Solapur.kmz
+                    sizeBytes: 21874
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                    type: kmz
+                shapes:
+                  points: 0
+                  lines: 2
+                  areas: 23
+                  joinedPlots: 0
+                marked:
+                  plots: 6
+                  obstacles: 0
+                  leftOut: 19
+                defects:
+                  - place: 3
+                    name: P3_A
+                    kind: self-crossing
+                    state: repaired
+                    loop:
+                      value: 0.29
+                      unit: m2
+                    loopLimit:
+                      value: 1
+                      unit: m2
+                  - place: 5
+                    name: P5
+                    kind: other
+                    state: open
+                    reason: hole-cannot-be-cut
+                notShown: []
+                overlaps: []
+                splitPlots: []
+                shapesInside: []
+                linesToCheck: []
+                suggestedOutlines: 5
+                fewestPointsToJoin: 3
+                nextRevision: 1
+                readiness:
+                  blockers:
+                    - kind: open-defect
+                      count: 1
+                  notices:
+                    - kind: unmarked
+                      count: 2
+                version: 1
+                createdAt: "2026-12-17T09:30:00Z"
+                updatedAt: "2026-12-17T09:31:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), or the shape is not marked as a plot (not-a-plot).
           content:
             application/problem+json:
               schema:
@@ -911,8 +1374,15 @@ paths:
                 notShown: []
                 overlaps: []
                 splitPlots: []
+                shapesInside:
+                  - place: 3
+                    name: P3_A
+                    points: 0
+                    lines: 0
+                    areas: 17
                 linesToCheck:
                   - 1
+                suggestedOutlines: 5
                 fewestPointsToJoin: 3
                 nextRevision: 1
                 readiness:
@@ -921,7 +1391,9 @@ paths:
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 18
+                      count: 1
+                    - kind: inside-plot
+                      count: 17
                     - kind: line-to-check
                       count: 1
                 version: 1
@@ -1037,8 +1509,15 @@ paths:
                 notShown: []
                 overlaps: []
                 splitPlots: []
+                shapesInside:
+                  - place: 3
+                    name: P3_A
+                    points: 0
+                    lines: 0
+                    areas: 17
                 linesToCheck:
                   - 1
+                suggestedOutlines: 5
                 fewestPointsToJoin: 3
                 nextRevision: 1
                 readiness:
@@ -1047,7 +1526,9 @@ paths:
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 18
+                      count: 1
+                    - kind: inside-plot
+                      count: 17
                     - kind: line-to-check
                       count: 1
                 version: 1
@@ -1163,8 +1644,15 @@ paths:
                 notShown: []
                 overlaps: []
                 splitPlots: []
+                shapesInside:
+                  - place: 3
+                    name: P3_A
+                    points: 0
+                    lines: 0
+                    areas: 17
                 linesToCheck:
                   - 1
+                suggestedOutlines: 5
                 fewestPointsToJoin: 3
                 nextRevision: 1
                 readiness:
@@ -1173,7 +1661,9 @@ paths:
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 18
+                      count: 1
+                    - kind: inside-plot
+                      count: 17
                     - kind: line-to-check
                       count: 1
                 version: 1
@@ -1289,8 +1779,15 @@ paths:
                 notShown: []
                 overlaps: []
                 splitPlots: []
+                shapesInside:
+                  - place: 3
+                    name: P3_A
+                    points: 0
+                    lines: 0
+                    areas: 17
                 linesToCheck:
                   - 1
+                suggestedOutlines: 5
                 fewestPointsToJoin: 3
                 nextRevision: 1
                 readiness:
@@ -1299,7 +1796,9 @@ paths:
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 18
+                      count: 1
+                    - kind: inside-plot
+                      count: 17
                     - kind: line-to-check
                       count: 1
                 version: 1
@@ -1407,8 +1906,15 @@ paths:
                 notShown: []
                 overlaps: []
                 splitPlots: []
+                shapesInside:
+                  - place: 3
+                    name: P3_A
+                    points: 0
+                    lines: 0
+                    areas: 17
                 linesToCheck:
                   - 1
+                suggestedOutlines: 5
                 fewestPointsToJoin: 3
                 nextRevision: 1
                 readiness:
@@ -1417,7 +1923,9 @@ paths:
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 18
+                      count: 1
+                    - kind: inside-plot
+                      count: 17
                     - kind: line-to-check
                       count: 1
                 version: 1
@@ -1542,7 +2050,14 @@ paths:
                 notShown: []
                 overlaps: []
                 splitPlots: []
+                shapesInside:
+                  - place: 3
+                    name: P3_A
+                    points: 0
+                    lines: 0
+                    areas: 17
                 linesToCheck: []
+                suggestedOutlines: 5
                 fewestPointsToJoin: 3
                 nextRevision: 1
                 readiness:
@@ -1551,7 +2066,9 @@ paths:
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 18
+                      count: 1
+                    - kind: inside-plot
+                      count: 17
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -1725,8 +2242,15 @@ paths:
                 notShown: []
                 overlaps: []
                 splitPlots: []
+                shapesInside:
+                  - place: 3
+                    name: P3_A
+                    points: 0
+                    lines: 0
+                    areas: 17
                 linesToCheck:
                   - 1
+                suggestedOutlines: 5
                 fewestPointsToJoin: 3
                 readiness:
                   blockers:
@@ -1734,7 +2258,9 @@ paths:
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 18
+                      count: 1
+                    - kind: inside-plot
+                      count: 17
                     - kind: line-to-check
                       count: 1
                 version: 1
@@ -2344,10 +2870,11 @@ components:
         - loop-in-a-hole
     DefectState:
       type: string
-      description: Open needs the user. Repaired was fixed by the system, and can be undone. Resolved was fixed by the user.
+      description: Open needs the user. Repaired was fixed by the system, and can be undone. Undone is open again because the user undid the repair (Q66). Resolved was fixed by the user.
       enum:
         - open
         - repaired
+        - undone
         - resolved
     LandFileType:
       type: string
@@ -2564,6 +3091,14 @@ components:
           limit:
             value: 10
             unit: m
+    MarkOffCause:
+      type: string
+      description: >-
+        Why a shape cannot take a mark, as for a shape that is not a candidate. point-not-plot: a point is not a plot. joined-not-obstacle: a shape joined from other shapes makes a plot only. only-left-out: it can only be left out (Q56).
+      enum:
+        - point-not-plot
+        - joined-not-obstacle
+        - only-left-out
     MarkOff:
       type: object
       description: >-
@@ -2576,20 +3111,14 @@ components:
         mark:
           $ref: "#/components/schemas/Mark"
         cause:
-          type: string
-          description: >-
-            The cause, as for a shape that is not a candidate. point-not-plot: a point is not a plot. joined-not-obstacle: joined points make plots only. only-left-out: it can only be left out (Q56).
-          enum:
-            - point-not-plot
-            - joined-not-obstacle
-            - only-left-out
+          $ref: "#/components/schemas/MarkOffCause"
       examples:
         - mark: plot
           cause: point-not-plot
     NotCandidateCause:
       type: string
       description: >-
-        Why a shape cannot be chosen. kind: an obstacle drawn as a line or a point takes only a shape of the same kind, and 1 drawn as an area only an area. point-not-plot: a point is not a plot. joined-not-obstacle: joined points make plots only. no-overlap: it shares no land with the area. too-far: it lies further than the limit from the line or point. only-left-out: it can only be left out (Q56).
+        Why a shape cannot be chosen. kind: an obstacle drawn as a line or a point takes only a shape of the same kind, and 1 drawn as an area only an area. point-not-plot: a point is not a plot. joined-not-obstacle: a shape joined from other shapes makes a plot only. no-overlap: it shares no land with the area. too-far: it lies further than the limit from the line or point. only-left-out: it can only be left out (Q56).
       enum:
         - kind
         - point-not-plot
@@ -2740,7 +3269,7 @@ components:
     ShapeCounts:
       type: object
       description: >-
-        How many shapes the file holds, and how many plots were joined from its points.
+        How many shapes the file holds, and how many plots were joined from its shapes.
       additionalProperties: false
       required:
         - points
@@ -2767,11 +3296,11 @@ components:
           type: integer
           format: int32
           minimum: 0
-          description: Plots joined from points. They follow the file's shapes.
+          description: Plots joined from other shapes. They follow the file's shapes.
     MarkCounts:
       type: object
       description: >-
-        How many shapes are marked as plots and obstacles, and how many a confirmation leaves out. A point that a marked plot was joined from is not left out.
+        How many shapes are marked as plots and obstacles, and how many a confirmation leaves out. A shape that a marked plot was joined from is not left out.
       additionalProperties: false
       required:
         - plots
@@ -2806,6 +3335,170 @@ components:
         name:
           type: string
           description: Its name in the file.
+    PassedOver:
+      type: object
+      description: >-
+        Shapes of a selection that could not take the mark, for 1 cause.
+      additionalProperties: false
+      required:
+        - cause
+        - count
+      properties:
+        cause:
+          $ref: "#/components/schemas/MarkOffCause"
+        count:
+          type: integer
+          format: int32
+          minimum: 1
+    MarkedShapes:
+      type: object
+      description: >-
+        What marking did: the import's new summary, and the shapes passed over.
+      additionalProperties: false
+      required:
+        - import
+        - passedOver
+      properties:
+        import:
+          $ref: "#/components/schemas/SiteImport"
+        passedOver:
+          type: array
+          description: The shapes of the selection that could not take the mark, 1 item for each cause. Empty when each took it.
+          items:
+            $ref: "#/components/schemas/PassedOver"
+    ShapesInMapArea:
+      type: object
+      description: >-
+        The shapes that lie wholly inside a map area.
+      additionalProperties: false
+      required:
+        - places
+      properties:
+        places:
+          type: array
+          description: Their places, in the file's order.
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+    SuggestedOutline:
+      type: object
+      description: >-
+        An outline in the file that may be the site's boundary.
+      additionalProperties: false
+      required:
+        - number
+        - folder
+        - joinedFrom
+        - area
+        - accepted
+        - geometry
+      properties:
+        number:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Its number, from 1 for the largest. It stays the same for the life of the draft.
+        place:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The shape's place in the file's order. Absent for a joined outline until it is accepted.
+        name:
+          type: string
+          description: The name of its shape in the draft. Absent when the file gives none, until the shape gets a default name such as Plot 1. A joined outline has none until it is accepted (A49).
+        folder:
+          type: array
+          description: The folders it lies in, from the outermost. For a joined outline, the ones that all its shapes share.
+          items:
+            type: string
+            maxLength: 1000
+        joinedFrom:
+          type: array
+          description: The places of the lines and areas it is joined from. Empty for an outline that is 1 shape.
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+        area:
+          description: The area on the ground, without its holes, after the automatic repairs.
+          $ref: "./shared.yaml#/components/schemas/Area"
+        accepted:
+          type: boolean
+          description: Whether its shape is marked as a plot, however that happened.
+        cannotAccept:
+          description: Why it cannot be accepted, such as only-left-out after its repair was undone (Q56). Absent when it can.
+          $ref: "#/components/schemas/MarkOffCause"
+        geometry:
+          description: The outline to draw, after the automatic repairs.
+          $ref: "#/components/schemas/Geometry"
+    SuggestedOutlinePage:
+      type: object
+      description: >-
+        1 page of an import's suggested outlines, largest first.
+      additionalProperties: false
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          description: The outlines on this page.
+          items:
+            $ref: "#/components/schemas/SuggestedOutline"
+        next:
+          type: string
+          description: The address of the next page. Absent on the last page.
+    AcceptOutlines:
+      type: object
+      description: >-
+        The suggested outlines to mark as plots.
+      additionalProperties: false
+      required:
+        - numbers
+      properties:
+        numbers:
+          type: array
+          description: The outlines' numbers.
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+    ShapesInside:
+      type: object
+      description: >-
+        How many shapes inside 1 plot have no mark yet. A shape is inside when at least 95% of its area or length is, and a point when it lies in the plot (A43). The shapes that the plot was joined from do not count. A plot with 1 point alone inside is not listed.
+      additionalProperties: false
+      required:
+        - place
+        - points
+        - lines
+        - areas
+      properties:
+        place:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The plot's place in the file's order.
+        name:
+          type: string
+          description: The plot's name.
+        points:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Points inside it without a mark.
+        lines:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Lines inside it without a mark.
+        areas:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Areas inside it without a mark.
     SplitPlot:
       type: object
       description: >-
@@ -2865,6 +3558,8 @@ components:
         - notShown
         - overlaps
         - splitPlots
+        - shapesInside
+        - suggestedOutlines
         - linesToCheck
         - fewestPointsToJoin
         - readiness
@@ -2914,6 +3609,16 @@ components:
           description: Plots that the new file draws as 2 or more areas, with the pieces that are not marked. Those pieces are left out, and their land is lost, unless the user marks them. It does not stop a confirmation.
           items:
             $ref: "#/components/schemas/SplitPlot"
+        shapesInside:
+          type: array
+          description: Each plot that holds shapes without a mark, in the file's order. They are left out unless the user marks them. It does not stop a confirmation. The shapes list and the map take the place as insidePlot, to show those shapes.
+          items:
+            $ref: "#/components/schemas/ShapesInside"
+        suggestedOutlines:
+          type: integer
+          format: int32
+          minimum: 0
+          description: How many outlines the import suggests as plots, accepted or not.
         linesToCheck:
           type: array
           description: The places of the transmission lines whose voltage is not known, or is above the highest in the default setbacks.
@@ -3064,13 +3769,13 @@ components:
           $ref: "#/components/schemas/Mark"
         joinedFrom:
           type: array
-          description: The places of the points that a joined plot was made from.
+          description: The places of the points or lines that a joined plot was made from.
           items:
             type: integer
             format: int32
             minimum: 1
         closingLength:
-          description: For a joined plot, the distance from its last point back to its first, where it is closed at any distance.
+          description: For a plot joined from points, the distance from its last point back to its first, where it is closed at any distance.
           $ref: "./shared.yaml#/components/schemas/Length"
         areaInFile:
           type: string
@@ -3097,7 +3802,7 @@ components:
             $ref: "#/components/schemas/Defect"
         marks:
           type: array
-          description: The marks it can take. A point is not a plot, joined points make plots only, and a shape that can only be left out takes left-out alone (Q56). Marking it otherwise is refused with cannot-be-that.
+          description: The marks it can take. A point is not a plot, a shape joined from other shapes makes a plot only, and a shape that can only be left out takes left-out alone (Q56). Marking it otherwise is refused with cannot-be-that.
           items:
             $ref: "#/components/schemas/Mark"
         marksOff:
@@ -3196,41 +3901,11 @@ components:
         What a map shows about a shape.
       additionalProperties: false
       required:
-        - place
-        - folder
-        - kind
-        - defects
+        - shape
       properties:
-        place:
-          type: integer
-          format: int32
-          minimum: 1
-          description: Its place in the file's order.
-        name:
-          type: string
-          description: Its name.
-        folder:
-          type: array
-          description: The folders it lies in, from the outermost.
-          items:
-            type: string
-            maxLength: 1000
-        kind:
-          $ref: "#/components/schemas/ShapeKind"
-        mark:
-          $ref: "#/components/schemas/Mark"
-        obstacleType:
-          $ref: "#/components/schemas/ObstacleType"
-        match:
-          $ref: "#/components/schemas/Match"
-        closingLength:
-          description: For a joined plot, the distance from its last point back to its first, where it is closed at any distance.
-          $ref: "./shared.yaml#/components/schemas/Length"
-        defects:
-          type: array
-          description: What was wrong with it in the file.
-          items:
-            $ref: "#/components/schemas/Defect"
+        shape:
+          description: The shape with its facts, as the list of shapes gives it.
+          $ref: "#/components/schemas/DraftShape"
         repaired:
           description: The shape after its repairs, when it has any.
           $ref: "#/components/schemas/Geometry"
@@ -3287,6 +3962,10 @@ components:
           minimum: -90
           maximum: 90
           description: The north edge, in degrees.
+        leftOut:
+          type: boolean
+          default: true
+          description: Whether the map shows the shapes left out. When false, they are not selected.
     Selection:
       type: object
       description: >-
@@ -3299,7 +3978,7 @@ components:
           type: array
           description: The shapes at these places.
           minItems: 1
-          maxItems: 1000
+          maxItems: 100000
           items:
             type: integer
             format: int32
@@ -3313,7 +3992,7 @@ components:
             type: string
             maxLength: 1000
         mapArea:
-          description: Each shape that lies wholly inside this rectangle.
+          description: Each shape that the map shows and that lies wholly inside this rectangle.
           $ref: "#/components/schemas/MapArea"
         nameStart:
           type: string
@@ -3657,13 +4336,15 @@ components:
       type: string
       description: >-
         What the user should know before confirming. A notice never stops the confirmation.
-        unmarked: a shape that nobody has marked, which is left out.
+        unmarked: a shape outside each plot that nobody has marked, which is left out.
+        inside-plot: a shape inside a plot that nobody has marked, which is left out. It is not counted as unmarked too. 1 point alone inside a plot has neither notice.
         split-plot: an unmarked piece of a plot that the new file splits; its land is lost unless the user marks it.
         line-to-check: a transmission line whose voltage is not known, or is above the highest in the default setbacks.
         joined-plot: a plot joined from points that the user has not accepted, which is left out.
         removed: a plot or obstacle of the current revision that the confirmation removes, as the new file has no shape for it or its shape was picked for another. It has no shape in the draft: the changes list takes kind=removed to show them.
       enum:
         - unmarked
+        - inside-plot
         - split-plot
         - line-to-check
         - joined-plot

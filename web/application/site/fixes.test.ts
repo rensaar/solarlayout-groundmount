@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { Defect, DraftShape, Part } from "@/domain/site";
-import { fixesOf, pickTagOf } from "./fixes";
+import type {
+  Defect,
+  DraftShape,
+  Part,
+  SiteImport,
+  SuggestedOutline,
+} from "@/domain/site";
+import { fixesOf, pickTagOf, resolvedIn } from "./fixes";
 
 const m = (value: number) => ({ value, unit: "m" as const });
 const m2 = (value: number) => ({ value, unit: "m2" as const });
@@ -71,6 +77,24 @@ describe("the fix a shape's problem gets", () => {
     ]);
   });
 
+  it("offers the fix again after its repair was undone, and says so in place of a limit", () => {
+    const gap = { kind: "gap" as const, gap: m(0.4), gapLimit: m(100) };
+    expect(fixesOf(withDefect({ ...gap, state: "undone" }))).toEqual([
+      { kind: "open-boundary", gap: 0.4, limit: 100, undone: true },
+    ]);
+    const parts = [
+      { geometry: square, area: m2(9600) },
+      { geometry: square, area: m2(0.4) },
+    ];
+    const loop = { kind: "self-crossing" as const, loopLimit: m2(1) };
+    expect(
+      fixesOf(withDefect({ ...loop, state: "undone" }), parts),
+    ).toMatchObject([{ kind: "crossing", undone: true }]);
+    expect(
+      fixesOf(withDefect({ kind: "crossing-hole", state: "undone" })),
+    ).toEqual([{ kind: "other", reason: "hole-cut-undone" }]);
+  });
+
   it("names the limit of a loop in a hole only when a loop is the cause", () => {
     const loopInAHole = {
       kind: "other" as const,
@@ -108,5 +132,39 @@ describe("why a shape can or cannot replace a plot or obstacle", () => {
       cause: "overlap",
       overlap: 0.93,
     });
+  });
+});
+
+describe("where the count of things to resolve leads", () => {
+  const blockers = (...kinds: string[]) =>
+    ({
+      readiness: { blockers: kinds.map((kind) => ({ kind, count: 1 })) },
+    }) as unknown as SiteImport;
+  const open = { accepted: false } as SuggestedOutline;
+  const accepted = { accepted: true } as SuggestedOutline;
+  const onlyLeftOut = {
+    accepted: false,
+    cannotAccept: "only-left-out",
+  } as SuggestedOutline;
+
+  it("is the shapes, when a blocker is about a shape", () => {
+    expect(resolvedIn(blockers("no-plot", "open-defect"), [open])).toBe(
+      "shapes",
+    );
+  });
+
+  it("is the outlines, when no plot is marked and an outline can be accepted", () => {
+    expect(resolvedIn(blockers("no-plot"), [onlyLeftOut, open])).toBe(
+      "outlines",
+    );
+  });
+
+  it("is the summary otherwise, never an empty list", () => {
+    expect(resolvedIn(blockers("no-plot"), [accepted, onlyLeftOut])).toBe(
+      "summary",
+    );
+    expect(resolvedIn(blockers("out-of-date", "no-plot"), [open])).toBe(
+      "summary",
+    );
   });
 });

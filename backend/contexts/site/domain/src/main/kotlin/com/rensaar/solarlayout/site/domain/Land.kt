@@ -31,7 +31,20 @@ internal class Land(
     val area get() = Area(together.area)
 
     /** The length of the outer edge. */
-    val perimeter get() = Length(polygonsIn(joined).sumOf { it.exteriorRing.length })
+    val perimeter get() = Length(pieces.sumOf { it.exteriorRing.length })
+
+    /** The land as the outer edge joins it: each piece further than 1 m from the others apart, with its holes. */
+    val pieces: List<Polygon> get() = polygonsIn(joined)
+
+    /**
+     * Whether the land in this [hole] is a gap that the drawing left: at most
+     * 1 m wide on average, which is its area over half the length of its edge
+     * (Q43, A51). A wedge between plots may be wider than that at 1 end.
+     */
+    fun isGap(hole: List<Position>): Boolean {
+        val enclosed = plane.polygonOf(AreaShape(hole))
+        return enclosed.area <= JOIN * enclosed.exteriorRing.length / 2
+    }
 
     /** The land at least [distance] inside the outer edge and the holes. It is never land between plots. */
     fun insideSetback(distance: Length): Geometry =

@@ -39,6 +39,22 @@ export async function mark(
   return site.mark(draft, selection, as);
 }
 
+export async function acceptOutlines(
+  site: SiteBackend,
+  draft: DraftRef,
+  numbers: number[],
+) {
+  return site.acceptOutlines(draft, numbers);
+}
+
+export async function leaveOutRest(
+  site: SiteBackend,
+  draft: DraftRef,
+  plot: number,
+) {
+  return site.leaveOutRest(draft, plot);
+}
+
 export async function joinPoints(
   site: SiteBackend,
   draft: DraftRef,

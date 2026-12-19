@@ -10,13 +10,13 @@ How a site import and a site move from state to state, what moves them, and what
 
 ## Site import
 
-Status: Agreed, 19 Dec 2026, Arun Patra
+Status: Agreed, 20 Dec 2026, Arun Patra
 
 ```mermaid
 stateDiagram-v2
   direction LR
   [*] --> Draft : import a file, or edit the current revision
-  Draft --> Draft : mark shapes, join points, resolve a defect, undo a repair, answer a match
+  Draft --> Draft : accept a suggested outline, mark shapes, join points, resolve a defect, undo a repair, answer a match
   Draft --> Confirmed : confirm
   Draft --> Discarded : discard
   Confirmed --> [*]
@@ -30,11 +30,11 @@ stateDiagram-v2
   end note
 ```
 
-| State     | What is allowed                                                                                      | What is refused                                                                                                                                                                                    |
-| --------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Draft     | Mark shapes, join points, resolve a defect, undo a repair, answer a proposed match, confirm, discard | Confirm, while a defect is open in a used shape, an obstacle has no type or height, a proposed match has no answer, there is no plot, or the site has a newer revision than the draft started from |
-| Confirmed | Read                                                                                                 | Any change. It is the record of where the revision came from.                                                                                                                                      |
-| Discarded | Read                                                                                                 | Any change                                                                                                                                                                                         |
+| State     | What is allowed                                                                                                                                                    | What is refused                                                                                                                                                                                    |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Draft     | Accept a suggested outline, mark shapes, leave out the rest inside a plot, join points, resolve a defect, undo a repair, answer a proposed match, confirm, discard | Confirm, while a defect is open in a used shape, an obstacle has no type or height, a proposed match has no answer, there is no plot, or the site has a newer revision than the draft started from |
+| Confirmed | Read                                                                                                                                                               | Any change. It is the record of where the revision came from.                                                                                                                                      |
+| Discarded | Read                                                                                                                                                               | Any change                                                                                                                                                                                         |
 
 A file that cannot be read, or that holds no usable shape, is rejected when it arrives and makes no draft (Q10). A file with survey points only does make a draft (Q29).
 

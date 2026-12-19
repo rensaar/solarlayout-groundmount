@@ -13,17 +13,12 @@ import com.rensaar.solarlayout.site.domain.ObstacleDescription
 import com.rensaar.solarlayout.site.domain.ObstacleId
 import com.rensaar.solarlayout.site.domain.ObstacleKind
 import com.rensaar.solarlayout.site.domain.PlotId
-import com.rensaar.solarlayout.site.domain.Position
 import com.rensaar.solarlayout.site.domain.Resolution
-import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.SiteImportId
-import com.rensaar.solarlayout.site.domain.UnknownShape
 import com.rensaar.solarlayout.web.Cursors
 import com.rensaar.solarlayout.web.ETags
 import java.util.UUID
-import com.rensaar.solarlayout.site.adapter.web.api.MapArea as ApiMapArea
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescription as ApiObstacleDescription
-import com.rensaar.solarlayout.site.adapter.web.api.Selection as ApiSelection
 
 // What the requests of contracts/site.yaml ask for, as the use cases take it.
 // The names of the enum values are the same on both sides.
@@ -36,28 +31,6 @@ internal fun draftRef(
 /** The plot or obstacle with this [id], which its prefix tells apart. */
 internal fun landIdOf(id: String): LandId =
     if (id.startsWith("${PlotId.prefix}_")) PlotId.parse(id) else ObstacleId.parse(id)
-
-/** The 1 way that a request selects shapes. */
-internal fun ApiSelection.toSelection(): Selection =
-    listOfNotNull(
-        places?.let { Selection.Places(it.toSet()) },
-        folder?.let(Selection::Folder),
-        mapArea?.toMapArea(),
-        nameStart?.let(Selection::NameStart),
-    ).singleOrNull() ?: throw invalid("selection")
-
-private fun ApiMapArea.toMapArea(): Selection.MapArea {
-    if (south > north) throw invalid("selection.mapArea")
-    return Selection.MapArea(Position(west, south), Position(east, north))
-}
-
-/** Runs a change on selected shapes. A place in the selection that the draft does not have is invalid input. */
-internal fun <T> onSelected(change: () -> T): T =
-    try {
-        change()
-    } catch (e: UnknownShape) {
-        throw invalid("selection.places").initCause(e)
-    }
 
 internal fun ResolveDefect.toResolution(): Resolution =
     listOfNotNull(

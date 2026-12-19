@@ -71,6 +71,15 @@ class SiteImportTest {
     }
 
     @Test
+    fun `a map area passes over the shapes left out when the map does not show them`() {
+        val draft = draft(field, rectangle(0, 0, 50, 50)).mark(2, Mark.LEFT_OUT)
+        val area = Selection.MapArea(Drawn.at(-1.0, -1.0), Drawn.at(200.0, 101.0))
+
+        draft.marked(area.copy(leftOut = false), Mark.OBSTACLE) shouldContainExactly listOf(1)
+        draft.marked(area, Mark.OBSTACLE) shouldContainExactly listOf(1, 2)
+    }
+
+    @Test
     fun `a point on its own cannot be a plot`() {
         shouldThrow<ChangeRefused> { draft(field, point(20, 20)).mark(2, Mark.PLOT) }
             .reason shouldBe Refusal.CANNOT_BE_THAT
@@ -108,8 +117,8 @@ class SiteImportTest {
         joined.joinedFrom shouldContainExactly listOf(1, 2, 3, 4)
         joined.mark.shouldBeNull()
         // The last point joins the first at any distance: here 300 m.
-        joined.closingLength.shouldNotBeNull().metres shouldBe (300.0 plusOrMinus 0.01)
-        draft[4].closingLength.shouldBeNull()
+        draft.closingLengths().keys shouldContainExactly setOf(5)
+        draft.closingLengths().getValue(5).metres shouldBe (300.0 plusOrMinus 0.01)
         joined.defects.shouldBeEmpty()
         joined.measuredArea.shouldNotBeNull().squareMetres shouldBe (90_000.0 plusOrMinus 5.0)
         problemsOf(draft) shouldContainExactly listOf(Problem(ProblemKind.NO_PLOT))
@@ -277,7 +286,7 @@ class SiteImportTest {
     @Test
     fun `the shapes behind a blocker or a notice are the shapes it is about, and both together narrow them`() {
         val draft =
-            draft(field, road, road, point(5, 5))
+            draft(field, road, road, point(900, 5))
                 .mark(1, Mark.PLOT)
                 .mark(Selection.Places(2, 3), Mark.OBSTACLE, names, now)
         val drawn =

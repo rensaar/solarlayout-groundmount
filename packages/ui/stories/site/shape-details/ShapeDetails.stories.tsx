@@ -268,6 +268,45 @@ export const OpenAndRepaired = meta.story({
   },
 });
 
+/** Each repair was undone: the words say so, and the fix is offered again. */
+export const RepairsUndone = meta.story({
+  tags: ["!test"],
+  args: {
+    shapes: [OPEN_BOUNDARY],
+    problems: (
+      <>
+        <OpenBoundary
+          words={words}
+          gap={0.4}
+          limit={100}
+          undone
+          onShow={fn()}
+          onClose={fn()}
+          onLeaveOut={fn()}
+        />
+        <CrossingBoundary
+          words={words}
+          parts={[
+            { id: "a", letter: "A", area: 124_000 },
+            { id: "b", letter: "B", area: 0.6 },
+          ]}
+          limit={1}
+          undone
+          onShow={fn()}
+          onKeep={fn()}
+          onLeaveOut={fn()}
+        />
+        <OtherDefect
+          words={words}
+          reason="hole-cut-undone"
+          onShow={fn()}
+          onLeaveOut={fn()}
+        />
+      </>
+    ),
+  },
+});
+
 const onPreview = fn<(on: boolean) => void>();
 
 /** The closing edge is previewed while its button is pointed at or focused. */

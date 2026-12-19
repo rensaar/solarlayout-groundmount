@@ -3,12 +3,13 @@ import type {
   BuildableAreaPreview,
   Download,
   DraftMap,
-  DraftShape,
   LandFileUpload,
+  MapArea,
   Mark,
   MatchCandidates,
   NoticeKind,
   ObstacleDescription,
+  PassedOver,
   Selection,
   Site,
   SiteImport,
@@ -16,6 +17,7 @@ import type {
   SiteImportOverview,
   SiteRevision,
   SiteRevisionSummary,
+  SuggestedOutline,
 } from "@/domain/site";
 
 /** The API's problem codes for a land file it cannot make a draft from. */
@@ -52,12 +54,19 @@ export const REVIEW_REFUSALS = [
   "not-an-obstacle",
   "no-such-defect",
   "no-such-match",
+  "no-such-outline",
+  "not-a-plot",
 ] as const;
 export type ReviewRefusal = (typeof REVIEW_REFUSALS)[number];
 
 /** How a change to a draft ended. */
 export type ReviewOutcome =
-  | { ok: true; import: SiteImport }
+  | {
+      ok: true;
+      import: SiteImport;
+      /** After marking: the shapes that could not take the mark, by cause. */
+      passedOver?: PassedOver[];
+    }
   | { ok: false; reason: "stale" }
   | { ok: false; reason: "closed" }
   | { ok: false; reason: "refused"; problem: ReviewRefusal }
@@ -81,10 +90,12 @@ export interface DraftRef {
   version: number;
 }
 
-/** Which shapes a filtered read is about: a blocker or a notice of the draft's readiness. */
+/** Which shapes a filtered read is about: a blocker or a notice of the draft's readiness, or 1 plot's. */
 export interface ShapeFilter {
   blocker?: BlockerKind;
   notice?: NoticeKind;
+  /** The place of a plot, for the shapes inside it that have no mark. */
+  insidePlot?: number;
 }
 
 /** A project's site and its imports, in the backend, as the caller's session token names them. */
@@ -111,9 +122,16 @@ export interface SiteBackend {
   changeInProgress(projectId: string): Promise<SiteImportOverview | null>;
   /** The import, or null when the caller's organisation has none with this ID. */
   findImport(importId: string): Promise<SiteImport | null>;
+  /** Every shape of the draft in 1 read, with its facts. */
   map(importId: string, filter?: ShapeFilter): Promise<DraftMap>;
-  /** Every shape of the draft with its facts, read page by page. */
-  shapes(importId: string, filter?: ShapeFilter): Promise<DraftShape[]>;
+  /** The places of the shapes that a map area selects. */
+  shapesInMapArea(importId: string, area: MapArea): Promise<number[]>;
+  /** The outlines that may be the site's boundary, largest first. */
+  suggestedOutlines(importId: string): Promise<SuggestedOutline[]>;
+  /** Marks these suggested outlines as plots, by their numbers. */
+  acceptOutlines(draft: DraftRef, numbers: number[]): Promise<ReviewOutcome>;
+  /** Leaves out each shape inside this plot that has no mark. */
+  leaveOutRest(draft: DraftRef, plot: number): Promise<ReviewOutcome>;
   mark(
     draft: DraftRef,
     selection: Selection,

@@ -22,15 +22,19 @@ import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.ImportState
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.NoUsableShape
+import com.rensaar.solarlayout.site.domain.NotCandidateCause
 import com.rensaar.solarlayout.site.domain.ObstacleDescription
 import com.rensaar.solarlayout.site.domain.ObstacleKind
+import com.rensaar.solarlayout.site.domain.PassedOver
 import com.rensaar.solarlayout.site.domain.PlotId
+import com.rensaar.solarlayout.site.domain.Position
 import com.rensaar.solarlayout.site.domain.ProblemKind
 import com.rensaar.solarlayout.site.domain.ProjectHasSite
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.SetbackRules
 import com.rensaar.solarlayout.site.domain.SiteId
+import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.TimeZones
 import com.rensaar.solarlayout.site.domain.VoltageToCheck
@@ -176,6 +180,59 @@ class SiteUseCasesTest {
     }
 
     @Test
+    fun `marking says how many shapes of the selection it passed over, and why`() {
+        val draft = start(upload("$PLOT_AND_LINE\npoint P 75,25.1")).import
+
+        val marked = site.mark(member, MarkShapes.Command(draft.ref(), Selection.Places(1, 3), Mark.PLOT))
+
+        marked.passedOver shouldContainExactly listOf(PassedOver(NotCandidateCause.POINT_NOT_PLOT, 1))
+    }
+
+    @Test
+    fun `an accepted outline shows what is inside it, until the rest is left out`() {
+        val draft = start(upload(PLOT_AND_POND)).import
+        val outlines = ListSuggestedOutlines.Query(draft.id, after = 0, limit = 10)
+        site.listOutlines(member, outlines).items.map { it.number to it.isAccepted } shouldContainExactly
+            listOf(1 to false)
+
+        val accepted = site.acceptOutlines(member, AcceptOutlines.Command(draft.ref(), setOf(1))).import
+
+        site.listOutlines(member, outlines).items.map { it.number to it.isAccepted } shouldContainExactly
+            listOf(1 to true)
+        val inside = ShapeFilter(insidePlot = 1)
+        placesListed(draft.id, inside) shouldContainExactly listOf(2)
+        site.getMap(member, GetDraftMap.Query(draft.id, inside)).shapes.map { it.place } shouldContainExactly listOf(2)
+        // A filter on a blocker as well lets only shapes through that pass both.
+        placesListed(draft.id, ShapeFilter(ProblemKind.NO_TYPE, insidePlot = 1)).shouldBeEmpty()
+
+        site.leaveOutRest(member, LeaveOutRest.Command(accepted.ref(), 1))
+
+        placesListed(draft.id, inside).shouldBeEmpty()
+        events.takeLast(2).map { it.action } shouldContainExactly
+            listOf("site-import.outlines-accepted", "site-import.rest-left-out")
+    }
+
+    @Test
+    fun `the shapes in a map area are those that a change of the same area takes`() {
+        val draft = start(upload(PLOT_AND_LINE)).import
+        val area = Selection.MapArea(Position(74.999, 24.999), Position(75.005, 25.004))
+
+        val places = site.listInMapArea(member, ListShapesInMapArea.Query(draft.id, area))
+
+        places shouldContainExactly listOf(1)
+        val changed = site.mark(member, MarkShapes.Command(draft.ref(), area, Mark.LEFT_OUT)).import
+        changed.shapes.filter { it.mark == Mark.LEFT_OUT }.map { it.place } shouldBe places
+    }
+
+    private fun placesListed(
+        draft: SiteImportId,
+        filter: ShapeFilter,
+    ) = site
+        .listShapes(member, ListDraftShapes.Query(draft, null, 10, filter))
+        .page.items
+        .map { it.place }
+
+    @Test
     fun `a line with an unknown voltage shows in the review, and in the confirmed revision`() {
         val draft = markedDraft()
         val lineIsUnknown = DescribeShape.Command(draft.ref(), 2, "TL", line())
@@ -185,7 +242,7 @@ class SiteUseCasesTest {
         described.linesToCheck shouldBe setOf(2)
         site.listShapes(member, ListDraftShapes.Query(draft.id, after = 1, limit = 10)).apply {
             page.items.map { it.place } shouldContainExactly listOf(2)
-            voltagesToCheck shouldBe mapOf(2 to VoltageToCheck.NOT_KNOWN)
+            facts.voltagesToCheck shouldBe mapOf(2 to VoltageToCheck.NOT_KNOWN)
         }
         val confirmed = site.confirm(member, described.import.ref())
         val revision = site.getRevision(member, GetSiteRevision.Query(confirmed.site.id, 1))
@@ -259,10 +316,10 @@ class SiteUseCasesTest {
         val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, plot.id)).candidates
 
         // The corrected triangle is 2 thirds of the plot's.
-        listed.overlaps.keys shouldBe setOf(1)
-        listed.overlaps.getValue(1) shouldBe (2.0 / 3 plusOrMinus 0.001)
-        mapped.overlaps shouldBe listed.overlaps
-        candidates.map { it.place to it.overlap } shouldContainExactly listOf(1 to listed.overlaps.getValue(1))
+        listed.facts.overlaps.keys shouldBe setOf(1)
+        listed.facts.overlaps.getValue(1) shouldBe (2.0 / 3 plusOrMinus 0.001)
+        mapped.facts.overlaps shouldBe listed.facts.overlaps
+        candidates.map { it.place to it.overlap } shouldContainExactly listOf(1 to listed.facts.overlaps.getValue(1))
         shouldThrow<NotFound> { site.listCandidates(member, ListMatchCandidates.Query(draft.id, PlotId.next(ids))) }
     }
 
@@ -276,11 +333,14 @@ class SiteUseCasesTest {
         val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, line.id)).candidates
 
         // 0.00002° of latitude is about 2.2 m.
-        listed.distances.keys shouldBe setOf(1)
-        listed.distances.getValue(1).metres shouldBe (2.2 plusOrMinus 0.05)
-        listed.overlaps.keys.shouldBeEmpty()
-        mapped.distances shouldBe listed.distances
-        candidates.map { it.place to it.distance } shouldContainExactly listOf(1 to listed.distances.getValue(1))
+        listed.facts.distances.keys shouldBe setOf(1)
+        listed.facts.distances
+            .getValue(1)
+            .metres shouldBe (2.2 plusOrMinus 0.05)
+        listed.facts.overlaps.keys
+            .shouldBeEmpty()
+        mapped.facts.distances shouldBe listed.facts.distances
+        candidates.map { it.place to it.distance } shouldContainExactly listOf(1 to listed.facts.distances.getValue(1))
     }
 
     @Test
@@ -467,9 +527,14 @@ class SiteUseCasesTest {
         shouldThrow<AccessDenied> { site.confirmMatch(reader, ConfirmMatch.Command(draft.ref(), 1, plot)) }
         shouldThrow<AccessDenied> { site.markAsNew(reader, MarkAsNew.Command(draft.ref(), 1)) }
         shouldThrow<AccessDenied> { site.discard(reader, draft.ref()) }
+        shouldThrow<AccessDenied> { site.acceptOutlines(reader, AcceptOutlines.Command(draft.ref(), setOf(1))) }
+        shouldThrow<AccessDenied> { site.leaveOutRest(reader, LeaveOutRest.Command(draft.ref(), 1)) }
         shouldThrow<AccessDenied> { startUpload(reader, StartLandFileUpload.Command("land.kml", 1)) }
         shouldThrow<AccessDenied> { site.getImport(nobody, draft.id) }
         shouldThrow<AccessDenied> { site.getSite(nobody, project) }
+        shouldThrow<AccessDenied> { site.listOutlines(nobody, ListSuggestedOutlines.Query(draft.id, 0, 10)) }
+        val everywhere = Selection.MapArea(Position(-180.0, -90.0), Position(180.0, 90.0))
+        shouldThrow<AccessDenied> { site.listInMapArea(nobody, ListShapesInMapArea.Query(draft.id, everywhere)) }
         shouldThrow<AccessDenied> { site.listChanges(nobody, ListSiteChanges.Query(draft.id, 0, 10)) }
         val candidates = ListMatchCandidates.Query(draft.id, PlotId.next(ids))
         shouldThrow<AccessDenied> { site.listCandidates(nobody, candidates) }
@@ -513,6 +578,9 @@ class SiteUseCasesTest {
 
     private companion object {
         const val CORRECTED_PLOT = "area Corrected 75,25 75.004,25 75.004,25.002 75,25"
+        const val PLOT_AND_POND =
+            "area P1 75,25 75.004,25 75.004,25.003 75,25.003 75,25\n" +
+                "area Pond 75.001,25.001 75.002,25.001 75.002,25.002 75.001,25.001"
         const val PLOT_AND_LINE = "area P1 75,25 75.004,25 75.004,25.003 75,25\nline TL 74.99,25.001 75.01,25.001"
     }
 }

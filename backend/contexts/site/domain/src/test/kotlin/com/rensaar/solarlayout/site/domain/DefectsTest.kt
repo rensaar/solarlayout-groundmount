@@ -8,6 +8,7 @@ import com.rensaar.solarlayout.site.domain.DefectKind.SELF_CROSSING
 import com.rensaar.solarlayout.site.domain.DefectState.OPEN
 import com.rensaar.solarlayout.site.domain.DefectState.REPAIRED
 import com.rensaar.solarlayout.site.domain.DefectState.RESOLVED
+import com.rensaar.solarlayout.site.domain.DefectState.UNDONE
 import com.rensaar.solarlayout.site.domain.Drawn.corners
 import com.rensaar.solarlayout.site.domain.Drawn.draft
 import com.rensaar.solarlayout.site.domain.Drawn.line
@@ -71,12 +72,28 @@ class DefectsTest {
     }
 
     @Test
-    fun `an undone repair is open again`() {
+    fun `an undone repair stays undone until the user resolves it (Q66)`() {
         val undone = draft(openBy(60.0)).mark(1, Mark.PLOT).undo(GAP)
+        val closed = undone.resolve(Resolution.CloseWithStraightLine)
 
-        undone[1].states() shouldContainExactly listOf(GAP to OPEN)
+        undone[1].states() shouldContainExactly listOf(GAP to UNDONE)
+        undone[1].hasOpenDefect shouldBe true
         undone[1].repaired.shouldBeNull()
-        undone.resolve(Resolution.CloseWithStraightLine)[1].hasOpenDefect shouldBe false
+        closed[1].states() shouldContainExactly listOf(GAP to RESOLVED)
+        shouldThrow<ChangeRefused> { undone.undo(GAP) }.reason shouldBe Refusal.NO_SUCH_DEFECT
+    }
+
+    @Test
+    fun `undoing the user's own choice brings back the state before it (A40)`() {
+        val closedAgain = draft(openBy(60.0)).mark(1, Mark.PLOT).undo(GAP).resolve(Resolution.CloseWithStraightLine)
+        val neverRepaired = draft(openBy(150.0)).mark(1, Mark.PLOT).resolve(Resolution.CloseWithStraightLine)
+        val partKept = draft(crossed(1.0)).undo(SELF_CROSSING).resolve(Resolution.KeepPart(0))
+        val largeLoopCut = draft(crossed(20.0)).resolve(Resolution.KeepPart(0))
+
+        closedAgain.undo(GAP)[1].states() shouldContainExactly listOf(GAP to UNDONE)
+        neverRepaired.undo(GAP)[1].states() shouldContainExactly listOf(GAP to OPEN)
+        partKept.undo(SELF_CROSSING)[1].states() shouldContainExactly listOf(SELF_CROSSING to UNDONE)
+        largeLoopCut.undo(SELF_CROSSING)[1].states() shouldContainExactly listOf(SELF_CROSSING to OPEN)
     }
 
     @Test
@@ -142,7 +159,7 @@ class DefectsTest {
     fun `after undoing a removed loop the user chooses the part to keep`() {
         val undone = draft(crossed(1.0)).undo(SELF_CROSSING)
 
-        undone[1].states() shouldContainExactly listOf(SELF_CROSSING to OPEN)
+        undone[1].states() shouldContainExactly listOf(SELF_CROSSING to UNDONE)
         undone.resolve(Resolution.KeepPart(0))[1].hasOpenDefect shouldBe false
     }
 
@@ -153,8 +170,8 @@ class DefectsTest {
 
         draft[1].states() shouldContainExactly listOf(GAP to REPAIRED, SELF_CROSSING to REPAIRED)
         // Undoing the loop keeps the gap closed; undoing the gap leaves no boundary to check.
-        draft.undo(SELF_CROSSING)[1].states() shouldContainExactly listOf(GAP to REPAIRED, SELF_CROSSING to OPEN)
-        draft.undo(GAP)[1].states() shouldContainExactly listOf(GAP to OPEN)
+        draft.undo(SELF_CROSSING)[1].states() shouldContainExactly listOf(GAP to REPAIRED, SELF_CROSSING to UNDONE)
+        draft.undo(GAP)[1].states() shouldContainExactly listOf(GAP to UNDONE)
     }
 
     @Test
@@ -196,7 +213,7 @@ class DefectsTest {
     fun `after undoing the cut of a hole, the shape can only be left out`() {
         val undone = draft(rectangle(0, 0, 100, 100, corners(90, 40, 20, 20))).undo(CROSSING_HOLE)
 
-        undone[1].states() shouldContainExactly listOf(CROSSING_HOLE to OPEN)
+        undone[1].states() shouldContainExactly listOf(CROSSING_HOLE to UNDONE)
         undone[1].repaired.shouldBeNull()
         shouldThrow<ChangeRefused> { undone.resolve(Resolution.CloseWithStraightLine) }
         shouldThrow<ChangeRefused> { undone.resolve(Resolution.KeepPart(0)) }

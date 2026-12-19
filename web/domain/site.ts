@@ -55,7 +55,7 @@ export type LineCurrent = "ac" | "dc";
 export type DefectKind = "gap" | "self-crossing" | "crossing-hole" | "other";
 export type OtherReason =
   "too-few-corners" | "hole-cannot-be-cut" | "loop-in-a-hole";
-export type DefectState = "open" | "repaired" | "resolved";
+export type DefectState = "open" | "undone" | "repaired" | "resolved";
 export type ImportState = "draft" | "confirmed" | "discarded";
 export type MatchState = "identical" | "proposed" | "confirmed";
 export type ChangeKind = "added" | "removed" | "corrected" | "unchanged";
@@ -71,7 +71,12 @@ export type BlockerKind =
 
 /** What is good to know before confirming. It never stops it. */
 export type NoticeKind =
-  "unmarked" | "split-plot" | "line-to-check" | "joined-plot" | "removed";
+  | "unmarked"
+  | "inside-plot"
+  | "split-plot"
+  | "line-to-check"
+  | "joined-plot"
+  | "removed";
 
 /** The backend's answer to "can this draft be confirmed?", with a count of each kind. */
 export interface Readiness {
@@ -218,6 +223,10 @@ export interface SiteImport {
   }[];
   overlaps: { places: number[]; area: Area }[];
   splitPlots: { id: string; name: string; unmarked: number[] }[];
+  /** Each plot that holds shapes without a mark. */
+  shapesInside: ShapesInside[];
+  /** How many outlines the import suggests as plots, accepted or not. */
+  suggestedOutlines: number;
   /** The places of the transmission lines whose voltage is not known, or is above the highest in the default setbacks. */
   linesToCheck: number[];
   /** The fewest points that can be joined into a plot. */
@@ -241,7 +250,7 @@ export interface SiteImportOverview {
   updatedAt: string;
 }
 
-/** 1 shape of a draft, with its facts, as the list read gives it. */
+/** 1 shape of a draft, with its facts. */
 export interface DraftShape {
   place: number;
   name?: string;
@@ -281,17 +290,9 @@ export interface DraftFeature {
   id: number;
   geometry: Geometry;
   properties: {
-    place: number;
-    name?: string;
-    folder: string[];
-    kind: ShapeKind;
-    mark?: Mark;
-    obstacleType?: ObstacleType;
-    match?: Match;
-    defects: Defect[];
+    shape: DraftShape;
     repaired?: Geometry;
     parts?: Part[];
-    closingLength?: Length;
   };
 }
 
@@ -301,11 +302,49 @@ export interface DraftMap {
   features: DraftFeature[];
 }
 
+/** A rectangle on the map, by its edges in degrees, and whether the map shows the shapes left out. */
+export interface MapArea {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+  leftOut: boolean;
+}
+
 /** Which shapes a change is for. */
 export type Selection =
-  | { places: number[] }
-  | { folder: string[] }
-  | { mapArea: { west: number; south: number; east: number; north: number } };
+  { places: number[] } | { folder: string[] } | { mapArea: MapArea };
+
+/** Shapes of a selection that could not take the mark, for 1 cause. */
+export interface PassedOver {
+  cause: MarkOff["cause"];
+  count: number;
+}
+
+/** An outline in the file that may be the site's boundary, the largest first. */
+export interface SuggestedOutline {
+  number: number;
+  /** What its shape is called in the draft. Absent until an unnamed one is accepted. */
+  name?: string;
+  folder: string[];
+  /** The places of the lines it is joined from. Empty for an area. */
+  joinedFrom: number[];
+  area: Area;
+  /** Whether its shape is marked as a plot. */
+  accepted: boolean;
+  /** Why it cannot be accepted. Absent when it can. */
+  cannotAccept?: MarkOff["cause"];
+  geometry: Geometry;
+}
+
+/** How many shapes inside 1 plot have no mark yet. */
+export interface ShapesInside {
+  place: number;
+  name?: string;
+  points: number;
+  lines: number;
+  areas: number;
+}
 
 export interface Plot {
   id: string;

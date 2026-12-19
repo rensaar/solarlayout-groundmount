@@ -27,8 +27,9 @@ export function formatArea(squareMetres: number): string {
   return `${(Math.round(hectares * 100) < 100 ? hundredths : tenths).format(hectares)} ha`;
 }
 
-/** "140 m", "1,742 m", then "12.40 km" from 10,000 m. */
+/** "0.4 m" below 1 m, as small as a gap can be, "140 m", "1,742 m", then "12.40 km" from 10,000 m. */
 export function formatLength(metres: number): string {
+  if (Math.round(metres * 10) < 10) return `${tenths.format(metres)} m`;
   return Math.round(metres) < 10_000
     ? `${whole.format(metres)} m`
     : `${hundredths.format(metres / 1_000)} km`;

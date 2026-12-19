@@ -132,7 +132,7 @@ internal class LocalPlane(
         }
 
         /** An angle in degrees as the short way round, from -180 to 180. */
-        private fun shortWay(degrees: Double) =
+        fun shortWay(degrees: Double) =
             when {
                 degrees > HALF_TURN -> degrees - FULL_TURN
                 degrees < -HALF_TURN -> degrees + FULL_TURN

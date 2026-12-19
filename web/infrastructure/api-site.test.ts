@@ -117,6 +117,20 @@ describe("apiSite", () => {
     expect(sent[0]?.headers.get("If-Match")).toBe('"4"');
   });
 
+  it("gives the import as it is after a mark, and what the mark passed over", async () => {
+    const passedOver = [{ cause: "point-not-plot", count: 2 }];
+    const { site } = answering({
+      status: 200,
+      body: { import: { id: "simp_01", version: 5 }, passedOver },
+    });
+
+    await expect(site.mark(draft, { places: [3] }, "plot")).resolves.toEqual({
+      ok: true,
+      import: { id: "simp_01", version: 5 },
+      passedOver,
+    });
+  });
+
   it("tells a closed draft from a change the draft refuses", async () => {
     const { site } = answering(
       { status: 409, body: problem(409, "site-import-closed") },
@@ -146,36 +160,5 @@ describe("apiSite", () => {
       reason: "not-ready",
       blockers,
     });
-  });
-
-  it("reads every page of a draft's shapes", async () => {
-    const shape = (place: number) => ({
-      place,
-      folder: [],
-      kind: "area",
-      joinedFrom: [],
-      defects: [],
-      marks: ["plot", "obstacle", "left-out"],
-      marksOff: [],
-      joinable: false,
-      factsTaken: [],
-      blockers: [],
-      notices: [],
-    });
-    const { site, sent } = answering(
-      {
-        status: 200,
-        body: {
-          items: [shape(1)],
-          next: "/v1/site-imports/simp_01/shapes?cursor=abc&limit=200",
-        },
-      },
-      { status: 200, body: { items: [shape(2)] } },
-    );
-
-    const shapes = await site.shapes("simp_01");
-
-    expect(shapes.map((it) => it.place)).toEqual([1, 2]);
-    expect(new URL(sent[1]!.url).searchParams.get("cursor")).toBe("abc");
   });
 });
