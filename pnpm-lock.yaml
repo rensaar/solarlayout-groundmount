@@ -187,11 +187,11 @@ catalogs:
       specifier: ^2.2.0
       version: 2.2.0
     '@rensaar/tokens':
-      specifier: ^2.4.5
-      version: 2.4.5
+      specifier: ^2.4.6
+      version: 2.4.6
     '@rensaar/ui':
-      specifier: ^3.6.0
-      version: 3.6.0
+      specifier: ^4.0.0
+      version: 4.0.0
     '@types/node':
       specifier: 26.6.12
       version: 26.6.12
@@ -264,10 +264,10 @@ importers:
         version: 2.2.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(tailwindcss@4.3.5)(typescript@6.0.3)
       '@rensaar/tokens':
         specifier: 'catalog:'
-        version: 2.4.5
+        version: 2.4.6
       '@rensaar/ui':
         specifier: 'catalog:'
-        version: 3.6.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)(use-sync-external-store@1.7.0(react@19.3.1))
+        version: 4.0.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)
       '@storybook/addon-a11y':
         specifier: 11.0.7
         version: 11.0.7(storybook@11.0.7(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
@@ -354,10 +354,10 @@ importers:
         version: 1.47.5(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
       '@rensaar/tokens':
         specifier: 'catalog:'
-        version: 2.4.5
+        version: 2.4.6
       '@rensaar/ui':
         specifier: 'catalog:'
-        version: 3.6.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)(use-sync-external-store@1.7.0(react@19.3.1))
+        version: 4.0.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)
       '@solarlayout/api-client':
         specifier: workspace:*
         version: link:../packages/api-client
@@ -2238,12 +2238,12 @@ packages:
       eslint: ^9.0.0 || ^10.0.0
       tailwindcss: ^4.1.17
 
-  '@rensaar/tokens@2.4.5':
-    resolution: {integrity: sha512-WpLHFUSJ7LLGSufARYb9y5PTB9yn7+ZchZkjJPYO+iZZkHB5bnjwSMNMcf708iFvbBLaway8Jo7soxjR9tKACw==, tarball: https://npm.pkg.github.com/download/@rensaar/tokens/2.4.5/e9a788c7f9bf3682ce72111e934d47f32c72d182}
+  '@rensaar/tokens@2.4.6':
+    resolution: {integrity: sha512-jman1EvZ51srU3sGPJUATP4+ICEpQ2bEj2yAnorOyp9dWMpxf10giiFtuHSVOrtKSGV9YjkaAMH5RTpQCQE5jQ==, tarball: https://npm.pkg.github.com/download/@rensaar/tokens/2.4.6/877e88e172cd0d707cb7c7cd1ea93e655184c36e}
     engines: {node: '>=22.12.0'}
 
-  '@rensaar/ui@3.6.0':
-    resolution: {integrity: sha512-sJKHm/5pEsBZMMP2RIcTYYfcZgdUA0x3i5lhNKTqWlA0uAze1Nyb+FCxsCGXhERcV9In3e8QDH9yj19HuaK3WQ==, tarball: https://npm.pkg.github.com/download/@rensaar/ui/3.6.0/68bca35df53e74d2adfb9c0b7bd631328afe9746}
+  '@rensaar/ui@4.0.0':
+    resolution: {integrity: sha512-w0U2+2LtTdK400Vl9deipmE0wnrSa8QzF+mIviqgUH1N3zLmMZUbZkuAha9zADBZDV6SUdB+OSFbR8AOXlxoxg==, tarball: https://npm.pkg.github.com/download/@rensaar/ui/4.0.0/6f9895332a8b06cbdf3c925ffbd107057f0e9552}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       react: ^19.0.0
@@ -6658,18 +6658,17 @@ snapshots:
       - oxlint
       - typescript
 
-  '@rensaar/tokens@2.4.5': {}
+  '@rensaar/tokens@2.4.6': {}
 
-  '@rensaar/ui@3.6.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)(use-sync-external-store@1.7.0(react@19.3.1))':
+  '@rensaar/ui@4.0.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)':
     dependencies:
       '@daypicker/react': 10.0.2(@types/react@19.3.3)(react@19.3.1)
-      '@rensaar/tokens': 2.4.5
+      '@rensaar/tokens': 2.4.6
       class-variance-authority: 0.7.1
       clsx: 2.1.1
       date-fns: 4.4.0
       downshift: 9.5.3(react@19.3.1)
       lucide-react: 1.90.0(@types/react@19.3.3)(react@19.3.1)
-      maplibre-gl: 6.22.0(@types/react@19.3.3)(immer@11.2.14)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
       radix-ui: 1.8.4(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -6680,9 +6679,7 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
       - '@types/react-dom'
-      - immer
       - redux
-      - use-sync-external-store
 
   '@rolldown/binding-android-arm-eabi@1.5.1':
     optional: true
