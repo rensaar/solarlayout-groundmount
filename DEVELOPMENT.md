@@ -171,14 +171,14 @@ newer stable releases where one exists.
 | ---------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Next.js, `eslint-config-next`                              | 16.5.1                 | As the reference app                                                                                                                              |
 | React                                                      | 19.3.1                 | As the reference app                                                                                                                              |
-| `@rensaar/ui`, `@rensaar/tokens`, `@rensaar/eslint-config` | ^3.6.0, ^2.4.5, ^2.2.0 | From GitHub Packages only ([ADR 019](docs/adr/019-rensaar-ui-and-voice-enforced.md), [ADR 035](docs/adr/035-web-design-system-and-clerk-look.md)) |
+| `@rensaar/ui`, `@rensaar/tokens`, `@rensaar/eslint-config` | ^4.0.0, ^2.4.6, ^2.2.0 | From GitHub Packages only ([ADR 019](docs/adr/019-rensaar-ui-and-voice-enforced.md), [ADR 035](docs/adr/035-web-design-system-and-clerk-look.md)) |
 | Tailwind CSS                                               | 4.3.5                  | With `@rensaar/ui/theme.css`                                                                                                                      |
 | TypeScript                                                 | 6.0.3                  | 7.0.2 exists, but `typescript-eslint` (through `eslint-config-next`) supports only versions below 6.1                                             |
 | ESLint                                                     | 10.17.0                | The library's `app()` preset and the reference app's layers                                                                                       |
 | Vitest                                                     | 5.1.2                  | Unit tests for view logic; an empty run passes until the first test file exists                                                                   |
 | Playwright, `@axe-core/playwright`                         | 1.66.0, 4.14.1         | Key screens at 1280 px in both themes; `@layout` tests at 360, 768 and 1280 px                                                                    |
 | Storybook                                                  | 11.0.7                 | The product components in `packages/ui`, with its Vitest and accessibility addons                                                                 |
-| MapLibre GL                                                | 6.22.0                 | The site map. A dependency of `packages/ui` only, at the version that `@rensaar/ui` has, so that 1 copy is installed                              |
+| MapLibre GL                                                | 6.22.0                 | The site map. A dependency of `packages/ui` only                                                                                                  |
 | Prettier                                                   | 3.10.3                 | The whole repository except the backend, which ktlint formats                                                                                     |
 | husky, lint-staged                                         | 9.1.7, 17.7.0          | Git hooks, as in `rensaar-ui`                                                                                                                     |
 | lucide-react                                               | 1.91.0                 | Icons, through the library's `Icon` wrapper                                                                                                       |
@@ -303,10 +303,8 @@ address, key included, in `STORYBOOK_MAP_TILES`. Never write that address in a
 file, and never build a Storybook for others with it set: the key is then in
 the build. The simpler way is the site page in `make dev`.
 
-**When the library is upgraded,** change its version in `pnpm-workspace.yaml`,
-keep `maplibre-gl` in `packages/ui/package.json` at the version that
-`@rensaar/ui` has for as long as the library holds the map too, and compare
-Storybook before and after, in both themes.
+**When the library is upgraded,** change its version in `pnpm-workspace.yaml`
+and compare Storybook before and after, in both themes.
 
 ### Backend convention plugins
 
