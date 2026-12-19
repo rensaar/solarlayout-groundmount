@@ -63,8 +63,11 @@ fun SiteImport.readiness(
     rules: SetbackRules,
 ): Readiness {
     val inside = shapesInside.flatMap { it.places }.toSet()
+    val alone = allInside.flatMap { it.places }.toSet() - inside
     val notices =
-        unmarked.map { Notice(if (it.place in inside) NoticeKind.INSIDE_PLOT else NoticeKind.UNMARKED, it.place) } +
+        unmarked.filter { it.place !in alone }.map {
+            Notice(if (it.place in inside) NoticeKind.INSIDE_PLOT else NoticeKind.UNMARKED, it.place)
+        } +
             startedFrom?.let(::splitPlots).orEmpty().flatMap { split ->
                 split.unmarked.map { Notice(NoticeKind.SPLIT_PLOT, it) }
             } +

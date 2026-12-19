@@ -78,10 +78,13 @@ data class SiteImport(
     internal val unmarked get() = leftOut.filter { it.mark == null }
 
     /** For each plot of a draft from a file, the shapes inside it that nobody has marked (Q71). */
-    val shapesInside: List<ShapesInside> by lazy {
+    internal val allInside: List<ShapesInside> by lazy {
         val plots = if (source.editedFrom == null) shapes.filter { it.mark == Mark.PLOT } else emptyList()
         shapesInside(plots, unmarked)
     }
+
+    /** What the user should know is inside each plot. 1 point alone is not (A52). */
+    val shapesInside: List<ShapesInside> by lazy { allInside.filterNot { it.isOnlyAPoint } }
 
     /**
      * Marks each selected shape as [mark]. Shapes that cannot be it, such as

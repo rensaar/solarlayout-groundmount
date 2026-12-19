@@ -15,6 +15,7 @@ import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
+import kotlin.math.roundToInt
 
 /** The outlines of a file that may be the site's boundary, and what accepting 1 does (Q68 to Q70). */
 class SuggestedOutlinesTest {
@@ -67,6 +68,56 @@ class SuggestedOutlinesTest {
 
         draft.places() shouldContainExactly listOf(listOf(1))
         draft.mark(1, Mark.LEFT_OUT).places() shouldContainExactly listOf(listOf(1))
+    }
+
+    @Test
+    fun `land that touches, overlaps or lies within 1 m is suggested as 1 outer boundary (Q72)`() {
+        fun outlinesWith(gap: Number) =
+            draft(rectangle(0, 0, 100, 100), rectangle(100 + gap.toDouble(), 0, 100, 100)).suggestedOutlines
+
+        for (gap in listOf(-20, 0, 0.9)) {
+            val outline = outlinesWith(gap).single()
+            outline.places shouldContainExactly listOf(1, 2)
+            outline.name.shouldBeNull()
+            outline.area.squareMetres shouldBe (100.0 * (200 + gap.toDouble()) plusOrMinus 1.0)
+        }
+        outlinesWith(1.1).shouldBeEmpty()
+    }
+
+    @Test
+    fun `an outline that others cover together is no part of the boundary, and is inside it (Q73)`() {
+        val draft = draft(rectangle(0, 0, 200, 200), rectangle(200, 0, 200, 200), rectangle(150, 50, 100, 100), pond)
+
+        draft.places() shouldContainExactly listOf(listOf(1, 2))
+        val accepted = draft.accept(1)
+        accepted.shapesInside.single().places shouldContainExactly setOf(3, 4)
+        // The separate pieces stay available by hand.
+        accepted.mark(3, Mark.PLOT)[3].mark shouldBe Mark.PLOT
+    }
+
+    @Test
+    fun `a closed line that holds nothing does not join the land beside it (A50)`() {
+        val arrow = line(90 to 40, 130 to 40, 130 to 60, 90 to 40)
+
+        draft(rectangle(0, 0, 100, 100), pond, arrow).places() shouldContainExactly listOf(listOf(1))
+    }
+
+    @Test
+    fun `land that the boundary encloses stays a hole, unless it is an error of drawing (A51)`() {
+        fun holesAround(size: Number): Int {
+            val edge = 100 + size.toDouble()
+            val draft =
+                draft(
+                    rectangle(0, 0, 100, edge),
+                    rectangle(100, 0, size, 50),
+                    rectangle(100, 50 + size.toDouble(), size, 50),
+                    rectangle(edge, 0, 100, edge),
+                )
+            return draft.shapeOf(draft.suggestedOutlines.single()).holes.size
+        }
+
+        holesAround(20) shouldBe 1
+        holesAround(0.9) shouldBe 0
     }
 
     @Test
@@ -179,26 +230,26 @@ class SuggestedOutlinesTest {
     }
 
     @Test
-    fun `real files suggest their boundaries, with the areas inside each`() {
+    fun `real files suggest their outer boundaries, with the areas inside each`() {
         val inside =
-            listOf("Solapur.kmz", "Salgar.kmz", "Budharmora.kmz").associateWith { file ->
+            listOf("Solapur.kmz", "Salgar.kmz", "Budharmora.kmz", "Bellary.kmz").associateWith { file ->
                 val draft = draft(*SampleFiles.areas(file).toTypedArray())
-                val accepted =
-                    draft.accept(
-                        *draft.suggestedOutlines.indices
-                            .map { it + 1 }
-                            .toIntArray(),
-                    )
+                val accepted = draft.accept(*IntArray(draft.suggestedOutlines.size) { it + 1 })
                 draft.suggestedOutlines.map { outline ->
-                    accepted.shapesInside.firstOrNull { it.place == outline.places.single() }?.areas ?: 0
+                    val plot = accepted.placeOf(outline)
+                    val areas = accepted.shapesInside.firstOrNull { it.place == plot }?.areas ?: 0
+                    (outline.area.squareMetres / 10_000).roundToInt() to areas
                 }
             }
 
         inside shouldBe
             mapOf(
-                "Solapur.kmz" to listOf(2, 5, 1, 6, 1, 2),
-                "Salgar.kmz" to listOf(1179, 335, 297, 321, 346, 161),
-                "Budharmora.kmz" to emptyList(),
+                "Solapur.kmz" to listOf(149 to 2, 72 to 5, 38 to 1, 35 to 6, 30 to 1, 21 to 2),
+                // Its 4 villages, with the 2 patches drawn across them inside.
+                "Salgar.kmz" to listOf(6730 to 2134),
+                "Budharmora.kmz" to listOf(24 to 0),
+                // Its 2 plots hold only lines and points, which are not read here.
+                "Bellary.kmz" to emptyList(),
             )
     }
 }

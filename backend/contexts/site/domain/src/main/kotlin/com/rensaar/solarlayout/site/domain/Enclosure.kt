@@ -68,10 +68,10 @@ internal class Enclosure(
         return if (polygon.isValid) polygon else GeometryFixer.fix(polygon)
     }
 
-    private companion object {
+    companion object {
         /** How much of a line or an area must lie inside. */
         const val INSIDE = 0.95
-        const val CORNERS = 3
+        private const val CORNERS = 3
     }
 }
 

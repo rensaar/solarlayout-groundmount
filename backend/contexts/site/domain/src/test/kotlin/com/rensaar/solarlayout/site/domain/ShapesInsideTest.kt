@@ -110,4 +110,15 @@ class ShapesInsideTest {
             listOf(PassedOver(NotCandidateCause.POINT_NOT_PLOT, 2), PassedOver(NotCandidateCause.ONLY_LEFT_OUT, 1))
         draft.passedOver(all, Mark.LEFT_OUT).shouldBeEmpty()
     }
+
+    @Test
+    fun `1 point alone inside a plot gives no notice, and 2 do (A52)`() {
+        val parcel = rectangle(0, 0, 100, 100)
+        val labelled = draft(parcel, point(50, 50)).mark(1, Mark.PLOT)
+        val surveyed = draft(parcel, point(50, 50), point(60, 60)).mark(1, Mark.PLOT)
+
+        labelled.shapesInside.shouldBeEmpty()
+        labelled.readiness(null, null, rules).notices.shouldBeEmpty()
+        surveyed.noticed(NoticeKind.INSIDE_PLOT) shouldContainExactly listOf(2, 3)
+    }
 }

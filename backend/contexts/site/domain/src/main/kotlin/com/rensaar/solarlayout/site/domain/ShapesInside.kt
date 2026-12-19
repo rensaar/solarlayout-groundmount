@@ -13,7 +13,10 @@ data class ShapesInside(
     val areas: Int,
     val lines: Int,
     val points: Int,
-)
+) {
+    /** True when 1 point is all there is, as for a parcel that holds its own label: it needs no notice (A52). */
+    internal val isOnlyAPoint get() = places.size == 1 && points == 1
+}
 
 /**
  * What lies inside each of the [plots] among the [unmarked] shapes, for each
@@ -42,7 +45,7 @@ internal fun shapesInside(
 }
 
 /** The places of the shapes without a mark inside the plot at [place]. None when the shape there is not a plot. */
-fun SiteImport.placesInside(place: Int): Set<Int> = shapesInside.firstOrNull { it.place == place }?.places.orEmpty()
+fun SiteImport.placesInside(place: Int): Set<Int> = allInside.firstOrNull { it.place == place }?.places.orEmpty()
 
 /** Leaves out each shape inside the plot at [place] that nobody has marked, in 1 step (Q71). */
 fun SiteImport.leaveOutRest(

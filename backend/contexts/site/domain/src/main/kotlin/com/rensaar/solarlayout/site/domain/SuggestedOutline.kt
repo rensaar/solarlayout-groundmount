@@ -7,68 +7,17 @@ import java.time.Instant
  * want it as a plot (Q68, Q69). It is found once, when the draft starts (A48).
  */
 data class SuggestedOutline(
-    /** Its name in the file. An outline joined from lines has none. */
+    /** Its name in the file. A joined outline has none. */
     val name: String?,
     /** The folders it lies in, from the outermost. */
     val folder: List<String>,
-    /** The place of the area or the closed line that draws it, or of each line that it is joined from. */
+    /** The place of the area or the closed line that draws it, or of each line and area that it is joined from. */
     val places: List<Int>,
     /** Its area without its holes, after the automatic repairs. */
     val area: Area,
 ) {
-    /** True when it is joined from lines, so that accepting it adds a shape to the draft. */
+    /** True when it is joined from lines or areas, so that accepting it adds a shape to the draft. */
     val isJoined get() = places.size > 1
-}
-
-/** Finds the outlines to suggest in the shapes of a file. */
-internal object OutlineSuggestions {
-    /**
-     * Each clean outline among the [shapes] that holds other areas or lines,
-     * the largest first (Q69). 1 inside another suggested outline is not
-     * suggested. Names are never used to guess.
-     */
-    fun suggestFrom(shapes: List<DraftShape>): List<SuggestedOutline> {
-        val others = ShapesByPlace(shapes.filter { it.uploaded !is PointShape })
-        val holding =
-            (areas(shapes) + lines(shapes))
-                .filter { outline ->
-                    others.near(outline.shape).any { it.place !in outline.places && outline.holds(it) }
-                }.sortedWith(compareByDescending<Outline> { it.land.area.squareMetres }.thenBy { it.places.first() })
-        val suggested = mutableListOf<Outline>()
-        for (outline in holding) {
-            if (suggested.none { it.land.holds(outline.shape) }) suggested += outline
-        }
-        return suggested.map { SuggestedOutline(it.name, it.folder, it.places, it.land.area) }
-    }
-
-    private fun areas(shapes: List<DraftShape>): List<Outline> =
-        shapes.filter { it.uploaded is AreaShape }.mapNotNull { draft ->
-            draft.plotShape?.let { Outline(draft.name, draft.folder, listOf(draft.place), it) }
-        }
-
-    /** An outline is clean when no defect is left open in it after the automatic repairs (A44). */
-    private fun lines(shapes: List<DraftShape>): List<Outline> {
-        val byPlace = shapes.associateBy { it.place }
-        return shapes.filter { it.uploaded is LineShape }.groupBy { it.folder }.flatMap { (folder, lines) ->
-            joinedLines(lines).mapNotNull { joined ->
-                val check = BoundaryCheck(joined.outer)
-                if (check.defects.any { it.state.isOpen }) return@mapNotNull null
-                val name = joined.places.singleOrNull()?.let { byPlace.getValue(it).name }
-                Outline(name, folder, joined.places, check.repaired ?: joined.outer)
-            }
-        }
-    }
-
-    private class Outline(
-        val name: String?,
-        val folder: List<String>,
-        val places: List<Int>,
-        val shape: AreaShape,
-    ) {
-        val land by lazy { Enclosure(shape) }
-
-        fun holds(other: DraftShape) = other.place !in places && land.holds(other.shape)
-    }
 }
 
 /** The shape to draw for a suggested [outline], after the automatic repairs. */
@@ -77,10 +26,10 @@ fun SiteImport.shapeOf(outline: SuggestedOutline): AreaShape {
     return BoundaryCheck(drawn).repaired ?: drawn
 }
 
-/** The place of the [outline]'s shape in the draft. One joined from lines has none until it is accepted. */
+/** The place of the [outline]'s shape in the draft. A joined one has none until it is accepted. */
 fun SiteImport.placeOf(outline: SuggestedOutline): Int? = draftOf(outline)?.place
 
-/** What the [outline]'s shape is called in the draft now. One joined from lines has no name until it is accepted. */
+/** What the [outline]'s shape is called in the draft now. A joined one has no name until it is accepted. */
 fun SiteImport.nameOf(outline: SuggestedOutline): String? = draftOf(outline)?.name
 
 /** Whether the [outline]'s shape is marked as a plot, however that happened. */
@@ -96,14 +45,19 @@ internal fun SiteImport.draftOf(outline: SuggestedOutline): DraftShape? =
         shapes.firstOrNull { it.place == outline.places.single() }
     }
 
-/** The [outline] as the file draws it. */
+/** The [outline] as the file draws it, or the outer boundary of the land that it is joined from. */
 private fun SiteImport.boundaryOf(outline: SuggestedOutline): AreaShape {
-    val parts = outline.places.toSet().let { places -> shapes.filter { it.place in places } }
-    return parts.singleOrNull()?.drawnArea ?: joinedLines(parts).single().outer
+    val places = outline.places.toSet()
+    val parts = shapes.filter { it.place in places }
+    // Lines are joined as when the outline was found: with each line of their folder.
+    val folders = parts.filter { it.uploaded is LineShape }.map { it.folder }.toSet()
+    val drawing = shapes.filter { it.place in places || (it.uploaded is LineShape && it.folder in folders) }
+    val outlines = outlinesDrawnBy(drawing).filter { places.containsAll(it.places) }
+    return outlines.singleOrNull()?.drawn ?: outerBoundaryOf(outlines)
 }
 
 /**
- * The shape that accepting an [outline] joined from lines adds at [place]. It
+ * The shape that accepting a joined [outline] adds at [place]. It
  * has no name, so it gets a default one such as "Plot 1" (A49).
  */
 internal fun SiteImport.joinedOutline(
@@ -116,7 +70,7 @@ internal fun SiteImport.joinedOutline(
 
 /**
  * Marks the suggested outlines with these [numbers], from 1 for the
- * largest, as plots (Q68). An outline joined from lines becomes 1 shape
+ * largest, as plots (Q68). A joined outline becomes 1 shape
  * more, after the file's shapes, and is matched like any other (Q24).
  */
 fun SiteImport.acceptOutlines(
