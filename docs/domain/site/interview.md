@@ -479,9 +479,9 @@ The review also agreed that a recorded GPS track is listed as not shown, so the 
 
 On 18 Dec 2026, in its [review of pull request 31](https://github.com/rensaar/solarlayout-groundmount/pull/31#issuecomment-7821223265), the DDD session suggested that the review names the pieces of a split plot that nobody has marked. A shape that is not marked is left out (Q26), so a quick confirmation could lose part of a plot's land unnoticed. Building it needed 1 choice that no answer covers:
 
-| ID  | Assumption                                                                                                                                                                                                                    | What would prove it wrong                                                                   |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| A35 | A piece of a split plot is an area in the new file that nobody has marked, and that covers more than 1 m² of the land that the plot loses. An area inside the corrected plot, such as a pond, is not a piece (Q26, Q31, A30). | Files draw a piece as an open line, or the review names areas that are no part of the plot. |
+| ID  | Assumption                                                                                                                                                                                                                                                                                                                                                                         | What would prove it wrong                                                                   |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| A35 | A piece of a split plot is an area in the new file that nobody has marked, and that covers more than 1 m² of the land that the plot loses. Pieces are counted only for a plot that is matched, proposed or confirmed: a plot with no match is removed, and shows only the removed notice (Q55). An area inside the corrected plot, such as a pond, is not a piece (Q26, Q31, A30). | Files draw a piece as an open line, or the review names areas that are no part of the plot. |
 
 ### Readiness, from the review of the UI library
 
@@ -594,6 +594,25 @@ The site page showed 4,491.1 ha for the 1 plot of a site of 4,481.6 ha, with a n
 | Q64 | 19 Dec 2026 | "The domain measures every figure the screens show: a plot's area and perimeter, a line's length, an obstacle's area or length. The screens measure nothing." |
 
 How it is measured is [ADR 041](../../adr/041-site-geometry-in-wgs84-measured-on-a-local-plane.md).
+
+### Proposed matches and undone repairs
+
+In the hand test of the import ([issue 49](https://github.com/rensaar/solarlayout-groundmount/issues/49#issuecomment-7869621354)), the raw Lakhusar file was imported after its cleaned copy was confirmed. A hatch triangle of 0.81 ha was proposed as the corrected Boundary 1, a plot of 1,602 ha, and 731 hatch triangles were counted as pieces of split plots. In other files, a repair that the user undid was shown with a reason that was not true, such as a gap of 40 m that is "more than the 100 m that closes by itself". Arun Patra answered both on 19 Dec 2026, through the DDD session. The work is [issue 78](https://github.com/rensaar/solarlayout-groundmount/issues/78).
+
+| ID  | Date        | Answer                                                                                                                                                                            |
+| --- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q65 | 19 Dec 2026 | "A shape is proposed as a corrected plot or obstacle only if it covers at least half of the current one. Otherwise nothing is proposed, and the user can still choose any shape." |
+| Q66 | 19 Dec 2026 | "A repair that the user undoes has its own state, undone: the defect is open again because the user undid the repair, and the screen says so."                                    |
+
+Q65 narrows Q24 and Q39 for areas. An obstacle drawn as a line or a point is still proposed by distance (Q39). It also reaches a split plot (Q31): when no piece covers at least half of the plot, no piece is proposed, and the plot shows as removed.
+
+The DDD session refined A35 in the same review: pieces of a split plot are counted only for a plot that has a match. This is not Arun Patra's answer, so A35 stays an assumption.
+
+Q66 says what undoing a repair does. Undoing a choice of the user's own (A29) needed 1 more assumption:
+
+| ID  | Assumption                                                                                                                                                                                                                   | What would prove it wrong                                                                    |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| A40 | When the user undoes a choice of their own, such as a gap closed with a straight line, the defect goes back to the state it had before that choice: undone when the user had undone a repair, and open otherwise (Q66, A29). | Engineers expect each undo to show as undone, also where nothing was repaired automatically. |
 
 ## Open questions
 
