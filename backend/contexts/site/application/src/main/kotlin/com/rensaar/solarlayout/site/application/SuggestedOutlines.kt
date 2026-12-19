@@ -8,11 +8,13 @@ import com.rensaar.solarlayout.application.Page
 import com.rensaar.solarlayout.application.UseCase
 import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.site.domain.AreaShape
+import com.rensaar.solarlayout.site.domain.NotCandidateCause
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SuggestedOutline
 import com.rensaar.solarlayout.site.domain.acceptOutlines
+import com.rensaar.solarlayout.site.domain.cannotAccept
 import com.rensaar.solarlayout.site.domain.isAccepted
 import com.rensaar.solarlayout.site.domain.leaveOutRest
 import com.rensaar.solarlayout.site.domain.nameOf
@@ -34,7 +36,8 @@ class ListSuggestedOutlines(
     /**
      * The [outline] with its [number], from 1 for the largest, and what the
      * draft makes of it: its [name], its [place] among the shapes, the
-     * [shape] to draw, and whether it [isAccepted] as a plot.
+     * [shape] to draw, whether it [isAccepted] as a plot, and why it
+     * [cannotAccept] that, if it cannot.
      */
     data class Item(
         val number: Int,
@@ -43,6 +46,7 @@ class ListSuggestedOutlines(
         val place: Int?,
         val shape: AreaShape,
         val isAccepted: Boolean,
+        val cannotAccept: NotCandidateCause?,
     )
 
     override fun execute(
@@ -60,7 +64,15 @@ class ListSuggestedOutlines(
     private fun SiteImport.item(
         number: Int,
         outline: SuggestedOutline,
-    ) = Item(number, outline, nameOf(outline), placeOf(outline), shapeOf(outline), isAccepted(outline))
+    ) = Item(
+        number,
+        outline,
+        nameOf(outline),
+        placeOf(outline),
+        shapeOf(outline),
+        isAccepted(outline),
+        cannotAccept(outline),
+    )
 }
 
 /** The places of the shapes that a change of the same map area would take (A27). */

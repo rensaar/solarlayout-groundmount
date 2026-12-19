@@ -1,5 +1,6 @@
 package com.rensaar.solarlayout.site.domain
 
+import com.rensaar.solarlayout.site.domain.Drawn.corners
 import com.rensaar.solarlayout.site.domain.Drawn.draft
 import com.rensaar.solarlayout.site.domain.Drawn.line
 import com.rensaar.solarlayout.site.domain.Drawn.names
@@ -11,6 +12,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.doubles.plusOrMinus
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -119,12 +121,13 @@ class SuggestedOutlinesTest {
     }
 
     @Test
-    fun `an accepted outline of lines is 1 plot more, named after their folder (A49)`() {
+    fun `an accepted outline of lines is 1 plot more, with a default name and its folder (A49)`() {
         val draft = draft(inFolder("Boundary 1", *pieces(gap = 90)) + inFolder("Ponds", pond))
         val accepted = draft.accept(1)
 
         accepted[5].joinedFrom shouldContainExactly listOf(1, 2, 3)
-        accepted[5].name shouldBe "Boundary 1"
+        accepted[5].name shouldBe "Plot 1"
+        accepted[5].folder shouldContainExactly listOf("Boundary 1")
         accepted[5].mark shouldBe Mark.PLOT
         // It gets the checks of any plot, so the user sees the gap that was closed.
         accepted[5].defects.map { it.kind to it.state } shouldContainExactly
@@ -138,14 +141,13 @@ class SuggestedOutlinesTest {
     }
 
     @Test
-    fun `2 outlines from 1 folder, or lines in no folder, get default names (A49)`() {
-        val far = listOf(line(1000 to 0, 1400 to 0, 1400 to 400), line(1000 to 0, 1000 to 400, 1400 to 400))
-        val twoInside = inFolder("Ponds", pond, rectangle(1040, 40, 10, 10))
-        val shared = draft(inFolder("Boundary", *pieces(), *far.toTypedArray()) + twoInside).accept(1, 2)
-        val bare = draft(pieces().map { UploadedShape(null, emptyList(), it) } + inFolder("Ponds", pond)).accept(1)
+    fun `an outline whose hole cut was undone can only be left out, so it cannot be accepted (Q56)`() {
+        val draft = draft(rectangle(0, 0, 100, 100, corners(90, 40, 20, 20)), pond)
+        val undone = draft.undoRepair(1, DefectKind.CROSSING_HOLE, null, now)
 
-        shared.shapes.takeLast(2).map { it.name } shouldContainExactly listOf("Plot 1", "Plot 2")
-        bare.shapes.last().name shouldBe "Plot 1"
+        draft.cannotAccept(draft.suggestedOutlines.single()).shouldBeNull()
+        undone.cannotAccept(undone.suggestedOutlines.single()) shouldBe NotCandidateCause.ONLY_LEFT_OUT
+        shouldThrow<ChangeRefused> { undone.accept(1) }.reason shouldBe Refusal.CANNOT_BE_THAT
     }
 
     @Test

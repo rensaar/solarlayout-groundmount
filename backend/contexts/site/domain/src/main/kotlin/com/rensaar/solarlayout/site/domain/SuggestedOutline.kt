@@ -87,6 +87,9 @@ fun SiteImport.nameOf(outline: SuggestedOutline): String? =
 /** Whether the [outline]'s shape is marked as a plot, however that happened. */
 fun SiteImport.isAccepted(outline: SuggestedOutline): Boolean = draftOf(outline)?.mark == Mark.PLOT
 
+/** Why the [outline] cannot be accepted as a plot, or null when it can: it can only be left out (Q56). */
+fun SiteImport.cannotAccept(outline: SuggestedOutline): NotCandidateCause? = draftOf(outline)?.cannotBe(Mark.PLOT)
+
 internal fun SiteImport.draftOf(outline: SuggestedOutline): DraftShape? =
     if (outline.isJoined) {
         shapes.firstOrNull { it.joinedFrom == outline.places }
@@ -102,20 +105,13 @@ private fun SiteImport.boundaryOf(outline: SuggestedOutline): AreaShape {
 
 /**
  * The shape that accepting an [outline] joined from lines adds at [place]. It
- * takes the name of its folder, unless another outline has the same (A49).
+ * has no name, so it gets a default one such as "Plot 1" (A49).
  */
 internal fun SiteImport.joinedOutline(
     outline: SuggestedOutline,
     place: Int,
 ): DraftShape {
-    val isOnlyOne = suggestedOutlines.count { it.isJoined && it.folder == outline.folder } == 1
-    val name =
-        outline.folder
-            .lastOrNull()
-            ?.trim()
-            ?.take(DraftShape.NAME_MAX)
-            ?.takeIf { it.isNotEmpty() && isOnlyOne }
-    val joined = DraftShape(place, name, outline.folder, boundaryOf(outline), joinedFrom = outline.places)
+    val joined = DraftShape(place, null, outline.folder, boundaryOf(outline), joinedFrom = outline.places)
     return joined.checked(joined.check())
 }
 

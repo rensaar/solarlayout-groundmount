@@ -23,6 +23,7 @@ internal fun ListSuggestedOutlines.Item.toResponse() =
         geometry = shape.toGeometry(),
         place = place,
         name = name,
+        cannotAccept = cannotAccept?.let { MarkOffCause.valueOf(it.name) },
     )
 
 internal fun ShapesInside.toResponse() = ApiShapesInside(place, points, lines, areas, name)

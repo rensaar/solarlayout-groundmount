@@ -3378,7 +3378,7 @@ components:
           description: The shape's place in the file's order. Absent for an outline joined from lines until it is accepted.
         name:
           type: string
-          description: Its name in the file. An outline joined from lines has none until it is accepted.
+          description: Its name in the file. An outline joined from lines has none until it is accepted, and then gets a default name such as Plot 1 (A49).
         folder:
           type: array
           description: The folders it lies in, from the outermost.
@@ -3398,6 +3398,9 @@ components:
         accepted:
           type: boolean
           description: Whether its shape is marked as a plot, however that happened.
+        cannotAccept:
+          description: Why it cannot be accepted, such as only-left-out after its repair was undone (Q56). Absent when it can.
+          $ref: "#/components/schemas/MarkOffCause"
         geometry:
           description: The outline to draw, after the automatic repairs.
           $ref: "#/components/schemas/Geometry"

@@ -54,7 +54,8 @@ class SiteOutlinesTest : SiteWebTest() {
 
         read("/v1/site-imports/$import/suggested-outlines").andExpect {
             jsonPath("$.items[0].place") { value(4) }
-            jsonPath("$.items[0].name") { value("Boundary") }
+            jsonPath("$.items[0].name") { value("Plot 1") }
+            jsonPath("$.items[0].folder") { value(contains("Boundary")) }
             jsonPath("$.items[0].accepted") { value(true) }
         }
         // Its lines meet, so no gap was closed for it.
