@@ -274,6 +274,7 @@ describes before you build it.
   report.
 - A real conflict with the architecture document: stop and ask.
 - A missing or ill-fitting `@rensaar/ui` component: record a library
-  finding; do not build a lookalike.
+  finding; do not build a lookalike. A component that knows about this
+  product is not a library finding (ADR 045).
 - A tool that behaves differently from this prompt: follow the tool's
   current docs, and record the difference in an ADR.

@@ -262,8 +262,9 @@ The web app is Next.js in TypeScript and builds every screen from `@rensaar/ui` 
 - **Only `@rensaar/ui` components and theme utilities.** Lint bans other UI kits (MUI, shadcn, Chakra and similar), hex, rgb and px values, arbitrary Tailwind values (`-[...]`), ad-hoc font families and inline style colours, through the library's own ESLint preset (ADR 035).
 - **Clerk's components** take their look from the library's `clerkAppearance`. Nothing about them is styled in the app.
 - **Icons** only through the library's Lucide wrapper.
-- **App-level composites** may combine `@rensaar/ui` components. A missing or ill-fitting component is not rebuilt as a lookalike in the app: it is recorded as a library finding and fixed in `rensaar-ui`, as the reference app's process describes.
-- **New tokens or components** start in the design system artifact, then `rensaar-ui`, never in the app.
+- **Product components** know about this product, such as the site map. They are built from `@rensaar/ui` components and live in `packages/ui`, never in the library (ADR 045).
+- **A missing or ill-fitting library component** is not rebuilt as a lookalike here: it is recorded as a library finding and fixed in `rensaar-ui`, as the reference app's process describes.
+- **New tokens, and new components for the library,** start in the design system artifact, then `rensaar-ui`, never in the app.
 - **Version:** `@rensaar/ui` and `@rensaar/tokens` are pinned, and upgrades arrive by reviewed pull request. A major version of the library is a deliberate, reviewed restyle.
 
 ### Voice rules
@@ -416,6 +417,7 @@ solarlayout-groundmount/
   backend/              Gradle build, see Module and code structure
   web/                  Next.js app
   packages/api-client/  generated TypeScript client
+  packages/ui/          this product's own components and their Storybook (ADR 045)
   fixtures/             real KML, KMZ, DXF, PAN, OND and DEM sample files
 ```
 

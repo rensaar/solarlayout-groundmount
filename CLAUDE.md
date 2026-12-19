@@ -117,8 +117,14 @@ the code differs, stop and ask.
   from `@rensaar/ui` and the theme utilities in `@rensaar/ui/theme.css`. No
   hex, rgb, px or arbitrary Tailwind values (`-[...]`), no new colours, no
   emoji. The `rensaar-design-system` plugin is for print: do not use it here.
-- **Missing component.** Do not build a lookalike here. Record a library
-  finding and fix it in `rensaar-ui`, as the reference app describes.
+- **Missing component.** First decide where it belongs
+  ([ADR 045](docs/adr/045-product-components-live-in-this-repository.md)).
+  A part that an unrelated product could use unchanged is a library finding:
+  record it and fix it in `rensaar-ui`, never with a lookalike here. A
+  component that knows about this product belongs in `packages/ui`, built from
+  `@rensaar/ui`. Never add one to the library. The package arrives with step 3
+  of [issue 65](https://github.com/rensaar/solarlayout-groundmount/issues/65):
+  until then, ask before building a new product component.
 - **The reference app** (`rensaar-ui-ref-impl-app`) is the template for the
   web app's setup, routes, layers and tests. Business rules live in the
   backend only.

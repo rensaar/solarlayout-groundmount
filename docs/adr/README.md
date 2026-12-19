@@ -48,3 +48,4 @@ An architecture decision record (ADR) states 1 settled decision: its context, th
 | 042 | [The site map over Esri World Imagery, with a key in the browser for now](042-site-map-over-esri-imagery.md)                              | Accepted |
 | 043 | [A project has at most 1 change in progress in each context with a draft](043-one-change-in-progress-per-project.md)                      | Accepted |
 | 044 | [The app owns its words, and the design system decides how things look and behave](044-the-app-owns-its-words.md)                         | Accepted |
+| 045 | [Product components live in this repository, not in the library](045-product-components-live-in-this-repository.md)                       | Proposed |
