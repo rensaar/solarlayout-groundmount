@@ -10,7 +10,7 @@
     "./site/site-map": "./src/site/site-map/index.ts"
   },
   "scripts": {
-    "storybook": "storybook dev -p 6007 --no-open",
+    "storybook": "storybook dev -p 6007",
     "build-storybook": "storybook build -o storybook-static --quiet",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
