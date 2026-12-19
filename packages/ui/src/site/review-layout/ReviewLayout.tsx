@@ -249,7 +249,8 @@ export function ReviewLayout({
               ) : null}
             </div>
           </div>
-          <div className="relative row-start-1 min-h-0 min-w-0 @tablet/review:col-start-2">
+          {/* The map gives up its own least height here, or it would run over the sheet. */}
+          <div className="relative row-start-1 min-h-0 min-w-0 *:min-h-0 @tablet/review:col-start-2">
             {map}
           </div>
           {hasDetails && !inSide ? (

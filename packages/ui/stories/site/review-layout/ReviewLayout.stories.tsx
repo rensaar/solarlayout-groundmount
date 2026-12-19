@@ -48,7 +48,8 @@ const meta = preview.meta({
       <div
         role="img"
         aria-label={MAP}
-        className="flex h-full items-center justify-center bg-subtle"
+        // As tall at least as a chart, as SiteMap is on its own.
+        className="relative flex h-full min-h-chart-min-height items-center justify-center bg-subtle"
       >
         <Filler>The map</Filler>
       </div>
@@ -146,6 +147,13 @@ export const DraggingTheSheet = meta.story({
     await userEvent.click(grabber);
     await expect(height()).toBeLessThan(half);
     await expect(grabber).toHaveAccessibleName(sheet.shorter);
+    // The map keeps to its row, or it would cover the way back down.
+    const { x, y, width, height: tall } = grabber.getBoundingClientRect();
+    const onTop = canvasElement.ownerDocument.elementFromPoint(
+      x + width / 2,
+      y + tall / 2,
+    );
+    await expect(grabber).toContainElement(onTop as HTMLElement);
     await userEvent.click(grabber);
     await expect(height()).toBe(half);
   },
