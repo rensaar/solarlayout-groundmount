@@ -881,7 +881,8 @@ function RowCheckbox({
   return (
     <span
       data-part="check"
-      className="flex shrink-0"
+      // The checkbox sits lower to line up with a label's text: here it is centred.
+      className="-mt-0.5 flex shrink-0"
       // A click on the label comes again from the input: the row takes that one.
       onClick={(event) => {
         if (!(event.target instanceof HTMLInputElement))
