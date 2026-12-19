@@ -724,7 +724,7 @@ With these rules, the sample files give:
 | `Solapur.kmz`        | Its 6 plots. P3_A and P3_B lie 4.68 m apart, so they stay 2                                                                                                    |
 | `Bellary.kmz`        | 2 outlines of 261.1 and 138.5 ha, 24 m apart                                                                                                                   |
 | `Salgar.kmz`         | 1 outer boundary of 6,730 ha, around the 4 villages. The 2 patches and 2,132 parcels are inside                                                                |
-| `lakhusar_input.kmz` | 11 outlines: 1,602.7 ha (Boundary 1 of the cleaned file), 1,321.2 ha (its Boundary 2, from the 2 halves), then 9 of at most 4.7 ha. The first 2 lie 16 m apart |
+| `lakhusar_input.kmz` | 11 outlines: 1,602.7 ha (Boundary 1 of the cleaned file), 1,321.1 ha (its Boundary 2, from the 2 halves), then 9 of at most 4.7 ha. The first 2 lie 16 m apart |
 | `Budharmora.kmz`     | 1 outer boundary of 24.4 ha, around the 8 parcels                                                                                                              |
 | `Egypt.kmz`          | 1 outline of 36.0 ha                                                                                                                                           |
 
