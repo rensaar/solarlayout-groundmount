@@ -604,11 +604,19 @@ In the hand test of the import ([issue 49](https://github.com/rensaar/solarlayou
 | Q65 | 19 Dec 2026 | "A shape is proposed as a corrected plot or obstacle only if it covers at least half of the current one. Otherwise nothing is proposed, and the user can still choose any shape." |
 | Q66 | 19 Dec 2026 | "A repair that the user undoes has its own state, undone: the defect is open again because the user undid the repair, and the screen says so."                                    |
 
-Q65 narrows Q24 and Q39 for areas. An obstacle drawn as a line or a point is still proposed by distance (Q39). It also reaches a split plot (Q31): when no piece covers at least half of the plot, no piece is proposed, and the plot shows as removed.
+Q65 narrows Q24 and Q39 for areas. An obstacle drawn as a line or a point is still proposed by distance (Q39). "Any shape" means any shape that A38 allows, including 1 that covers less than half, and the user starts from the removed plot or obstacle. The DDD session agreed this reading on 19 Dec 2026.
+
+Read alone, Q65 would propose nothing for a plot that splits into pieces of less than half each, against Q31. Arun Patra answered that too, on 19 Dec 2026, through the DDD session:
+
+| ID  | Date        | Answer                                                                                                                                                                                       |
+| --- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q67 | 19 Dec 2026 | "When a plot is split into pieces, the largest piece is still proposed as the corrected plot if the pieces together cover at least half of the plot. The plot then keeps its ID (Q24, Q31)." |
+
+The pieces are the shapes in the new file that each share more than 1 m² with the plot (A30). 2 pieces of 45% each propose the larger one. The hatch triangles of the raw Lakhusar file cover about 1.6% of Boundary 1 together, so nothing is proposed.
 
 The DDD session refined A35 in the same review: pieces of a split plot are counted only for a plot that has a match. This is not Arun Patra's answer, so A35 stays an assumption.
 
-Q66 says what undoing a repair does. Undoing a choice of the user's own (A29) needed 1 more assumption:
+Q66 says what undoing a repair does. Undoing a choice of the user's own (A29) needed 1 more assumption, which the DDD session agreed on 19 Dec 2026:
 
 | ID  | Assumption                                                                                                                                                                                                                   | What would prove it wrong                                                                    |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
