@@ -39,11 +39,8 @@ you use a Next.js API.
 - A component of `@solarlayout/ui` takes its words as data:
   `words={messages.site}`. The typecheck fails when the catalog lacks one.
 - The app owns its words
-  ([ADR 044](../docs/adr/044-the-app-owns-its-words.md)). The library's
-  `SITE_WORDS` are defaults: the catalog may say something else under the same
-  key, and needs no design change or library release for it. Every key must
-  be in the catalog, so the library's English never shows
-  (`site-labels.test.ts`).
+  ([ADR 044](../docs/adr/044-the-app-owns-its-words.md)): to change a
+  sentence, change the catalog. It needs no design change or library release.
 - Before a pull request, run `/rensaar-voice:check` and compare each changed
   screen with the design system's cards in both themes.
 
