@@ -697,13 +697,22 @@ On the notices for the 8 parcels of `Budharmora.kmz`, each about its own label p
 
 Arun Patra's answers, through the DDD session:
 
-| ID  | Date        | Answer                                                                                                                                                    |
-| --- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Q72 | 20 Dec 2026 | "Land that touches, or lies within 1 m, is suggested as 1 outer boundary. Land further apart stays separate. The separate pieces stay available by hand." |
-| Q73 | 20 Dec 2026 | "In Salgar, the suggestion is the 1 outer boundary of the villages. The 2 Acre Patch areas are chosen by hand only."                                      |
-| Q74 | 20 Dec 2026 | "Order: fix PR #79, Arun retests briefly, it merges. Then the review wizard (#81), designed first. Then auto mode (#80), as the wizard's first step."     |
+| ID  | Date        | Answer                                                                                                                                                       |
+| --- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Q72 | 20 Dec 2026 | "Land that touches, or lies within 1 m, is suggested as 1 outer boundary. Land further apart stays separate. The separate pieces stay available by hand."    |
+| Q73 | 20 Dec 2026 | "In Salgar, the suggestion is the 1 outer boundary of the villages. The 2 Acre Patch areas are chosen by hand only."                                         |
+| Q74 | 20 Dec 2026 | "Order: fix PR #79, Arun retests briefly, it merges. Then the review wizard (#81), designed first. Then auto mode (#80), as the wizard's first step."        |
+| Q75 | 20 Dec 2026 | "Land with no boundary drawn around it is not part of the site, and the app does nothing with it. If the user wants it, they draw its boundary in the file." |
 
 The 1 m in Q72 is the one in Q43. Q72 replaces A41, for plain parcels too, and A42 where parcels hold only points.
+
+Q75 closes O57, on the hatched land south of Boundary 1 in raw Lakhusar. Arun Patra first said: "I think that is legitimate area that we are missing." A check of the file on 20 Dec 2026 found:
+
+- The land is about 123 ha. By the file's legend, about 82 ha is general land, 32 ha is leased and 2.5 ha is SC/ST land. A note on the leased part says "Approx 1/3 (19 acre) part remaining for Lease".
+- Only the lines of parcels and of a road enclose it, with gaps of less than 0.5 m. No boundary is drawn around it.
+- The line that the legend calls "Phase Boundary" leaves it out, and so does the cleaned file.
+
+It is also decided that the app gets no way to choose land that only parcel lines enclose, in the review wizard or elsewhere.
 
 The DDD session narrowed the notice of Q71 and A47 on the same day, after the words on noise: a plot gets no notice when the only thing inside it is 1 point. The point is still left out, and confirming still counts it (Q26).
 
@@ -758,7 +767,6 @@ Arun Patra owns every question here. "When" says which phase needs the answer.
 | O46 | For Equipment Catalog: its revisions are entities inside `EquipmentItem`. A design will pin 1, so does a revision become its own aggregate, as it did in Site?                                                                                                                                                                                                                                                                                                                                                          | Not a Site decision. Recorded here until Equipment Catalog has its own folder | Outside Site. Phase 7                                                                                               |
 | O53 | A KML file can hold a recorded GPS track (`gx:Track`), which none of the 22 sample files has. It is listed as not shown. Is it to be read as a line?                                                                                                                                                                                                                                                                                                                                                                    | A user who walked a boundary with a GPS may have only this in the file.       | When a real file has one                                                                                            |
 | O56 | Is an area that stands alone and holds only points to be suggested, such as `Bellary PS` in `Bellary.kmz` (37.5 ha, 76.5 m from the nearest outline)? Arun Patra first said: "That was supposed to be in the list of outlines IMO", and of what PS means: "We really do not know". Nobody is to assume it.                                                                                                                                                                                                              | A boundary that holds only its label is not suggested (A42)                   | Parked: [issue 80](https://github.com/rensaar/solarlayout-groundmount/issues/80), after a check on all sample files |
-| O57 | Does hatched land with no closed boundary around it belong to the site, as south of Boundary 1 in raw Lakhusar? Arun Patra: "I think that is legitimate area that we are missing." The DDD session: do not suggest land with no closed boundary drawn around it.                                                                                                                                                                                                                                                        | Land that the user wants may be missing from the suggestions                  | Parked: issue 80, after a check on all sample files                                                                 |
 | O58 | Is a boundary to be suggested from points named in running order, as `bw` to `bw49` in `Bijabagri.kml` (B18)? Arun Patra: "I expect the app to suggest this boundary by itself, without you selecting the points".                                                                                                                                                                                                                                                                                                      | The user selects 49 points by hand now                                        | Parked: issue 80, after a check on all sample files                                                                 |
 | O59 | Are small boxes that belong to a drawing, such as the legend table in raw Lakhusar, to be left out of the suggestions, and by which rule? Arun Patra: "it's best not to suggest it those things in the auto mode".                                                                                                                                                                                                                                                                                                      | 7 of the 11 outlines suggested there are boxes of the table (A46)             | Parked: issue 80, after a check on all sample files                                                                 |
 
@@ -790,6 +798,7 @@ Arun Patra owns every question here. "When" says which phase needs the answer.
 | O30 | What the user can do in review                                                                         | Q19       |
 | O31 | Who checks the thin slice                                                                              | Q20       |
 | O55 | The reason for an outer boundary that encloses no area                                                 | Q53       |
+| O57 | Whether hatched land with no boundary drawn around it belongs to the site                              | Q75       |
 | O32 | A voltage that is not in the table. AC and DC continue in O43.                                         | Q22       |
 | O33 | A road, stream or canal drawn as a line                                                                | Q23       |
 | O34 | Whether a corrected plot keeps its ID. Splits and merges continue in O40.                              | Q24       |
