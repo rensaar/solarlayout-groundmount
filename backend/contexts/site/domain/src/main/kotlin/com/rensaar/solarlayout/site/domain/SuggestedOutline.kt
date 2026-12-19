@@ -80,9 +80,8 @@ fun SiteImport.shapeOf(outline: SuggestedOutline): AreaShape {
 /** The place of the [outline]'s shape in the draft. One joined from lines has none until it is accepted. */
 fun SiteImport.placeOf(outline: SuggestedOutline): Int? = draftOf(outline)?.place
 
-/** The [outline]'s name: its name in the file, or for 1 joined from lines its shape's, once it is accepted. */
-fun SiteImport.nameOf(outline: SuggestedOutline): String? =
-    if (outline.isJoined) draftOf(outline)?.name else outline.name
+/** What the [outline]'s shape is called in the draft now. One joined from lines has no name until it is accepted. */
+fun SiteImport.nameOf(outline: SuggestedOutline): String? = draftOf(outline)?.name
 
 /** Whether the [outline]'s shape is marked as a plot, however that happened. */
 fun SiteImport.isAccepted(outline: SuggestedOutline): Boolean = draftOf(outline)?.mark == Mark.PLOT

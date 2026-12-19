@@ -121,6 +121,16 @@ class SuggestedOutlinesTest {
     }
 
     @Test
+    fun `an outline is called what its shape is called, also after the shape gets a name`() {
+        val draft = draft(inFolder("Village", rectangle(0, 0, 100, 100), pond))
+
+        fun SiteImport.name() = nameOf(suggestedOutlines.single())
+
+        draft.name().shouldBeNull()
+        draft.accept(1).name() shouldBe "Plot 1"
+    }
+
+    @Test
     fun `an accepted outline of lines is 1 plot more, with a default name and its folder (A49)`() {
         val draft = draft(inFolder("Boundary 1", *pieces(gap = 90)) + inFolder("Ponds", pond))
         val accepted = draft.accept(1)
