@@ -17,8 +17,11 @@ you use a Next.js API.
   `rensaar-design-system` plugin is for print: do not use it here.
 - No hex, rgb, px or arbitrary Tailwind values in square brackets, no new
   colours, no emoji. Clerk's look is the library's `clerkAppearance`: style
-  nothing of Clerk's here. A missing component is a library finding, fixed
-  in `rensaar-ui`, never a lookalike here. Record it in
+  nothing of Clerk's here. A missing part that any product could use is a
+  library finding, fixed in `rensaar-ui`, never a lookalike here. A component
+  that knows about this product never goes to the library
+  ([ADR 045](../docs/adr/045-product-components-live-in-this-repository.md)).
+  Record a finding in
   [`docs/library-findings.md`](../docs/library-findings.md).
 - Write each string for the person who reads it on that screen, in that
   state (often a new user): [Add a string](../docs/how-to/add-a-string.md),
