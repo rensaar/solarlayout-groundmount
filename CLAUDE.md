@@ -122,9 +122,9 @@ the code differs, stop and ask.
   A part that an unrelated product could use unchanged is a library finding:
   record it and fix it in `rensaar-ui`, never with a lookalike here. A
   component that knows about this product belongs in `packages/ui`, built from
-  `@rensaar/ui`. Never add one to the library. The package arrives with step 3
-  of [issue 65](https://github.com/rensaar/solarlayout-groundmount/issues/65):
-  until then, ask before building a new product component.
+  `@rensaar/ui`: follow
+  [Add a product component](docs/how-to/add-a-product-component.md). Never add
+  one to the library.
 - **The reference app** (`rensaar-ui-ref-impl-app`) is the template for the
   web app's setup, routes, layers and tests. Business rules live in the
   backend only.

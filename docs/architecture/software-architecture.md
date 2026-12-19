@@ -326,19 +326,20 @@ Every test must fail for a reason a user or the business would care about. Tests
 
 The build, not memory or goodwill, keeps the architecture intact. Each rule below fails `make verify` when broken, and fails the pull request once CI exists in phase 9.
 
-| Guardrail                                                    | Enforced by                                                                          |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| Layer and context dependency direction                       | Gradle module dependencies, Konsist and ArchUnit tests, Spring Modulith verification |
-| No Spring, JPA or Jackson in domain modules                  | Konsist import allowlist                                                             |
-| Every persistence entity has a tenant ID or is marked global | Konsist rule                                                                         |
-| No native SQL outside the allowlisted read adapter           | Konsist rule                                                                         |
-| Permission checks on every application use case              | Konsist rule on use case classes                                                     |
-| Code style and complexity                                    | ktlint and detekt as hard gates, no baseline file                                    |
-| API matches the contract                                     | OpenAPI validation, generated TypeScript client compiled in the same build           |
-| Flyway scripts immutable after merge                         | Checksum check against main                                                          |
-| Frontend uses only `@rensaar/ui` and theme utilities         | `rensaar/no-literals` from `@rensaar/eslint-config`                                  |
-| No literal product text; voice lint at 0 errors              | ESLint rule, `voice_lint.py` on catalogs                                             |
-| Dependencies and images free of critical vulnerabilities     | Dependency scanner in `make verify`; image scanner from phase 9                      |
+| Guardrail                                                       | Enforced by                                                                              |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Layer and context dependency direction                          | Gradle module dependencies, Konsist and ArchUnit tests, Spring Modulith verification     |
+| No Spring, JPA or Jackson in domain modules                     | Konsist import allowlist                                                                 |
+| Every persistence entity has a tenant ID or is marked global    | Konsist rule                                                                             |
+| No native SQL outside the allowlisted read adapter              | Konsist rule                                                                             |
+| Permission checks on every application use case                 | Konsist rule on use case classes                                                         |
+| Code style and complexity                                       | ktlint and detekt as hard gates, no baseline file                                        |
+| API matches the contract                                        | OpenAPI validation, generated TypeScript client compiled in the same build               |
+| Flyway scripts immutable after merge                            | Checksum check against main                                                              |
+| Frontend uses only `@rensaar/ui` and theme utilities            | `rensaar/no-literals` from `@rensaar/eslint-config`                                      |
+| `packages/ui` holds components only, with 1 copy of the library | Its ESLint rules on imports, words and style names; `check-library-version.sh` (ADR 045) |
+| No literal product text; voice lint at 0 errors                 | ESLint rule, `voice_lint.py` on catalogs                                                 |
+| Dependencies and images free of critical vulnerabilities        | Dependency scanner in `make verify`; image scanner from phase 9                          |
 
 **Keeping CI fast:**
 
