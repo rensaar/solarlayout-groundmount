@@ -80,7 +80,8 @@ memory.
    conventional commits. Ask before pushing, adding a remote or changing any
    GitHub, Clerk or AWS setting.
 8. **Product text** follows Rensaar Voice V1 and lives in message catalogs.
-   **Screens** follow the design system through `@rensaar/ui` only.
+   **Screens** follow the design system, through `packages/ui` and
+   `@rensaar/ui` only.
 9. **Documentation is part of the work.** A process that changes updates
    `DEVELOPMENT.md` or a how-to in the same commit.
 

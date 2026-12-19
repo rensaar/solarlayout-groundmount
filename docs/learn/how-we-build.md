@@ -42,19 +42,19 @@ flowchart TB
 
 Questions found at any stage go back to the interview. They are answered by the domain expert and recorded, and the model changes first, before the code that needs it.
 
-The design work (7 and 8) runs beside the backend (5 and 6), because a design system change takes longest. The screens wait for both.
+The design work (7 and 8) runs beside the backend (5 and 6), because a change to the design system and the 2 libraries (`@rensaar/ui` and `packages/ui`) takes longest. The screens wait for both.
 
 ## Roles
 
 A role can be held by a person or by a Claude session. One person can hold more than 1 role, but each role's decisions stay its own.
 
-| Role                           | Holds                                                 | Decides                                                                                                                     | Does not                                                          |
-| ------------------------------ | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| **Domain expert** (Arun Patra) | The knowledge of the domain and the business          | What the domain is, what the product does, what is in a slice. The only one who agrees a model.                             | Write the model or the code                                       |
-| **Design lead**                | DDD and the model's shape                             | How a question is put to the expert, which questions block a slice, whether a model or a pull request fits the agreed model | Decide domain facts, or edit the repository's code                |
-| **Builder**                    | The repository: `docs/domain/`, ADRs, contracts, code | How the model is built, and what it costs. Flags where the model and the code or an ADR clash.                              | Ask the expert domain questions directly, or mark anything Agreed |
-| **Design system owner**        | The Rensaar Web Design System                         | How the product looks and behaves                                                                                           | Change the `@rensaar/ui` library                                  |
-| **Library builder**            | `@rensaar/ui` in `rensaar-ui`                         | How a component is built from the design system                                                                             | Add product rules to a component                                  |
+| Role                           | Holds                                                                                   | Decides                                                                                                                     | Does not                                                          |
+| ------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **Domain expert** (Arun Patra) | The knowledge of the domain and the business                                            | What the domain is, what the product does, what is in a slice. The only one who agrees a model.                             | Write the model or the code                                       |
+| **Design lead**                | DDD and the model's shape                                                               | How a question is put to the expert, which questions block a slice, whether a model or a pull request fits the agreed model | Decide domain facts, or edit the repository's code                |
+| **Builder**                    | The repository: `docs/domain/`, ADRs, contracts, code                                   | How the model is built, and what it costs. Flags where the model and the code or an ADR clash.                              | Ask the expert domain questions directly, or mark anything Agreed |
+| **Design system owner**        | The Rensaar Web Design System                                                           | How the product looks and behaves                                                                                           | Change the `@rensaar/ui` library                                  |
+| **Library builder**            | `@rensaar/ui` in `rensaar-ui`, and `packages/ui` (`@solarlayout/ui`) in this repository | How a component is built from the design system                                                                             | Add product rules to a component                                  |
 
 The design lead is the expert's main contact. The expert should not have to carry questions between people: they come to the design lead, who batches them with suggested answers.
 
@@ -72,7 +72,7 @@ A stage ends at its gate. Nothing in the next stage starts until the gate is pas
 | 6   | Domain and API                 | Code and tests, 1 pull request per part of the slice                                        | `make verify` passes; the design lead checks the code against the model and the issue         | PRs #29, #30, #31                                                         |
 | 7   | Design brief                   | 1 issue in `rensaar-ui`: the need, the evidence, the constraints, the questions             | The design system owner can design from it alone                                              | [rensaar-ui#68](https://github.com/rensaar/rensaar-ui/issues/68)          |
 | 8   | Design system and library      | A design system version, then components in `@rensaar/ui` or `packages/ui` (ADR 045)        | The design lead checks the design against the model's use cases, not only against the brief   | v3.30 to 3.35, rensaar-ui#69                                              |
-| 9   | Screen canvas                  | The screens drawn from the library's components and the contract's examples                 | The expert and the design lead review it; any rule found on a screen moves to the domain      | Phase 5 canvas                                                            |
+| 9   | Screen canvas                  | The screens drawn from `packages/ui` and `@rensaar/ui`, and the contract's examples         | The expert and the design lead review it; any rule found on a screen moves to the domain      | Phase 5 canvas                                                            |
 | 10  | Screens                        | The web app's screens                                                                       | `make verify`, both themes, 360, 768 and 1280 px, axe                                         | PR 4 of issue #28                                                         |
 | 11  | Verify and expert check        | `docs/how-to/verify-phase-<n>.md` from a real run; the expert checks the slice on real data | The expert accepts the slice                                                                  | Q20                                                                       |
 

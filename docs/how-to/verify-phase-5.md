@@ -154,7 +154,6 @@ It passes. Phase 5 added:
 
 ## What is not here yet
 
-- **The library is frozen at design system 3.40** ([rensaar-ui#77](https://github.com/rensaar/rensaar-ui/issues/77)). Until it moves, a few words show in English from the library, not from the catalog, and 1 panel waits ([library findings](../library-findings.md) 9 to 18). A corrected line or point obstacle has its panel built in the app from the library's parts, until the library's own panel takes a distance (finding 14). A loop in a hole with no area shows its panel without a reason (finding 13).
 - No DXF, DWG or drawing by hand: backlog (ADR 038).
 - No moving corners in review (Q19).
 - No setbacks per design, no impact report, no pinning: phase 7, Detailed Design.
