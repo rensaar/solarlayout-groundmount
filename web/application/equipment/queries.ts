@@ -29,3 +29,8 @@ export async function revision<K extends EquipmentKind>(
 ) {
   return equipment.revision(kind, id, number);
 }
+
+/** The most bytes a file may have, for the page to show before an upload. */
+export async function fileLimit(equipment: Equipment) {
+  return equipment.fileLimit();
+}

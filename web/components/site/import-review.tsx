@@ -115,7 +115,6 @@ export function ImportReview({
   parts,
   land,
   changes,
-  nextRevision,
 }: {
   projectId: string;
   draft: SiteImport;
@@ -129,7 +128,6 @@ export function ImportReview({
   /** What confirming does to each plot and obstacle. Empty for a project with no site. */
   changes: SiteChange[];
   /** The revision that confirming makes. */
-  nextRevision: number;
 }) {
   const router = useRouter();
   const mapRef = useRef<SiteMapHandle>(null);
@@ -474,7 +472,7 @@ export function ImportReview({
         words={messages.site}
         open={confirming}
         onOpenChange={setConfirming}
-        revision={nextRevision}
+        revision={draft.nextRevision}
         file={file}
         readiness={draft.readiness}
         onConfirm={() =>

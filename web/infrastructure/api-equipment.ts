@@ -72,6 +72,14 @@ export function apiEquipment(client: ApiClient): Equipment {
       return data as unknown as Revision<never>;
     },
 
+    async fileLimit() {
+      const { data, error, response } = await api.GET(
+        "/v1/equipment/uploads/limits",
+      );
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data.maxSizeBytes;
+    },
+
     async startUpload(catalog, fileName, sizeBytes): Promise<UploadOutcome> {
       const body = { fileName, sizeBytes };
       const { data, error, response } =

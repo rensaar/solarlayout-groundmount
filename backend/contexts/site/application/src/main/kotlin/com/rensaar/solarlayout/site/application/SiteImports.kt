@@ -38,6 +38,7 @@ import com.rensaar.solarlayout.site.domain.canJoin
 import com.rensaar.solarlayout.site.domain.matchCandidates
 import com.rensaar.solarlayout.site.domain.matchDistances
 import com.rensaar.solarlayout.site.domain.matchOverlaps
+import com.rensaar.solarlayout.site.domain.nextRevision
 import com.rensaar.solarlayout.site.domain.overlaps
 import com.rensaar.solarlayout.site.domain.readiness
 import com.rensaar.solarlayout.site.domain.splitPlots
@@ -46,8 +47,9 @@ import java.time.LocalDate
 
 /**
  * A site import with what the review shows beside it: plots that share land,
- * plots that it splits, the lines to check, by place, what it [changes], and
- * its [readiness].
+ * plots that it splits, the lines to check, by place, what it [changes], its
+ * [readiness], and the number of the site's [nextRevision], which confirming
+ * makes.
  * The changes are null for a project that had no site, as there is nothing to
  * compare with.
  */
@@ -58,6 +60,7 @@ data class ImportReview(
     val linesToCheck: Set<Int>,
     val changes: List<Change>?,
     val readiness: Readiness,
+    val nextRevision: Int,
 )
 
 /** The [import] with what its review shows, against the revision it [startedFrom]. */
@@ -71,6 +74,7 @@ internal fun SiteStores.review(
     linesToCheck = import.shapes.voltagesToCheck(setbackRules()).keys,
     changes = startedFrom?.let(import::changesAgainst),
     readiness = readinessOf(import, startedFrom),
+    nextRevision = sites.ofProject(import.projectId).nextRevision,
 )
 
 /** The [import]'s readiness, against the site's current revision and the revision it [startedFrom]. */

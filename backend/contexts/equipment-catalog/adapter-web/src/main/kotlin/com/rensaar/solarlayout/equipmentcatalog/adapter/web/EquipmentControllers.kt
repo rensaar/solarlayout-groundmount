@@ -4,6 +4,7 @@ import com.rensaar.solarlayout.application.Page
 import com.rensaar.solarlayout.application.PageRequest
 import com.rensaar.solarlayout.equipmentcatalog.adapter.web.api.Catalog
 import com.rensaar.solarlayout.equipmentcatalog.adapter.web.api.EquipmentAdminApi
+import com.rensaar.solarlayout.equipmentcatalog.adapter.web.api.EquipmentFileLimits
 import com.rensaar.solarlayout.equipmentcatalog.adapter.web.api.FileImport
 import com.rensaar.solarlayout.equipmentcatalog.adapter.web.api.Inverter
 import com.rensaar.solarlayout.equipmentcatalog.adapter.web.api.InverterCopy
@@ -20,6 +21,7 @@ import com.rensaar.solarlayout.equipmentcatalog.adapter.web.api.UploadRequest
 import com.rensaar.solarlayout.equipmentcatalog.adapter.web.api.UploadsApi
 import com.rensaar.solarlayout.equipmentcatalog.application.ArchiveItem
 import com.rensaar.solarlayout.equipmentcatalog.application.EquipmentUseCases
+import com.rensaar.solarlayout.equipmentcatalog.application.GetFileLimit
 import com.rensaar.solarlayout.equipmentcatalog.application.GetRevision
 import com.rensaar.solarlayout.equipmentcatalog.application.ListItems
 import com.rensaar.solarlayout.equipmentcatalog.application.ReviseItem
@@ -51,11 +53,15 @@ object UploadBeans {
     const val GLOBAL = "startGlobalUpload"
 }
 
-/** Uploads of equipment files to the tenant's part of storage. */
+/** Uploads of equipment files to the tenant's part of storage, and the largest file accepted. */
 @RestController
 class UploadsController(
     @param:Qualifier(UploadBeans.TENANT) private val startUpload: StartUpload,
+    private val getFileLimit: GetFileLimit,
 ) : UploadsApi {
+    override fun getEquipmentFileLimits(): ResponseEntity<EquipmentFileLimits> =
+        ResponseEntity.ok(EquipmentFileLimits(getFileLimit(CurrentActor.get(), Unit)))
+
     override fun createEquipmentUpload(uploadRequest: UploadRequest): ResponseEntity<Upload> =
         ResponseEntity
             .status(HttpStatus.CREATED)

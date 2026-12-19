@@ -6,6 +6,7 @@ import com.rensaar.solarlayout.equipmentcatalog.application.Catalog
 import com.rensaar.solarlayout.equipmentcatalog.application.EquipmentFiles
 import com.rensaar.solarlayout.equipmentcatalog.application.EquipmentKind
 import com.rensaar.solarlayout.equipmentcatalog.application.EquipmentUseCases
+import com.rensaar.solarlayout.equipmentcatalog.application.GetFileLimit
 import com.rensaar.solarlayout.equipmentcatalog.application.InverterRepository
 import com.rensaar.solarlayout.equipmentcatalog.application.PvModuleRepository
 import com.rensaar.solarlayout.equipmentcatalog.application.SpecFileReader
@@ -29,6 +30,9 @@ class EquipmentCatalogWiring(
 ) {
     @Bean
     fun equipmentFiles(reader: SpecFileReader) = EquipmentFiles(storage, reader)
+
+    @Bean
+    fun getFileLimit() = GetFileLimit()
 
     @Bean
     fun startTenantUpload() = StartUpload(Catalog.TENANT, storage, ports)

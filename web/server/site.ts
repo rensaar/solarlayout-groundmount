@@ -40,10 +40,6 @@ export async function getChangeInProgress(projectId: string) {
   return queries.changeInProgress(await site(), projectId);
 }
 
-export async function getProjectSite(projectId: string) {
-  return queries.projectSite(await site(), projectId);
-}
-
 export async function getRevisions(siteId: string) {
   return queries.revisions(await site(), siteId);
 }

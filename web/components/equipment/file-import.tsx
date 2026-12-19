@@ -6,7 +6,6 @@ import { DropZone, FileItem, FileList, formatFileSize } from "@rensaar/ui";
 import { fill } from "@/application/projects/view";
 import type { EquipmentKind } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
-import { MAX_FILE_BYTES } from "@/lib/validation/equipment";
 import type { StepResult, UploadTarget } from "@/server/equipment-steps";
 
 const e = messages.equipment;
@@ -43,12 +42,15 @@ export function FileImport({
   kind,
   actions,
   mode,
+  limit,
   onDone,
   className,
 }: {
   kind: EquipmentKind;
   actions: FileActions;
   mode: Mode;
+  /** The most bytes a file may have, as the API gives it. */
+  limit: number;
   /** After a revision is added; an import opens the new item instead. */
   onDone?: () => void;
   className?: string;
@@ -65,11 +67,11 @@ export function FileImport({
   async function send(file: File) {
     if (file.size === 0)
       return setStep({ state: "failed", file, message: u.empty });
-    if (file.size > MAX_FILE_BYTES)
+    if (file.size > limit)
       return setStep({
         state: "failed",
         file,
-        message: fill(u.tooLarge, { limit: formatFileSize(MAX_FILE_BYTES) }),
+        message: fill(u.tooLarge, { limit: formatFileSize(limit) }),
       });
     setStep({ state: "uploading", file });
     const target = await actions.startUpload({
@@ -121,7 +123,7 @@ export function FileImport({
   return (
     <div className={className}>
       <DropZone
-        hint={fill(k.hint, { limit: formatFileSize(MAX_FILE_BYTES) })}
+        hint={fill(k.hint, { limit: formatFileSize(limit) })}
         accept={k.accept}
         buttonLabel={u.choose}
         dropLabel={k.dropLabel}

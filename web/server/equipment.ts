@@ -31,6 +31,10 @@ export async function getRevision<K extends EquipmentKind>(
   return queries.revision(await equipment(), kind, id, number);
 }
 
+export async function getFileLimit() {
+  return queries.fileLimit(await equipment());
+}
+
 export async function startUpload(
   catalog: Catalog,
   fileName: string,

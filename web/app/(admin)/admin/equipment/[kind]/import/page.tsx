@@ -5,6 +5,7 @@ import { catalogTrail } from "@/components/equipment/trail";
 import { Page } from "@/components/page";
 import { messages } from "@/lib/messages";
 import { kindSchema } from "@/lib/validation/equipment";
+import { getFileLimit } from "@/server/equipment";
 import { importFile, reviseItem, startUpload } from "../../actions";
 
 const e = messages.equipment;
@@ -23,6 +24,7 @@ export default async function AdminImportPage({
   const parsed = kindSchema.safeParse((await params).kind);
   if (!parsed.success) notFound();
   const kind = parsed.data;
+  const limit = await getFileLimit();
   return (
     <Page
       title={e.kinds[kind].import}
@@ -34,6 +36,7 @@ export default async function AdminImportPage({
         kind={kind}
         actions={{ startUpload, importFile, reviseItem }}
         mode={{ kind: "import" }}
+        limit={limit}
       />
     </Page>
   );

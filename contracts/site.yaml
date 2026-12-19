@@ -240,6 +240,7 @@ paths:
                 splitPlots: []
                 linesToCheck: []
                 fewestPointsToJoin: 3
+                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: no-plot
@@ -344,6 +345,7 @@ paths:
                     linesToCheck:
                       - 1
                     fewestPointsToJoin: 3
+                    nextRevision: 1
                     readiness:
                       blockers:
                         - kind: open-defect
@@ -402,6 +404,7 @@ paths:
                     linesToCheck:
                       - 1
                     fewestPointsToJoin: 3
+                    nextRevision: 1
                     readiness:
                       blockers: []
                       notices:
@@ -794,6 +797,7 @@ paths:
                 splitPlots: []
                 linesToCheck: []
                 fewestPointsToJoin: 3
+                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: open-defect
@@ -910,6 +914,7 @@ paths:
                 linesToCheck:
                   - 1
                 fewestPointsToJoin: 3
+                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: open-defect
@@ -1035,6 +1040,7 @@ paths:
                 linesToCheck:
                   - 1
                 fewestPointsToJoin: 3
+                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: open-defect
@@ -1160,6 +1166,7 @@ paths:
                 linesToCheck:
                   - 1
                 fewestPointsToJoin: 3
+                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: open-defect
@@ -1285,6 +1292,7 @@ paths:
                 linesToCheck:
                   - 1
                 fewestPointsToJoin: 3
+                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: open-defect
@@ -1402,6 +1410,7 @@ paths:
                 linesToCheck:
                   - 1
                 fewestPointsToJoin: 3
+                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: open-defect
@@ -1535,6 +1544,7 @@ paths:
                 splitPlots: []
                 linesToCheck: []
                 fewestPointsToJoin: 3
+                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: open-defect
@@ -1718,6 +1728,7 @@ paths:
                 linesToCheck:
                   - 1
                 fewestPointsToJoin: 3
+                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: open-defect
@@ -2857,6 +2868,7 @@ components:
         - splitPlots
         - linesToCheck
         - fewestPointsToJoin
+        - nextRevision
         - readiness
         - version
         - createdAt
@@ -2916,6 +2928,11 @@ components:
           format: int32
           minimum: 1
           description: The smallest number of points that can be joined into a plot. They must also lie in different places, or joining is refused with too-few-points.
+        nextRevision:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The number of the site's next revision, which confirming the draft makes. 1 for a project that has no site.
         readiness:
           $ref: "#/components/schemas/Readiness"
         version:

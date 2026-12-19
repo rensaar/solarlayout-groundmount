@@ -10,7 +10,7 @@ import {
 import type { EquipmentKind } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
 import { itemIdPattern, kindSchema } from "@/lib/validation/equipment";
-import { getItem, getRevision } from "@/server/equipment";
+import { getFileLimit, getItem, getRevision } from "@/server/equipment";
 import {
   archiveItem,
   copyItem,
@@ -77,6 +77,7 @@ async function Item({
           actions={{ startUpload, importFile, reviseItem }}
           id={item.id}
           version={item.version}
+          limit={await getFileLimit()}
         />
         <ArchiveItem
           kind={kind}
