@@ -13,13 +13,12 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  ReviewBar,
-  ReviewLayout,
   SiteRevisions,
   SiteSummary,
   ToastViewport,
   type SiteRevision,
 } from "@rensaar/ui";
+import { ReviewBar, ReviewLayout } from "@solarlayout/ui/site/review-layout";
 import {
   SiteMap,
   type SiteMapHandle,
@@ -112,11 +111,11 @@ export function SiteView({
   return (
     <>
       <ReviewLayout
-        labels={labels}
+        words={messages.site}
         className="h-full"
         bar={
           <ReviewBar
-            labels={labels}
+            words={messages.site}
             title={p.title}
             description={description}
             onBack={() => router.push(projectPath(projectId))}

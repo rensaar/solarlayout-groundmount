@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
-  Alert,
   Button,
   ChoosingMatch,
   Dialog,
@@ -13,9 +12,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  ImportSummary,
-  ReviewBar,
-  ReviewLayout,
   ShapeDetails,
   ShapeList,
   Toast,
@@ -31,7 +27,11 @@ import {
   type SiteMapView,
   type SiteShape,
 } from "@solarlayout/ui/site/site-map";
-import { ConfirmImportDialog } from "@rensaar/ui/import-summary";
+import {
+  ConfirmImportDialog,
+  ImportSummary,
+} from "@solarlayout/ui/site/import-summary";
+import { ReviewBar, ReviewLayout } from "@solarlayout/ui/site/review-layout";
 import type { ShapeMarkOff } from "@rensaar/ui/shape-details";
 import { fill } from "@/application/projects/view";
 import { pickTagOf, type PickTag } from "@/application/site/fixes";
@@ -180,9 +180,6 @@ export function ImportReview({
     (sum, it) => sum + it.count,
     0,
   );
-  const outOfDate = draft.readiness.blockers.some(
-    (it) => it.kind === "out-of-date",
-  );
   const ref = { projectId, importId: draft.id, version: draft.version };
   const file = draft.source.file?.name;
   const count =
@@ -292,7 +289,7 @@ export function ImportReview({
 
   const bar = (
     <ReviewBar
-      labels={labels}
+      words={messages.site}
       title={r.title}
       description={
         file
@@ -303,6 +300,7 @@ export function ImportReview({
             })
       }
       onBack={() => router.push(projectPath(projectId))}
+      backLabel={r.back}
       toResolve={toResolve}
       onToResolve={() => {
         setPanel("shapes");
@@ -344,40 +342,17 @@ export function ImportReview({
       readiness={draft.readiness}
       title={r.shapesTab}
       summary={
-        <>
-          {/* The library's own alert offers a new import, which starts only once this one is discarded (Q59). */}
-          {blocked && outOfDate ? (
-            <div className="px-4 pt-3">
-              <Alert
-                tone="danger"
-                role="alert"
-                title={labels["confirm.outOfDate.title"]}
-                actions={
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setDiscarding(true)}
-                  >
-                    {labels["confirm.outOfDate.action"]}
-                  </Button>
-                }
-              >
-                {labels["confirm.outOfDate.body"]}
-              </Alert>
-            </div>
-          ) : null}
-          <ImportSummary
-            labels={labels}
-            ref={summaryRef}
-            tabIndex={-1}
-            shapes={shapes}
-            readiness={draft.readiness}
-            onFilter={narrow}
-            {...(againstSite ? { onShowRemoved: showRemoved } : {})}
-            compact
-            blocked={blocked && !outOfDate}
-          />
-        </>
+        <ImportSummary
+          words={messages.site}
+          ref={summaryRef}
+          shapes={shapes}
+          readiness={draft.readiness}
+          onFilter={narrow}
+          {...(againstSite ? { onShowRemoved: showRemoved } : {})}
+          compact
+          blocked={blocked}
+          onDiscard={() => setDiscarding(true)}
+        />
       }
       className="h-full"
     />
@@ -424,7 +399,7 @@ export function ImportReview({
   return (
     <>
       <ReviewLayout
-        labels={labels}
+        words={messages.site}
         className="h-full"
         aria-busy={pending}
         bar={bar}
@@ -469,7 +444,6 @@ export function ImportReview({
         }
         detailsOpen={selected.length > 0}
         onDetailsClose={() => setSelectedIds([])}
-        tabsLabel={r.panels}
       />
 
       <Toast
@@ -485,12 +459,12 @@ export function ImportReview({
       </Toast>
 
       <ConfirmImportDialog
+        words={messages.site}
         open={confirming}
         onOpenChange={setConfirming}
         revision={nextRevision}
         file={file ?? ""}
         readiness={draft.readiness}
-        labels={labels}
         onConfirm={() =>
           startTransition(async () => {
             const result = await confirmImport(ref);
