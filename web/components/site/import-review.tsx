@@ -348,6 +348,7 @@ export function ImportReview({
           shapes={shapes}
           readiness={draft.readiness}
           onFilter={narrow}
+          notShown={draft.notShown}
           {...(againstSite ? { onShowRemoved: showRemoved } : {})}
           compact
           blocked={blocked}
