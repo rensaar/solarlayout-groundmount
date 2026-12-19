@@ -45,6 +45,12 @@ enum class Refusal {
 
     /** Only a plot has shapes inside it to leave out. */
     NOT_A_PLOT,
+
+    /** The user has made no change, or has undone each of them (Q78). */
+    NOTHING_TO_UNDO,
+
+    /** Nothing was undone, or the user made a new change after it (Q78). */
+    NOTHING_TO_REDO,
 }
 
 /** A confirmed or discarded import does not change. */

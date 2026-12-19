@@ -64,8 +64,18 @@ data class SiteImport(
     val version: Long,
     val createdAt: Instant,
     val updatedAt: Instant,
-    /** The outlines that may be the site's boundary, the largest first. Marking a shape does not change them (A48). */
+    /**
+     * The outlines that may be the site's boundary, the largest first. They
+     * are found again when an area that the file draws is fixed or its repair
+     * is undone (A55). Marking a shape does not change them.
+     */
     val suggestedOutlines: List<SuggestedOutline> = emptyList(),
+    /** Whether the user said that the obstacles are complete, for the plots as they are now (A61). */
+    val obstaclesChecked: Boolean = false,
+    /** The questions that the user answered in this import (A62). */
+    val answered: Set<Question> = emptySet(),
+    /** What the user did, in order: what is done, and then what is undone and can come back (Q78). */
+    val changes: List<DraftChange> = emptyList(),
 ) {
     /** The file's shapes that a confirmation leaves out. What a used plot was joined from is not. */
     val leftOut: List<DraftShape>
@@ -96,7 +106,7 @@ data class SiteImport(
         names: DefaultNames,
         at: Instant,
     ): SiteImport =
-        changeShapes(at) {
+        changeShapes(at, UserAction.MARK) {
             val (marked, passedOver) = selected(selection).partition { mark in it.marks }
             refuseUnless(marked.isNotEmpty() || passedOver.isEmpty(), Refusal.CANNOT_BE_THAT)
             val taken = takenNames().toMutableSet()
@@ -113,7 +123,8 @@ data class SiteImport(
         name: String,
         obstacle: ObstacleDescription?,
         at: Instant,
-    ): SiteImport = change(at) { shapes.with(shapeAt(place).described(name, obstacle)) }
+    ): SiteImport =
+        change(at, UserAction.DESCRIBE) { copy(shapes = shapes.with(shapeAt(place).described(name, obstacle))) }
 
     /** Joins the selected points, in the file's order, into 1 plot. Its last point is joined to its first. */
     fun joinPoints(
@@ -122,7 +133,7 @@ data class SiteImport(
         current: SiteRevision?,
         at: Instant,
     ): SiteImport =
-        changeShapes(at) {
+        changeShapes(at, UserAction.JOIN_POINTS) {
             val joined = join(selected(points)) ?: throw ChangeRefused(Refusal.TOO_FEW_POINTS)
             (shapes + joined.markedAs(Mark.PLOT)).matched(current, joined.place).let { matched ->
                 matched.with(matched.last().named(names, takenNames()))
@@ -134,7 +145,7 @@ data class SiteImport(
         resolution: Resolution,
         current: SiteRevision?,
         at: Instant,
-    ): SiteImport = changeShapes(at) { shapes.with(shapeAt(place).resolved(resolution)).matched(current, place) }
+    ): SiteImport = changeBoundary(place, current, at, UserAction.RESOLVE) { it.resolved(resolution) }
 
     /**
      * Undoes a repair, which leaves the defect undone, or what the user
@@ -145,7 +156,7 @@ data class SiteImport(
         defect: DefectKind,
         current: SiteRevision?,
         at: Instant,
-    ): SiteImport = changeShapes(at) { shapes.with(shapeAt(place).undone(defect)).matched(current, place) }
+    ): SiteImport = changeBoundary(place, current, at, UserAction.UNDO_REPAIR) { it.undone(defect) }
 
     /**
      * The user says that the shape at [place] is this plot or obstacle of the
@@ -157,7 +168,7 @@ data class SiteImport(
         current: SiteRevision,
         at: Instant,
     ): SiteImport =
-        changeShapes(at) {
+        changeShapes(at, UserAction.CONFIRM_MATCH) {
             refuseUnless(current.number == startedFrom && id in current.landIds, Refusal.NO_SUCH_MATCH)
             val shape = shapeAt(place)
             refuseUnless(id.mark in shape.marks, Refusal.CANNOT_BE_THAT)
@@ -170,7 +181,7 @@ data class SiteImport(
         names: DefaultNames,
         at: Instant,
     ): SiteImport =
-        changeShapes(at) {
+        changeShapes(at, UserAction.MARK_AS_NEW) {
             val shape = shapeAt(place)
             val match = shape.match ?: throw ChangeRefused(Refusal.NO_SUCH_MATCH)
             shapes.with(shape.markedAs(match.id.mark).copy(match = null).named(names, takenNames()))
@@ -209,7 +220,7 @@ data class SiteImport(
         currentRevision: Int?,
         at: Instant,
     ): ConfirmedImport {
-        val confirmed = change(at) { shapes }.copy(state = ImportState.CONFIRMED)
+        val confirmed = closed(ImportState.CONFIRMED, at)
         val problems = blockers(currentRevision)
         if (problems.isNotEmpty()) throw ConfirmationRefused(problems)
         val land = ConfirmedLand(shapes.mapNotNull { it.toPlot() }, shapes.mapNotNull { it.toObstacle() }, source)
@@ -219,7 +230,7 @@ data class SiteImport(
     /** Whether it is still open: a confirmed or discarded import no longer changes. */
     val isDraft: Boolean get() = state == ImportState.DRAFT
 
-    fun discard(at: Instant): SiteImport = change(at) { shapes }.copy(state = ImportState.DISCARDED)
+    fun discard(at: Instant): SiteImport = closed(ImportState.DISCARDED, at)
 
     companion object {
         /** The fewest points that make a plot. They must lie in different places too (Q29). */
@@ -230,25 +241,6 @@ data class SiteImport(
 /** Whether [shape] can be joined with others into a plot: a point, while the draft takes new shapes (Q29, Q36). */
 fun SiteImport.canJoin(shape: DraftShape): Boolean =
     isDraft && source.editedFrom == null && shape.uploaded is PointShape
-
-/** The import with other shapes. Fails unless it is still a draft. */
-private fun SiteImport.change(
-    at: Instant,
-    shapes: () -> List<DraftShape>,
-): SiteImport {
-    if (!isDraft) throw ImportClosed(id)
-    return copy(shapes = shapes(), updatedAt = at)
-}
-
-/** As [change], for what may not change in a draft that started from the current revision. */
-internal fun SiteImport.changeShapes(
-    at: Instant,
-    shapes: () -> List<DraftShape>,
-): SiteImport =
-    change(at) {
-        refuseUnless(source.editedFrom == null, Refusal.SHAPES_ARE_FIXED)
-        shapes()
-    }
 
 internal fun SiteImport.takenNames() = shapes.mapNotNull { it.name }.toSet()
 

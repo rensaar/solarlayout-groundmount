@@ -1,0 +1,87 @@
+package com.rensaar.solarlayout.site.domain
+
+import java.time.Instant
+
+/** What the user did in a draft, as 1 change that Undo reverses (Q78, A59). */
+enum class UserAction {
+    ACCEPT_OUTLINES,
+    LEAVE_OUT_REST,
+    MARK,
+    DESCRIBE,
+    JOIN_POINTS,
+    RESOLVE,
+    UNDO_REPAIR,
+    CONFIRM_MATCH,
+    MARK_AS_NEW,
+    CHECK_OBSTACLES,
+}
+
+internal fun SiteImport.refuseClosed() {
+    if (!isDraft) throw ImportClosed(id)
+}
+
+/** A draft that started from the current revision changes only names and facts (Q36). */
+internal fun SiteImport.refuseFixedShapes() = refuseUnless(source.editedFrom == null, Refusal.SHAPES_ARE_FIXED)
+
+/** The import closed, without the changes, which are no longer needed. */
+internal fun SiteImport.closed(
+    state: ImportState,
+    at: Instant,
+): SiteImport {
+    refuseClosed()
+    return copy(state = state, changes = emptyList(), updatedAt = at)
+}
+
+/**
+ * The draft after the user's [action], which is kept as 1 change to undo
+ * (A59). A question that it closed was answered (A62), and the obstacles are
+ * to be checked again when it changed the land of a plot (A61).
+ */
+internal fun SiteImport.change(
+    at: Instant,
+    action: UserAction,
+    act: SiteImport.() -> SiteImport,
+): SiteImport {
+    refuseClosed()
+    val acted = act()
+    val open = acted.openQuestions
+    val changed =
+        acted.copy(
+            answered = answered + openQuestions - open,
+            obstaclesChecked = acted.obstaclesChecked && acted.landOfPlots == landOfPlots,
+        )
+    return changed.copy(changes = changes.with(DraftChange.between(this, changed, action)), updatedAt = at)
+}
+
+/** The land of each plot as it is drawn now, by its place. */
+private val SiteImport.landOfPlots get() = shapes.filter { it.mark == Mark.PLOT }.associate { it.place to it.shape }
+
+/** As [change], for what may not change in a draft that started from the current revision. */
+internal fun SiteImport.changeShapes(
+    at: Instant,
+    action: UserAction,
+    act: SiteImport.() -> List<DraftShape>,
+): SiteImport =
+    change(at, action) {
+        refuseFixedShapes()
+        copy(shapes = act())
+    }
+
+/**
+ * The draft with another boundary for the shape at [place], matched again.
+ * When the file draws it as an area, the outlines are found again (A55).
+ */
+internal fun SiteImport.changeBoundary(
+    place: Int,
+    current: SiteRevision?,
+    at: Instant,
+    action: UserAction,
+    checked: (DraftShape) -> DraftShape,
+): SiteImport =
+    change(at, action) {
+        refuseFixedShapes()
+        val shape = shapeAt(place)
+        val fixed = copy(shapes = shapes.with(checked(shape)).matched(current, place))
+        if (!shape.isDrawnAsArea) return@change fixed
+        fixed.copy(suggestedOutlines = OutlineSuggestions.suggestFrom(fixed.shapes))
+    }

@@ -32,6 +32,7 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
+import kotlin.math.roundToInt
 
 /** A draft for a project that has a site: which shape is which plot or obstacle of the current revision. */
 class ImportAgainTest {
@@ -270,26 +271,65 @@ class ImportAgainTest {
     }
 
     @Test
-    fun `a split plot names its pieces that are not marked, until the user marks them`() {
+    fun `a split plot names all its pieces, marked or not, the largest first (A35, A63)`() {
         val current = revision(field)
         val plot = current.plots.single()
-        val (small, large, pond) = listOf(rectangle(0, 0, 100, 40), rectangle(0, 40, 100, 60), rectangle(9, 50, 9, 9))
+        // The small piece is half outside the old plot.
+        val (small, large, pond) =
+            listOf(
+                rectangle(-100, 0, 200, 40),
+                rectangle(0, 40, 100, 60),
+                rectangle(9, 50, 9, 9),
+            )
+        val draft = draft(large, small, pond, rectangle(300, 0, 50, 50), current = current)
 
-        val draft = draft(small, large, pond, rectangle(300, 0, 50, 50), current = current)
+        fun SiteImport.pieces() = splitPlots(current).singleOrNull()?.pieces.orEmpty()
 
-        draft.splitPlots(current) shouldContainExactly listOf(SplitPlot(plot.id, plot.name, listOf(1)))
-        draft.readiness(current.number, current, SetbackRules(Setbacks.table)).notices shouldContain
-            Notice(NoticeKind.SPLIT_PLOT, 1)
+        val split = draft.splitPlots(current).single()
+        (split.id to split.name) shouldBe (plot.id to plot.name)
+        split.pieces.map { it.place to it.isMatched } shouldContainExactly listOf(2 to false, 1 to true)
+        split.pieces.map { it.area.squareMetres.roundToInt() } shouldContainExactly listOf(8_000, 6_000)
+        split.pieces.map { (it.share * 100).roundToInt() } shouldContainExactly listOf(40, 60)
+
         draft
-            .confirmMatch(1, plot.id, current)
+            .confirmMatch(2, plot.id, current)
+            .pieces()
+            .filter { it.isMatched }
+            .map { it.place } shouldContainExactly listOf(2)
+        draft.mark(2, Mark.PLOT).pieces().map { it.mark } shouldContainExactly listOf(Mark.PLOT, null)
+        // Nothing is split when the whole plot is left out, or stays the same: the list of changes says so.
+        draft.mark(1, Mark.LEFT_OUT).pieces().shouldBeEmpty()
+        draft(field, pond, current = current).pieces().shouldBeEmpty()
+    }
+
+    @Test
+    fun `a piece that nobody has marked is a notice until the user marks it or leaves it out`() {
+        val current = revision(field)
+        val draft = draft(rectangle(0, 0, 100, 40), rectangle(0, 40, 100, 60), current = current)
+
+        fun SiteImport.splitNotices() =
+            readiness(current.number, current, SetbackRules(Setbacks.table)).notices.filter {
+                it.kind == NoticeKind.SPLIT_PLOT
+            }
+
+        draft.splitNotices() shouldContainExactly listOf(Notice(NoticeKind.SPLIT_PLOT, 1))
+        draft.mark(1, Mark.PLOT).splitNotices().shouldBeEmpty()
+        draft.mark(1, Mark.LEFT_OUT).splitNotices().shouldBeEmpty()
+    }
+
+    @Test
+    fun `a piece joined from 2 areas is 1 piece, not 3`() {
+        val current = revision(field)
+        val draft =
+            draft(rectangle(0, 0, 100, 60), rectangle(0, 70, 50, 30), rectangle(50, 70, 50, 30), current = current)
+
+        val accepted = draft.acceptOutlines(setOf(1, 2), names, current, now)
+
+        accepted
             .splitPlots(current)
             .single()
-            .unmarked shouldContain 2
-        draft.mark(1, Mark.PLOT).splitPlots(current).shouldBeEmpty()
-        draft.mark(1, Mark.LEFT_OUT).splitPlots(current).shouldBeEmpty()
-        // Nothing is split when the whole plot is left out, or stays the same: the list of changes says so.
-        draft.mark(2, Mark.LEFT_OUT).splitPlots(current).shouldBeEmpty()
-        draft(field, pond, current = current).splitPlots(current).shouldBeEmpty()
+            .pieces
+            .map { it.place } shouldContainExactly listOf(1, 4)
     }
 
     @Test

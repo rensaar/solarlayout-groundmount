@@ -9,12 +9,13 @@ internal object OutlineSuggestions {
      * The outer boundary of each piece of land that the clean outlines among
      * the [shapes] draw, the largest first, whatever it holds (Q76). Outlines
      * that touch, overlap or lie within 1 m of each other are 1 piece of land
-     * (Q72). Names are never used to guess.
+     * (Q72). Names are never used to guess. No 2 of them share land.
      */
     fun suggestFrom(shapes: List<DraftShape>): List<SuggestedOutline> {
-        val others = ShapesByPlace(shapes.filter { it.uploaded !is PointShape })
+        val drawn = shapes.filter { it.joinedFrom.isEmpty() }
+        val others = ShapesByPlace(drawn.filter { it.uploaded !is PointShape })
         // A closed line that holds nothing may be an arrow or the frame of a note, so it is no land (Q69, A50).
-        val land = outlinesDrawnBy(shapes).filter { it.isArea || it.holdsAnyOf(others) }
+        val land = outlinesDrawnBy(drawn).filter { it.isArea || it.holdsAnyOf(others) }
         return piecesOfLand(land)
             .map { it.singleOrNull()?.let(::alone) ?: joined(it) }
             .sortedWith(compareByDescending<SuggestedOutline> { it.area.squareMetres }.thenBy { it.places.first() })
@@ -41,10 +42,10 @@ internal class Outline(
     val name: String?,
     val folder: List<String>,
     val places: List<Int>,
-    /** As the file draws it. */
+    /** As the file draws it, or for an area as it is repaired or resolved. */
     val drawn: AreaShape,
     val isArea: Boolean,
-    /** After the automatic repairs. */
+    /** Without a defect. */
     val shape: AreaShape,
 ) {
     private val land by lazy { Enclosure(shape) }
@@ -53,22 +54,27 @@ internal class Outline(
     fun holdsAnyOf(others: ShapesByPlace) = others.near(shape).any { it.place !in places && land.holds(it.shape) }
 }
 
-/** Each clean outline that the [shapes] draw: an area, or lines of 1 folder that meet. */
+/**
+ * Each clean outline that the [shapes] draw: an area, or lines of 1 folder
+ * that meet. An area counts as it is now, with what the user resolved (A55).
+ */
 internal fun outlinesDrawnBy(shapes: List<DraftShape>): List<Outline> {
     val byPlace = shapes.associateBy { it.place }
     val areas =
         shapes.mapNotNull { draft ->
-            (draft.uploaded as? AreaShape)?.let { cleanOutline(draft, listOf(draft.place), it) }
+            draft.plotShape
+                ?.takeIf { draft.isDrawnAsArea }
+                ?.let { Outline(draft.name, draft.folder, listOf(draft.place), it, isArea = true, shape = it) }
         }
     val lines =
         shapes.filter { it.uploaded is LineShape }.groupBy { it.folder }.values.flatMap { lines ->
-            joinedLines(lines).mapNotNull { cleanOutline(byPlace.getValue(it.places.first()), it.places, it.outer) }
+            joinedLines(lines).mapNotNull { outlineOfLines(byPlace.getValue(it.places.first()), it.places, it.outer) }
         }
     return areas + lines
 }
 
 /** Null when a defect is left open after the automatic repairs, so that the outline is not clean (A44). */
-private fun cleanOutline(
+private fun outlineOfLines(
     first: DraftShape,
     places: List<Int>,
     drawn: AreaShape,
@@ -80,7 +86,7 @@ private fun cleanOutline(
         folder = first.folder,
         places = places,
         drawn = drawn,
-        isArea = first.uploaded is AreaShape,
+        isArea = false,
         shape = check.repaired ?: drawn,
     )
 }

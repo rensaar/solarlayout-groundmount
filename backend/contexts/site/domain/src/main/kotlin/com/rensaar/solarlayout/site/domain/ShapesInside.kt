@@ -52,7 +52,7 @@ fun SiteImport.leaveOutRest(
     place: Int,
     at: Instant,
 ): SiteImport =
-    changeShapes(at) {
+    changeShapes(at, UserAction.LEAVE_OUT_REST) {
         refuseUnless(shapeAt(place).mark == Mark.PLOT, Refusal.NOT_A_PLOT)
         val inside = placesInside(place)
         shapes.with(shapes.filter { it.place in inside }.map { it.markedAs(Mark.LEFT_OUT) })

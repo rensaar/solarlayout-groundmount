@@ -21,6 +21,10 @@ import kotlin.math.roundToInt
 class SuggestedOutlinesTest {
     private val pond = rectangle(40, 40, 10, 10)
 
+    /** A site of 1 plot, 200 m by 100 m. */
+    private val siteOf1 = Drawn.newSite(Drawn.land(rectangle(0, 0, 200, 100))).revision
+    private val plot = siteOf1.plots.single()
+
     private fun inFolder(
         folder: String,
         vararg shapes: Shape,
@@ -206,13 +210,81 @@ class SuggestedOutlinesTest {
     }
 
     @Test
-    fun `an outline whose hole cut was undone can only be left out, so it cannot be accepted (Q56)`() {
-        val draft = draft(rectangle(0, 0, 100, 100, corners(90, 40, 20, 20)), pond)
-        val undone = draft.undoRepair(1, DefectKind.CROSSING_HOLE, null, now)
+    fun `an area is suggested once the user fixes it, and no longer when its repair is undone (A55)`() {
+        val crossed = AreaShape(path(0 to 0, 100 to 0, 100 to 120, 120 to 100, 0 to 100, 0 to 0))
+        val cut = rectangle(1000, 0, 50, 50, corners(1045, 10, 10, 10))
+        val draft = draft(crossed, cut)
+        val fixed = draft.resolve(1, Resolution.KeepPart(0), null, now)
 
-        draft.cannotAccept(draft.suggestedOutlines.single()).shouldBeNull()
-        undone.cannotAccept(undone.suggestedOutlines.single()) shouldBe NotCandidateCause.ONLY_LEFT_OUT
-        shouldThrow<ChangeRefused> { undone.accept(1) }.reason shouldBe Refusal.CANNOT_BE_THAT
+        fixed.places() shouldContainExactly listOf(listOf(1), listOf(2))
+        fixed.suggestedOutlines
+            .first()
+            .area.squareMetres shouldBe (10_000.0 plusOrMinus 1.0)
+        fixed.shapeOf(fixed.suggestedOutlines.first()) shouldBe fixed[1].shape
+        fixed.undoRepair(2, DefectKind.CROSSING_HOLE, null, now).places() shouldContainExactly listOf(listOf(1))
+    }
+
+    @Test
+    fun `accepting says which outlines are the land, and leaves each other one out (A57)`() {
+        val (first, second, third) = listOf(0, 1000, 2000).map { rectangle(it, 0, 100, 100) }
+        val current = Drawn.newSite(Drawn.land(rectangle(1000, 0, 100, 90))).revision
+        val draft = draft(first, second, third, current = current).mark(3, Mark.OBSTACLE)
+
+        val all = draft.accept(1, 2, current = current)
+        val one = all.accept(1, current = current)
+
+        draft[2].match?.state shouldBe MatchState.PROPOSED
+        one.shapes.map { it.mark } shouldContainExactly listOf(Mark.PLOT, Mark.LEFT_OUT, Mark.OBSTACLE)
+        // Nobody is asked about land that the user said is not theirs.
+        one.blockers(current.number).map { it.kind } shouldContainExactly
+            listOf(ProblemKind.NO_TYPE, ProblemKind.NO_HEIGHT)
+        one.undo(now).shapes shouldBe all.shapes
+    }
+
+    @Test
+    fun `clearing an outline that is not joined yet leaves its parts out, but not 1 that is already a plot (A57)`() {
+        val draft = draft(rectangle(0, 0, 100, 100), rectangle(100, 0, 100, 100), rectangle(1000, 0, 300, 300))
+
+        val accepted = draft.mark(2, Mark.PLOT).accept(1)
+
+        accepted.shapes.map { it.mark } shouldContainExactly listOf(Mark.LEFT_OUT, Mark.PLOT, Mark.PLOT)
+    }
+
+    @Test
+    fun `after a fix a larger outline replaces the plots made from its parts or inside it (A55, A58)`() {
+        val crossed = AreaShape(path(100 to 0, 200 to 0, 200 to 120, 220 to 100, 100 to 100, 100 to 0))
+        val draft = draft(rectangle(0, 0, 100, 100), crossed).accept(1)
+        val fixed = draft.resolve(2, Resolution.KeepPart(0), null, now)
+
+        // The plot stays as it is until the user accepts the larger outline.
+        fixed.places() shouldContainExactly listOf(listOf(1, 2))
+        fixed[1].mark shouldBe Mark.PLOT
+        fixed
+            .accept(1)
+            .shapes
+            .filter { it.mark == Mark.PLOT }
+            .map { it.place } shouldContainExactly listOf(3)
+
+        val around = AreaShape(path(0 to 0, 400 to 0, 400 to 420, 420 to 400, 0 to 400, 0 to 0))
+        val inner = draft(around, rectangle(50, 50, 100, 100)).accept(1)
+        val outer = inner.resolve(1, Resolution.KeepPart(0), null, now).accept(1)
+        outer.shapes.map { it.mark } shouldContainExactly listOf(Mark.PLOT, Mark.LEFT_OUT)
+    }
+
+    @Test
+    fun `a plot that the user marks inside an accepted outline stays when it is accepted again`() {
+        val marked = draft(rectangle(0, 0, 300, 300), pond).accept(1).mark(2, Mark.PLOT)
+
+        marked.accept(1) shouldBe marked
+    }
+
+    @Test
+    fun `suggested outlines share no land, so their areas add up`() {
+        val draft = draft(*SampleFiles.areas("Solapur.kmz").toTypedArray())
+        val shapes = draft.suggestedOutlines.map(draft::shapeOf)
+
+        Land(shapes).area.squareMetres shouldBe
+            (draft.suggestedOutlines.sumOf { it.area.squareMetres } plusOrMinus 1.0)
     }
 
     @Test
@@ -278,5 +350,36 @@ class SuggestedOutlinesTest {
         val draft = draft(*SampleFiles.areas("Budharmora.kmz").toTypedArray())
 
         draft.shapeOf(draft.suggestedOutlines.single()).holes.shouldBeEmpty()
+    }
+
+    private fun SiteImport.matches() = outlineMatches(siteOf1).mapKeys { it.key.places }
+
+    @Test
+    fun `an outline says which plot it is and whether it changed, and new land says nothing`() {
+        fun matchesOf(shape: Shape) = draft(shape, rectangle(1000, 0, 50, 50), current = siteOf1).matches()
+
+        matchesOf(rectangle(0, 0, 200, 100)) shouldBe
+            mapOf(listOf(1) to OutlineMatch(plot.id, "Plot 1", isPiece = false, shapeChanged = false))
+        matchesOf(rectangle(0, 0, 200, 90)) shouldBe
+            mapOf(listOf(1) to OutlineMatch(plot.id, "Plot 1", isPiece = false, shapeChanged = true))
+    }
+
+    @Test
+    fun `each outline that a split plot is drawn as is a piece of it`() {
+        val draft = draft(rectangle(0, 0, 90, 100), rectangle(110, 0, 90, 100), current = siteOf1)
+        val piece = OutlineMatch(plot.id, "Plot 1", isPiece = true, shapeChanged = true)
+
+        draft.matches() shouldBe mapOf(listOf(1) to piece, listOf(2) to piece)
+        // Also once it is marked, so that the user can look back.
+        draft.accept(1, 2, current = siteOf1).matches() shouldBe mapOf(listOf(1) to piece, listOf(2) to piece)
+    }
+
+    @Test
+    fun `a joined outline says the match that it gets when it is accepted`() {
+        val draft = draft(rectangle(0, 0, 120, 100), rectangle(120, 0, 100, 100), current = siteOf1)
+
+        draft.matches() shouldBe
+            mapOf(listOf(1, 2) to OutlineMatch(plot.id, "Plot 1", isPiece = false, shapeChanged = true))
+        draft.accept(1, current = siteOf1)[3].match shouldBe Match(plot.id, MatchState.PROPOSED)
     }
 }
