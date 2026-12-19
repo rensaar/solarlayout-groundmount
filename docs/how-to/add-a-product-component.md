@@ -35,13 +35,31 @@ Write a story for each state in `packages/ui/stories/`, with made-up data and th
 - Find text by its catalog key, never by its sentence. See each test fail once.
 
 ```bash
-pnpm --filter @solarlayout/ui storybook
+make storybook
 ```
 
 Look at it at 360, 768 and 1280 px in both themes, from Storybook's toolbar.
 
 ## 5. Check
 
+While you work, the package's own checks are faster than the whole gate:
+
+```bash
+pnpm --filter @solarlayout/ui lint
+```
+
+```bash
+pnpm --filter @solarlayout/ui typecheck
+```
+
+```bash
+pnpm --filter @solarlayout/ui test
+```
+
+Then everything:
+
 ```bash
 make verify
 ```
+
+In the pull request, show screenshots: the new component, or before and after for a change.
