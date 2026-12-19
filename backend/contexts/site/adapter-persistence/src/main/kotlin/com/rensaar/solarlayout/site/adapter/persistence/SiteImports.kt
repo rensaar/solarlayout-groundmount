@@ -144,14 +144,17 @@ data class DraftShapeKey(
     }
 }
 
-/** What a file holds of a shape, or what a joined plot was made from. It never changes. */
+/**
+ * What a file holds of a shape, or what a joined plot was made from. It never
+ * changes, so a change to a shape does not send it to the database again.
+ */
 @Embeddable
 class UploadedColumns(
-    var folder: List<String>,
-    @Enumerated(EnumType.STRING) @Column(name = "shape_kind") var kind: ShapeKind,
-    @Column(name = "uploaded") var geometry: Geometry,
-    @Column(name = "area_in_file") var areaInFile: String?,
-    @Column(name = "joined_from") var joinedFrom: List<Int>,
+    @Column(updatable = false) var folder: List<String>,
+    @Enumerated(EnumType.STRING) @Column(name = "shape_kind", updatable = false) var kind: ShapeKind,
+    @Column(name = "uploaded", updatable = false) var geometry: Geometry,
+    @Column(name = "area_in_file", updatable = false) var areaInFile: String?,
+    @Column(name = "joined_from", updatable = false) var joinedFrom: List<Int>,
 )
 
 /** A shape of a draft. */
