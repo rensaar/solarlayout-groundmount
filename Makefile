@@ -35,9 +35,13 @@ verify: ## Every check: formatting, guardrails, lint, types, all tests (runs on 
 	pnpm lint:contracts
 	pnpm lint:voice
 	./scripts/check-migrations.sh
+	./scripts/check-library-version.sh
 	$(GRADLE) check
 	pnpm --filter @solarlayout/api-client generate
 	pnpm --filter @solarlayout/api-client typecheck
+	pnpm --filter @solarlayout/ui lint
+	pnpm --filter @solarlayout/ui typecheck
+	pnpm --filter @solarlayout/ui test
 	pnpm --filter web lint
 	pnpm --filter web typecheck
 	pnpm --filter web test

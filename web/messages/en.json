@@ -900,6 +900,62 @@
         "removed": "{name}, removed",
         "corrected": "{name}, corrected",
         "match": "{name}?"
+      },
+      "inViewFar": "{inView} · zoom in to see labels",
+      "pickCancel": "Cancel",
+      "tools": {
+        "label": "Map tools",
+        "pan": "Pan",
+        "select": "Select area"
+      },
+      "layers": {
+        "title": "Map layers",
+        "ground": "Ground",
+        "imagery": "Imagery",
+        "noImagery": "Imagery is not set up for this workspace.",
+        "plain": "Plain",
+        "show": "Show",
+        "labels": "Labels",
+        "preview": "Buildable-area preview",
+        "leftOut": "Shapes left out"
+      },
+      "zoom": {
+        "label": "Zoom",
+        "in": "Zoom in",
+        "out": "Zoom out",
+        "scale": "Scale",
+        "fit": "Fit the site",
+        "selection": "Zoom to selection"
+      },
+      "say": {
+        "none": "Nothing selected",
+        "selected": "{count} shapes selected",
+        "use": {
+          "plot": "plot",
+          "obstacle": "obstacle",
+          "unmarked": "not marked",
+          "left-out": "left out"
+        },
+        "obstacle": {
+          "tree": "tree",
+          "building": "building",
+          "water-body": "water body",
+          "stream": "stream",
+          "canal": "canal",
+          "road": "road",
+          "transmission-line": "transmission line",
+          "other": "other"
+        },
+        "status": {
+          "defect": "open defect",
+          "to-check": "to check",
+          "repair": "repaired"
+        },
+        "match": "1 match to answer"
+      },
+      "north": {
+        "up": "North is up",
+        "turn": "Turn north up"
       }
     },
     "sheet": {
@@ -919,7 +975,25 @@
       "added": "Added",
       "corrected": "Corrected",
       "removed": "Removed",
-      "match": "Match to answer"
+      "match": "Match to answer",
+      "title": "Legend",
+      "use": {
+        "plot": "Plots",
+        "obstacle": "Obstacles",
+        "unmarked": "Not marked",
+        "left-out": "Left out"
+      },
+      "status": {
+        "defect": "Open defects",
+        "repair": "Repairs",
+        "to-check": "To check"
+      },
+      "preview": {
+        "title": "Preview",
+        "buildable": "Buildable-area preview",
+        "plots": "Plots, edge only",
+        "obstacles": "Obstacles"
+      }
     },
     "site": {
       "tab": "Site",

@@ -1,0 +1,278 @@
+import { describe, expect, it } from "vitest";
+import { contains, type MapPosition, type MapTokens } from "../../map-base";
+import { describeShape, formatArea, formatLength, sizeOf } from "./describe";
+import { extentOf, featuresOf, type SiteMapView, statusesOf } from "./map-data";
+import { selectionFit } from "./map-shapes";
+import { legendOf } from "./SiteMapChrome";
+import type { ShapeGeometry, SiteShape } from "./types";
+import type { SiteMapWords } from "./words";
+
+// Made-up words, so that no test depends on the app's.
+const say: SiteMapWords["map"]["say"] = {
+  none: "",
+  selected: "",
+  use: { plot: "", obstacle: "", unmarked: "", "left-out": "" },
+  obstacle: {
+    tree: "",
+    building: "a house",
+    "water-body": "",
+    stream: "",
+    canal: "",
+    road: "",
+    "transmission-line": "",
+    other: "",
+  },
+  status: { defect: "", "to-check": "look", repair: "mended" },
+  match: "same?",
+};
+const legend: SiteMapWords["legend"] = {
+  title: "",
+  changes: "",
+  unchanged: "",
+  added: "",
+  corrected: "",
+  removed: "",
+  match: "",
+  use: { plot: "", obstacle: "", unmarked: "", "left-out": "" },
+  status: { defect: "", "to-check": "", repair: "" },
+  preview: { title: "", buildable: "", plots: "", obstacles: "" },
+};
+const change = {
+  added: "{name} +",
+  removed: "{name} -",
+  corrected: "{name} ~",
+  match: "{name} ?",
+};
+
+const square = (x: number, y: number, side: number): MapPosition[] => [
+  [x, y],
+  [x + side, y],
+  [x + side, y + side],
+  [x, y + side],
+  [x, y],
+];
+const polygon = (...coordinates: MapPosition[][]): ShapeGeometry => ({
+  type: "Polygon",
+  coordinates,
+});
+const shape = (rest: Partial<SiteShape> = {}): SiteShape => ({
+  id: "a",
+  name: "Plot 2",
+  use: "plot",
+  geometry: polygon(square(0, 0, 0.001)),
+  ...rest,
+});
+const featureOf = (s: SiteShape, kind: string, view: SiteMapView = "use") =>
+  featuresOf([s], view, change).find((f) => f.properties.kind === kind);
+
+describe("sizes", () => {
+  it.each([
+    [0.64, "0.6 m²"],
+    [0.96, "1 m²"],
+    [300, "300 m²"],
+    [999.6, "0.10 ha"],
+    [4_500, "0.45 ha"],
+    [9_960, "1.0 ha"],
+    [186_000, "18.6 ha"],
+  ])("writes %d m² as %s", (area, text) => {
+    expect(formatArea(area)).toBe(text);
+  });
+
+  it.each([
+    [140.2, "140 m"],
+    [1_742, "1,742 m"],
+    [9_999.4, "9,999 m"],
+    [9_999.6, "10.00 km"],
+    [12_400, "12.40 km"],
+  ])("writes %d m as %s", (length, text) => {
+    expect(formatLength(length)).toBe(text);
+  });
+});
+
+describe("where things sit", () => {
+  it("fits a view to the shape before too, where that is drawn", () => {
+    const before = polygon(square(1, 1, 0.001));
+    const moved = shape({ change: "match", previous: before });
+    expect(extentOf(moved, "changes")).toEqual([moved.geometry, before]);
+    expect(extentOf(moved, "use")).toEqual([moved.geometry]);
+  });
+
+  it("keeps a plot's label off a small area inside it", () => {
+    const plot = shape({ id: "plot", geometry: polygon(square(0, 0, 0.004)) });
+    // A pump house right where the plot's centre is.
+    const house = shape({
+      id: "house",
+      use: "obstacle",
+      geometry: polygon(square(0.0019, 0.0019, 0.0002)),
+    });
+    const label = featuresOf([plot, house], "use", change).find(
+      (f) => f.properties.shape === "plot" && f.properties.kind === "label",
+    );
+    if (label?.geometry.type !== "Point") throw new Error("no label");
+    expect(contains(plot.geometry, label.geometry.coordinates)).toBe(true);
+    expect(contains(house.geometry, label.geometry.coordinates)).toBe(false);
+  });
+
+  it("gives a line in parts one label and one marker, on its longest part, and the length of every part", () => {
+    const line = shape({
+      use: "obstacle",
+      obstacleType: "transmission-line",
+      statuses: ["to-check"],
+      geometry: {
+        type: "MultiLineString",
+        coordinates: [
+          [
+            [0, 0],
+            [0, 0.001],
+          ],
+          [
+            [0.01, 0],
+            [0.01, 0.004],
+          ],
+        ],
+      },
+    });
+    const kinds = featuresOf([line], "use", change).map(
+      (f) => f.properties.kind,
+    );
+    expect(kinds.filter((kind) => kind === "label")).toHaveLength(1);
+    expect(kinds.filter((kind) => kind === "status")).toHaveLength(1);
+    for (const kind of ["label", "status"]) {
+      const at = featureOf(line, kind)?.geometry.coordinates;
+      expect(at?.[0]).toBeCloseTo(0.01);
+      expect(at?.[1]).toBeCloseTo(0.002);
+    }
+    // 0.005° of latitude is 556 m.
+    expect(sizeOf(line.geometry)).toBe("556 m");
+  });
+
+  it("puts a defect's marker at the defect, and a joined plot's in the middle", () => {
+    const gap: ShapeGeometry = {
+      type: "LineString",
+      coordinates: [
+        [0, 0],
+        [0, 2],
+      ],
+    };
+    expect(
+      featureOf(shape({ statuses: ["defect"], defect: gap }), "status")
+        ?.geometry.coordinates,
+    ).toEqual([0, 1]);
+    const joined = shape({
+      geometry: polygon(square(0, 0, 2)),
+      statuses: ["to-check"],
+      joinedFrom: ["1", "2", "3", "4"],
+    });
+    const at = featureOf(joined, "status")?.geometry.coordinates;
+    expect(at?.[0]).toBeCloseTo(1);
+    expect(at?.[1]).toBeCloseTo(1);
+  });
+
+  it("keeps a selection, its casing and half its marker clear of the controls", () => {
+    const sizes: Partial<Record<string, number>> = {
+      "space-6": 24,
+      "map-casing-width": 4,
+      "map-marker-size": 20,
+    };
+    const t: MapTokens = {
+      color: () => "",
+      number: (name) => sizes[name] ?? 0,
+      dash: () => [],
+    };
+    const room = { top: 60, right: 8, bottom: 40, left: 8 };
+    expect(selectionFit(room, t, false, 15.2).padding).toEqual({
+      top: 86,
+      right: 34,
+      bottom: 66,
+      left: 34,
+    });
+    expect(selectionFit(room, t, true, 15.2).padding.top).toBe(96);
+  });
+});
+
+describe("markers", () => {
+  it("shows one status, the most urgent", () => {
+    const s = shape({ statuses: ["repair", "to-check", "defect"] });
+    expect(statusesOf(s)).toEqual(["defect", "to-check", "repair"]);
+    expect(
+      featuresOf([s], "use", change).filter(
+        (f) => f.properties.kind === "status",
+      ),
+    ).toHaveLength(1);
+    expect(featureOf(s, "status")?.properties.icon).toBe("marker-defect");
+  });
+
+  it("asks to check an obstacle with no type", () => {
+    const s = shape({ use: "obstacle" });
+    expect(featureOf(s, "status")?.properties.icon).toBe("marker-to-check");
+    expect(featureOf(s, "type")).toBeUndefined();
+  });
+
+  it("keeps an obstacle's type beside its status", () => {
+    const s = shape({
+      use: "obstacle",
+      obstacleType: "tree",
+      statuses: ["defect"],
+    });
+    expect(featureOf(s, "type")?.properties.icon).toBe("type-tree");
+    expect(featureOf(s, "status")?.properties.icon).toBe("marker-defect");
+  });
+
+  it("shows the change in place of the status in Changes", () => {
+    const s = shape({ statuses: ["defect"], change: "added" });
+    expect(featureOf(s, "status", "changes")?.properties.icon).toBe(
+      "marker-added",
+    );
+    expect(
+      featureOf({ ...s, change: "unchanged" }, "status", "changes"),
+    ).toBeUndefined();
+  });
+
+  it.each([
+    ["added", "Plot 2 +"],
+    ["removed", "Plot 2 -"],
+    ["corrected", "Plot 2 ~"],
+    ["match", "Plot 2 ?"],
+    ["unchanged", "Plot 2"],
+  ] as const)("labels a shape that is %s with what happened", (kind, text) => {
+    expect(
+      featureOf(shape({ change: kind }), "label", "changes")?.properties.text,
+    ).toBe(text);
+  });
+});
+
+it("counts only marked shapes as unchanged in the Changes legend", () => {
+  const shapes = [
+    shape({ id: "plot", change: "unchanged" }),
+    shape({ id: "obstacle", use: "obstacle", change: "unchanged" }),
+    shape({ id: "unmarked", use: "unmarked" }),
+    shape({ id: "left-out", use: "left-out" }),
+    shape({ id: "added", change: "added" }),
+  ];
+  const { items } = legendOf({
+    shapes,
+    visible: new Set(shapes.map(({ id }) => id)),
+    view: "changes",
+    leftOut: true,
+    words: legend,
+  });
+  expect(items.map(({ id, value }) => [id, value])).toEqual([
+    ["unchanged", "2"],
+    ["added", "1"],
+  ]);
+});
+
+it("describes a shape with its kind, its size and all that is open", () => {
+  expect(
+    describeShape(
+      shape({
+        name: "Pump house",
+        use: "obstacle",
+        obstacleType: "building",
+        statuses: ["repair", "to-check"],
+        change: "match",
+      }),
+      say,
+    ),
+  ).toBe("Pump house, a house, 1.2 ha, look, mended, same?");
+});
