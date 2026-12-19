@@ -7,7 +7,7 @@ import {
   OtherDefect,
   ProposedMatch,
   RepairDone,
-} from "@rensaar/ui";
+} from "@solarlayout/ui/site/shape-details";
 import type { SiteMapPreview, SiteShape } from "@solarlayout/ui/site/site-map";
 import { fill } from "@/application/projects/view";
 import { fixesOf, type Fix } from "@/application/site/fixes";
@@ -21,11 +21,9 @@ import {
   type ReviewStep,
 } from "@/app/(app)/projects/site-actions";
 import { messages } from "@/lib/messages";
-import { siteLabels } from "./site-labels";
 
 type Change = (...steps: ((version: number) => Promise<ReviewStep>)[]) => void;
 
-const labels = siteLabels();
 const f = messages.site.review.fix;
 
 /**
@@ -77,7 +75,7 @@ export function ShapeProblems({
         return (
           <OpenBoundary
             key={key}
-            labels={labels}
+            words={messages.site}
             gap={fix.gap}
             limit={fix.limit}
             onShow={onShow}
@@ -100,7 +98,7 @@ export function ShapeProblems({
         return (
           <CrossingBoundary
             key={key}
-            labels={labels}
+            words={messages.site}
             parts={[
               { id: String(fix.parts[0].index), ...fix.parts[0] },
               { id: String(fix.parts[1].index), ...fix.parts[1] },
@@ -124,7 +122,7 @@ export function ShapeProblems({
         return (
           <RepairDone
             key={key}
-            labels={labels}
+            words={messages.site}
             repair={
               fix.repair ??
               (fix.defect === "crossing-hole" ? { kind: "hole" } : undefined)
@@ -145,7 +143,7 @@ export function ShapeProblems({
         return fix.reason === "loop-in-a-hole" ? (
           <OtherDefect
             key={key}
-            labels={labels}
+            words={messages.site}
             reason={fix.reason}
             limit={fix.limit}
             onShow={onShow}
@@ -154,7 +152,7 @@ export function ShapeProblems({
         ) : (
           <OtherDefect
             key={key}
-            labels={labels}
+            words={messages.site}
             reason={fix.reason}
             onShow={onShow}
             onLeaveOut={onLeaveOut}
@@ -172,7 +170,7 @@ export function ShapeProblems({
         return (
           <ProposedMatch
             key={key}
-            labels={labels}
+            words={messages.site}
             current={current}
             overlap={fix.overlap}
             distance={fix.distance}
@@ -184,7 +182,7 @@ export function ShapeProblems({
         return (
           <JoinedPlot
             key={key}
-            labels={labels}
+            words={messages.site}
             first={nameOf(String(fix.first))}
             last={nameOf(String(fix.last))}
             closing={fix.closing}
