@@ -249,7 +249,8 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
-                  suggestionOpen: false
+                  plotsSuggested: false
+                  obstaclesSuggested: false
                   areasToFix: []
                   plotsAccepted: 0
                   plotsToFix: []
@@ -373,7 +374,8 @@ paths:
                     canUndo: true
                     canRedo: false
                     progress:
-                      suggestionOpen: false
+                      plotsSuggested: false
+                      obstaclesSuggested: false
                       areasToFix: []
                       plotsAccepted: 6
                       plotsToFix:
@@ -458,7 +460,8 @@ paths:
                       value: 1834000
                       unit: m2
                     progress:
-                      suggestionOpen: false
+                      plotsSuggested: false
+                      obstaclesSuggested: false
                       areasToFix: []
                       plotsAccepted: 5
                       plotsToFix: []
@@ -1073,7 +1076,7 @@ paths:
         - site-outlines
       summary: Accept suggested outlines as plots
       description: >-
-        Says which of the suggested outlines are the land. Each of them becomes a plot, with the checks of any shape marked as a plot (Q68). Each other suggested outline is left out, also when it was accepted before, unless it is marked as an obstacle (A57). A joined outline becomes 1 shape more, after the file's shapes, and the shapes it is joined from stay as uploaded. It replaces the plots made from its parts or inside it (A58). All of this is 1 change to undo. When the project has a site, the plot is matched with its plots like any other shape. The response is the import's new summary. Needs site:manage.
+        Says which of the suggested outlines are the land. Each of them becomes a plot, with the checks of any shape marked as a plot (Q68). Each other suggested outline is left out, also when it was accepted before, unless it is marked as an obstacle. One whose name stands for an obstacle keeps its mark, or stays without one (A57). A joined outline becomes 1 shape more, after the file's shapes, and the shapes it is joined from stay as uploaded. It replaces the plots made from its parts or inside it (A58). All of this is 1 change to undo. When the project has a site, the plot is matched with its plots like any other shape. The response is the import's new summary. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IfMatch"
       requestBody:
@@ -1147,7 +1150,8 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
-                  suggestionOpen: false
+                  plotsSuggested: false
+                  obstaclesSuggested: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -1211,7 +1215,7 @@ paths:
         - site-outlines
       summary: Get the suggested site
       description: >-
-        What the import suggests as the site: the outlines to accept as plots, and the shapes whose names say that they are obstacles on or near that land (Q82, Q83). An outline that is named as an obstacle, or that is smaller than 1% of the largest, is not part of it. Both lists are empty when the import suggests no land.
+        What the import suggests as the site: the outlines to accept as plots, and the shapes without a mark whose names say that they are obstacles on or near the import's plots (Q82, Q83). An outline that is named as an obstacle, or that is smaller than 1% of the largest, is not part of it. The outlines are empty when the import suggests no land, and the obstacles while it has no plot.
       responses:
         "200":
           description: The suggested site.
@@ -1244,7 +1248,6 @@ paths:
                           - [75.9128, 17.6616]
                           - [75.912, 17.6616]
                           - [75.912, 17.661]
-                leftOut: 17
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"
         "403":
@@ -1253,7 +1256,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         default:
           $ref: "./shared.yaml#/components/responses/Problem"
-  /v1/site-imports/{importId}/accept-suggestion:
+  /v1/site-imports/{importId}/accept-obstacles:
     parameters:
       - name: importId
         in: path
@@ -1262,14 +1265,22 @@ paths:
         schema:
           $ref: "#/components/schemas/SiteImportId"
     post:
-      operationId: acceptSuggestion
+      operationId: acceptObstacles
       tags:
         - site-outlines
-      summary: Accept the suggested site
+      summary: Accept suggested obstacles
       description: >-
-        Takes all that the import suggests, as 1 change that 1 undo takes back: its outlines become plots, as accept-outlines makes them, and its obstacles are marked with their types. The obstacles are then checked (A61). Other shapes keep no mark, so confirming leaves them out (Q84).
+        Says which of the suggested obstacles are obstacles. Each of them is marked as an obstacle, with its suggested type and voltage. Each other suggested obstacle is left out. The obstacles are then checked (A61). All of this is 1 change to undo. The response is the import\'s new summary.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptObstacles"
+            example:
+              places: [7, 9]
       responses:
         "200":
           description: The import's summary after the change.
@@ -1333,7 +1344,8 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
-                  suggestionOpen: false
+                  plotsSuggested: false
+                  obstaclesSuggested: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -1374,7 +1386,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "422":
           description: >-
-            The import suggests no land, so there is nothing to accept (nothing-suggested).
+            The request breaks a rule (validation-failed), or the import does not suggest the shape at 1 of the places as an obstacle (no-such-suggestion).
           content:
             application/problem+json:
               schema:
@@ -1475,7 +1487,8 @@ paths:
                   canUndo: true
                   canRedo: false
                   progress:
-                    suggestionOpen: false
+                    plotsSuggested: false
+                    obstaclesSuggested: false
                     areasToFix: []
                     plotsAccepted: 6
                     plotsToFix:
@@ -1618,7 +1631,8 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
-                  suggestionOpen: false
+                  plotsSuggested: false
+                  obstaclesSuggested: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -1767,7 +1781,8 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
-                  suggestionOpen: false
+                  plotsSuggested: false
+                  obstaclesSuggested: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -1916,7 +1931,8 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
-                  suggestionOpen: false
+                  plotsSuggested: false
+                  obstaclesSuggested: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -2065,7 +2081,8 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
-                  suggestionOpen: false
+                  plotsSuggested: false
+                  obstaclesSuggested: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -2206,7 +2223,8 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
-                  suggestionOpen: false
+                  plotsSuggested: false
+                  obstaclesSuggested: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -2360,7 +2378,8 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
-                  suggestionOpen: false
+                  plotsSuggested: false
+                  obstaclesSuggested: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -2568,7 +2587,8 @@ paths:
                 canUndo: false
                 canRedo: true
                 progress:
-                  suggestionOpen: true
+                  plotsSuggested: true
+                  obstaclesSuggested: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -2696,7 +2716,8 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
-                  suggestionOpen: false
+                  plotsSuggested: false
+                  obstaclesSuggested: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -2824,7 +2845,8 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
-                  suggestionOpen: false
+                  plotsSuggested: false
+                  obstaclesSuggested: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -2951,7 +2973,8 @@ paths:
                 canUndo: false
                 canRedo: false
                 progress:
-                  suggestionOpen: true
+                  plotsSuggested: true
+                  obstaclesSuggested: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -4152,7 +4175,6 @@ components:
       required:
         - outlines
         - obstacles
-        - leftOut
       properties:
         outlines:
           type: array
@@ -4163,14 +4185,9 @@ components:
             minimum: 1
         obstacles:
           type: array
-          description: The shapes that become obstacles, in the file's order. All of them, because the map shows them together.
+          description: The shapes without a mark whose names say that they are obstacles on or near the import's plots, in the file's order. Empty while the import has no plot. All of them, because the map shows them together.
           items:
             $ref: "#/components/schemas/SuggestedObstacle"
-        leftOut:
-          type: integer
-          format: int32
-          minimum: 0
-          description: How many other shapes confirming would leave out, once the suggestion is accepted.
     SuggestedObstacle:
       type: object
       description: >-
@@ -4246,9 +4263,25 @@ components:
       properties:
         numbers:
           type: array
-          description: The numbers of all the outlines to have as plots, also those accepted before. Each suggested outline that is not among them is left out.
+          description: The numbers of all the outlines to have as plots, also those accepted before. Each suggested outline that is not among them is left out, except one whose name stands for an obstacle.
           minItems: 1
           maxItems: 1000
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+    AcceptObstacles:
+      type: object
+      description: >-
+        The suggested obstacles that are obstacles.
+      additionalProperties: false
+      required:
+        - places
+      properties:
+        places:
+          type: array
+          description: The places of the suggested obstacles to mark. Each suggested obstacle that is not among them is left out. Empty means that none of them is an obstacle.
+          maxItems: 100000
           items:
             type: integer
             format: int32
@@ -4491,7 +4524,8 @@ components:
         What is done and what is left in an import from a file, as facts about the draft.
       additionalProperties: false
       required:
-        - suggestionOpen
+        - plotsSuggested
+        - obstaclesSuggested
         - areasToFix
         - plotsAccepted
         - plotsToFix
@@ -4501,9 +4535,12 @@ components:
         - questionsAnswered
         - readyToConfirm
       properties:
-        suggestionOpen:
+        plotsSuggested:
           type: boolean
-          description: Whether the review opens with the suggested site, which is while the import suggests land and the user has made no change (Q82). Undoing the only change makes it true again.
+          description: Whether a suggested plot still waits for the user, which is while it is neither accepted nor left out (Q82). Undoing the accept makes it true again.
+        obstaclesSuggested:
+          type: boolean
+          description: Whether a suggested obstacle still waits for the user, which is while it has no mark and the obstacles are not checked (Q82). Undoing the accept makes it true again.
         areasToFix:
           type: array
           description: The areas that may be a boundary once the user resolves their defect, the largest first (A56). The outlines are then worked out again.

@@ -52,8 +52,10 @@ data class PlotToFix(
 
 /** What is done and what is left in a draft from a file, as facts about the draft. */
 data class ImportProgress(
-    /** Whether the review opens with the suggested site: there is 1, and the user has made no change (Q82). */
-    val suggestionOpen: Boolean,
+    /** Whether a suggested plot still waits for the user (Q82). */
+    val plotsSuggested: Boolean,
+    /** Whether a suggested obstacle still waits for the user (Q82). */
+    val obstaclesSuggested: Boolean,
     /** The largest first. */
     val areasToFix: List<AreaToFix>,
     val plotsAccepted: Int,
@@ -70,8 +72,8 @@ data class ImportProgress(
 /**
  * The progress of an import from a file, when the site's current revision is
  * [currentRevision]. One that started from the current revision only changes
- * names and facts, so it has none (Q36). The [suggestions] say whether there
- * is a site to accept.
+ * names and facts, so it has none (Q36). The [suggestions] say what still
+ * waits for the user.
  */
 fun SiteImport.progress(
     currentRevision: Int?,
@@ -79,7 +81,8 @@ fun SiteImport.progress(
 ): ImportProgress? {
     if (source.editedFrom != null) return null
     return ImportProgress(
-        suggestionOpen = !canUndo && suggestions.suggestsLand(this),
+        plotsSuggested = suggestions.plotsWaitIn(this),
+        obstaclesSuggested = suggestions.obstaclesWaitIn(this),
         areasToFix = areasToFix(),
         plotsAccepted = shapes.count { it.mark == Mark.PLOT },
         plotsToFix = shapes.filter { it.mark == Mark.PLOT && it.hasOpenDefect }.map { PlotToFix(it.place, it.name) },

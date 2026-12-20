@@ -43,7 +43,7 @@ class SuggestedOutlinesTest {
     private fun SiteImport.accept(
         vararg numbers: Int,
         current: SiteRevision? = null,
-    ) = acceptOutlines(numbers.toSet(), names, current, now)
+    ) = acceptOutlines(numbers.toSet(), ObstacleWords(ObstacleWordList.words), names, current, now)
 
     @Test
     fun `each area that stands alone is suggested, whatever it holds, the largest first (Q76)`() {

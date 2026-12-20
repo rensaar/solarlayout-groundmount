@@ -9,9 +9,9 @@ import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteSuggestion
-import com.rensaar.solarlayout.site.domain.acceptSuggestion
+import com.rensaar.solarlayout.site.domain.acceptObstacles
 
-/** What a draft suggests as the site: its plots and its obstacles (Q82). */
+/** What a draft suggests as the site: its plots, and the obstacles of those it has (Q82). */
 class GetSiteSuggestion(
     private val stores: SiteStores,
     private val ports: CommonPorts,
@@ -35,16 +35,21 @@ class GetSiteSuggestion(
     }
 }
 
-/** Takes all that a draft suggests, as 1 change (Q84). */
-class AcceptSuggestion(
+/** Says which suggested obstacles are obstacles. Each other one is left out (Q82). */
+class AcceptObstacles(
     private val drafts: Drafts,
     private val stores: SiteStores,
-) : UseCase<DraftRef, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
+) : UseCase<AcceptObstacles.Command, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
+    data class Command(
+        val draft: DraftRef,
+        val places: Set<Int>,
+    )
+
     override fun execute(
         actor: Actor,
-        command: DraftRef,
+        command: Command,
     ): ImportReview =
-        drafts.change(actor, command, "suggestion-accepted") {
-            it.draft.acceptSuggestion(stores.siteSuggestions(), drafts.names, it.current, it.at)
+        drafts.change(actor, command.draft, "obstacles-accepted") {
+            it.draft.acceptObstacles(command.places, stores.siteSuggestions(), it.at)
         }
 }

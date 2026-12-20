@@ -51,4 +51,7 @@ class ObstacleWords(
         const val SMALLEST_VOLTAGE_KV = 11.0
         const val VOLTS_PER_KV = 1_000.0
     }
+
+    /** Whether this [outline] is named as an obstacle, such as a pond, so that it is no land (A74). */
+    internal fun nameObstacle(outline: SuggestedOutline) = outline.name?.let(::typeOf) != null
 }

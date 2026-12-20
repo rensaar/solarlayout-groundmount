@@ -48,7 +48,6 @@ internal fun GetSiteSuggestion.Result.toResponse(): SiteSuggestion {
                         },
                 )
             },
-        leftOut = suggestion.leftOut,
     )
 }
 

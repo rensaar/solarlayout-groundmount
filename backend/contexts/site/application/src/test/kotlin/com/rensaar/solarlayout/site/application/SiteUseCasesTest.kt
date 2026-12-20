@@ -539,7 +539,7 @@ class SiteUseCasesTest {
             shouldThrow<AccessDenied> { change(reader, draft.ref()) }
         }
         shouldThrow<AccessDenied> { site.acceptOutlines(reader, AcceptOutlines.Command(draft.ref(), setOf(1))) }
-        shouldThrow<AccessDenied> { site.acceptSuggestion(reader, draft.ref()) }
+        shouldThrow<AccessDenied> { site.acceptObstacles(reader, AcceptObstacles.Command(draft.ref(), emptySet())) }
         shouldThrow<AccessDenied> { startUpload(reader, StartLandFileUpload.Command("land.kml", 1)) }
         shouldThrow<AccessDenied> { site.getImport(nobody, draft.id) }
         shouldThrow<AccessDenied> { site.getSite(nobody, project) }

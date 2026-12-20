@@ -42,34 +42,28 @@ class SiteOutlinesTest : SiteWebTest() {
     }
 
     @Test
-    fun `the suggested site is accepted in 1 change, with the voltage that a line's name gives`() {
+    fun `the suggested plots and then their obstacles are accepted, with the voltage that a line's name gives`() {
         val import = start("$SQUARE\nline TL132 75.0005,25.001 75.001,25.001\npoint p 75.001,25.0005")
         read("/v1/site-imports/$import/suggestion").andExpect {
             jsonPath("$.outlines") { value(contains(1)) }
+            jsonPath("$.obstacles") { value(empty<Any>()) }
+        }
+
+        review(import, 0, "accept-outlines", """{"numbers": [1]}""").andExpect {
+            jsonPath("$.progress.plotsSuggested") { value(false) }
+            jsonPath("$.progress.obstaclesSuggested") { value(true) }
+        }
+        read("/v1/site-imports/$import/suggestion").andExpect {
             jsonPath("$.obstacles[*].place") { value(contains(2)) }
             jsonPath("$.obstacles[0].name") { value("TL132") }
             jsonPath("$.obstacles[0].type") { value("transmission-line") }
             jsonPath("$.obstacles[0].lineVoltage.value") { value(132_000.0) }
             jsonPath("$.obstacles[0].geometry.type") { value("LineString") }
-            jsonPath("$.leftOut") { value(1) }
         }
-
-        review(import, 0, "accept-suggestion").andExpect {
-            jsonPath("$.marked.plots") { value(1) }
+        review(import, 1, "accept-obstacles", """{"places": [2]}""").andExpect {
             jsonPath("$.marked.obstacles") { value(1) }
-            jsonPath("$.progress.suggestionOpen") { value(false) }
+            jsonPath("$.progress.obstaclesSuggested") { value(false) }
             jsonPath("$.progress.obstaclesChecked") { value(true) }
-        }
-    }
-
-    @Test
-    fun `a file without land suggests no site to accept`() {
-        val import = start(LINE)
-
-        mvc.post("/v1/site-imports/$import/accept-suggestion") { change(null, 0) }.andExpect {
-            status { isEqualTo(422) }
-            match(contract.matches())
-            jsonPath("$.type") { value("urn:solarlayout:problem:nothing-suggested") }
         }
     }
 

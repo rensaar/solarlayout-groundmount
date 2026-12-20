@@ -37,7 +37,8 @@ class ProgressTest {
         ),
     )
 
-    private val suggestions = SiteSuggestions(ObstacleWords(ObstacleWordList.words), SetbackRules(Setbacks.table))
+    private val words = ObstacleWords(ObstacleWordList.words)
+    private val suggestions = SiteSuggestions(words, SetbackRules(Setbacks.table))
 
     private fun SiteImport.progressNow() = progress(startedFrom, suggestions).shouldNotBeNull()
 
@@ -138,7 +139,7 @@ class ProgressTest {
         val current = Drawn.newSite(Drawn.land(field)).revision
         val draft = draft(rectangle(0, 0, 200, 120), rectangle(0, 120, 200, 120), current = current)
 
-        draft.acceptOutlines(setOf(1), names, current, now).questions() shouldBe (1 to 0)
+        draft.acceptOutlines(setOf(1), words, names, current, now).questions() shouldBe (1 to 0)
     }
 
     @Test

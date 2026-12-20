@@ -14,7 +14,8 @@ import org.junit.jupiter.api.Test
 
 /** What auto mode suggests, and what accepting it does (Q82 to Q85). */
 class SiteSuggestionTest {
-    private val suggestions = SiteSuggestions(ObstacleWords(ObstacleWordList.words), SetbackRules(Setbacks.table))
+    private val words = ObstacleWords(ObstacleWordList.words)
+    private val suggestions = SiteSuggestions(words, SetbackRules(Setbacks.table))
 
     /** A plot of 1,000 m by 1,000 m. */
     private val land = "Land" to rectangle(0, 0, 1000, 1000)
@@ -26,9 +27,17 @@ class SiteSuggestionTest {
 
     private fun SiteImport.plots() = suggestions.suggestFor(this).outlines.map { it.places }
 
-    private fun SiteImport.obstacles() = suggestions.suggestFor(this).obstacles.map { it.place to it.type.kind }
+    private fun SiteImport.suggested() = suggestions.suggestFor(this).obstacles.map { it.place to it.type.kind }
 
-    private fun SiteImport.accept(current: SiteRevision? = null) = acceptSuggestion(suggestions, names, current, now)
+    /** The obstacles that are suggested once the suggested plots are accepted. */
+    private fun SiteImport.obstacles(current: SiteRevision? = null) = acceptPlots(current).suggested()
+
+    private fun SiteImport.acceptPlots(current: SiteRevision? = null): SiteImport {
+        val numbers = suggestions.suggestFor(this).outlines.map { suggestedOutlines.indexOf(it) + 1 }
+        return acceptOutlines(numbers.toSet(), words, names, current, now)
+    }
+
+    private fun SiteImport.acceptObstacles(vararg places: Int) = acceptObstacles(places.toSet(), suggestions, now)
 
     @Test
     fun `an outline named as an obstacle, or under 1 percent of the largest, is not suggested as land`() {
@@ -88,50 +97,80 @@ class SiteSuggestionTest {
         val pond2 = "Pond 2" to rectangle(200, 100, 20, 20)
         val draft = draft(land, "Pond" to pond, pond2, "Pond 3" to noArea, current = current)
 
-        draft.obstacles() shouldContainExactly listOf(3 to ObstacleKind.WATER_BODY)
-        draft.mark(3, Mark.LEFT_OUT).obstacles().shouldBeEmpty()
+        draft.obstacles(current) shouldContainExactly listOf(3 to ObstacleKind.WATER_BODY)
+        draft.mark(3, Mark.LEFT_OUT).obstacles(current).shouldBeEmpty()
     }
 
     @Test
-    fun `accepting takes the plots and obstacles in 1 change and leaves the rest unmarked`() {
-        val draft =
+    fun `accepting obstacles marks the chosen ones, leaves the others out and checks them, in 1 change`() {
+        val plots =
             draft(
                 land,
                 "TL132" to line(-500 to 500, 1500 to 500),
                 "Room 4" to point(700, 500),
-                "Shed" to rectangle(200, 200, 10, 10),
-            )
+                "Pond" to rectangle(200, 200, 10, 10),
+                "Shed" to rectangle(300, 200, 10, 10),
+            ).acceptPlots()
 
-        val accepted = draft.accept()
+        val accepted = plots.acceptObstacles(2, 3)
 
-        suggestions.suggestFor(draft).leftOut shouldBe accepted.leftOut.size
-        accepted.shapes.map { it.mark } shouldContainExactly listOf(Mark.PLOT, Mark.OBSTACLE, Mark.OBSTACLE, null)
+        accepted.shapes.map { it.mark } shouldContainExactly
+            listOf(Mark.PLOT, Mark.OBSTACLE, Mark.OBSTACLE, Mark.LEFT_OUT, null)
         accepted[2].type shouldBe ObstacleType.of(ObstacleKind.TRANSMISSION_LINE, Voltage(132_000.0))
         accepted[3].type shouldBe ObstacleType.of(ObstacleKind.BUILDING)
         accepted.obstaclesChecked shouldBe true
-        accepted.progress(null, suggestions)?.readyToConfirm shouldBe true
-        accepted.undo(now).let { it.shapes to it.obstaclesChecked } shouldBe (draft.shapes to false)
+        accepted.undo(now).let { it.shapes to it.obstaclesChecked } shouldBe (plots.shapes to false)
+        plots.acceptObstacles().let { it.obstaclesChecked to it[2].mark } shouldBe (true to Mark.LEFT_OUT)
+        shouldThrow<ChangeRefused> { plots.acceptObstacles(2, 5) }.reason shouldBe Refusal.NO_SUCH_SUGGESTION
     }
 
     @Test
-    fun `a file without a clean boundary has nothing to accept`() {
-        val draft = draft("Pond" to rectangle(0, 0, 100, 100))
+    fun `only obstacles of the plots are suggested, also for land that the user chose by hand`() {
+        val far = "Far" to rectangle(5000, 0, 900, 900)
+        val draft =
+            draft(land, far, "Pond" to rectangle(100, 100, 20, 20), "Pond 2" to rectangle(5100, 100, 20, 20))
 
-        draft.obstacles().shouldBeEmpty()
-        shouldThrow<ChangeRefused> { draft.accept() }.reason shouldBe Refusal.NOTHING_SUGGESTED
+        draft.suggested().shouldBeEmpty()
+        draft.acceptOutlines(setOf(1), words, names, null, now).suggested() shouldContainExactly
+            listOf(3 to ObstacleKind.WATER_BODY)
+        draft.mark(2, Mark.PLOT).suggested() shouldContainExactly listOf(4 to ObstacleKind.WATER_BODY)
     }
 
     @Test
-    fun `the suggestion is open until the user makes a change, and again once it is undone`() {
+    fun `an outline named as an obstacle is not left out with the land, so it can be suggested next`() {
+        val draft = draft(land, "Lake" to rectangle(1010, 0, 500, 500), "Box" to rectangle(5000, 0, 10, 10))
+
+        val plots = draft.acceptPlots()
+
+        plots.shapes.map { it.mark } shouldContainExactly listOf(Mark.PLOT, null, Mark.LEFT_OUT)
+        plots.suggested() shouldContainExactly listOf(2 to ObstacleKind.WATER_BODY)
+    }
+
+    @Test
+    fun `a suggestion waits until the user answers it, and again once that is undone`() {
+        fun SiteImport.waiting() = progress(null, suggestions)?.let { it.plotsSuggested to it.obstaclesSuggested }
         val draft = draft(land, "Pond" to rectangle(100, 100, 20, 20))
+        val plots = draft.acceptPlots()
 
-        fun SiteImport.isOpen() = progress(null, suggestions)?.suggestionOpen
-
-        draft.isOpen() shouldBe true
-        draft.accept().isOpen() shouldBe false
-        draft.accept().undo(now).isOpen() shouldBe true
+        draft.waiting() shouldBe (true to false)
+        plots.waiting() shouldBe (false to true)
+        plots.acceptObstacles(2).waiting() shouldBe (false to false)
+        plots.checkObstacles(now).waiting() shouldBe (false to false)
+        plots.acceptObstacles(2).undo(now).waiting() shouldBe (false to true)
+        plots.undo(now).waiting() shouldBe (true to false)
         // A pond alone is no land to accept.
-        draft("Pond" to rectangle(0, 0, 100, 100)).isOpen() shouldBe false
+        draft("Pond" to rectangle(0, 0, 100, 100)).waiting() shouldBe (false to false)
+    }
+
+    @Test
+    fun `an outline joined from pieces waits until it is accepted or left out`() {
+        fun SiteImport.waits() = progress(null, suggestions)?.plotsSuggested
+        val pieces = arrayOf("A" to rectangle(0, 0, 100, 100), "B" to rectangle(100, 0, 100, 100))
+        val draft = draft(*pieces, "C" to rectangle(500, 0, 100, 100))
+
+        draft.acceptOutlines(setOf(1, 2), words, names, null, now).waits() shouldBe false
+        draft.acceptOutlines(setOf(2), words, names, null, now).waits() shouldBe false
+        draft.mark(3, Mark.PLOT).waits() shouldBe true
     }
 
     private val walked =
@@ -152,7 +191,7 @@ class SiteSuggestionTest {
         run.plots() shouldContainExactly listOf(listOf(2, 3, 1, 4))
         run.obstacles() shouldContainExactly listOf(5 to ObstacleKind.OTHER)
         run
-            .accept()
+            .acceptPlots()
             .shapes
             .last()
             .let { it.joinedFrom to it.mark } shouldBe (listOf(2, 3, 1, 4) to Mark.PLOT)

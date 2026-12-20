@@ -32,7 +32,9 @@ class SiteStores(
     fun setbackRules() = SetbackRules(setbacks.all())
 
     /** What suggests a site in a draft. Call it inside a transaction. */
-    internal fun siteSuggestions() = SiteSuggestions(ObstacleWords(wordList.all()), setbackRules())
+    internal fun siteSuggestions() = SiteSuggestions(obstacleWords(), setbackRules())
+
+    internal fun obstacleWords() = ObstacleWords(wordList.all())
 }
 
 /** What the domain asks the outside world: the words for a default name, and the time zone of a place. */
@@ -65,8 +67,8 @@ class SiteUseCases(
     val listInMapArea = ListShapesInMapArea(stores, ports)
 
     val mark = MarkShapes(drafts)
-    val acceptOutlines = AcceptOutlines(drafts)
-    val acceptSuggestion = AcceptSuggestion(drafts, stores)
+    val acceptOutlines = AcceptOutlines(drafts, stores)
+    val acceptObstacles = AcceptObstacles(drafts, stores)
     val joinPoints = JoinPoints(drafts)
     val resolve = ResolveDefect(drafts)
     val undoRepair = UndoRepair(drafts)

@@ -44,8 +44,8 @@ import com.rensaar.solarlayout.site.domain.Source
 import com.rensaar.solarlayout.site.domain.UploadedLand
 import com.rensaar.solarlayout.site.domain.UploadedShape
 import com.rensaar.solarlayout.site.domain.UserAction
+import com.rensaar.solarlayout.site.domain.acceptObstacles
 import com.rensaar.solarlayout.site.domain.acceptOutlines
-import com.rensaar.solarlayout.site.domain.acceptSuggestion
 import com.rensaar.solarlayout.site.domain.canRedo
 import com.rensaar.solarlayout.site.domain.checkObstacles
 import com.rensaar.solarlayout.site.domain.redo
@@ -185,7 +185,7 @@ class SitePersistenceTest {
         val reviewed =
             draft
                 .undoRepair(OPEN, DefectKind.GAP, site.revision, now())
-                .acceptOutlines(setOf(1), Drawn.names, site.revision, now())
+                .acceptOutlines(setOf(1), ObstacleWords(ObstacleWordList.words), Drawn.names, site.revision, now())
                 .mark(Selection.Places(TOWER), Mark.OBSTACLE, Drawn.names, now())
                 .describe(TOWER, "Tower", line, now())
                 .checkObstacles(now())
@@ -416,18 +416,18 @@ class SitePersistenceTest {
     }
 
     @Test
-    fun `an accepted suggestion is stored as a change to undo`() {
+    fun `accepted obstacles are stored as a change to undo`() {
         val tenant = TenantId.next(ids)
         val draft = draft(tenant, ProjectId.next(ids), listOf(shape("Land")))
         val suggestions = SiteSuggestions(ObstacleWords(ObstacleWordList.words), SetbackRules(Setbacks.table))
         inTenant(tenant) { imports.add(draft, key, user) }
 
         inTenant(tenant) {
-            imports.replace(draft.acceptSuggestion(suggestions, Drawn.names, current = null, now()), user)
+            imports.replace(draft.acceptObstacles(emptySet(), suggestions, now()), user)
         }
 
         read(tenant) { imports.find(draft.id) }?.changes?.map { it.action } shouldBe
-            listOf(UserAction.ACCEPT_SUGGESTION)
+            listOf(UserAction.ACCEPT_OBSTACLES)
     }
 
     private fun <T> inTenant(

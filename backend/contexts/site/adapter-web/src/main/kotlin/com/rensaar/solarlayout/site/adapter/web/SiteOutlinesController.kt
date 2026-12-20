@@ -1,5 +1,6 @@
 package com.rensaar.solarlayout.site.adapter.web
 
+import com.rensaar.solarlayout.site.adapter.web.api.AcceptObstacles
 import com.rensaar.solarlayout.site.adapter.web.api.AcceptOutlines
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImport
 import com.rensaar.solarlayout.site.adapter.web.api.SiteOutlinesApi
@@ -11,6 +12,7 @@ import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.web.CurrentActor
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
+import com.rensaar.solarlayout.site.application.AcceptObstacles as AcceptObstaclesUseCase
 import com.rensaar.solarlayout.site.application.AcceptOutlines as AcceptOutlinesUseCase
 
 /** The outlines that a draft suggests as plots, and the whole site that it suggests. */
@@ -35,10 +37,14 @@ class SiteOutlinesController(
     override fun getSiteSuggestion(importId: String): ResponseEntity<SiteSuggestion> =
         ResponseEntity.ok(site.getSuggestion(CurrentActor.get(), SiteImportId.parse(importId)).toResponse())
 
-    override fun acceptSuggestion(
+    override fun acceptObstacles(
         ifMatch: String,
         importId: String,
-    ): ResponseEntity<SiteImport> = ok(site.acceptSuggestion(CurrentActor.get(), draftRef(importId, ifMatch)))
+        acceptObstacles: AcceptObstacles,
+    ): ResponseEntity<SiteImport> {
+        val command = AcceptObstaclesUseCase.Command(draftRef(importId, ifMatch), acceptObstacles.places.toSet())
+        return ok(site.acceptObstacles(CurrentActor.get(), command))
+    }
 
     override fun acceptOutlines(
         ifMatch: String,

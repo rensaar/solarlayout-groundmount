@@ -34,10 +34,10 @@ INSERT INTO obstacle_word (word, obstacle_kind) VALUES
     ('bw', 'OTHER'),
     ('obstruction', 'OTHER');
 
--- Accepting the suggested site is 1 change of a draft.
+-- Accepting the suggested obstacles is 1 change of a draft.
 ALTER TABLE site_draft_change DROP CONSTRAINT site_draft_change_action_check;
 
 ALTER TABLE site_draft_change
     ADD CONSTRAINT site_draft_change_action_check
-    CHECK (action IN ('ACCEPT_SUGGESTION', 'ACCEPT_OUTLINES', 'MARK', 'DESCRIBE', 'JOIN_POINTS', 'RESOLVE',
+    CHECK (action IN ('ACCEPT_OUTLINES', 'ACCEPT_OBSTACLES', 'MARK', 'DESCRIBE', 'JOIN_POINTS', 'RESOLVE',
                       'UNDO_REPAIR', 'CONFIRM_MATCH', 'MARK_AS_NEW', 'CHECK_OBSTACLES'));

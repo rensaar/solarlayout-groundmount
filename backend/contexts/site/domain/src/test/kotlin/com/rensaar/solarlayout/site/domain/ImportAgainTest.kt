@@ -322,7 +322,7 @@ class ImportAgainTest {
         val draft =
             draft(rectangle(0, 0, 100, 60), rectangle(0, 70, 50, 30), rectangle(50, 70, 50, 30), current = current)
 
-        val accepted = draft.acceptOutlines(setOf(1, 2), names, current, now)
+        val accepted = draft.acceptOutlines(setOf(1, 2), ObstacleWords(ObstacleWordList.words), names, current, now)
 
         accepted
             .splitPlots(current)

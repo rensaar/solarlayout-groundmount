@@ -7,8 +7,8 @@ enum class UserAction(
     /** Whether it says that the obstacles are complete, for the plots as it leaves them (A61). */
     internal val checksObstacles: Boolean = false,
 ) {
-    ACCEPT_SUGGESTION(checksObstacles = true),
     ACCEPT_OUTLINES,
+    ACCEPT_OBSTACLES(checksObstacles = true),
     MARK,
     DESCRIBE,
     JOIN_POINTS,
