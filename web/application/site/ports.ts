@@ -2,7 +2,7 @@ import type {
   BlockerKind,
   BuildableAreaPreview,
   Download,
-  DraftMap,
+  DraftFacts,
   LandFileUpload,
   MapArea,
   Mark,
@@ -17,6 +17,7 @@ import type {
   SiteImportOverview,
   SiteRevision,
   SiteRevisionSummary,
+  ShapeGeometry,
   SuggestedOutline,
 } from "@/domain/site";
 
@@ -122,8 +123,10 @@ export interface SiteBackend {
   changeInProgress(projectId: string): Promise<SiteImportOverview | null>;
   /** The import, or null when the caller's organisation has none with this ID. */
   findImport(importId: string): Promise<SiteImport | null>;
-  /** Every shape of the draft in 1 read, with its facts. */
-  map(importId: string, filter?: ShapeFilter): Promise<DraftMap>;
+  /** Every shape that the draft started with, as uploaded: it never changes, so it is read once. */
+  geometry(importId: string): Promise<ShapeGeometry[]>;
+  /** The facts of every shape of the draft in 1 read, or of those a filter is about. */
+  facts(importId: string, filter?: ShapeFilter): Promise<DraftFacts>;
   /** The places of the shapes that a map area selects. */
   shapesInMapArea(importId: string, area: MapArea): Promise<number[]>;
   /** The outlines that may be the site's boundary, largest first. */

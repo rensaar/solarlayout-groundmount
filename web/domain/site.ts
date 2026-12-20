@@ -301,21 +301,26 @@ export interface DraftShape {
   notices: NoticeKind[];
 }
 
-/** 1 shape of a draft on the map: the shape as uploaded, and a repair beside it. */
-export interface DraftFeature {
-  id: number;
+/** 1 shape that a draft started with, as uploaded. It never changes. */
+export interface ShapeGeometry {
+  place: number;
   geometry: Geometry;
-  properties: {
-    shape: DraftShape;
-    repaired?: Geometry;
-    parts?: Part[];
-  };
 }
 
-/** Every shape of a draft, at the version the map shows. */
-export interface DraftMap {
+/** What a draft made of 1 shape, such as a joined plot's boundary. */
+export interface MadeGeometry {
+  place: number;
+  joined?: Geometry;
+  repaired?: Geometry;
+  /** The parts of a boundary that crosses itself, largest first. */
+  parts?: Part[];
+}
+
+/** The facts of a draft's shapes, at 1 version of it, which a change may change. */
+export interface DraftFacts {
   version: number;
-  features: DraftFeature[];
+  shapes: DraftShape[];
+  madeGeometry: MadeGeometry[];
 }
 
 /** A rectangle on the map, by its edges in degrees, and whether the map shows the shapes left out. */

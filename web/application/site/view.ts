@@ -5,11 +5,16 @@ import type { SiteRevision as RevisionShown } from "@solarlayout/ui/site/site-re
 import type {
   Area,
   BuildableAreaPreview,
+  DraftFacts,
   Geometry,
   Length,
   ObstacleDescription,
+  ShapeGeometry,
+  SiteChange,
+  SiteImport,
   SiteRevision,
   SiteRevisionSummary,
+  SuggestedOutline,
 } from "@/domain/site";
 
 // How the site screens show values: the brand book's map units, with Indian
@@ -196,4 +201,22 @@ export function buildableShown(preview: BuildableAreaPreview) {
 export interface CurrentLand extends LandKind {
   name: string;
   geometry: Geometry;
+}
+
+/** What a change to a draft may change. */
+export interface ReviewNow {
+  import: SiteImport;
+  facts: DraftFacts;
+  /** What confirming does to each plot and obstacle, for the map's Changes view. Empty without a site. */
+  changes: SiteChange[];
+  /** The outlines that may be the site's boundary, largest first. */
+  outlines: SuggestedOutline[];
+}
+
+/** A draft under review: what never changes, and how it is now. */
+export interface Review {
+  now: ReviewNow;
+  geometry: ShapeGeometry[];
+  /** The plots and obstacles of the revision the draft started from, by their ID, for its matches. */
+  land: Record<string, CurrentLand>;
 }

@@ -496,7 +496,7 @@ paths:
         - site-imports
       summary: List an import's shapes
       description: >-
-        The shapes in the file's order, 1 page at a time, for a table. They come without their positions; the map has those. A blocker or a notice from the import's readiness limits them to the shapes it is about. Needs site:read.
+        The shapes in the file's order, 1 page at a time, for a table. They come without their geometry. A blocker or a notice from the import's readiness limits them to the shapes it is about. Needs site:read.
       parameters:
         - name: blocker
           in: query
@@ -616,7 +616,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/ValidationProblem"
         default:
           $ref: "./shared.yaml#/components/responses/Problem"
-  /v1/site-imports/{importId}/map:
+  /v1/site-imports/{importId}/geometry:
     parameters:
       - name: importId
         in: path
@@ -625,12 +625,52 @@ paths:
         schema:
           $ref: "#/components/schemas/SiteImportId"
     get:
-      operationId: getDraftMap
+      operationId: getDraftGeometry
       tags:
         - site-imports
-      summary: Get an import's map
+      summary: Get the geometry of an import's shapes
       description: >-
-        Every shape of the import in 1 read, as GeoJSON in WGS 84, for a map, each with the facts that the list of shapes gives. The geometry is the shape as uploaded; a repair and the parts to choose from are beside it. A blocker or a notice from the import's readiness limits it to the shapes it is about. Sent compressed to a client that accepts gzip. Needs site:read.
+        The geometry of every shape that the import started with, as uploaded, in 1 read for a map. It never changes, so a client reads it once. What the import makes of them, such as a joined plot or a repair, comes with the facts. Sent compressed to a client that accepts gzip. Needs site:read.
+      responses:
+        "200":
+          description: The geometry of the shapes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DraftGeometry"
+              example:
+                shapes:
+                  - place: 1
+                    geometry:
+                      type: LineString
+                      coordinates:
+                        - [75.91, 17.66]
+                        - [75.92, 17.67]
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/facts:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+    get:
+      operationId: getDraftFacts
+      tags:
+        - site-imports
+      summary: Get the facts of an import's shapes
+      description: >-
+        The facts of every shape of the import in 1 read, as the list of shapes gives them, with the geometry that the import made. A client reads them again after a change. A blocker or a notice from the import's readiness limits it to the shapes it is about. Sent compressed to a client that accepts gzip. Needs site:read.
       parameters:
         - name: blocker
           in: query
@@ -654,49 +694,40 @@ paths:
             minimum: 1
       responses:
         "200":
-          description: The shapes as a GeoJSON feature collection.
+          description: The facts of the shapes.
           content:
-            application/geo+json:
+            application/json:
               schema:
-                $ref: "#/components/schemas/DraftMap"
+                $ref: "#/components/schemas/DraftFacts"
               example:
-                type: FeatureCollection
                 version: 1
-                features:
-                  - type: Feature
-                    id: 1
-                    geometry:
-                      type: LineString
-                      coordinates:
-                        - [75.91, 17.66]
-                        - [75.92, 17.67]
-                    properties:
-                      shape:
-                        place: 1
-                        name: TL
-                        folder: []
-                        kind: line
-                        mark: obstacle
-                        joinedFrom: []
-                        obstacle:
-                          type: transmission-line
-                          lineCurrent: ac
-                          height:
-                            value: 25
-                            unit: m
-                        measuredLength:
-                          value: 1532
-                          unit: m
-                        voltageToCheck: not-known
-                        marks: [plot, obstacle, left-out]
-                        marksOff: []
-                        joinable: false
-                        factsTaken:
-                          - type: transmission-line
-                            facts: [line-voltage, line-current]
-                        blockers: []
-                        notices: [line-to-check]
-                        defects: []
+                shapes:
+                  - place: 1
+                    name: TL
+                    folder: []
+                    kind: line
+                    mark: obstacle
+                    joinedFrom: []
+                    obstacle:
+                      type: transmission-line
+                      lineCurrent: ac
+                      height:
+                        value: 25
+                        unit: m
+                    measuredLength:
+                      value: 1532
+                      unit: m
+                    voltageToCheck: not-known
+                    marks: [plot, obstacle, left-out]
+                    marksOff: []
+                    joinable: false
+                    factsTaken:
+                      - type: transmission-line
+                        facts: [line-voltage, line-current]
+                    blockers: []
+                    notices: [line-to-check]
+                    defects: []
+                madeGeometry: []
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"
         "403":
@@ -4179,7 +4210,7 @@ components:
             $ref: "#/components/schemas/SplitPlot"
         shapesInside:
           type: array
-          description: Each plot that holds shapes without a mark, in the file's order. They are left out unless the user marks them. It does not stop a confirmation. The shapes list and the map take the place as insidePlot, to show those shapes.
+          description: Each plot that holds shapes without a mark, in the file's order. They are left out unless the user marks them. It does not stop a confirmation. The shapes list and the facts take the place as insidePlot, to show those shapes.
           items:
             $ref: "#/components/schemas/ShapesInside"
         suggestedOutlines:
@@ -4466,7 +4497,7 @@ components:
             $ref: "#/components/schemas/ProblemKind"
         notices:
           type: array
-          description: The notices of the import's readiness that are about this shape, such as joined-plot for joined points not accepted yet (Q29, Q47). Never removed, which has no shape.
+          description: The notices of the import's readiness that are about this shape, such as joined-plot for joined points not accepted yet (Q29, Q47). Never removed, which has no shape, or inside-plot, which the import gives for each plot in shapesInside.
           items:
             $ref: "#/components/schemas/NoticeKind"
     DraftShapePage:
@@ -4485,68 +4516,76 @@ components:
         next:
           type: string
           description: The address of the next page. Absent on the last page.
-    DraftMap:
+    DraftGeometry:
       type: object
       description: >-
-        An import's shapes as a GeoJSON feature collection.
+        The geometry of the shapes that an import started with.
       additionalProperties: false
       required:
-        - type
-        - version
-        - features
+        - shapes
       properties:
-        type:
-          type: string
-          description: Always FeatureCollection.
-          enum:
-            - FeatureCollection
+        shapes:
+          type: array
+          description: The shapes, in the file's order. Never a joined plot, which the import made.
+          items:
+            $ref: "#/components/schemas/ShapeGeometry"
+    ShapeGeometry:
+      type: object
+      description: >-
+        1 shape as uploaded. An area whose boundary is not closed is a LineString, or a MultiLineString when it has holes.
+      additionalProperties: false
+      required:
+        - place
+        - geometry
+      properties:
+        place:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Its place in the file's order.
+        geometry:
+          $ref: "#/components/schemas/Geometry"
+    DraftFacts:
+      type: object
+      description: >-
+        The facts of an import's shapes, and the geometry that the import made.
+      additionalProperties: false
+      required:
+        - version
+        - shapes
+        - madeGeometry
+      properties:
         version:
           type: integer
           format: int64
           minimum: 0
-          description: The version of the import that the map shows.
-        features:
+          description: The version of the import that the facts are of.
+        shapes:
           type: array
-          description: The shapes, in the file's order.
+          description: The shapes, in the file's order, with the joined plots after them.
           items:
-            $ref: "#/components/schemas/DraftFeature"
-    DraftFeature:
+            $ref: "#/components/schemas/DraftShape"
+        madeGeometry:
+          type: array
+          description: The geometry that the import made, for each of these shapes that has any.
+          items:
+            $ref: "#/components/schemas/MadeGeometry"
+    MadeGeometry:
       type: object
       description: >-
-        1 shape on the map. An area whose boundary is not closed is a LineString, or a MultiLineString when it has holes.
+        What an import made of 1 shape. At least 1 of joined, repaired and parts is given.
       additionalProperties: false
       required:
-        - type
-        - id
-        - geometry
-        - properties
+        - place
       properties:
-        type:
-          type: string
-          description: Always Feature.
-          enum:
-            - Feature
-        id:
+        place:
           type: integer
           format: int32
           minimum: 1
-          description: The shape's place in the file's order.
-        geometry:
-          description: The shape as uploaded.
+          description: The shape's place.
+        joined:
+          description: For a joined plot, its boundary.
           $ref: "#/components/schemas/Geometry"
-        properties:
-          $ref: "#/components/schemas/DraftProperties"
-    DraftProperties:
-      type: object
-      description: >-
-        What a map shows about a shape.
-      additionalProperties: false
-      required:
-        - shape
-      properties:
-        shape:
-          description: The shape with its facts, as the list of shapes gives it.
-          $ref: "#/components/schemas/DraftShape"
         repaired:
           description: The shape after its repairs, when it has any.
           $ref: "#/components/schemas/Geometry"
@@ -4683,7 +4722,7 @@ components:
           type: integer
           format: int32
           minimum: 0
-          description: Keep this part of a boundary that crosses itself, by its index in the map's parts, from 0.
+          description: Keep this part of a boundary that crosses itself, by its index in the parts that the facts give, from 0.
     UndoRepair:
       type: object
       description: >-
@@ -4965,7 +5004,7 @@ components:
     Blocker:
       type: object
       description: >-
-        1 kind of reason that stops the confirmation, with how many shapes have it. For no-plot and out-of-date, the count is 1. The shapes list and the map take the kind as a filter, to show those shapes.
+        1 kind of reason that stops the confirmation, with how many shapes have it. For no-plot and out-of-date, the count is 1. The shapes list and the facts take the kind as a filter, to show those shapes.
       additionalProperties: false
       required:
         - kind
@@ -4997,7 +5036,7 @@ components:
     Notice:
       type: object
       description: >-
-        1 kind of thing that the user should know before confirming, with how many shapes, or plots and obstacles removed, it is about. The shapes list and the map take the kind as a filter, to show those shapes; the changes list shows those removed.
+        1 kind of thing that the user should know before confirming, with how many shapes, or plots and obstacles removed, it is about. The shapes list and the facts take the kind as a filter, to show those shapes; the changes list shows those removed.
       additionalProperties: false
       required:
         - kind

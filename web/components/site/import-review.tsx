@@ -49,17 +49,14 @@ import {
   formatArea,
   formatLength,
   type CurrentLand,
+  type Review,
 } from "@/application/site/view";
 import type {
-  DraftShape,
   MarkOff,
-  SiteChange,
   MatchCandidates,
   ShapeKind,
-  Part,
   PassedOver,
   SiteImport,
-  SuggestedOutline,
 } from "@/domain/site";
 import {
   acceptOutlines,
@@ -79,6 +76,7 @@ import { siteImagery } from "@/lib/imagery";
 import { messages } from "@/lib/messages";
 import { projectPath } from "@/lib/routes";
 import { hasProblems, ShapeProblems } from "./shape-problems";
+import { useReview } from "./use-review";
 
 const r = messages.site.review;
 const fixWords = messages.site.review.fix;
@@ -117,34 +115,19 @@ const USE_FILTERS: readonly ShapeFilter[] = [
 /**
  * The review of a draft, as the canvas's review artboards lay it out: the
  * bar, the shapes beside the map, and the details of the selection. Every
- * change goes to the backend, which decides it; the page then reads the
- * draft again. What stops the confirmation is the backend's answer too.
+ * change goes to the backend, which decides it; the page then reads what it
+ * changed. What stops the confirmation is the backend's answer too.
  */
 export function ImportReview({
   projectId,
-  draft,
-  shapes,
-  facts,
-  parts,
-  land,
-  changes,
-  outlines,
+  review,
 }: {
   projectId: string;
-  draft: SiteImport;
-  shapes: SiteShape[];
-  /** Each shape's facts, by its id. */
-  facts: Record<string, DraftShape>;
-  /** The parts of each boundary that crosses itself, by its id. */
-  parts: Record<string, Part[]>;
-  /** The plots and obstacles of the revision the draft started from, by ID. */
-  land: Record<string, CurrentLand>;
-  /** What confirming does to each plot and obstacle. Empty for a project with no site. */
-  changes: SiteChange[];
-  /** The outlines that may be the site's boundary, largest first. */
-  outlines: SuggestedOutline[];
-  /** The revision that confirming makes. */
+  review: Review;
 }) {
+  const { draft, shapes, facts, parts, changes, outlines, reread } =
+    useReview(review);
+  const { land } = review;
   const router = useRouter();
   const mapRef = useRef<SiteMapHandle>(null);
   const summaryRef = useRef<HTMLElement>(null);
@@ -228,20 +211,24 @@ export function ImportReview({
       ? r.shapesOne
       : fill(r.shapesMany, { count: shapes.length });
 
-  /** Sends changes 1 after another, each from the version the last one made, then reads the draft again. */
+  /** Sends changes 1 after another, each from the version the last one made, then reads what they changed. */
   function change(...steps: ((version: number) => Promise<ReviewStep>)[]) {
     startTransition(async () => {
       let version = draft.version;
+      let changed: SiteImport | undefined;
       for (const step of steps) {
         const result = await step(version);
         if (!result.ok) {
           if ("message" in result) setFailure(result.message);
+          // Why it was refused may be in a draft that changed meanwhile.
+          changed = undefined;
           break;
         }
-        version = result.version;
+        changed = result.import;
+        version = changed.version;
         if (result.passedOver?.length) setPassedOver(result.passedOver);
       }
-      router.refresh();
+      await reread(changed);
     });
   }
 
@@ -660,7 +647,7 @@ export function ImportReview({
               if (result.ok) return;
               if ("blockers" in result) setBlocked(true);
               else setFailure(result.message);
-              router.refresh();
+              await reread();
             })
           }
         />
@@ -687,7 +674,7 @@ export function ImportReview({
                   setDiscarding(false);
                   if (!result.ok && "message" in result)
                     setFailure(result.message);
-                  router.refresh();
+                  await reread();
                 })
               }
             >

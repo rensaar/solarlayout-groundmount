@@ -125,8 +125,8 @@ class SiteControllersTest : SiteWebTest() {
             jsonPath("$.items[0].place") { value(2) }
             jsonPath("$.next") { doesNotExist() }
         }
-        read("/v1/site-imports/$import/map").andExpect {
-            jsonPath("$.features[0].properties.shape.match.state") { value("confirmed") }
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[0].match.state") { value("confirmed") }
         }
     }
 
@@ -150,8 +150,8 @@ class SiteControllersTest : SiteWebTest() {
             jsonPath("$.items[0].match.overlap") { value(closeTo(1.0, 0.001)) }
             jsonPath("$.items[0].match.distance") { doesNotExist() }
         }
-        read("/v1/site-imports/$import/map").andExpect {
-            jsonPath("$.features[1].properties.shape.match.distance.value") { value(closeTo(2.2, 0.05)) }
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[1].match.distance.value") { value(closeTo(2.2, 0.05)) }
         }
         read("/v1/site-imports/$import/match-candidates/$line").andExpect {
             jsonPath("$.items[*].place") { value(contains(2)) }
@@ -296,21 +296,23 @@ class SiteControllersTest : SiteWebTest() {
     fun `the map shows an open boundary as a line, and the parts of 1 that crosses itself`() {
         val import = start("$OPEN_SQUARE\n$BOW_TIE")
 
-        read("/v1/site-imports/$import/map").andExpect {
-            header { string("Content-Type", startsWith("application/geo+json")) }
-            jsonPath("$.features[0].geometry.type") { value("LineString") }
-            jsonPath("$.features[0].properties.shape.defects[0].kind") { value("gap") }
-            jsonPath("$.features[0].properties.shape.defects[0].gapLimit.value") { value(100.0) }
-            jsonPath("$.features[1].id") { value(2) }
-            jsonPath("$.features[1].properties.shape.defects[0].loopLimit.value") { value(1.0) }
-            jsonPath("$.features[1].properties.parts.length()") { value(2) }
-            jsonPath("$.features[1].properties.parts[0].geometry.type") { value("Polygon") }
-            jsonPath("$.features[1].properties.parts[*].area.value") { value(everyItem(greaterThan(0.0))) }
+        read("/v1/site-imports/$import/geometry").andExpect {
+            jsonPath("$.shapes[*].place") { value(contains(1, 2)) }
+            jsonPath("$.shapes[0].geometry.type") { value("LineString") }
+        }
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[0].defects[0].kind") { value("gap") }
+            jsonPath("$.shapes[0].defects[0].gapLimit.value") { value(100.0) }
+            jsonPath("$.shapes[1].defects[0].loopLimit.value") { value(1.0) }
+            jsonPath("$.madeGeometry[*].place") { value(contains(2)) }
+            jsonPath("$.madeGeometry[0].parts.length()") { value(2) }
+            jsonPath("$.madeGeometry[0].parts[0].geometry.type") { value("Polygon") }
+            jsonPath("$.madeGeometry[0].parts[*].area.value") { value(everyItem(greaterThan(0.0))) }
         }
     }
 
     @Test
-    fun `an other defect gives its reason, on the summary and on the map, and leaves only leaving out (Q56)`() {
+    fun `an other defect gives its reason, on the summary and with the facts, and leaves only leaving out (Q56)`() {
         val import = start(FLAT)
 
         read("/v1/site-imports/$import/shapes").andExpect {
@@ -328,8 +330,8 @@ class SiteControllersTest : SiteWebTest() {
             jsonPath("$.defects[0].kind") { value("other") }
             jsonPath("$.defects[0].reason") { value("too-few-corners") }
         }
-        read("/v1/site-imports/$import/map").andExpect {
-            jsonPath("$.features[0].properties.shape.defects[0].reason") { value("too-few-corners") }
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[0].defects[0].reason") { value("too-few-corners") }
         }
     }
 
@@ -436,8 +438,8 @@ class SiteControllersTest : SiteWebTest() {
         read("/v1/site-imports/$import/shapes?blocker=no-type").andExpect {
             jsonPath("$.items[*].place") { value(contains(2)) }
         }
-        read("/v1/site-imports/$import/map?blocker=open-defect").andExpect {
-            jsonPath("$.features[*].properties.shape.place") { value(contains(1)) }
+        read("/v1/site-imports/$import/facts?blocker=open-defect").andExpect {
+            jsonPath("$.shapes[*].place") { value(contains(1)) }
         }
 
         mvc.post("/v1/site-imports/$import/confirm") { change(null, 2) }.andExpect {

@@ -34,8 +34,10 @@ class SiteOutlinesTest : SiteWebTest() {
             jsonPath("$.items[*].place") { value(contains(2)) }
             jsonPath("$.next") { value(containsString("insidePlot=1")) }
         }
-        read("/v1/site-imports/$import/map?insidePlot=1").andExpect {
-            jsonPath("$.features[*].id") { value(contains(2, 3)) }
+        read("/v1/site-imports/$import/facts?insidePlot=1").andExpect {
+            jsonPath("$.shapes[*].place") { value(contains(2, 3)) }
+            // The import gives them for each plot, so no shape repeats it.
+            jsonPath("$.shapes[*].notices[*]") { value(empty<String>()) }
         }
 
         review(import, 1, "shapes/1/leave-out-rest").andExpect {
@@ -66,6 +68,14 @@ class SiteOutlinesTest : SiteWebTest() {
         read("/v1/site-imports/$import/shapes").andExpect {
             jsonPath("$.items[3].joinedFrom") { value(contains(1, 2)) }
             jsonPath("$.items[3].closingLength") { doesNotExist() }
+        }
+        // The plot made of them is drawn from the facts: what was uploaded never changes.
+        read("/v1/site-imports/$import/geometry").andExpect {
+            jsonPath("$.shapes[*].place") { value(contains(1, 2, 3)) }
+        }
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.madeGeometry[*].place") { value(contains(4)) }
+            jsonPath("$.madeGeometry[0].joined.type") { value("Polygon") }
         }
     }
 

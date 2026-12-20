@@ -13,6 +13,7 @@ import type {
   MatchCandidates,
   PassedOver,
   Readiness,
+  SiteImport,
 } from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { projectPath, reviewPath, sitePath } from "@/lib/routes";
@@ -30,6 +31,7 @@ import {
   markSchema,
   matchSchema,
   originalFileSchema,
+  rereadSchema,
   resolveSchema,
   shapeSchema,
   undoSchema,
@@ -115,7 +117,7 @@ const r = messages.site.review;
 export type ReviewStep =
   | {
       ok: true;
-      version: number;
+      import: SiteImport;
       /** After marking: the shapes that could not take the mark, by cause. */
       passedOver?: PassedOver[];
     }
@@ -129,7 +131,7 @@ function stepOf(
   if (outcome.ok)
     return {
       ok: true,
-      version: outcome.import.version,
+      import: outcome.import,
       passedOver: outcome.passedOver,
     };
   switch (outcome.reason) {
@@ -148,6 +150,15 @@ const refOf = (draft: { importId: string; version: number }) => ({
   importId: draft.importId,
   version: draft.version,
 });
+
+/**
+ * The draft after a change: its facts, and what else the page asks for. The
+ * geometry it started with never changes, so the page reads that only once.
+ */
+export async function rereadReview(request: unknown) {
+  const { importId, also } = rereadSchema.parse(request);
+  return site.getReviewNow(importId, also);
+}
 
 export async function markShapes(request: unknown): Promise<ReviewStep> {
   const input = markSchema.parse(request);

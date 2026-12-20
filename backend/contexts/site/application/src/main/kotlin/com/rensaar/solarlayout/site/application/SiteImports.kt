@@ -318,11 +318,29 @@ class ListSiteChanges(
     }
 }
 
-/** Every shape of an import at once, for a map. */
-class GetDraftMap(
+/**
+ * The shapes that an import started with, for a map to draw. Their uploaded
+ * geometry never changes; a joined plot, which the import made, comes with
+ * the facts ([GetDraftFacts]).
+ */
+class GetDraftGeometry(
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : UseCase<GetDraftMap.Query, GetDraftMap.Result>(Access.Requires(Permission.SITE_READ)) {
+) : UseCase<SiteImportId, List<DraftShape>>(Access.Requires(Permission.SITE_READ)) {
+    override fun execute(
+        actor: Actor,
+        command: SiteImportId,
+    ): List<DraftShape> {
+        val import = ports.transactions.read { stores.imports.find(command) } ?: throw NotFound("site import $command")
+        return import.shapes.filter { it.joinedFrom.isEmpty() }
+    }
+}
+
+/** The facts of every shape of an import at once, which a change to the import may change. */
+class GetDraftFacts(
+    private val stores: SiteStores,
+    private val ports: CommonPorts,
+) : UseCase<GetDraftFacts.Query, GetDraftFacts.Result>(Access.Requires(Permission.SITE_READ)) {
     data class Query(
         val importId: SiteImportId,
         val filter: ShapeFilter = ShapeFilter(),

@@ -28,21 +28,10 @@ async function Review({
   if (!IMPORT_ID.test(importId)) notFound();
   const review = await getReview(importId);
   // Another organisation's import, or one of another project, is not found.
-  if (review === null || review.import.projectId !== projectId) notFound();
+  if (review === null || review.now.import.projectId !== projectId) notFound();
   // A closed import has nothing left to review: its project shows the result.
-  if (review.import.state === "confirmed") redirect(sitePath(projectId));
-  if (review.import.state === "discarded") redirect(projectPath(projectId));
+  if (review.now.import.state === "confirmed") redirect(sitePath(projectId));
+  if (review.now.import.state === "discarded") redirect(projectPath(projectId));
 
-  return (
-    <ImportReview
-      projectId={projectId}
-      draft={review.import}
-      shapes={review.shapes}
-      facts={review.facts}
-      parts={review.parts}
-      land={review.land}
-      changes={review.changes}
-      outlines={review.outlines}
-    />
-  );
+  return <ImportReview projectId={projectId} review={review} />;
 }

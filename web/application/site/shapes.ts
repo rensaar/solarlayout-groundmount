@@ -2,9 +2,10 @@ import type { ShapeStatus, SiteShape } from "@solarlayout/ui/site/site-map";
 import type {
   Area,
   BlockerKind,
-  DraftFeature,
+  DraftFacts,
   DraftShape,
   Geometry,
+  ShapeGeometry,
   SiteChange,
 } from "@/domain/site";
 import type { CurrentLand } from "./view";
@@ -12,20 +13,26 @@ import type { CurrentLand } from "./view";
 const VOLTS_IN_A_KILOVOLT = 1000;
 
 /**
- * A draft's shapes as the map and the list show them. A shape's place in the
- * file is its id on the map. Nothing here decides a rule: the API measures
+ * A draft's shapes as the map and the list show them: each with its facts,
+ * drawn as uploaded, or as the draft repaired or joined it. A shape's place in
+ * the file is its id on the map. Nothing here decides a rule: the API measures
  * each shape, and says what it lacks and what it takes.
  */
 export function draftShapes(
-  features: readonly DraftFeature[],
+  geometry: readonly ShapeGeometry[],
+  facts: DraftFacts,
   overlaps: readonly { places: number[]; area: Area }[],
 ): SiteShape[] {
-  const names = new Map(
-    features.map((it) => [it.id, it.properties.shape.name ?? ""]),
-  );
-  return features.map(({ geometry, properties }) => {
-    const { shape, repaired } = properties;
+  const drawn = new Map(geometry.map((it) => [it.place, it.geometry]));
+  for (const { place, joined, repaired } of facts.madeGeometry) {
+    const made = repaired ?? joined;
+    if (made) drawn.set(place, made);
+  }
+  const names = new Map(facts.shapes.map((it) => [it.place, it.name ?? ""]));
+  return facts.shapes.flatMap((shape) => {
     const { place, obstacle } = shape;
+    const outline = drawn.get(place);
+    if (outline === undefined) return [];
     const shared = overlaps
       .filter((it) => it.places.includes(place))
       .flatMap((it) =>
@@ -40,7 +47,7 @@ export function draftShapes(
     return {
       id: String(place),
       name: shape.name ?? "",
-      geometry: shown(repaired ?? geometry),
+      geometry: shown(outline),
       use: shape.mark ?? "unmarked",
       folder: shape.folder,
       area: shape.measuredArea?.value,

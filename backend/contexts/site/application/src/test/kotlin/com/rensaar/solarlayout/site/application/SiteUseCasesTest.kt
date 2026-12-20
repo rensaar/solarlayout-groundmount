@@ -201,7 +201,8 @@ class SiteUseCasesTest {
             listOf(1 to true)
         val inside = ShapeFilter(insidePlot = 1)
         placesListed(draft.id, inside) shouldContainExactly listOf(2)
-        site.getMap(member, GetDraftMap.Query(draft.id, inside)).shapes.map { it.place } shouldContainExactly listOf(2)
+        site.getFacts(member, GetDraftFacts.Query(draft.id, inside)).shapes.map { it.place } shouldContainExactly
+            listOf(2)
         // A filter on a blocker as well lets only shapes through that pass both.
         placesListed(draft.id, ShapeFilter(ProblemKind.NO_TYPE, insidePlot = 1)).shouldBeEmpty()
 
@@ -307,12 +308,12 @@ class SiteUseCasesTest {
     }
 
     @Test
-    fun `a match in the list and on the map, and each shape to choose instead, give how much of the plot they cover`() {
+    fun `a match, listed or with the facts, and each shape to choose instead, give how much of the plot they cover`() {
         val plot = confirmedLand().plots.single()
         val draft = start(upload(CORRECTED_PLOT)).import
 
         val listed = site.listShapes(member, ListDraftShapes.Query(draft.id, after = null, limit = 10))
-        val mapped = site.getMap(member, GetDraftMap.Query(draft.id))
+        val mapped = site.getFacts(member, GetDraftFacts.Query(draft.id))
         val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, plot.id)).candidates
 
         // The corrected triangle is 2 thirds of the plot's.
@@ -324,12 +325,12 @@ class SiteUseCasesTest {
     }
 
     @Test
-    fun `a match with a line, in the list and on the map, and each line to choose instead, give how far it lies`() {
+    fun `a match with a line, listed or with the facts, and each line to choose instead, give how far it lies`() {
         val line = confirmedLand().obstacles.single()
         val draft = start(upload("line TL 74.99,25.00102 75.01,25.00102")).import
 
         val listed = site.listShapes(member, ListDraftShapes.Query(draft.id, after = null, limit = 10))
-        val mapped = site.getMap(member, GetDraftMap.Query(draft.id))
+        val mapped = site.getFacts(member, GetDraftFacts.Query(draft.id))
         val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, line.id)).candidates
 
         // 0.00002° of latitude is about 2.2 m.

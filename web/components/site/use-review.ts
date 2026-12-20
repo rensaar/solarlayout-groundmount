@@ -1,0 +1,84 @@
+import { useRouter } from "next/navigation";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { draftShapes } from "@/application/site/shapes";
+import type { Review } from "@/application/site/view";
+import type { SiteImport } from "@/domain/site";
+import { rereadReview } from "@/app/(app)/projects/site-actions";
+
+/**
+ * The version each draft was last seen at in this tab. The browser's Back may
+ * show a page as it was first read, before the changes made on it.
+ */
+const lastSeen = new Map<string, number>();
+
+/**
+ * A draft under review, as it is now. The geometry it started with never
+ * changes, so it stays as the page read it; a change is followed by reading
+ * only what it may have changed.
+ */
+export function useReview({ now: first, geometry }: Review) {
+  const router = useRouter();
+  const [now, setNow] = useState(first);
+  const { import: draft, facts } = now;
+  const { id, startedFrom } = draft;
+
+  /** Reads what a change may have changed. [changed] is the import that the change answered with, if it did. */
+  const reread = useCallback(
+    async (changed?: SiteImport) => {
+      const next = await rereadReview({
+        importId: id,
+        also: {
+          import: changed === undefined,
+          changes: startedFrom !== undefined,
+          outlines: changed === undefined || changed.suggestedOutlines > 0,
+        },
+      });
+      const current = changed ?? next.import;
+      // A draft that closed meanwhile has no review: the page sends the person on.
+      if (current?.state !== "draft") return router.refresh();
+      lastSeen.set(id, current.version);
+      startTransition(() => setNow({ ...next, import: current }));
+    },
+    [id, startedFrom, router],
+  );
+
+  const firstVersion = first.import.version;
+  useEffect(() => {
+    if ((lastSeen.get(id) ?? firstVersion) > firstVersion) void reread();
+  }, [id, firstVersion, reread]);
+
+  const shapes = useMemo(
+    () => draftShapes(geometry, facts, draft.overlaps),
+    [geometry, facts, draft.overlaps],
+  );
+  const byId = useMemo(
+    () => Object.fromEntries(facts.shapes.map((it) => [String(it.place), it])),
+    [facts],
+  );
+  const parts = useMemo(
+    () =>
+      Object.fromEntries(
+        facts.madeGeometry.flatMap((it) =>
+          it.parts ? [[String(it.place), it.parts]] : [],
+        ),
+      ),
+    [facts],
+  );
+  return {
+    draft,
+    shapes,
+    /** Each shape's facts, by its id on the map. */
+    facts: byId,
+    /** The parts of each boundary that crosses itself, by its id on the map. */
+    parts,
+    changes: now.changes,
+    outlines: now.outlines,
+    reread,
+  };
+}

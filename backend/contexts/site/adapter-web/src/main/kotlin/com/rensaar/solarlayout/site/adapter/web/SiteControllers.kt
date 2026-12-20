@@ -3,7 +3,8 @@ package com.rensaar.solarlayout.site.adapter.web
 import com.rensaar.solarlayout.application.PageRequest
 import com.rensaar.solarlayout.site.adapter.web.api.BuildableAreaPreview
 import com.rensaar.solarlayout.site.adapter.web.api.Download
-import com.rensaar.solarlayout.site.adapter.web.api.DraftMap
+import com.rensaar.solarlayout.site.adapter.web.api.DraftFacts
+import com.rensaar.solarlayout.site.adapter.web.api.DraftGeometry
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShapePage
 import com.rensaar.solarlayout.site.adapter.web.api.LandFileLimits
 import com.rensaar.solarlayout.site.adapter.web.api.LandUploadsApi
@@ -22,7 +23,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.StartSiteImport
 import com.rensaar.solarlayout.site.adapter.web.api.Upload
 import com.rensaar.solarlayout.site.adapter.web.api.UploadRequest
 import com.rensaar.solarlayout.site.application.GetBuildableAreaPreview
-import com.rensaar.solarlayout.site.application.GetDraftMap
+import com.rensaar.solarlayout.site.application.GetDraftFacts
 import com.rensaar.solarlayout.site.application.GetLandFileLimits
 import com.rensaar.solarlayout.site.application.GetOriginalFile
 import com.rensaar.solarlayout.site.application.GetSiteRevision
@@ -46,7 +47,6 @@ import com.rensaar.solarlayout.web.CurrentActor
 import com.rensaar.solarlayout.web.Cursors
 import com.rensaar.solarlayout.web.ETags
 import org.springframework.http.HttpStatus
-import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.util.UriComponentsBuilder
@@ -185,15 +185,19 @@ class SiteImportsController(
         )
     }
 
-    override fun getDraftMap(
+    override fun getDraftGeometry(importId: String): ResponseEntity<DraftGeometry> {
+        val shapes = site.getGeometry(CurrentActor.get(), SiteImportId.parse(importId))
+        return ResponseEntity.ok(DraftGeometry(shapes.map { it.toGeometryResponse() }))
+    }
+
+    override fun getDraftFacts(
         importId: String,
         blocker: ApiProblemKind?,
         notice: ApiNoticeKind?,
         insidePlot: Int?,
-    ): ResponseEntity<DraftMap> {
-        val query = GetDraftMap.Query(SiteImportId.parse(importId), filterOf(blocker, notice, insidePlot))
-        val map = site.getMap(CurrentActor.get(), query)
-        return ResponseEntity.ok().contentType(GEO_JSON).body(map.import.toMap(map.shapes, map.facts))
+    ): ResponseEntity<DraftFacts> {
+        val query = GetDraftFacts.Query(SiteImportId.parse(importId), filterOf(blocker, notice, insidePlot))
+        return ResponseEntity.ok(site.getFacts(CurrentActor.get(), query).toResponse())
     }
 
     override fun listShapesInMapArea(
@@ -232,10 +236,6 @@ class SiteImportsController(
                 )
             }
         return ResponseEntity.ok(MatchCandidates(landId, items, others))
-    }
-
-    private companion object {
-        val GEO_JSON = MediaType("application", "geo+json")
     }
 }
 

@@ -47,6 +47,16 @@ export const markSchema = draftSchema.extend({
   mark: z.enum(["plot", "obstacle", "left-out"]),
 });
 
+/** What to read of a draft again, beside its facts. */
+export const rereadSchema = z.object({
+  importId: draftSchema.shape.importId,
+  also: z.object({
+    import: z.boolean(),
+    changes: z.boolean(),
+    outlines: z.boolean(),
+  }),
+});
+
 export const inMapAreaSchema = z.object({
   importId: draftSchema.shape.importId,
   area: mapAreaSchema,

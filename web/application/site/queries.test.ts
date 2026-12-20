@@ -1,27 +1,24 @@
 import { describe, expect, it } from "vitest";
-import type { DraftMap, SiteImport } from "@/domain/site";
+import type { DraftFacts, SiteImport } from "@/domain/site";
 import type { ShapeFilter, SiteBackend } from "./ports";
 import { listed } from "./queries";
 
-const mapOf = (...places: number[]): DraftMap => ({
+const factsOf = (...places: number[]): DraftFacts => ({
   version: 3,
-  features: places.map((place) => ({
-    id: place,
-    geometry: { type: "Point", coordinates: [0, 0] },
-    properties: {} as DraftMap["features"][number]["properties"],
-  })),
+  shapes: places.map((place) => ({ place })) as DraftFacts["shapes"],
+  madeGeometry: [],
 });
 
-/** A backend whose filtered map reads answer from this table. */
+/** A backend whose filtered facts answer from this table. */
 const backend = (answers: Record<string, number[]>) => {
   const asked: ShapeFilter[] = [];
   const site = {
-    map: (_: string, filter?: ShapeFilter) => {
+    facts: (_: string, filter?: ShapeFilter) => {
       asked.push(filter ?? {});
       const key = filter?.insidePlot
         ? `inside-${String(filter.insidePlot)}`
         : (filter?.blocker ?? filter?.notice ?? "all");
-      return Promise.resolve(mapOf(...(answers[key] ?? [])));
+      return Promise.resolve(factsOf(...(answers[key] ?? [])));
     },
   } as unknown as SiteBackend;
   return { site, asked };

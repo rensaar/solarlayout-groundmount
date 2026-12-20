@@ -153,7 +153,8 @@ class SiteApiTest {
         val import = start(member, project, fixture("Kanotiya.kmz"))
 
         statusOf(stranger, "/v1/site-imports/$import") shouldBe NOT_FOUND
-        statusOf(stranger, "/v1/site-imports/$import/map") shouldBe NOT_FOUND
+        statusOf(stranger, "/v1/site-imports/$import/geometry") shouldBe NOT_FOUND
+        statusOf(stranger, "/v1/site-imports/$import/facts") shouldBe NOT_FOUND
         statusOf(stranger, "/v1/projects/$project/site-imports") shouldBe NOT_FOUND
         statusOf(stranger, "/v1/site-imports/$import/changes") shouldBe NOT_FOUND
         change(stranger, import, 0, "discard").first shouldBe NOT_FOUND
@@ -187,13 +188,13 @@ class SiteApiTest {
         val project = project(member)
         val key = upload(member, fixture("lakhusar_input.kmz"))
 
-        val (map, time) =
+        val (reads, time) =
             measureTimedValue {
                 val started = post(member, "/v1/projects/$project/site-imports", startBody(key, "lakhusar_input.kmz"))
-                get(member, "/v1/site-imports/${id(started)}/map")
+                listOf("geometry", "facts").map { get(member, "/v1/site-imports/${id(started)}/$it") }
             }
 
-        JsonPath.read<Int>(map, "$.features.length()") shouldBe 15_672
+        reads.map { JsonPath.read<Int>(it, "$.shapes.length()") } shouldContainExactly listOf(15_672, 15_672)
         time shouldBeLessThan 10.seconds
     }
 

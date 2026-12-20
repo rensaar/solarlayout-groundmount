@@ -21,6 +21,11 @@ export async function getReview(importId: string) {
   return queries.review(await site(), importId);
 }
 
+/** The draft after a change, without the geometry it started with. */
+export async function getReviewNow(importId: string, also: queries.Reread) {
+  return queries.reread(await site(), importId, also);
+}
+
 /** The ids of the shapes behind a filter, or null when there is no such import. */
 export async function getListed(
   importId: string,

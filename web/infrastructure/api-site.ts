@@ -11,9 +11,10 @@ import {
 import type {
   BlockerKind,
   BuildableAreaPreview,
-  DraftMap,
+  DraftFacts,
   MatchCandidate,
   NotCandidate,
+  ShapeGeometry,
   Site,
   SiteImport,
   SiteChange,
@@ -110,13 +111,22 @@ export function apiSite(client: ApiClient): SiteBackend {
       return data as SiteImport;
     },
 
-    async map(importId, filter = {}) {
+    async geometry(importId) {
       const { data, error, response } = await api.GET(
-        "/v1/site-imports/{importId}/map",
+        "/v1/site-imports/{importId}/geometry",
+        { params: { path: { importId } } },
+      );
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data.shapes as ShapeGeometry[];
+    },
+
+    async facts(importId, filter = {}) {
+      const { data, error, response } = await api.GET(
+        "/v1/site-imports/{importId}/facts",
         { params: { path: { importId }, query: filter } },
       );
       if (data === undefined) throw new ApiError(response.status, error);
-      return data as DraftMap;
+      return data as DraftFacts;
     },
 
     async shapesInMapArea(importId, area) {
