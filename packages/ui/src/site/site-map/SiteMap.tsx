@@ -288,7 +288,7 @@ export function SiteMap({
   const { compact, short, tight } = useCanvasSize(own);
 
   // Where each tap adds or removes a shape, a phone needs no area box.
-  const tools = offered && !(toggles && compact);
+  const tools = offered && !(toggles && compact && short);
   const [ownTool, setOwnTool] = useState<SiteMapTool>("pan");
   const tool = tools ? (toolProp ?? ownTool) : "pan";
   const setTool = (next: SiteMapTool) => {
