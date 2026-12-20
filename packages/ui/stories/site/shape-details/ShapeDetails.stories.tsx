@@ -14,6 +14,7 @@ import {
   point,
   POWER_LINE,
   PUMP_HOUSE,
+  FACTS,
 } from "../site-map/site-demo";
 
 const { details, fix, shape: shapeWords } = words;
@@ -25,6 +26,7 @@ const NEEM: SiteShape = {
   use: "obstacle",
   obstacleType: "tree",
   height: 9,
+  factsTaken: FACTS,
   geometry: point(80, 400),
 };
 
@@ -109,9 +111,10 @@ export const ChangingTheType = meta.story({
     await expect(
       c.getByText(new RegExp(cleared.replace(/[()]/g, "\\$&"))),
     ).toBeVisible();
-    await expect(c.getByRole("textbox", { name: details.height })).toHaveValue(
-      "28",
-    );
+    // Neither type takes a height.
+    await expect(
+      c.queryByRole("textbox", { name: details.height }),
+    ).not.toBeInTheDocument();
 
     await userEvent.click(c.getByRole("button", { name: details.undo }));
     await expect(type).toHaveValue("transmission-line");

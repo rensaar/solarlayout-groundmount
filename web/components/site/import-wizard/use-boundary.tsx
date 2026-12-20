@@ -32,12 +32,18 @@ import { nameOf, sizeOf, type Stage, useChoice, type Wizard } from "./stage";
 const words = messages.site;
 const { boundary, choose, question } = words.wizard;
 
+const NOTHING_TO_FIX = { areasToFix: [], plotsToFix: [] };
+
 /** Step 1: which land is the site. */
 export function useBoundary(w: Wizard): Stage {
-  const { draft, shapes, facts, outlines } = w;
+  const { draft, shapes, facts } = w;
+  const outlines = useMemo(
+    () => w.outlines.filter((it) => w.suggestion.outlines.includes(it.number)),
+    [w.outlines, w.suggestion],
+  );
   const all = useMemo(() => Object.values(facts), [facts]);
   const view = useMemo(
-    () => boundaryView(all, outlines, draft.progress?.areasToFix ?? []),
+    () => boundaryView(all, outlines, draft.progress ?? NOTHING_TO_FIX),
     [all, outlines, draft.progress],
   );
   const [manually, setManually] = useState<boolean>();
@@ -51,7 +57,7 @@ export function useBoundary(w: Wizard): Stage {
   );
   const [joining, setJoining] = useChoice(draft.version, false);
   // Until the land is accepted, every outline that nobody has cleared is chosen.
-  const asked = plots.length === 0 || !draft.canUndo;
+  const asked = draft.progress?.plotsSuggested === true;
   const cleared = (it: SuggestedOutline) =>
     placesOf(it).every((place) => facts[String(place)]?.mark !== undefined);
   const atFirst = outlines

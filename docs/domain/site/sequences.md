@@ -83,7 +83,7 @@ sequenceDiagram
 | 21   | A fix to an area that may be a boundary finds the outlines again. Plots that the engineer accepted stay plots.                                                                                                          | A48, A55                    |
 | 22   | Nothing inside a plot is left out unseen: 1 notice for each plot counts what is inside it and has no mark.                                                                                                              | Q70, Q71, A43, A47          |
 | 23   | A shape that is not marked is left out, and the engineer sees how many there are.                                                                                                                                       | Q26                         |
-| 26   | Each obstacle has its type and height, no used shape has an open defect, and there is at least 1 plot. A line's voltage may be "not known".                                                                             | B12, Q7, Q19, Q35           |
+| 26   | Each obstacle has its type, no used shape has an open defect, and there is at least 1 plot. A line's voltage may be "not known".                                                                                        | B12, Q7, Q19, Q35           |
 | 29   | At most 1 site per project.                                                                                                                                                                                             | Q6                          |
 
 ## Import again while a design uses the site
@@ -154,7 +154,7 @@ Detailed Design arrives in phase 7. Until then nothing pins a revision, and this
 
 Status: Agreed, 17 Dec 2026, Arun Patra
 
-- **Trigger:** the utility confirms the voltage of a line that was "not known". The same flow changes a name, a type or a height.
+- **Trigger:** the utility confirms the voltage of a line that was "not known". The same flow changes a name, a type, or the height of a tree, a building or another obstacle.
 - **Outcome:** the site has a new revision with the same shapes and IDs.
 
 ```mermaid

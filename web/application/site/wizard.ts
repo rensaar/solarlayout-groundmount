@@ -18,19 +18,17 @@ export interface Step {
 
 /**
  * The steps in order. Questions is one only when there are some, open or
- * answered. The backend counts a plot's problem as a question, but it is
- * about the boundary, so it belongs to the first step.
+ * answered. A plot's problem is about the boundary, so it belongs to the
+ * first step.
  */
 export function stepsOf(progress: ImportProgress): Step[] {
   const { areasToFix, plotsAccepted, plotsToFix, obstaclesChecked } = progress;
-  const { questionsAnswered } = progress;
-  // TODO(https://github.com/rensaar/solarlayout-groundmount/issues/80): the API
-  // stops counting a plot's problem as a question, and this subtraction goes.
-  const questionsOpen = progress.questionsOpen - plotsToFix;
+  const { questionsOpen, questionsAnswered } = progress;
   const steps: Omit<Step, "open">[] = [
     {
       id: "boundary",
-      done: plotsAccepted > 0 && areasToFix.length === 0 && plotsToFix === 0,
+      done:
+        plotsAccepted > 0 && areasToFix.length === 0 && plotsToFix.length === 0,
     },
     { id: "obstacles", done: obstaclesChecked },
     ...(questionsOpen + questionsAnswered > 0
@@ -59,17 +57,13 @@ export type BoundaryView =
   | { kind: "choose" }
   | { kind: "none" };
 
-/** A plot that the user cannot have yet, because its boundary has a problem. */
-const isPlotToFix = ({ mark, blockers }: DraftShape) =>
-  mark === "plot" && blockers.includes("open-defect");
-
 /** What the boundary step asks first. */
 export function boundaryView(
   shapes: readonly DraftShape[],
   outlines: readonly Pick<SuggestedOutline, "place" | "accepted">[],
-  areasToFix: readonly { place: number }[],
+  { areasToFix, plotsToFix }: Pick<ImportProgress, "areasToFix" | "plotsToFix">,
 ): BoundaryView {
-  const fix = areasToFix[0] ?? shapes.find(isPlotToFix);
+  const fix = areasToFix[0] ?? plotsToFix[0];
   if (fix) return { kind: "fix", place: fix.place };
   const accepted = new Set(
     outlines.filter((it) => it.accepted).map((it) => it.place),
@@ -88,11 +82,15 @@ export interface Question {
 
 /**
  * What only the user can answer, in the file's order, from the backend's
- * reasons on each shape. A plot's problem is asked in the boundary step.
+ * reasons on each shape. The plots to fix are asked in the boundary step.
  */
-export function questionsOf(shapes: readonly DraftShape[]): Question[] {
-  return shapes.flatMap(({ place, mark, blockers }): Question[] => [
-    ...(blockers.includes("open-defect") && mark !== "plot"
+export function questionsOf(
+  shapes: readonly DraftShape[],
+  plotsToFix: ImportProgress["plotsToFix"],
+): Question[] {
+  const inBoundary = new Set(plotsToFix.map((it) => it.place));
+  return shapes.flatMap(({ place, blockers }): Question[] => [
+    ...(blockers.includes("open-defect") && !inBoundary.has(place)
       ? [{ kind: "defect" as const, place }]
       : []),
     ...(blockers.includes("unanswered-match")

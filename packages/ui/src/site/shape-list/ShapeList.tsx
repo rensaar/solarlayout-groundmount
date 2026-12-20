@@ -121,7 +121,7 @@ export interface ShapeChoosing {
   noteOf?: (shape: SiteShape) => string | undefined;
   /** What a shape is already, such as "Water body". It has a check, and cannot be ticked. */
   settledAs?: (shape: SiteShape) => string | undefined;
-  /** What a settled shape still lacks: "No height". */
+  /** What a settled shape still lacks: "No type". */
   missing?: (shape: SiteShape) => string | undefined;
   /** Opens a settled shape. Undefined for 1 that does not open. */
   onOpen?: (shape: SiteShape) => (() => void) | undefined;

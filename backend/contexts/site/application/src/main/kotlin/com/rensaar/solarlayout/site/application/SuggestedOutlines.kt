@@ -105,6 +105,7 @@ class ListShapesInMapArea(
 /** Says which suggested outlines are the land: they become plots, and each other one is left out (Q68, A57). */
 class AcceptOutlines(
     private val drafts: Drafts,
+    private val stores: SiteStores,
 ) : UseCase<AcceptOutlines.Command, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
     data class Command(
         val draft: DraftRef,
@@ -116,6 +117,6 @@ class AcceptOutlines(
         command: Command,
     ): ImportReview =
         drafts.change(actor, command.draft, "outlines-accepted") {
-            it.draft.acceptOutlines(command.numbers, drafts.names, it.current, it.at)
+            it.draft.acceptOutlines(command.numbers, stores.obstacleWords(), drafts.names, it.current, it.at)
         }
 }

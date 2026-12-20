@@ -120,9 +120,8 @@ data class DraftShape(
         }
 
     /**
-     * The facts that each obstacle type takes for this shape, besides a
-     * height. Only the types that take one, and none for a shape that cannot
-     * be an obstacle.
+     * The facts that each obstacle type takes for this shape. Only the
+     * types that take one, and none for a shape that cannot be an obstacle.
      */
     val factsTaken: List<FactsTaken>
         get() {
@@ -246,7 +245,11 @@ data class DraftShape(
         if (obstacle == null) return named
         val type = obstacle.kind?.let { ObstacleType.of(it, obstacle.lineVoltage, obstacle.lineCurrent) }
         val hasWidth = type != null && ObstacleFact.WIDTH in type.kind.factsDrawnAs(uploaded)
-        return named.copy(type = type, height = obstacle.height, width = obstacle.width.takeIf { hasWidth })
+        return named.copy(
+            type = type,
+            height = type?.kind?.heightFrom(obstacle.height),
+            width = obstacle.width.takeIf { hasWidth },
+        )
     }
 
     companion object {
@@ -255,13 +258,13 @@ data class DraftShape(
 }
 
 /**
- * The shape as an obstacle of this [kind], or as it is without 1. Its height
- * stays, and a fact that the new type does not take is cleared (A65).
+ * The shape as an obstacle of this [kind], or as it is without 1. A fact
+ * that the new type does not take is cleared (A65).
  */
 internal fun DraftShape.ofKind(kind: ObstacleKind?): DraftShape {
     if (kind == null || kind == type?.kind) return this
     val hasWidth = ObstacleFact.WIDTH in kind.factsDrawnAs(uploaded)
-    return copy(type = ObstacleType.of(kind), width = width.takeIf { hasWidth })
+    return copy(type = ObstacleType.of(kind), height = kind.heightFrom(height), width = width.takeIf { hasWidth })
 }
 
 private fun Defect.undoneIf(undone: Boolean) = if (undone) copy(state = DefectState.UNDONE) else this

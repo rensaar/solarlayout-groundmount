@@ -17,6 +17,7 @@ import com.rensaar.solarlayout.site.application.SiteRules
 import com.rensaar.solarlayout.site.application.SiteStores
 import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.application.StartLandFileUpload
+import com.rensaar.solarlayout.site.application.WordList
 import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.TimeZones
 import org.springframework.boot.context.properties.ConfigurationProperties
@@ -68,7 +69,8 @@ class SiteWiring(
         sites: SiteRepository,
         revisions: SiteRevisionRepository,
         setbacks: DefaultSetbacks,
-    ) = SiteStores(imports, sites, revisions, setbacks)
+        wordList: WordList,
+    ) = SiteStores(imports, sites, revisions, setbacks, wordList)
 
     @Bean
     fun siteRules(

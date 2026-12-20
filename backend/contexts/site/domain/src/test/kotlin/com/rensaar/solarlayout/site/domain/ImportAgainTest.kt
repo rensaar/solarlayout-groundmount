@@ -317,12 +317,22 @@ class ImportAgainTest {
     }
 
     @Test
+    fun `a plot that the new file draws as a closed line can be split too`() {
+        val current = revision(field)
+        val edge = line(0 to 0, 60 to 0, 60 to 100, 0 to 100, 0 to 0)
+
+        val split = draft(edge, rectangle(60, 0, 40, 100), current = current).splitPlots(current).single()
+
+        split.pieces.map { it.place to it.isMatched } shouldContainExactly listOf(1 to true, 2 to false)
+    }
+
+    @Test
     fun `a piece joined from 2 areas is 1 piece, not 3`() {
         val current = revision(field)
         val draft =
             draft(rectangle(0, 0, 100, 60), rectangle(0, 70, 50, 30), rectangle(50, 70, 50, 30), current = current)
 
-        val accepted = draft.acceptOutlines(setOf(1, 2), names, current, now)
+        val accepted = draft.acceptOutlines(setOf(1, 2), ObstacleWords(ObstacleWordList.words), names, current, now)
 
         accepted
             .splitPlots(current)
@@ -456,7 +466,7 @@ class ImportAgainTest {
     fun `a correction says whether the shape, the name or the facts changed`() {
         val current = revision(field, rectangle(300, 0, 50, 50), obstacles = listOf(obstacle(roadLine)))
         val draft = draft(field, roadLine, rectangle(300, 0, 50, 40), current = current)
-        val wider = ObstacleDescription(ObstacleKind.ROAD, height = Length(0.0), width = Length(7.0))
+        val wider = ObstacleDescription(ObstacleKind.ROAD, width = Length(7.0))
 
         val changed = draft.describe(1, "North field", null, now).describe(2, "Main road", wider, now)
 

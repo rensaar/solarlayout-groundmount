@@ -19,6 +19,7 @@ import type {
   SiteRevision,
   SiteRevisionSummary,
   ShapeGeometry,
+  SiteSuggestion,
   SuggestedOutline,
 } from "@/domain/site";
 
@@ -57,6 +58,7 @@ export const REVIEW_REFUSALS = [
   "no-such-defect",
   "no-such-match",
   "no-such-outline",
+  "no-such-suggestion",
   "nothing-to-undo",
   "nothing-to-redo",
 ] as const;
@@ -133,6 +135,10 @@ export interface SiteBackend {
   shapesInMapArea(importId: string, area: MapArea): Promise<number[]>;
   /** The outlines that may be the site's boundary, largest first. */
   suggestedOutlines(importId: string): Promise<SuggestedOutline[]>;
+  /** Which of them are the site, and the obstacles of its plots. */
+  suggestion(importId: string): Promise<SiteSuggestion>;
+  /** Marks the suggested obstacles at these places, and leaves the others out. */
+  acceptObstacles(draft: DraftRef, places: number[]): Promise<ReviewOutcome>;
   /** Marks these suggested outlines as plots, by their numbers. */
   acceptOutlines(draft: DraftRef, numbers: number[]): Promise<ReviewOutcome>;
   /** Marks the selected shapes. Obstacles may get their type in the same change. */

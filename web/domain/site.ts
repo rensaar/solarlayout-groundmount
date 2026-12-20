@@ -49,8 +49,8 @@ export type ObstacleType =
  */
 export type VoltageToCheck = "not-known" | "above-table";
 
-/** A fact that only some obstacle types take. Every type takes a height. */
-export type ObstacleFact = "line-voltage" | "line-current" | "width";
+/** A fact that only some obstacle types take. */
+export type ObstacleFact = "height" | "line-voltage" | "line-current" | "width";
 export type LineCurrent = "ac" | "dc";
 export type DefectKind = "gap" | "self-crossing" | "crossing-hole" | "other";
 export type OtherReason =
@@ -62,12 +62,7 @@ export type ChangeKind = "added" | "removed" | "corrected" | "unchanged";
 
 /** What stops a draft from being confirmed. The backend decides. */
 export type BlockerKind =
-  | "open-defect"
-  | "no-type"
-  | "no-height"
-  | "unanswered-match"
-  | "no-plot"
-  | "out-of-date";
+  "open-defect" | "no-type" | "unanswered-match" | "no-plot" | "out-of-date";
 
 /** What is good to know before confirming. It never stops it. */
 export type NoticeKind =
@@ -199,12 +194,16 @@ export interface Part {
 
 /** What is done and what is left in a draft from a file. The backend counts it. */
 export interface ImportProgress {
+  /** Whether a suggested plot still waits for the user. */
+  plotsSuggested: boolean;
+  /** Whether a suggested obstacle still waits for the user. */
+  obstaclesSuggested: boolean;
   /** Areas that may be a boundary once the user resolves their defect, the largest first. */
   areasToFix: { place: number; name?: string }[];
   plotsAccepted: number;
-  /** The plots with an open defect. */
-  plotsToFix: number;
-  obstaclesWithoutFacts: number;
+  /** The plots with an open defect, in the file's order. They are not questions. */
+  plotsToFix: { place: number; name?: string }[];
+  obstaclesWithoutType: number;
   /** Whether the user said that the obstacles are complete, for the plots as they are now. */
   obstaclesChecked: boolean;
   questionsOpen: number;
@@ -309,7 +308,7 @@ export interface DraftShape {
   voltageToCheck?: VoltageToCheck;
   /** Whether it can be joined with others into a plot. */
   joinable: boolean;
-  /** The facts each obstacle type takes on it. A type that is absent takes only a height. */
+  /** The facts each obstacle type takes on it. A type that is absent takes none. */
   factsTaken: { type: ObstacleType; facts: ObstacleFact[] }[];
   /** Why it stops the confirmation. */
   blockers: BlockerKind[];
@@ -381,6 +380,20 @@ export interface SuggestedOutline {
   geometry: Geometry;
 }
 
+/** What an import suggests as the site: its plots, and then the obstacles of the plots it has. */
+export interface SiteSuggestion {
+  /** The numbers of the suggested outlines to accept as plots, the largest first. */
+  outlines: number[];
+  /** In the file's order. */
+  obstacles: {
+    place: number;
+    name: string;
+    type: ObstacleType;
+    /** Absent when it is not known. */
+    lineVoltage?: { value: number; unit: "V" };
+  }[];
+}
+
 /** How many shapes inside 1 plot have no mark yet. */
 export interface ShapesInside {
   place: number;
@@ -404,7 +417,8 @@ export interface Obstacle {
   type: ObstacleType;
   lineVoltage?: Voltage;
   lineCurrent?: LineCurrent;
-  height: Length;
+  /** Only a tree, a building or another obstacle has one. */
+  height?: Length;
   width?: Length;
   /** For an obstacle drawn as an area. */
   area?: Area;

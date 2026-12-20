@@ -43,7 +43,6 @@ const BLOCKERS: readonly ShapeFilter[] = [
   "open-defect",
   "unanswered-match",
   "no-type",
-  "no-height",
 ];
 
 /** The button that is on while a narrower filter is. */
@@ -80,7 +79,6 @@ export const FILTER_KEYS = {
   "open-defect": "openDefect",
   "unanswered-match": "unansweredMatch",
   "no-type": "noType",
-  "no-height": "noHeight",
   "split-plot": "splitPlot",
   "line-to-check": "lineToCheck",
   "joined-plot": "joinedPlot",

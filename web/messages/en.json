@@ -508,10 +508,11 @@
         "shapes-are-fixed": "This draft changes names and facts only, so its shapes stay as they are.",
         "too-few-points": "A plot needs at least 3 points in different places. Select more points, then join them again.",
         "cannot-be-that": "A point cannot be a plot, and joined points cannot be an obstacle. Some shapes with a problem can only be left out. Mark these shapes as something else, or join points into a plot.",
-        "not-an-obstacle": "Only an obstacle has a type, a height and a width. Mark the shape as an obstacle first.",
+        "not-an-obstacle": "Only an obstacle has a type and facts such as a height or a width. Mark the shape as an obstacle first.",
         "no-such-defect": "This problem was already dealt with. The page now shows the shape as it is.",
         "no-such-match": "This match is no longer offered. The page now shows the shape as it is.",
         "no-such-outline": "This outline is no longer suggested. The page now shows the draft as it is.",
+        "no-such-suggestion": "This shape is no longer among the suggested obstacles. The page now shows the draft as it is.",
         "nothing-to-undo": "No change is left to undo. The page now shows the draft as it is.",
         "nothing-to-redo": "No undone change is left to bring back. The page now shows the draft as it is."
       },
@@ -592,10 +593,6 @@
         "noType": {
           "one": "# obstacle without a type",
           "many": "# obstacles without a type"
-        },
-        "noHeight": {
-          "one": "# obstacle without a height",
-          "many": "# obstacles without a height"
         }
       },
       "blockers": {
@@ -808,15 +805,6 @@
         "empty": "Every obstacle has a type",
         "match": "obstacles without a type"
       },
-      "noHeight": {
-        "chip": "No height",
-        "found": {
-          "one": "# obstacle without a height",
-          "many": "# obstacles without a height"
-        },
-        "empty": "Every obstacle has a height",
-        "match": "obstacles without a height"
-      },
       "splitPlot": {
         "chip": "Split plots",
         "found": {
@@ -928,7 +916,7 @@
       "height": "Height",
       "width": "Width",
       "optional": "Optional",
-      "widthHelp": "Height 0 means on the surface. The width is added before the setback, half on each side of the line.",
+      "widthHelp": "The width is added before the setback, half on each side of the line.",
       "voltage": "Voltage",
       "notKnown": "Not known",
       "voltageNotKnown": "Voltage not known",
@@ -942,6 +930,7 @@
         "voltage": "voltage ({value} kV)",
         "voltageNotKnown": "voltage (not known)",
         "current": "current ({value})",
+        "height": "height ({value} m)",
         "width": "width ({value} m)"
       },
       "undo": "Undo",
@@ -1071,7 +1060,7 @@
       "use": {
         "plot": "Plots",
         "obstacle": "Obstacles",
-        "unmarked": "Not marked",
+        "unmarked": "Other shapes",
         "left-out": "Left out"
       },
       "status": {
@@ -1340,6 +1329,20 @@
         }
       },
       "obstacles": {
+        "suggested": {
+          "title": "Are these your obstacles?",
+          "body": "Their names say what they are. Clear any that are not obstacles.",
+          "bodyShort": "Clear any that are not obstacles.",
+          "accept": {
+            "one": "Accept # obstacle",
+            "many": "Accept # obstacles"
+          }
+        },
+        "none": {
+          "title": "No obstacles found",
+          "body": "No shape on or near your plots has a name that says it is an obstacle. You can mark shapes yourself, or continue without any.",
+          "mark": "Mark shapes as obstacles"
+        },
         "title": "Which shapes are obstacles?",
         "body": "Choose a type, then select the shapes in your file, on the map or here.",
         "bodyShort": "Choose a type, then select the shapes.",
@@ -1461,14 +1464,12 @@
         },
         "missing": {
           "no-type": "No type",
-          "no-height": "No height",
           "voltage": "Voltage to check"
         },
         "editor": {
           "saved": "Changes are saved as you make them.",
           "area": "{size}. Changes are saved as you make them.",
           "length": "{size} long. Changes are saved as you make them.",
-          "leaveOut": "Leave {name} out",
           "done": "Done"
         }
       },

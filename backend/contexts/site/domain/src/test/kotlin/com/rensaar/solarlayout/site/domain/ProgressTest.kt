@@ -37,7 +37,10 @@ class ProgressTest {
         ),
     )
 
-    private fun SiteImport.progressNow() = progress(startedFrom).shouldNotBeNull()
+    private val words = ObstacleWords(ObstacleWordList.words)
+    private val suggestions = SiteSuggestions(words, SetbackRules(Setbacks.table))
+
+    private fun SiteImport.progressNow() = progress(startedFrom, suggestions).shouldNotBeNull()
 
     private fun SiteImport.areasToFix() = progressNow().areasToFix.map { it.place }
 
@@ -90,14 +93,14 @@ class ProgressTest {
                 now,
             )
 
-        draft.progress(current.number).shouldBeNull()
+        draft.progress(current.number, suggestions).shouldBeNull()
         shouldThrow<ChangeRefused> { draft.checkObstacles(now) }.reason shouldBe Refusal.SHAPES_ARE_FIXED
     }
 
     @Test
-    fun `an open defect in a used shape is a question, and stays counted once it is answered (A62)`() {
+    fun `an open defect in an obstacle is a question, and stays counted once it is answered (A62)`() {
         val draft = draft(field, crossed(1000), crossed(2000))
-        val used = draft.mark(1, Mark.PLOT).mark(2, Mark.PLOT).mark(3, Mark.OBSTACLE)
+        val used = draft.mark(1, Mark.PLOT).mark(2, Mark.OBSTACLE).mark(3, Mark.OBSTACLE)
         val answered = used.resolve(2, Resolution.KeepPart(0), null, now)
 
         draft.questions() shouldBe (0 to 0)
@@ -110,15 +113,15 @@ class ProgressTest {
     }
 
     @Test
-    fun `a plot with an open defect is to be fixed, and an obstacle with 1 is not a plot to fix`() {
+    fun `a plot with an open defect is to be fixed, and is no question`() {
         val draft = draft(field, crossed(1000), crossed(2000))
         val used = draft.mark(1, Mark.PLOT).mark(2, Mark.PLOT).mark(3, Mark.OBSTACLE)
+        val fixed = used.resolve(2, Resolution.KeepPart(0), null, now)
 
-        used.progressNow().plotsToFix shouldBe 1
-        used
-            .resolve(2, Resolution.KeepPart(0), null, now)
-            .progressNow()
-            .plotsToFix shouldBe 0
+        used.progressNow().plotsToFix shouldContainExactly listOf(PlotToFix(2, "Shape 2"))
+        used.questions() shouldBe (1 to 0)
+        fixed.progressNow().plotsToFix.shouldBeEmpty()
+        fixed.questions() shouldBe (1 to 0)
     }
 
     @Test
@@ -136,17 +139,16 @@ class ProgressTest {
         val current = Drawn.newSite(Drawn.land(field)).revision
         val draft = draft(rectangle(0, 0, 200, 120), rectangle(0, 120, 200, 120), current = current)
 
-        draft.acceptOutlines(setOf(1), names, current, now).questions() shouldBe (1 to 0)
+        draft.acceptOutlines(setOf(1), words, names, current, now).questions() shouldBe (1 to 0)
     }
 
     @Test
-    fun `a missing type or height belongs to the obstacles, and is no question (A62)`() {
+    fun `a missing type belongs to the obstacles, and is no question (A62)`() {
         val marked = draft(field, point(10, 10), point(20, 20)).mark(2, Mark.OBSTACLE).mark(3, Mark.OBSTACLE)
-        val noHeight = marked.describe(2, "Tree", ObstacleDescription(ObstacleKind.TREE), now)
-        val complete = noHeight.describe(2, "Tree", ObstacleDescription(ObstacleKind.TREE, height = Length(4.0)), now)
+        val described = marked.describe(2, "Tree", ObstacleDescription(ObstacleKind.TREE), now)
 
-        noHeight.progressNow().obstaclesWithoutFacts shouldBe 2
-        complete.progressNow().obstaclesWithoutFacts shouldBe 1
+        marked.progressNow().obstaclesWithoutType shouldBe 2
+        described.progressNow().obstaclesWithoutType shouldBe 1
         marked.questions() shouldBe (0 to 0)
     }
 
@@ -159,7 +161,7 @@ class ProgressTest {
         // The obstacles are not checked, which does not stop it (A61).
         accepted.progressNow().readyToConfirm shouldBe true
         accepted.progressNow().plotsAccepted shouldBe 1
-        accepted.progress(currentRevision = 1)?.readyToConfirm shouldBe false
+        accepted.progress(currentRevision = 1, suggestions)?.readyToConfirm shouldBe false
     }
 
     @Test
@@ -174,15 +176,14 @@ class ProgressTest {
 
     @Test
     fun `a mark may give every selected obstacle its type, in 1 change (A65)`() {
-        val road = ObstacleDescription(ObstacleKind.ROAD, height = Length(0.0), width = Length(6.0))
+        val road = ObstacleDescription(ObstacleKind.ROAD, width = Length(6.0))
         val described =
             draft(line(0 to 0, 90 to 0), point(10, 10)).mark(1, Mark.OBSTACLE).describe(1, "Road", road, now)
 
         val lines = described.markBoth(Mark.OBSTACLE, ObstacleKind.TRANSMISSION_LINE)
 
         lines.shapes.map { it.type } shouldContainExactly List(2) { ObstacleType.of(ObstacleKind.TRANSMISSION_LINE) }
-        // A line has no width, and keeps the height it had.
-        lines.shapes.first().let { it.height to it.width } shouldBe (Length(0.0) to null)
+        lines[1].width.shouldBeNull()
         lines.undo(now).shapes shouldBe described.shapes
         // The same type again keeps every fact, and so does a mark without a type.
         described.markBoth(Mark.OBSTACLE, ObstacleKind.ROAD).shapes.first() shouldBe described.shapes.first()

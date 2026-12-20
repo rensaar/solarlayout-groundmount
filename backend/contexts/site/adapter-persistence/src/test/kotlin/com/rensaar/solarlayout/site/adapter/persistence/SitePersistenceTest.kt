@@ -27,18 +27,24 @@ import com.rensaar.solarlayout.site.domain.NotShown
 import com.rensaar.solarlayout.site.domain.NotShownKind
 import com.rensaar.solarlayout.site.domain.ObstacleDescription
 import com.rensaar.solarlayout.site.domain.ObstacleKind
+import com.rensaar.solarlayout.site.domain.ObstacleWordList
+import com.rensaar.solarlayout.site.domain.ObstacleWords
 import com.rensaar.solarlayout.site.domain.OriginalFile
 import com.rensaar.solarlayout.site.domain.OtherReason
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.ProjectToChange
 import com.rensaar.solarlayout.site.domain.RevisedSite
 import com.rensaar.solarlayout.site.domain.Selection
+import com.rensaar.solarlayout.site.domain.SetbackRules
 import com.rensaar.solarlayout.site.domain.Setbacks
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteRevision
+import com.rensaar.solarlayout.site.domain.SiteSuggestions
 import com.rensaar.solarlayout.site.domain.Source
 import com.rensaar.solarlayout.site.domain.UploadedLand
 import com.rensaar.solarlayout.site.domain.UploadedShape
+import com.rensaar.solarlayout.site.domain.UserAction
+import com.rensaar.solarlayout.site.domain.acceptObstacles
 import com.rensaar.solarlayout.site.domain.acceptOutlines
 import com.rensaar.solarlayout.site.domain.canRedo
 import com.rensaar.solarlayout.site.domain.checkObstacles
@@ -93,6 +99,7 @@ import javax.sql.DataSource
     JpaSiteRepository::class,
     JpaSiteRevisionRepository::class,
     JpaDefaultSetbacks::class,
+    JpaWordList::class,
 )
 class SitePersistenceTest {
     @Autowired private lateinit var imports: JpaSiteImportRepository
@@ -102,6 +109,8 @@ class SitePersistenceTest {
     @Autowired private lateinit var revisions: JpaSiteRevisionRepository
 
     @Autowired private lateinit var setbacks: JpaDefaultSetbacks
+
+    @Autowired private lateinit var wordList: JpaWordList
 
     @Autowired private lateinit var scope: CurrentTenant
 
@@ -176,7 +185,7 @@ class SitePersistenceTest {
         val reviewed =
             draft
                 .undoRepair(OPEN, DefectKind.GAP, site.revision, now())
-                .acceptOutlines(setOf(1), Drawn.names, site.revision, now())
+                .acceptOutlines(setOf(1), ObstacleWords(ObstacleWordList.words), Drawn.names, site.revision, now())
                 .mark(Selection.Places(TOWER), Mark.OBSTACLE, Drawn.names, now())
                 .describe(TOWER, "Tower", line, now())
                 .checkObstacles(now())
@@ -399,6 +408,26 @@ class SitePersistenceTest {
     @Test
     fun `the default setbacks are the table the domain expert gave`() {
         read(TenantId.next(ids)) { setbacks.all() } shouldContainExactlyInAnyOrder Setbacks.table
+    }
+
+    @Test
+    fun `the word list is the one the domain expert approved`() {
+        read(TenantId.next(ids)) { wordList.all() } shouldContainExactlyInAnyOrder ObstacleWordList.words
+    }
+
+    @Test
+    fun `accepted obstacles are stored as a change to undo`() {
+        val tenant = TenantId.next(ids)
+        val draft = draft(tenant, ProjectId.next(ids), listOf(shape("Land")))
+        val suggestions = SiteSuggestions(ObstacleWords(ObstacleWordList.words), SetbackRules(Setbacks.table))
+        inTenant(tenant) { imports.add(draft, key, user) }
+
+        inTenant(tenant) {
+            imports.replace(draft.acceptObstacles(emptySet(), suggestions, now()), user)
+        }
+
+        read(tenant) { imports.find(draft.id) }?.changes?.map { it.action } shouldBe
+            listOf(UserAction.ACCEPT_OBSTACLES)
     }
 
     private fun <T> inTenant(

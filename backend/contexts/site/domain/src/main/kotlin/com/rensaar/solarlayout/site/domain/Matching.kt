@@ -190,8 +190,10 @@ private fun Candidate.pieceOf(
 
 /** Without each area that lies inside a larger one, the largest first. The [matched] one always stays. */
 private fun List<Candidate>.withoutThoseInside(matched: Candidate): List<Candidate> {
-    val enclosures = map { Enclosure(it.draft.shape as AreaShape) }
+    // A file may draw a piece as a closed line, so its land is the area it would have as a plot.
+    val areas = map { checkNotNull(it.area) }
+    val enclosures = areas.map(::Enclosure)
     return filterIndexed { index, piece ->
-        piece === matched || enclosures.take(index).none { it.holds(piece.draft.shape) }
+        piece === matched || enclosures.take(index).none { it.holds(areas[index]) }
     }
 }

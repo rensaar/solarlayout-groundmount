@@ -62,9 +62,9 @@ object Drawn {
 
     fun facts(
         kind: ObstacleKind,
-        height: Double = 0.0,
+        height: Double? = if (kind.hasHeight) 0.0 else null,
         width: Double? = null,
-    ) = ObstacleFacts(ObstacleType.of(kind), Length(height), width?.let(::Length))
+    ) = ObstacleFacts(ObstacleType.of(kind), height?.let(::Length), width?.let(::Length))
 
     fun land(
         vararg plots: AreaShape,

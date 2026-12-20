@@ -65,6 +65,14 @@ export async function acceptOutlines(
   return site.acceptOutlines(draft, numbers);
 }
 
+export async function acceptObstacles(
+  site: SiteBackend,
+  draft: DraftRef,
+  places: number[],
+) {
+  return site.acceptObstacles(draft, places);
+}
+
 export async function joinPoints(
   site: SiteBackend,
   draft: DraftRef,

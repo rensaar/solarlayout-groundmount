@@ -34,6 +34,8 @@ export function factsCleared(
     ...(goes("line-voltage") && { voltage: shape.voltage }),
     ...(goes("line-current") &&
       shape.current !== undefined && { current: shape.current }),
+    // A height of 0 was never given.
+    ...(goes("height") && shape.height && { height: shape.height }),
     ...(goes("width") && shape.width !== undefined && { width: shape.width }),
   };
   return Object.keys(cleared).length > 0 ? cleared : undefined;

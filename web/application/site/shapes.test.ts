@@ -124,17 +124,15 @@ describe("a draft's shapes on the map", () => {
   it("ask to check what the API says is missing, and nothing else", () => {
     const shapes = draftShapes(
       [
-        feature(1, { blockers: ["no-height"] }),
-        feature(2, { blockers: ["no-type", "open-defect"] }),
-        feature(3, { voltageToCheck: "not-known" }),
-        // It has no height either, and the API does not ask for one.
-        feature(4, { blockers: ["unanswered-match"] }),
+        feature(1, { blockers: ["no-type", "open-defect"] }),
+        feature(2, { voltageToCheck: "not-known" }),
+        // It has no type either, and the API does not ask for one.
+        feature(3, { blockers: ["unanswered-match"] }),
       ],
       [],
     );
 
     expect(shapes.map((it) => it.statuses)).toEqual([
-      ["to-check"],
       ["to-check"],
       ["to-check"],
       undefined,
@@ -151,7 +149,6 @@ describe("a draft's shapes on the map", () => {
             kind: "line",
             obstacle: {
               type: "transmission-line",
-              height: { value: 25, unit: "m" },
               lineVoltage: { value: 132_000, unit: "V" },
               lineCurrent: "dc",
             },
@@ -164,7 +161,6 @@ describe("a draft's shapes on the map", () => {
 
     expect(tl).toMatchObject({
       obstacleType: "transmission-line",
-      height: 25,
       voltage: 132,
       current: "DC",
     });

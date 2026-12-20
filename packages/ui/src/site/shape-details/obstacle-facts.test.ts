@@ -8,24 +8,28 @@ const shape: SiteShape = {
   name: "1",
   use: "obstacle",
   obstacleType: "road",
+  height: 4,
   width: 6,
   geometry: { type: "Point", coordinates: [77.6, 15.2] },
   factsTaken: [
-    { type: "road", facts: ["width"] },
-    { type: "tree", facts: ["width", "line-current"] },
+    { type: "road", facts: ["height", "width"] },
+    { type: "tree", facts: ["height", "width", "line-current"] },
     { type: "canal", facts: ["line-voltage"] },
   ],
 };
 
 describe("the facts that a new type clears", () => {
   it("are those the API lists for the old type and not for the new one", () => {
-    expect(factsCleared(shape, "building")).toEqual({ width: 6 });
+    expect(factsCleared(shape, "building")).toEqual({
+      height: 4,
+      width: 6,
+    });
     expect(factsCleared(shape, "tree")).toBeUndefined();
   });
 
-  it("leave out one that was never given, except a voltage, which was not known", () => {
+  it("leave out one that was never given, such as a height of 0, except a voltage, which was not known", () => {
     expect(
-      factsCleared({ ...shape, width: undefined }, "building"),
+      factsCleared({ ...shape, height: 0, width: undefined }, "building"),
     ).toBeUndefined();
     expect(
       factsCleared({ ...shape, obstacleType: "canal" }, "building"),

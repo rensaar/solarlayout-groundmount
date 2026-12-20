@@ -15,6 +15,7 @@ import com.rensaar.solarlayout.site.domain.ImportState
 import com.rensaar.solarlayout.site.domain.LineCurrent
 import com.rensaar.solarlayout.site.domain.LineShape
 import com.rensaar.solarlayout.site.domain.ObstacleKind
+import com.rensaar.solarlayout.site.domain.ObstacleWord
 import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.Position
 import com.rensaar.solarlayout.site.domain.ProjectId
@@ -70,6 +71,12 @@ val fakeSetbacks =
     DefaultSetbacks {
         (ObstacleKind.entries - ObstacleKind.TRANSMISSION_LINE + null).map { DefaultSetback(it, Length(5.0)) } +
             DefaultSetback(ObstacleKind.TRANSMISSION_LINE, Length(17.5), Voltage(220_000.0), LineCurrent.AC)
+    }
+
+/** 2 words, 1 of them for a line, whose name may give a voltage. */
+val fakeWordList =
+    WordList {
+        listOf(ObstacleWord("pond", ObstacleKind.WATER_BODY), ObstacleWord("tl", ObstacleKind.TRANSMISSION_LINE))
     }
 
 /**

@@ -49,7 +49,7 @@ export const NotReady = meta.story({
     await expect(linesOf(canvasElement, summary.head.blockers)).toEqual([
       defects,
       plural(1, summary.blocker.unansweredMatch),
-      plural(1, summary.blocker.noHeight),
+      plural(1, summary.blocker.noType),
     ]);
     await expect(linesOf(canvasElement, summary.head.notices)).toEqual([
       plural(2, removed) + removed.action,
@@ -143,7 +143,7 @@ export const Blocked = meta.story({
       c.getByRole("button", { name: words.review.confirm }),
     );
     const alert = await c.findByRole("alert");
-    // 2 defects, 1 match and 1 height are 4 things.
+    // 2 defects, 1 match and 1 type are 4 things.
     await expect(alert).toHaveTextContent(plural(4, confirm.blocked.title));
     await expect(alert).toHaveTextContent(
       fill(confirm.blocked.body.text, {

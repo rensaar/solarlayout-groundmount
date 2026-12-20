@@ -57,12 +57,11 @@ class SiteControllersTest : SiteWebTest() {
         read("/v1/site-imports/$import/shapes").andExpect {
             jsonPath("$.items[0].blockers") { value(empty<String>()) }
             jsonPath("$.items[0].measuredPerimeter.value") { isNumber() }
-            jsonPath("$.items[1].blockers") { value(contains("no-type", "no-height")) }
+            jsonPath("$.items[1].blockers") { value(contains("no-type")) }
             jsonPath("$.items[1].measuredLength.value") { isNumber() }
             jsonPath("$.items[1].factsTaken[?(@.type == 'road')].facts[*]") { value(contains("width")) }
         }
-        val facts = """{"name": "Line", "obstacle": {"type": "transmission-line",
-            "height": {"value": 30.0, "unit": "m"}}}"""
+        val facts = """{"name": "Line", "obstacle": {"type": "transmission-line"}}"""
         review(import, 2, "shapes/2/describe", facts).andExpect { jsonPath("$.linesToCheck") { value(contains(2)) } }
 
         val site = body(review(import, 3, "confirm").andExpect { header { string("ETag", "\"0\"") } })
@@ -135,7 +134,7 @@ class SiteControllersTest : SiteWebTest() {
         val first = start("$SQUARE\n$LINE")
         review(first, 0, "mark", """{"selection": {"places": [1]}, "mark": "plot"}""")
         review(first, 1, "mark", """{"selection": {"places": [2]}, "mark": "obstacle"}""")
-        val road = """{"name": "Road", "obstacle": {"type": "road", "height": {"value": 0, "unit": "m"}}}"""
+        val road = """{"name": "Road", "obstacle": {"type": "road"}}"""
         review(first, 2, "shapes/2/describe", road)
         val site = JsonPath.read<String>(body(review(first, 3, "confirm")), "$.id")
         val line = JsonPath.read<String>(body(read("/v1/sites/$site/revisions/1")), "$.obstacles[0].id")
@@ -407,6 +406,7 @@ class SiteControllersTest : SiteWebTest() {
         "shapes/1/resolve | {\"closeWithStraightLine\": true} | 422 | no-such-defect",
         "shapes/1/describe | {\"name\": \"A\", \"obstacle\": {\"type\": \"tree\"}} | 422 | not-an-obstacle",
         "accept-outlines | {\"numbers\": [9]} | 422 | no-such-outline",
+        "accept-obstacles | {\"places\": [2]} | 422 | no-such-suggestion",
         "shapes/9/describe | {\"name\": \"A\"} | 404 | not-found",
         delimiter = '|',
     )
@@ -430,8 +430,8 @@ class SiteControllersTest : SiteWebTest() {
         val import = start("$OPEN_SQUARE\n$LINE")
         review(import, 0, "mark", """{"selection": {"places": [1]}, "mark": "plot"}""")
         review(import, 1, "mark", """{"selection": {"places": [2]}, "mark": "obstacle"}""").andExpect {
-            jsonPath("$.import.readiness.blockers[*].kind") { value(contains("open-defect", "no-type", "no-height")) }
-            jsonPath("$.import.readiness.blockers[*].count") { value(contains(1, 1, 1)) }
+            jsonPath("$.import.readiness.blockers[*].kind") { value(contains("open-defect", "no-type")) }
+            jsonPath("$.import.readiness.blockers[*].count") { value(contains(1, 1)) }
         }
         // The shapes behind a blocker come from the list and the map, filtered by its kind.
         read("/v1/site-imports/$import/shapes?blocker=no-type").andExpect {
@@ -445,8 +445,8 @@ class SiteControllersTest : SiteWebTest() {
             status { isConflict() }
             match(contract.matches())
             jsonPath("$.type") { value("urn:solarlayout:problem:site-import-not-ready") }
-            jsonPath("$.problems[*].kind") { value(contains("open-defect", "no-type", "no-height")) }
-            jsonPath("$.problems[*].count") { value(contains(1, 1, 1)) }
+            jsonPath("$.problems[*].kind") { value(contains("open-defect", "no-type")) }
+            jsonPath("$.problems[*].count") { value(contains(1, 1)) }
         }
         review(import, 2, "discard").andExpect { jsonPath("$.state") { value("discarded") } }
         mvc.post("/v1/site-imports/$import/discard") { change(null, 3) }.andExpect {

@@ -22,7 +22,10 @@ const percent = new Intl.NumberFormat("en-IN", { style: "percent" });
 
 /** Step 3: what only the user can answer, 1 question at a time. */
 export function useQuestions(w: Wizard): Stage {
-  const [first] = questionsOf(Object.values(w.facts));
+  const [first] = questionsOf(
+    Object.values(w.facts),
+    w.draft.progress?.plotsToFix ?? [],
+  );
   const key = first ? `${first.kind}-${String(first.place)}` : "answered";
   const [look, setLook] = useChoice<string | undefined>(key, undefined);
   const [picking, setPicking] = useState<{

@@ -4,34 +4,41 @@ import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.sharedkernel.Voltage
 
 /**
- * What an obstacle is. [drawnAsCentreline] is true for a kind whose line in a
+ * What an obstacle is. [hasHeight] is true for a kind that can cast a shadow
+ * on the tables (Q79). [drawnAsCentreline] is true for a kind whose line in a
  * file is its middle, so that it may have a width.
  */
 enum class ObstacleKind(
+    val hasHeight: Boolean = false,
     val drawnAsCentreline: Boolean = false,
 ) {
-    TREE,
-    BUILDING,
+    TREE(hasHeight = true),
+    BUILDING(hasHeight = true),
     WATER_BODY,
     STREAM(drawnAsCentreline = true),
     CANAL(drawnAsCentreline = true),
     ROAD(drawnAsCentreline = true),
     TRANSMISSION_LINE,
-    OTHER,
+    OTHER(hasHeight = true),
+    ;
+
+    /** The height that an obstacle of this kind has when the user gave this [height], or none: 0 until then (Q79). */
+    internal fun heightFrom(height: Length?): Length? = if (hasHeight) height ?: Length(0.0) else null
 }
 
-/** A fact that only some obstacle types take. Each type takes a height too. */
-enum class ObstacleFact { LINE_VOLTAGE, LINE_CURRENT, WIDTH }
+/** A fact that only some obstacle types take. */
+enum class ObstacleFact { HEIGHT, LINE_VOLTAGE, LINE_CURRENT, WIDTH }
 
-/** The [facts] that an obstacle of this [kind] takes besides its height; never none. */
+/** The [facts] that an obstacle of this [kind] takes; never none. */
 data class FactsTaken(
     val kind: ObstacleKind,
     val facts: List<ObstacleFact>,
 )
 
-/** The facts that an obstacle of this kind takes when it is drawn as [shape] (Q23, Q34, Q35). */
+/** The facts that an obstacle of this kind takes when it is drawn as [shape] (Q23, Q34, Q35, Q79). */
 internal fun ObstacleKind.factsDrawnAs(shape: Shape): List<ObstacleFact> =
     when {
+        hasHeight -> listOf(ObstacleFact.HEIGHT)
         this == ObstacleKind.TRANSMISSION_LINE -> listOf(ObstacleFact.LINE_VOLTAGE, ObstacleFact.LINE_CURRENT)
         drawnAsCentreline && shape is LineShape -> listOf(ObstacleFact.WIDTH)
         else -> emptyList()
@@ -71,17 +78,18 @@ data class ObstacleType private constructor(
 }
 
 /**
- * What a design must know of an obstacle besides its shape. A [height] of 0
- * is a surface; above 0 it casts a shadow. The [width] is that of a road,
- * stream or canal drawn as a line.
+ * What a design must know of an obstacle besides its shape. The [height] is
+ * that of a tree, a building or another obstacle; above 0 it casts a shadow.
+ * The [width] is that of a road, stream or canal drawn as a line.
  */
 data class ObstacleFacts(
     val type: ObstacleType,
-    val height: Length,
+    val height: Length?,
     val width: Length? = null,
 ) {
     init {
-        require(height.metres >= 0) { "An obstacle's height is 0 or more, not $height" }
+        require((height != null) == type.kind.hasHeight) { "Only a tree, a building or another obstacle has a height" }
+        require(height == null || height.metres >= 0) { "An obstacle's height is 0 or more, not $height" }
         require(width == null || type.kind.drawnAsCentreline) { "Only a road, stream or canal has a width" }
         require(width == null || width.metres > 0) { "A width is more than 0, not $width" }
     }

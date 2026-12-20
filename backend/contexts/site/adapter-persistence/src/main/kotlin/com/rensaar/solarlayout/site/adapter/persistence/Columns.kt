@@ -122,8 +122,8 @@ class FactColumns(
     val height get() = heightMetres?.let(::Length)
     val width get() = widthMetres?.let(::Length)
 
-    /** The facts of a confirmed obstacle, which has a type and a height. */
-    fun toFacts() = ObstacleFacts(checkNotNull(type), checkNotNull(height), width)
+    /** The facts of a confirmed obstacle, which has a type. */
+    fun toFacts() = ObstacleFacts(checkNotNull(type), height, width)
 
     companion object {
         fun of(

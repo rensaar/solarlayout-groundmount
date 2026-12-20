@@ -3,8 +3,12 @@ package com.rensaar.solarlayout.site.domain
 import java.time.Instant
 
 /** What the user did in a draft, as 1 change that Undo reverses (Q78, A59). */
-enum class UserAction {
+enum class UserAction(
+    /** Whether it says that the obstacles are complete, for the plots as it leaves them (A61). */
+    internal val checksObstacles: Boolean = false,
+) {
     ACCEPT_OUTLINES,
+    ACCEPT_OBSTACLES(checksObstacles = true),
     MARK,
     DESCRIBE,
     JOIN_POINTS,
@@ -12,7 +16,7 @@ enum class UserAction {
     UNDO_REPAIR,
     CONFIRM_MATCH,
     MARK_AS_NEW,
-    CHECK_OBSTACLES,
+    CHECK_OBSTACLES(checksObstacles = true),
 }
 
 internal fun SiteImport.refuseClosed() {
@@ -47,7 +51,7 @@ internal fun SiteImport.change(
     val changed =
         acted.copy(
             answered = answered + openQuestions - open,
-            obstaclesChecked = acted.obstaclesChecked && acted.landOfPlots == landOfPlots,
+            obstaclesChecked = action.checksObstacles || (obstaclesChecked && acted.landOfPlots == landOfPlots),
         )
     return changed.copy(changes = changes.with(DraftChange.between(this, changed, action)), updatedAt = at)
 }

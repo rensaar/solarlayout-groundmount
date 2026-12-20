@@ -19,6 +19,7 @@ import com.rensaar.solarlayout.site.application.SiteStores
 import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.application.StartLandFileUpload
 import com.rensaar.solarlayout.site.application.fakeSetbacks
+import com.rensaar.solarlayout.site.application.fakeWordList
 import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.testing.ApiContract
@@ -201,7 +202,7 @@ class SiteWebTestApplication {
         storage: FakeStorage,
         names: DefaultNames,
     ) = SiteUseCases(
-        SiteStores(imports, sites, sites, fakeSetbacks),
+        SiteStores(imports, sites, sites, fakeSetbacks, fakeWordList),
         LandFiles(storage, FakeLandFileReader()),
         { _, id -> id == SiteWebTest.project },
         SiteRules(names) { ZoneId.of("Asia/Kolkata") },

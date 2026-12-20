@@ -36,12 +36,20 @@ export const point = (x: number, y: number): ShapeGeometry => ({
   coordinates: at(x, y),
 });
 
-/** What the API says a shape drawn as a line takes, for each obstacle type. */
-const LINE_FACTS: SiteShape["factsTaken"] = [
+/** What the API says any shape takes, for each obstacle type. */
+export const FACTS: NonNullable<SiteShape["factsTaken"]> = [
+  { type: "tree", facts: ["height"] },
+  { type: "building", facts: ["height"] },
+  { type: "other", facts: ["height"] },
+  { type: "transmission-line", facts: ["line-voltage", "line-current"] },
+];
+
+/** The same for a shape drawn as a line, which may have a width too. */
+const LINE_FACTS: typeof FACTS = [
+  ...FACTS,
   { type: "stream", facts: ["width"] },
   { type: "canal", facts: ["width"] },
   { type: "road", facts: ["width"] },
-  { type: "transmission-line", facts: ["line-voltage", "line-current"] },
 ];
 
 export const PLOT_1: SiteShape = {
@@ -107,7 +115,9 @@ export const PUMP_HOUSE: SiteShape = {
   name: "Pump house",
   folder: ["Obstacles"],
   use: "obstacle",
+  factsTaken: FACTS,
   obstacleType: "building",
+  height: 0,
   geometry: area([
     [185, 85],
     [243, 85],
@@ -128,7 +138,6 @@ export const POWER_LINE: SiteShape = {
   label: "132 kV line · voltage not known",
   use: "obstacle",
   obstacleType: "transmission-line",
-  height: 28,
   geometry: line([-20, -8], [277, 10], [924, 57], [1200, 78]),
 };
 
@@ -140,7 +149,6 @@ export const CANAL: SiteShape = {
   folder: ["Obstacles"],
   use: "obstacle",
   obstacleType: "canal",
-  height: 0,
   geometry: line([18, 464], [258, 426], [480, 452], [620, 485]),
 };
 

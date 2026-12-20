@@ -9,7 +9,7 @@ internal object OutlineSuggestions {
      * The outer boundary of each piece of land that the clean outlines among
      * the [shapes] draw, the largest first, whatever it holds (Q76). Outlines
      * that touch, overlap or lie within 1 m of each other are 1 piece of land
-     * (Q72). Names are never used to guess. No 2 of them share land.
+     * (Q72). Only the order of points comes from names. No 2 of them share land.
      */
     fun suggestFrom(shapes: List<DraftShape>): List<SuggestedOutline> {
         val drawn = shapes.filter { it.joinedFrom.isEmpty() }
@@ -37,13 +37,14 @@ internal object OutlineSuggestions {
     ) = one.zip(other).takeWhile { (a, b) -> a == b }.map { it.first }
 }
 
-/** A clean outline that a file draws, from the area or the lines at [places] (Q69, A44). */
+/** A clean outline that a file draws, from the area, the lines or the points at [places] (Q69, A44). */
 internal class Outline(
     val name: String?,
     val folder: List<String>,
     val places: List<Int>,
     /** As the file draws it, or for an area as it is repaired or resolved. */
     val drawn: AreaShape,
+    /** Whether it is land whatever it holds: an area, or points that were walked. */
     val isArea: Boolean,
     /** Without a defect. */
     val shape: AreaShape,
@@ -57,8 +58,10 @@ internal class Outline(
 /**
  * Each clean outline that the [shapes] draw: an area, or lines of 1 folder
  * that meet. An area counts as it is now, with what the user resolved (A55).
+ * Points draw outlines only when there is nothing else.
  */
 internal fun outlinesDrawnBy(shapes: List<DraftShape>): List<Outline> {
+    if (shapes.all { it.uploaded is PointShape }) return outlinesOfPoints(shapes)
     val byPlace = shapes.associateBy { it.place }
     val areas =
         shapes.mapNotNull { draft ->

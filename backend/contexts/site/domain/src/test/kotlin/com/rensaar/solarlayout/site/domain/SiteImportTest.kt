@@ -182,11 +182,15 @@ class SiteImportTest {
             listOf(ObstacleKind.STREAM, ObstacleKind.CANAL, ObstacleKind.ROAD).map {
                 FactsTaken(it, listOf(ObstacleFact.WIDTH))
             }
+        val withHeight =
+            listOf(ObstacleKind.TREE, ObstacleKind.BUILDING, ObstacleKind.OTHER).map {
+                FactsTaken(it, listOf(ObstacleFact.HEIGHT))
+            }
         val points = draft(point(0, 0), point(300, 0), point(300, 300))
 
-        draft(road)[1].factsTaken shouldContainExactlyInAnyOrder wide + lineFacts
-        draft(field)[1].factsTaken shouldContainExactly listOf(lineFacts)
-        points[1].factsTaken shouldContainExactly listOf(lineFacts)
+        draft(road)[1].factsTaken shouldContainExactlyInAnyOrder wide + withHeight + lineFacts
+        draft(field)[1].factsTaken shouldContainExactlyInAnyOrder withHeight + lineFacts
+        points[1].factsTaken shouldContainExactlyInAnyOrder withHeight + lineFacts
         points[4].factsTaken.shouldBeEmpty()
     }
 
@@ -227,7 +231,7 @@ class SiteImportTest {
     @Test
     fun `changing an obstacle's type clears the facts that no longer apply`() {
         val marked = draft(road).mark(1, Mark.OBSTACLE)
-        val canal = ObstacleDescription(ObstacleKind.CANAL, height = Length(0.0), width = Length(8.0))
+        val canal = ObstacleDescription(ObstacleKind.CANAL, width = Length(8.0))
         val line = canal.copy(kind = ObstacleKind.TRANSMISSION_LINE, lineVoltage = Voltage(33_000.0))
 
         marked.describe(1, "Canal", canal, now)[1].width shouldBe Length(8.0)
@@ -239,6 +243,33 @@ class SiteImportTest {
             .type
             ?.lineVoltage
             .shouldBeNull()
+    }
+
+    @Test
+    fun `only a tree, building or other obstacle takes a height, which is 0 until the user gives one (Q79 to Q81)`() {
+        val marked = draft(point(0, 0)).mark(1, Mark.OBSTACLE)
+
+        fun DraftShape.heightAs(
+            kind: ObstacleKind,
+            given: Length?,
+        ) = marked.describe(place, "Thing", ObstacleDescription(kind, height = given), now)[place].height
+
+        for (kind in ObstacleKind.entries) {
+            val takesOne = kind in setOf(ObstacleKind.TREE, ObstacleKind.BUILDING, ObstacleKind.OTHER)
+            marked[1].heightAs(kind, null) shouldBe Length(0.0).takeIf { takesOne }
+            marked[1].heightAs(kind, Length(9.0)) shouldBe Length(9.0).takeIf { takesOne }
+        }
+    }
+
+    @Test
+    fun `a new type in a mark keeps the height when it takes one, and clears it when it does not (A65)`() {
+        val tree = ObstacleDescription(ObstacleKind.TREE, height = Length(9.0))
+        val marked = draft(point(0, 0)).mark(1, Mark.OBSTACLE).describe(1, "Tree", tree, now)
+
+        fun markedAs(kind: ObstacleKind) = marked.mark(Selection.Places(1), Mark.OBSTACLE, names, now, kind)[1]
+
+        markedAs(ObstacleKind.BUILDING).height shouldBe Length(9.0)
+        markedAs(ObstacleKind.WATER_BODY).height.shouldBeNull()
     }
 
     @Test
@@ -268,7 +299,6 @@ class SiteImportTest {
             listOf(
                 Problem(ProblemKind.OPEN_DEFECT, 1),
                 Problem(ProblemKind.NO_TYPE, 2),
-                Problem(ProblemKind.NO_HEIGHT, 2),
             )
         problemsOf(draft.mark(1, Mark.LEFT_OUT).mark(2, Mark.LEFT_OUT)) shouldContainExactly
             listOf(Problem(ProblemKind.NO_PLOT))
@@ -294,10 +324,9 @@ class SiteImportTest {
                 .describe(2, "Road", ObstacleDescription(ObstacleKind.ROAD), now)
                 .readiness(null, null, rules)
 
-        drawn.shapesWith(ProblemKind.NO_HEIGHT, null) shouldContainExactly setOf(2, 3)
         drawn.shapesWith(ProblemKind.NO_TYPE, null) shouldContainExactly setOf(3)
         drawn.shapesWith(null, NoticeKind.UNMARKED) shouldContainExactly setOf(4)
-        drawn.shapesWith(ProblemKind.NO_HEIGHT, NoticeKind.UNMARKED).shouldBeEmpty()
+        drawn.shapesWith(ProblemKind.NO_TYPE, NoticeKind.UNMARKED).shouldBeEmpty()
         drawn.shapesWith(ProblemKind.NO_PLOT, null).shouldBeEmpty()
     }
 
@@ -316,7 +345,7 @@ class SiteImportTest {
             draft(field, road, power)
                 .mark(1, Mark.PLOT)
                 .mark(3, Mark.OBSTACLE)
-                .describe(3, "Line", ObstacleDescription(ObstacleKind.TRANSMISSION_LINE, height = Length(30.0)), now)
+                .describe(3, "Line", ObstacleDescription(ObstacleKind.TRANSMISSION_LINE), now)
         val ready = draft.readiness(null, null, rules)
 
         ready.blockers.shouldBeEmpty()
@@ -331,7 +360,7 @@ class SiteImportTest {
             draft(field, road, point(5, 5))
                 .mark(1, Mark.PLOT)
                 .mark(2, Mark.OBSTACLE)
-                .describe(2, "Road", ObstacleDescription(ObstacleKind.ROAD, height = Length(0.0)), now)
+                .describe(2, "Road", ObstacleDescription(ObstacleKind.ROAD), now)
 
         val (confirmed, land) = draft.confirm(null, now)
 

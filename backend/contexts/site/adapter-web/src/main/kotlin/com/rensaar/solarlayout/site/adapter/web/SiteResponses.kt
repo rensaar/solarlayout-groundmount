@@ -102,7 +102,7 @@ private fun Obstacle.toResponse(
     id = id.toString(),
     name = name,
     type = facts.type.toResponse(),
-    height = ObstacleHeight(facts.height.metres, ObstacleHeight.Unit.M),
+    height = facts.height?.let { ObstacleHeight(it.metres, ObstacleHeight.Unit.M) },
     voltageToCheck = voltageToCheck?.toResponse(),
     geometry = shape.toGeometry(),
     lineVoltage = facts.type.lineVoltage?.toResponse(),

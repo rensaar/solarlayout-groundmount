@@ -5,10 +5,12 @@ import java.time.Instant
 /**
  * The user says that the suggested outlines with these [numbers], from 1 for
  * the largest, are the land. They become plots (Q68), and each other one is
- * left out, also when it was accepted before (A57).
+ * left out, also when it was accepted before. One that the [words] name as an
+ * obstacle keeps its mark, or stays without one (A57).
  */
 fun SiteImport.acceptOutlines(
     numbers: Set<Int>,
+    words: ObstacleWords,
     names: DefaultNames,
     current: SiteRevision?,
     at: Instant,
@@ -16,7 +18,7 @@ fun SiteImport.acceptOutlines(
     changeShapes(at, UserAction.ACCEPT_OUTLINES) {
         refuseUnless(numbers.all { it in 1..suggestedOutlines.size }, Refusal.NO_SUCH_OUTLINE)
         val land = numbers.sorted().map { suggestedOutlines[it - 1] }
-        val others = suggestedOutlines - land.toSet()
+        val others = (suggestedOutlines - land.toSet()).filterNot(words::nameObstacle)
         val cleared = others.fold(this) { draft, outline -> draft.copy(shapes = draft.leavingOut(outline)) }
         land.fold(cleared) { draft, outline -> draft.copy(shapes = draft.accepting(outline, names, current)) }.shapes
     }
@@ -42,7 +44,7 @@ private fun SiteImport.leavingOut(outline: SuggestedOutline): List<DraftShape> {
  * its parts or inside it (A58). A joined one becomes 1 shape more, after the
  * file's shapes, and is matched like any other (Q24).
  */
-private fun SiteImport.accepting(
+internal fun SiteImport.accepting(
     outline: SuggestedOutline,
     names: DefaultNames,
     current: SiteRevision?,

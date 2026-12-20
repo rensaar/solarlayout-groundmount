@@ -10,6 +10,7 @@ import com.rensaar.solarlayout.site.domain.Area
 import com.rensaar.solarlayout.site.domain.DefaultSetback
 import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.ImportState
+import com.rensaar.solarlayout.site.domain.ObstacleWord
 import com.rensaar.solarlayout.site.domain.Position
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.RevisedSite
@@ -33,6 +34,11 @@ fun interface Projects {
 /** The default setbacks that the system holds, the same for every tenant. */
 fun interface DefaultSetbacks {
     fun all(): List<DefaultSetback>
+}
+
+/** The published word list, which says what a shape's name stands for; the same for every tenant (Q83). */
+fun interface WordList {
+    fun all(): List<ObstacleWord>
 }
 
 /** The sites of the actor's tenant. A site and its new revision are stored together. */

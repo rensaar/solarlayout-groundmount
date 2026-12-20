@@ -80,7 +80,7 @@ internal fun SiteStores.review(
         linesToCheck = import.shapes.voltagesToCheck(setbackRules()).keys,
         changes = startedFrom?.let(import::changesAgainst),
         readiness = readinessOf(import, startedFrom),
-        progress = import.progress(site?.currentRevision),
+        progress = import.progress(site?.currentRevision, siteSuggestions()),
         areaOfPlots = import.areaOfPlots(),
         nextRevision = if (import.isDraft) site.nextRevision else null,
     )

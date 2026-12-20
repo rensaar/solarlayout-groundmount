@@ -20,7 +20,6 @@ const CONFIRMED = SITE.filter(
   ({ use }) => use === "plot" || use === "obstacle",
 ).map((shape) => ({
   ...shape,
-  height: shape.height ?? 4,
   statuses: shape.voltageToCheck ? shape.statuses : undefined,
   ...(shape.id === PLOT_2.id
     ? { overlaps: [{ id: PLOT_3.id, name: PLOT_3.name, area: 4_000 }] }

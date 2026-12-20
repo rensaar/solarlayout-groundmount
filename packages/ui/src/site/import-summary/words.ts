@@ -16,7 +16,6 @@ export interface ImportSummaryWords {
       openDefect: Plural;
       unansweredMatch: Plural;
       noType: Plural;
-      noHeight: Plural;
     };
     blockers: { none: string };
     notice: {

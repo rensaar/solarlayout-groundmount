@@ -43,7 +43,7 @@ class SuggestedOutlinesTest {
     private fun SiteImport.accept(
         vararg numbers: Int,
         current: SiteRevision? = null,
-    ) = acceptOutlines(numbers.toSet(), names, current, now)
+    ) = acceptOutlines(numbers.toSet(), ObstacleWords(ObstacleWordList.words), names, current, now)
 
     @Test
     fun `each area that stands alone is suggested, whatever it holds, the largest first (Q76)`() {
@@ -237,7 +237,7 @@ class SuggestedOutlinesTest {
         one.shapes.map { it.mark } shouldContainExactly listOf(Mark.PLOT, Mark.LEFT_OUT, Mark.OBSTACLE)
         // Nobody is asked about land that the user said is not theirs.
         one.blockers(current.number).map { it.kind } shouldContainExactly
-            listOf(ProblemKind.NO_TYPE, ProblemKind.NO_HEIGHT)
+            listOf(ProblemKind.NO_TYPE)
         one.undo(now).shapes shouldBe all.shapes
     }
 

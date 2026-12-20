@@ -4,11 +4,12 @@ import org.locationtech.jts.geom.util.GeometryFixer
 import java.time.Instant
 
 /**
- * Something in a draft that only the user can decide (A62). A missing type or
- * height is not one: it belongs to the obstacles.
+ * Something in a draft that only the user can decide (A62). A missing type
+ * is not one: it belongs to the obstacles. Nor is an open defect in a plot,
+ * which is a [PlotToFix].
  */
 sealed interface Question {
-    /** How to resolve the open defects of the used shape at [place]. */
+    /** How to resolve the open defects of the obstacle at [place]. */
     data class OpenDefect(
         val place: Int,
     ) : Question
@@ -25,7 +26,7 @@ internal val SiteImport.openQuestions: Set<Question>
         shapes
             .flatMap { shape ->
                 listOfNotNull(
-                    Question.OpenDefect(shape.place).takeIf { shape.isUsed && shape.hasOpenDefect },
+                    Question.OpenDefect(shape.place).takeIf { shape.mark == Mark.OBSTACLE && shape.hasOpenDefect },
                     shape.match?.takeIf { shape.awaitsAnswer }?.let { Question.SameLand(it.id) },
                 )
             }.toSet()
@@ -34,7 +35,7 @@ internal val SiteImport.openQuestions: Set<Question>
 fun SiteImport.checkObstacles(at: Instant): SiteImport =
     change(at, UserAction.CHECK_OBSTACLES) {
         refuseFixedShapes()
-        copy(obstaclesChecked = true)
+        this
     }
 
 /** An area with an open defect that may be a boundary once the user fixes it (A56). */
@@ -43,14 +44,24 @@ data class AreaToFix(
     val name: String?,
 )
 
+/** A plot with an open defect, whose land is not known until the user resolves it. */
+data class PlotToFix(
+    val place: Int,
+    val name: String?,
+)
+
 /** What is done and what is left in a draft from a file, as facts about the draft. */
 data class ImportProgress(
+    /** Whether a suggested plot still waits for the user (Q82). */
+    val plotsSuggested: Boolean,
+    /** Whether a suggested obstacle still waits for the user (Q82). */
+    val obstaclesSuggested: Boolean,
     /** The largest first. */
     val areasToFix: List<AreaToFix>,
     val plotsAccepted: Int,
-    /** The plots with an open defect, whose land is not known until the user resolves it. */
-    val plotsToFix: Int,
-    val obstaclesWithoutFacts: Int,
+    /** In the file's order. */
+    val plotsToFix: List<PlotToFix>,
+    val obstaclesWithoutType: Int,
     val obstaclesChecked: Boolean,
     val questionsOpen: Int,
     val questionsAnswered: Int,
@@ -61,15 +72,21 @@ data class ImportProgress(
 /**
  * The progress of an import from a file, when the site's current revision is
  * [currentRevision]. One that started from the current revision only changes
- * names and facts, so it has none (Q36).
+ * names and facts, so it has none (Q36). The [suggestions] say what still
+ * waits for the user.
  */
-fun SiteImport.progress(currentRevision: Int?): ImportProgress? {
+fun SiteImport.progress(
+    currentRevision: Int?,
+    suggestions: SiteSuggestions,
+): ImportProgress? {
     if (source.editedFrom != null) return null
     return ImportProgress(
+        plotsSuggested = suggestions.plotsWaitIn(this),
+        obstaclesSuggested = suggestions.obstaclesWaitIn(this),
         areasToFix = areasToFix(),
         plotsAccepted = shapes.count { it.mark == Mark.PLOT },
-        plotsToFix = shapes.count { it.mark == Mark.PLOT && it.hasOpenDefect },
-        obstaclesWithoutFacts = shapes.count { it.mark == Mark.OBSTACLE && it.facts == null },
+        plotsToFix = shapes.filter { it.mark == Mark.PLOT && it.hasOpenDefect }.map { PlotToFix(it.place, it.name) },
+        obstaclesWithoutType = shapes.count { it.mark == Mark.OBSTACLE && it.type == null },
         obstaclesChecked = obstaclesChecked,
         questionsOpen = openQuestions.size,
         questionsAnswered = answered.size,

@@ -72,7 +72,7 @@ export interface ObstacleGroupsWords {
 }
 
 export interface CheckWords {
-  summary: { blocker: { noType: Plural; noHeight: Plural } };
+  summary: { blocker: { noType: Plural } };
   wizard: {
     back: string;
     check: {

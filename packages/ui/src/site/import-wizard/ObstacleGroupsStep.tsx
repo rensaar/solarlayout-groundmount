@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronDown, ChevronRight, TriangleAlert } from "lucide-react";
 import { Button, Checkbox, cn, Icon } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
-import { fill, plural } from "../../lib/words";
+import { fill, type Plural, plural } from "../../lib/words";
 import { StepPanel } from "./StepPanel";
 import type { ObstacleGroupsWords } from "./words";
 
@@ -13,7 +13,7 @@ export interface GroupedObstacle {
   name: string;
   /** Beside its name: "220 kV". */
   note?: string;
-  /** What it still lacks: "No height". */
+  /** What it still lacks: "No type". */
   missing?: string;
 }
 
@@ -35,7 +35,10 @@ export interface ObstacleGroupsStepProps {
   /** The ids of the ones that the person says are no obstacle. */
   cleared: readonly string[];
   onClearedChange: (ids: string[]) => void;
-  onOpen: (id: string) => void;
+  /** Opens 1 to correct it. Absent while they are only suggested, so there is nothing to correct yet. */
+  onOpen?: (id: string) => void;
+  /** What the main button says it does with them. Goes on with them when absent. */
+  action?: Plural;
   /** Mark more shapes. */
   onMore: () => void;
   onBack: () => void;
@@ -55,6 +58,7 @@ export function ObstacleGroupsStep({
   cleared,
   onClearedChange,
   onOpen,
+  action = words.wizard.obstacles.keep,
   onMore,
   onBack,
   onNext,
@@ -79,7 +83,7 @@ export function ObstacleGroupsStep({
       link={{ label: say.groups.more, onClick: onMore }}
       back={{ label: words.wizard.back, onClick: onBack }}
       primary={{
-        label: kept === 0 ? say.without : plural(kept, say.keep),
+        label: kept === 0 ? say.without : plural(kept, action),
         onClick: onNext,
       }}
       pending={pending}
@@ -111,7 +115,7 @@ function Group({
   group: ObstacleGroup;
   isKept: (id: string) => boolean;
   onKeep: (ids: readonly string[], on: boolean) => void;
-  onOpen: (id: string) => void;
+  onOpen?: (id: string) => void;
 }) {
   const { groups: say } = words.wizard.obstacles;
   const [open, setOpen] = useState(false);
@@ -180,17 +184,19 @@ function Group({
                   </p>
                 ) : null}
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                aria-label={fill(say.open, { name: it.name })}
-                onClick={() => {
-                  onOpen(it.id);
-                }}
-              >
-                <Icon icon={ChevronRight} />
-              </Button>
+              {onOpen ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  aria-label={fill(say.open, { name: it.name })}
+                  onClick={() => {
+                    onOpen(it.id);
+                  }}
+                >
+                  <Icon icon={ChevronRight} />
+                </Button>
+              ) : null}
             </li>
           ))}
           {rest > 0 ? (
