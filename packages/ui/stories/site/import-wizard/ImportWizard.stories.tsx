@@ -123,6 +123,29 @@ export const GoingOn = meta.story({
   },
 });
 
+/** Back at the first step, the later ones that are finished can still be chosen. */
+export const GoneBack = meta.story({
+  args: {
+    steps: [
+      { id: "boundary", done: true, open: true },
+      { id: "obstacles", done: true, open: true },
+      { id: "questions", done: true, open: true },
+      { id: "check", done: false, open: true },
+    ],
+  },
+  play: async ({ args, canvasElement }) => {
+    const bar = within(
+      await within(canvasElement).findByRole("list", { name: say.label }),
+    );
+    for (const id of ["questions", "check"] as const) {
+      await userEvent.click(
+        bar.getByRole("button", { name: new RegExp(`^${say[id]}`) }),
+      );
+      await expect(args.onStep).toHaveBeenLastCalledWith(id);
+    }
+  },
+});
+
 /** On a phone the title opens the steps. A locked one cannot be opened. */
 export const StepsOnAPhone = meta.story({
   globals: atMobile,

@@ -162,15 +162,22 @@ export function WizardBar(props: WizardBarProps) {
   );
 }
 
-// TODO(finding 23): Stepper knows only the steps before the current one as
-// done, so after going back the later finished steps are reached with the
-// main button. On a phone the sheet offers them.
+/** A finished step after one that is not is locked: it cannot be gone to yet. */
+function stateOf({ id, open, done }: WizardStep, current: WizardStepId) {
+  if (id === current) return "current";
+  if (!open) return "locked";
+  return done ? "done" : "open";
+}
+
 function Steps({ words, steps, current, onStep }: WizardBarProps) {
   const say = words.wizard.steps;
   return (
     <Stepper
       aria-label={say.label}
-      steps={steps.map(({ id }) => ({ label: say[id] }))}
+      steps={steps.map((step) => ({
+        label: say[step.id],
+        state: stateOf(step, current),
+      }))}
       current={steps.findIndex(({ id }) => id === current)}
       doneLabel={say.done}
       onStepSelect={(index) => {
@@ -224,20 +231,16 @@ function StepsSheet({
             <DrawerTitle>{say.label}</DrawerTitle>
           </DrawerHeader>
           <ol>
-            {steps.map(({ id, open: reachable, done }, i) => {
-              const here = id === current;
-              const state = here
-                ? say.state.current
-                : done
-                  ? say.state.done
-                  : reachable
-                    ? ""
-                    : say.state.locked;
+            {steps.map((step, i) => {
+              const { id } = step;
+              const state = stateOf(step, current);
+              const here = state === "current";
+              const done = state === "done";
               return (
                 <li key={id} aria-current={here ? "step" : undefined}>
                   <button
                     type="button"
-                    disabled={!reachable || here}
+                    disabled={here || state === "locked"}
                     onClick={() => {
                       setOpen(false);
                       onStep(id);
@@ -254,7 +257,7 @@ function StepsSheet({
                             : "bg-surface-raised text-muted shadow-button-secondary",
                       )}
                     >
-                      {done && !here ? <Icon icon={Check} size="sm" /> : i + 1}
+                      {done ? <Icon icon={Check} size="sm" /> : i + 1}
                     </span>
                     <span
                       className={cn(
@@ -264,7 +267,9 @@ function StepsSheet({
                     >
                       {say[id]}
                     </span>
-                    <span className="text-sm text-muted">{state}</span>
+                    <span className="text-sm text-muted">
+                      {state === "open" ? "" : say.state[state]}
+                    </span>
                   </button>
                 </li>
               );
