@@ -4,7 +4,7 @@ The aggregates of the Site context, what they hold and the rules they keep. The 
 
 ## Site
 
-Status: Proposed
+Status: Agreed, 20 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram
@@ -126,7 +126,7 @@ classDiagram
 
 ## Site import
 
-Status: Proposed
+Status: Agreed, 20 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram
@@ -336,6 +336,8 @@ classDiagram
 | An obstacle is suggested only inside a suggested plot, across its edge, or within the largest default setback of it.                                                                                                                                                                                                                                              | Assumption (A73)                                             |
 | A shape that has a mark or a match, or that can only be left out, is not suggested as an obstacle. A proposed match still needs the user's answer.                                                                                                                                                                                                                | DDD review; domain expert (Q24)                              |
 | Accepting the suggestion marks its plots and obstacles and says that the obstacles are checked. Other shapes stay unmarked, so confirming leaves them out.                                                                                                                                                                                                        | Domain expert (Q84); Assumption (A75)                        |
+| The suggestion is open while the import suggests land and the user has made no change. An undone change is none.                                                                                                                                                                                                                                                  | Domain expert (Q82); DDD review                              |
+| A suggestion without land cannot be accepted.                                                                                                                                                                                                                                                                                                                     | DDD review                                                   |
 | An outline is accepted while its shape is marked as a plot, however that happened. One that can only be left out is no longer an outline to suggest.                                                                                                                                                                                                              | DDD review (Q56)                                             |
 | A joined outline has no name of its own. Accepting it gives it a name such as "Plot 1", and the folder that its pieces share is shown beside it.                                                                                                                                                                                                                  | Assumption (A49)                                             |
 | A single line that closes on itself is suggested as that line, with its own name. Accepting it marks the line as a plot and adds no shape.                                                                                                                                                                                                                        | Assumption, DDD review                                       |
@@ -391,7 +393,7 @@ classDiagram
 
 ### What the user did, and what is left
 
-Status: Proposed
+Status: Agreed, 20 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram
@@ -415,6 +417,7 @@ classDiagram
         class ImportProgress {
             <<value object>>
             plots accepted: count
+            suggestion open: yes or no
             obstacles without type: count
             obstacles checked: yes or no
             questions open: count
