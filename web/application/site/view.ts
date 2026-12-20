@@ -18,6 +18,7 @@ import type {
   SiteImport,
   SiteRevision,
   SiteRevisionSummary,
+  SiteSuggestion,
   SuggestedOutline,
 } from "@/domain/site";
 
@@ -42,6 +43,10 @@ export function formatLimit(bytes: number): string {
 }
 
 const VOLTS_PER_KILOVOLT = 1000;
+
+/** A line's voltage as engineers write it: "132 kV". */
+export const formatVoltage = ({ value }: { value: number }) =>
+  `${value / VOLTS_PER_KILOVOLT} kV`;
 
 /**
  * A shape's name and facts after a change in its details, as the API takes
@@ -199,6 +204,7 @@ export interface ReviewNow {
   changes: SiteChange[];
   /** The outlines that may be the site's boundary, largest first. */
   outlines: SuggestedOutline[];
+  suggestion: SiteSuggestion;
 }
 
 /** A draft under review: what never changes, and how it is now. */

@@ -194,6 +194,10 @@ export interface Part {
 
 /** What is done and what is left in a draft from a file. The backend counts it. */
 export interface ImportProgress {
+  /** Whether a suggested plot still waits for the user. */
+  plotsSuggested: boolean;
+  /** Whether a suggested obstacle still waits for the user. */
+  obstaclesSuggested: boolean;
   /** Areas that may be a boundary once the user resolves their defect, the largest first. */
   areasToFix: { place: number; name?: string }[];
   plotsAccepted: number;
@@ -374,6 +378,20 @@ export interface SuggestedOutline {
   /** The plot of the current revision that it is, or is a piece of. */
   match?: { id: string; name: string; piece: boolean; shapeChanged: boolean };
   geometry: Geometry;
+}
+
+/** What an import suggests as the site: its plots, and then the obstacles of the plots it has. */
+export interface SiteSuggestion {
+  /** The numbers of the suggested outlines to accept as plots, the largest first. */
+  outlines: number[];
+  /** In the file's order. */
+  obstacles: {
+    place: number;
+    name: string;
+    type: ObstacleType;
+    /** Absent when it is not known. */
+    lineVoltage?: { value: number; unit: "V" };
+  }[];
 }
 
 /** How many shapes inside 1 plot have no mark yet. */

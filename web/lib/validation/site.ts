@@ -80,6 +80,11 @@ export const acceptSchema = draftSchema.extend({
   numbers: z.array(z.number().int().positive()).min(1),
 });
 
+/** The places of the suggested obstacles to mark. None means that none is an obstacle. */
+export const acceptObstaclesSchema = draftSchema.extend({
+  places: z.array(placeSchema),
+});
+
 export const joinSchema = draftSchema.extend({ places: placesSchema });
 
 export const resolveSchema = draftSchema.extend({

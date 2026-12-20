@@ -18,6 +18,7 @@ import type {
 import { messages } from "@/lib/messages";
 import { projectPath, reviewPath, sitePath } from "@/lib/routes";
 import {
+  acceptObstaclesSchema,
   acceptSchema,
   candidatesSchema,
   describeSchema,
@@ -199,6 +200,11 @@ export async function shapesInMapArea(request: unknown): Promise<string[]> {
 export async function acceptOutlines(request: unknown): Promise<ReviewStep> {
   const input = acceptSchema.parse(request);
   return stepOf(input, await site.acceptOutlines(refOf(input), input.numbers));
+}
+
+export async function acceptObstacles(request: unknown): Promise<ReviewStep> {
+  const input = acceptObstaclesSchema.parse(request);
+  return stepOf(input, await site.acceptObstacles(refOf(input), input.places));
 }
 
 export async function joinPoints(request: unknown): Promise<ReviewStep> {

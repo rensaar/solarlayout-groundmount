@@ -21,6 +21,7 @@ import type {
   SiteImportOverview,
   SiteRevision,
   SiteRevisionSummary,
+  SiteSuggestion,
   SuggestedOutline,
 } from "@/domain/site";
 import { ApiError } from "./api-error";
@@ -151,6 +152,23 @@ export function apiSite(client: ApiClient): SiteBackend {
         cursor = cursorOf(data.next);
       } while (cursor !== undefined);
       return items;
+    },
+
+    async suggestion(importId) {
+      const { data, error, response } = await api.GET(
+        "/v1/site-imports/{importId}/suggestion",
+        { params: { path: { importId } } },
+      );
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data as SiteSuggestion;
+    },
+
+    async acceptObstacles(draft, places) {
+      const answer = await api.POST(
+        "/v1/site-imports/{importId}/accept-obstacles",
+        { params: ifMatch(draft), body: { places } },
+      );
+      return reviewOutcome(answer);
     },
 
     async acceptOutlines(draft, numbers) {

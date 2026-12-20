@@ -84,7 +84,9 @@ export function useReview({ now: first, geometry }: Review) {
     /** The parts of each boundary that crosses itself, by its id on the map. */
     parts,
     changes: now.changes,
+    /** Every outline that the file draws, with those that are not suggested as the site. */
     outlines: now.outlines,
+    suggestion: now.suggestion,
     reread,
   };
 }

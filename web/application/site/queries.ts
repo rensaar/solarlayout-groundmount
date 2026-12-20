@@ -68,13 +68,14 @@ export async function reread(
   importId: string,
   also: Reread,
 ): Promise<Omit<ReviewNow, "import"> & { import: SiteImport | null }> {
-  const [found, facts, changes, outlines] = await Promise.all([
+  const [found, facts, changes, outlines, suggestion] = await Promise.all([
     also.import ? site.findImport(importId) : null,
     site.facts(importId),
     also.changes ? site.changes(importId) : [],
     also.outlines ? site.suggestedOutlines(importId) : [],
+    site.suggestion(importId),
   ]);
-  return { import: found, facts, changes, outlines };
+  return { import: found, facts, changes, outlines, suggestion };
 }
 
 /** What a list of a draft's shapes can be narrowed to: to resolve, or 1 blocker or notice that is about shapes. */

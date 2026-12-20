@@ -3,6 +3,8 @@ import type { DraftShape, ImportProgress } from "@/domain/site";
 import { boundaryView, currentStep, questionsOf, stepsOf } from "./wizard";
 
 const progress = (facts: Partial<ImportProgress> = {}): ImportProgress => ({
+  plotsSuggested: false,
+  obstaclesSuggested: false,
   areasToFix: [],
   plotsAccepted: 0,
   plotsToFix: [],

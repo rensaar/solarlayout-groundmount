@@ -270,3 +270,42 @@ export const CheckAgain = meta.story({
     </Panel>
   ),
 });
+
+/** Obstacles that the names in a file suggest. They cannot be opened until they are accepted. */
+export const SuggestedObstacles = meta.story({
+  tags: ["!test"],
+  render: () => (
+    <Panel>
+      <ObstacleGroupsStep
+        words={words}
+        title={obstacles.suggested.title}
+        body={obstacles.suggested.body}
+        action={obstacles.suggested.accept}
+        groups={[
+          {
+            id: "transmission-line",
+            name: obstacles.groups.name["transmission-line"],
+            obstacles: [
+              { id: "tl-1", name: "TL 220", note: "220 kV" },
+              {
+                id: "tl-2",
+                name: "TL-1",
+                missing: words.details.voltageNotKnown,
+              },
+            ],
+          },
+          {
+            id: "water-body",
+            name: obstacles.groups.name["water-body"],
+            obstacles: [{ id: "pond", name: "Farm pond", note: "0.47 ha" }],
+          },
+        ]}
+        cleared={[]}
+        onClearedChange={fn()}
+        onMore={fn()}
+        onBack={fn()}
+        onNext={fn()}
+      />
+    </Panel>
+  ),
+});

@@ -3,6 +3,7 @@ import { Field, Select } from "@rensaar/ui";
 import {
   type ObstacleGroup,
   ObstacleGroupsStep,
+  type ObstacleGroupsStepProps,
   StepPanel,
   type StepPanelProps,
   useWizardSize,
@@ -19,8 +20,10 @@ import {
   descriptionOf,
   formatArea,
   formatLength,
+  formatVoltage,
 } from "@/application/site/view";
 import {
+  acceptObstacles,
   checkObstacles,
   describeShape,
   markShapes,
@@ -55,8 +58,11 @@ export function useObstacles(w: Wizard): Stage & {
   show: (what: Listed | "all" | { id: string }) => void;
 } {
   const { draft, shapes, facts } = w;
-  // A new file for a site starts with the obstacles that the site has.
-  const [marking, setMarking] = useState(w.from === undefined);
+  /** The list of the marked obstacles, or the file's shapes to mark. Until the user picks one, the draft says which. */
+  const [screen, setScreen] = useState<"list" | "mark">();
+  /** The user went through the marked obstacles, which come before the suggested ones. */
+  const [kept, setKept] = useState(false);
+  const [refused, setRefused] = useState<readonly string[]>([]);
   const [only, setOnly] = useState<Listed>();
   const [editing, setEditing] = useState<string>();
   const [type, setType] = useState<ObstacleType>();
@@ -99,13 +105,17 @@ export function useObstacles(w: Wizard): Stage & {
   const show = (what: Listed | "all" | { id: string }) => {
     if (typeof what !== "string") return setEditing(what.id);
     setEditing(undefined);
-    setMarking(true);
+    setScreen(what === "marked" ? "list" : "mark");
     setOnly(what === "all" ? undefined : what);
   };
   const focus = shapes.filter((it) => it.use === "plot").map((it) => it.id);
   const toBoundary = { label: back, onClick: () => w.go("boundary") };
+  const checked = draft.progress?.obstaclesChecked === true;
+  const waiting = draft.progress?.obstaclesSuggested === true;
   const next = () => {
-    if (draft.progress?.obstaclesChecked) return w.go();
+    setScreen(undefined);
+    if (waiting) return setKept(true);
+    if (checked) return w.go();
     w.change(
       (version) => checkObstacles({ ...w.ref, version }),
       () => w.go(),
@@ -134,20 +144,6 @@ export function useObstacles(w: Wizard): Stage & {
         <StepPanel
           title={name}
           body={body}
-          link={{
-            label: fill(say.editor.leaveOut, { name }),
-            onClick: () => {
-              setEditing(undefined);
-              w.change((version) =>
-                markShapes({
-                  ...w.ref,
-                  version,
-                  selection: { places: [Number(shape.id)] },
-                  mark: "left-out",
-                }),
-              );
-            },
-          }}
           primary={{
             label: say.editor.done,
             onClick: () => setEditing(undefined),
@@ -186,7 +182,12 @@ export function useObstacles(w: Wizard): Stage & {
     };
   }
 
-  if (w.from && !marking && obstacles.length > 0) {
+  // The marked obstacles come first, then the suggested ones.
+  const isListFirst = !(kept && waiting);
+  if (
+    obstacles.length > 0 &&
+    (screen === "list" || (screen === undefined && isListFirst))
+  ) {
     const gone = new Set(cleared);
     const changeOf = new Map(
       w.changes.map((it) => [String(it.place), it.kind]),
@@ -194,7 +195,17 @@ export function useObstacles(w: Wizard): Stage & {
     const asBefore = obstacles.every(
       (it) => changeOf.get(it.id) === "unchanged",
     );
-    const revision = w.from.number;
+    const heading = w.from
+      ? {
+          title: say.again.title,
+          body: fill(
+            asBefore
+              ? plural(obstacles.length, say.again.same)
+              : say.again.changed,
+            { revision: w.from.number },
+          ),
+        }
+      : { title: say.suggested.title, body: say.suggested.bodyShort };
     return {
       show,
       screen: "obstacle-groups",
@@ -202,14 +213,11 @@ export function useObstacles(w: Wizard): Stage & {
       panel: (
         <ObstacleGroupsStep
           words={words}
-          title={say.again.title}
-          body={fill(
-            asBefore
-              ? plural(obstacles.length, say.again.same)
-              : say.again.changed,
-            { revision },
-          )}
-          groups={groupsOf(obstacles, (id) => changeOf.get(id), missing)}
+          {...heading}
+          groups={groupsOf(obstacles, {
+            changeOf: w.from && ((id) => changeOf.get(id)),
+            missing,
+          })}
           cleared={cleared}
           onClearedChange={setCleared}
           onOpen={(id) => show({ id })}
@@ -225,9 +233,9 @@ export function useObstacles(w: Wizard): Stage & {
                   selection: { places: cleared.map(Number) },
                   mark: "left-out",
                 }),
-              draft.progress?.obstaclesChecked ? () => w.go() : undefined,
+              checked ? next : undefined,
             );
-            if (!draft.progress?.obstaclesChecked) next();
+            if (!checked) next();
           }}
           pending={w.pending}
         />
@@ -243,40 +251,136 @@ export function useObstacles(w: Wizard): Stage & {
     };
   }
 
-  const primary =
-    selected.length === 0
-      ? {
-          label:
-            obstacles.length === 0
-              ? say.without
-              : plural(obstacles.length, say.keep),
-          onClick: next,
-        }
-      : {
-          label: type ? plural(selected.length, say.mark[type]) : say.needsType,
-          disabled: type === undefined,
-          onClick: () => {
-            if (!type) return;
-            const sent = selected.length;
+  if (waiting && screen === undefined) {
+    const out = new Set(refused);
+    const byPlace = new Map(
+      w.suggestion.obstacles.map((it) => [String(it.place), it]),
+    );
+    const asSuggested = (it: SiteShape): SiteShape => {
+      const found = byPlace.get(it.id);
+      if (!found) return it;
+      if (out.has(it.id)) return { ...it, use: "unmarked" };
+      return { ...it, use: "obstacle", obstacleType: found.type };
+    };
+    const suggested = [...byPlace].flatMap(([id, it]) => {
+      const shape = w.byId.get(id);
+      return shape ? [{ ...shape, obstacleType: it.type }] : [];
+    });
+    return {
+      show,
+      screen: "suggested-obstacles",
+      focus,
+      panel: (
+        <SuggestedObstacles
+          groups={groupsOf(suggested, {
+            noteOf: (it) => {
+              const volts = byPlace.get(it.id)?.lineVoltage;
+              return volts ? formatVoltage(volts) : sizeOf(it);
+            },
+            missing: ({ id, obstacleType }) =>
+              obstacleType === "transmission-line" &&
+              byPlace.get(id)?.lineVoltage === undefined
+                ? words.details.voltageNotKnown
+                : undefined,
+          })}
+          cleared={refused}
+          onClearedChange={setRefused}
+          onMore={() => show("all")}
+          onBack={
+            obstacles.length > 0 ? () => setKept(false) : toBoundary.onClick
+          }
+          onNext={() =>
             w.change(
               (version) =>
-                markShapes({
+                acceptObstacles({
                   ...w.ref,
                   version,
-                  selection: selectionOf(
-                    selected,
-                    shapes,
-                    draft.version,
-                    sweep.swept(),
-                  ),
-                  mark: "obstacle",
-                  type,
+                  places: suggested
+                    .filter((it) => !out.has(it.id))
+                    .map((it) => Number(it.id)),
                 }),
-              (passed) =>
-                w.say(plural(sent - passed, say.marked[type]), "last"),
-            );
-          },
-        };
+              () => w.go(),
+            )
+          }
+          pending={w.pending}
+        />
+      ),
+      map: {
+        shapes: w.onMap.map(asSuggested),
+        toggles: true,
+        onSelectedIdsChange: ([id]) => {
+          if (id === undefined || !byPlace.has(id)) return;
+          setRefused(
+            out.has(id) ? refused.filter((it) => it !== id) : [...refused, id],
+          );
+        },
+      },
+    };
+  }
+
+  // In a new file for a site, one of its obstacles may still wait for its match.
+  if (!w.from && screen === undefined && obstacles.length === 0 && !checked)
+    return {
+      show,
+      screen: "no-obstacles",
+      focus,
+      panel: (
+        <StepPanel
+          title={say.none.title}
+          body={say.none.body}
+          link={{ label: say.none.mark, onClick: () => show("all") }}
+          back={toBoundary}
+          primary={{ label: say.without, onClick: next }}
+          pending={w.pending}
+        />
+      ),
+    };
+
+  const toSuggestions = {
+    label: choose.land.suggestions,
+    onClick: () => {
+      setScreen(undefined);
+      setKept(true);
+    },
+  };
+  const primary =
+    selected.length === 0 && waiting
+      ? toSuggestions
+      : selected.length === 0
+        ? {
+            label:
+              obstacles.length === 0
+                ? say.without
+                : plural(obstacles.length, say.keep),
+            onClick: next,
+          }
+        : {
+            label: type
+              ? plural(selected.length, say.mark[type])
+              : say.needsType,
+            disabled: type === undefined,
+            onClick: () => {
+              if (!type) return;
+              const sent = selected.length;
+              w.change(
+                (version) =>
+                  markShapes({
+                    ...w.ref,
+                    version,
+                    selection: selectionOf(
+                      selected,
+                      shapes,
+                      draft.version,
+                      sweep.swept(),
+                    ),
+                    mark: "obstacle",
+                    type,
+                  }),
+                (passed) =>
+                  w.say(plural(sent - passed, say.marked[type]), "last"),
+              );
+            },
+          };
   return {
     show,
     screen: "mark-obstacles",
@@ -302,14 +406,16 @@ export function useObstacles(w: Wizard): Stage & {
           only: listed ? isListed : undefined,
         }}
         link={
-          obstacles.length === 0
-            ? undefined
-            : listed
-              ? { label: say.seeAll, onClick: () => show("all") }
-              : {
-                  label: plural(obstacles.length, say.see),
-                  onClick: () => show("marked"),
-                }
+          waiting && selected.length > 0
+            ? toSuggestions
+            : waiting || obstacles.length === 0
+              ? undefined
+              : listed
+                ? { label: say.seeAll, onClick: () => show("all") }
+                : {
+                    label: plural(obstacles.length, say.see),
+                    onClick: () => show("marked"),
+                  }
         }
         back={toBoundary}
         primary={primary}
@@ -324,6 +430,23 @@ export function useObstacles(w: Wizard): Stage & {
       toggles: true,
     },
   };
+}
+
+/** The obstacles that the names in the file suggest, all selected. */
+function SuggestedObstacles(
+  props: Omit<ObstacleGroupsStepProps, "words" | "title" | "body" | "action">,
+) {
+  const phone = useWizardSize() === "phone";
+  const { title, body, bodyShort, accept } = say.suggested;
+  return (
+    <ObstacleGroupsStep
+      {...props}
+      words={words}
+      title={title}
+      body={phone ? bodyShort : body}
+      action={accept}
+    />
+  );
 }
 
 function MarkObstacles({
@@ -379,35 +502,47 @@ function MarkObstacles({
   );
 }
 
-/** The obstacles by type, each with what the new file does to it. */
+/** The obstacles by type. With [changeOf], each type says what the new file does to it. */
 function groupsOf(
   obstacles: readonly SiteShape[],
-  changeOf: (id: string) => SiteChange["kind"] | undefined,
-  missing: (shape: SiteShape) => string | undefined,
+  {
+    changeOf,
+    missing,
+    noteOf = sizeOf,
+  }: {
+    changeOf?: (id: string) => SiteChange["kind"] | undefined;
+    missing: (shape: SiteShape) => string | undefined;
+    noteOf?: (shape: SiteShape) => string | undefined;
+  },
 ): ObstacleGroup[] {
   const { groups } = say;
-  return [...GROUPS, undefined].flatMap((type) => {
-    const mine = obstacles.filter((it) => it.obstacleType === type);
-    if (mine.length === 0) return [];
+  const changesIn = (
+    mine: readonly SiteShape[],
+    of: NonNullable<typeof changeOf>,
+  ) => {
     const count = (kind: SiteChange["kind"]) =>
-      mine.filter((it) => changeOf(it.id) === kind).length;
+      mine.filter((it) => of(it.id) === kind).length;
     const [added, corrected] = [count("added"), count("corrected")];
     const notes = [
       corrected > 0 ? plural(corrected, groups.changed) : undefined,
       added > 0 ? plural(added, groups.added) : undefined,
     ].filter(Boolean);
+    return notes.length > 0
+      ? notes.join(words.details.head.separator)
+      : words.wizard.boundary.match.same;
+  };
+  return [...GROUPS, undefined].flatMap((type) => {
+    const mine = obstacles.filter((it) => it.obstacleType === type);
+    if (mine.length === 0) return [];
     return [
       {
         id: type ?? "none",
         name: type ? groups.name[type] : say.missing["no-type"],
-        note:
-          notes.length > 0
-            ? notes.join(words.details.head.separator)
-            : words.wizard.boundary.match.same,
+        note: changeOf && changesIn(mine, changeOf),
         obstacles: mine.map((it) => ({
           id: it.id,
           name: nameOf(it, it.id),
-          note: sizeOf(it),
+          note: noteOf(it),
           missing: missing(it),
         })),
       },
