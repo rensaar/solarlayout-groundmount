@@ -164,8 +164,30 @@ export async function markShapes(request: unknown): Promise<ReviewStep> {
   const input = markSchema.parse(request);
   return stepOf(
     input,
-    await site.markShapes(refOf(input), input.selection, input.mark),
+    await site.markShapes(
+      refOf(input),
+      input.selection,
+      input.mark,
+      input.type,
+    ),
   );
+}
+
+/** Takes back the draft's last change. */
+export async function undoChange(request: unknown): Promise<ReviewStep> {
+  const input = draftSchema.parse(request);
+  return stepOf(input, await site.undoChange(refOf(input)));
+}
+
+export async function redoChange(request: unknown): Promise<ReviewStep> {
+  const input = draftSchema.parse(request);
+  return stepOf(input, await site.redoChange(refOf(input)));
+}
+
+/** The obstacles are complete, also when there is none. */
+export async function checkObstacles(request: unknown): Promise<ReviewStep> {
+  const input = draftSchema.parse(request);
+  return stepOf(input, await site.checkObstacles(refOf(input)));
 }
 
 /** The ids of the shapes that a map area selects: those wholly inside it. */

@@ -1,4 +1,9 @@
-import type { Mark, ObstacleDescription, Selection } from "@/domain/site";
+import type {
+  Mark,
+  ObstacleDescription,
+  ObstacleType,
+  Selection,
+} from "@/domain/site";
 import type { DraftRef, SiteBackend } from "./ports";
 
 // Each change is the backend's: these only pass on what the person did,
@@ -35,8 +40,21 @@ export async function mark(
   draft: DraftRef,
   selection: Selection,
   as: Mark,
+  type?: ObstacleType,
 ) {
-  return site.mark(draft, selection, as);
+  return site.mark(draft, selection, as, type);
+}
+
+export async function undo(site: SiteBackend, draft: DraftRef) {
+  return site.undo(draft);
+}
+
+export async function redo(site: SiteBackend, draft: DraftRef) {
+  return site.redo(draft);
+}
+
+export async function checkObstacles(site: SiteBackend, draft: DraftRef) {
+  return site.checkObstacles(draft);
 }
 
 export async function acceptOutlines(

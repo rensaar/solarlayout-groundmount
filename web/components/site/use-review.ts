@@ -58,6 +58,10 @@ export function useReview({ now: first, geometry }: Review) {
     [geometry, facts, draft.overlaps],
   );
   const byId = useMemo(
+    () => new Map(shapes.map((it) => [it.id, it])),
+    [shapes],
+  );
+  const factsById = useMemo(
     () => Object.fromEntries(facts.shapes.map((it) => [String(it.place), it])),
     [facts],
   );
@@ -73,8 +77,10 @@ export function useReview({ now: first, geometry }: Review) {
   return {
     draft,
     shapes,
+    /** Each shape, by its id on the map. */
+    byId,
     /** Each shape's facts, by its id on the map. */
-    facts: byId,
+    facts: factsById,
     /** The parts of each boundary that crosses itself, by its id on the map. */
     parts,
     changes: now.changes,

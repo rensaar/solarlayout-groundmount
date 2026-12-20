@@ -1533,7 +1533,7 @@
         "at": "{number} of {count}",
         "first": "Fix this area first",
         "options": "Your choices",
-        "unnamed": "This shape",
+        "unnamed": "Shape {number}",
         "open": {
           "title": "{name} is open",
           "body": "The boundary of {name} is open. Its ends are {gap} apart, and only a gap of up to {limit} is closed for you.",

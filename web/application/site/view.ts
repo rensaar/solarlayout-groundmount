@@ -219,4 +219,6 @@ export interface Review {
   geometry: ShapeGeometry[];
   /** The plots and obstacles of the revision the draft started from, by their ID, for its matches. */
   land: Record<string, CurrentLand>;
+  /** The revision that the draft started from, to compare with. */
+  from?: { number: number; area: Area };
 }

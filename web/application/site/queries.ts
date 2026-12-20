@@ -51,6 +51,7 @@ export async function review(
         },
       ]),
     ]) as Record<string, CurrentLand>,
+    ...(from ? { from: { number: from.number, area: from.area } } : {}),
   };
 }
 

@@ -42,9 +42,22 @@ const selectionSchema = z.union([
   z.object({ mapArea: mapAreaSchema }),
 ]);
 
+const obstacleTypeSchema = z.enum([
+  "tree",
+  "building",
+  "water-body",
+  "stream",
+  "canal",
+  "road",
+  "transmission-line",
+  "other",
+]);
+
 export const markSchema = draftSchema.extend({
   selection: selectionSchema,
   mark: z.enum(["plot", "obstacle", "left-out"]),
+  /** With obstacle only: the type they all get. */
+  type: obstacleTypeSchema.optional(),
 });
 
 /** What to read of a draft again, beside its facts. */
@@ -102,18 +115,7 @@ export const describeSchema = draftSchema.extend({
   name: z.string().max(255),
   obstacle: z
     .object({
-      type: z
-        .enum([
-          "tree",
-          "building",
-          "water-body",
-          "stream",
-          "canal",
-          "road",
-          "transmission-line",
-          "other",
-        ])
-        .optional(),
+      type: obstacleTypeSchema.optional(),
       height: length.optional(),
       width: length.optional(),
       lineVoltage: z

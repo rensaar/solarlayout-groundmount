@@ -7,6 +7,7 @@ import type {
   MapArea,
   Mark,
   ObstacleDescription,
+  ObstacleType,
   Selection,
 } from "@/domain/site";
 import { apiSite } from "@/infrastructure/api-site";
@@ -96,8 +97,21 @@ export async function markShapes(
   draft: DraftRef,
   selection: Selection,
   as: Mark,
+  type?: ObstacleType,
 ) {
-  return commands.mark(await site(), draft, selection, as);
+  return commands.mark(await site(), draft, selection, as, type);
+}
+
+export async function undoChange(draft: DraftRef) {
+  return commands.undo(await site(), draft);
+}
+
+export async function redoChange(draft: DraftRef) {
+  return commands.redo(await site(), draft);
+}
+
+export async function checkObstacles(draft: DraftRef) {
+  return commands.checkObstacles(await site(), draft);
 }
 
 /** The places of the shapes that a map area selects, as the backend finds them. */

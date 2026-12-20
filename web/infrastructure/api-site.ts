@@ -169,15 +169,37 @@ export function apiSite(client: ApiClient): SiteBackend {
       return reviewOutcome(answer);
     },
 
-    async mark(draft, selection, mark) {
+    async mark(draft, selection, mark, type) {
       const answer = await api.POST("/v1/site-imports/{importId}/mark", {
         params: ifMatch(draft),
-        body: { selection, mark },
+        body: { selection, mark, type },
       });
       const outcome = reviewOutcome({ ...answer, data: answer.data?.import });
       return outcome.ok
         ? { ...outcome, passedOver: answer.data?.passedOver }
         : outcome;
+    },
+
+    async undo(draft) {
+      const answer = await api.POST("/v1/site-imports/{importId}/undo", {
+        params: ifMatch(draft),
+      });
+      return reviewOutcome(answer);
+    },
+
+    async redo(draft) {
+      const answer = await api.POST("/v1/site-imports/{importId}/redo", {
+        params: ifMatch(draft),
+      });
+      return reviewOutcome(answer);
+    },
+
+    async checkObstacles(draft) {
+      const answer = await api.POST(
+        "/v1/site-imports/{importId}/check-obstacles",
+        { params: ifMatch(draft) },
+      );
+      return reviewOutcome(answer);
     },
 
     async joinPoints(draft, selection) {

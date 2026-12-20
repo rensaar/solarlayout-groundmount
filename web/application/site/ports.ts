@@ -9,6 +9,7 @@ import type {
   MatchCandidates,
   NoticeKind,
   ObstacleDescription,
+  ObstacleType,
   PassedOver,
   Selection,
   Site,
@@ -57,6 +58,8 @@ export const REVIEW_REFUSALS = [
   "no-such-match",
   "no-such-outline",
   "not-a-plot",
+  "nothing-to-undo",
+  "nothing-to-redo",
 ] as const;
 export type ReviewRefusal = (typeof REVIEW_REFUSALS)[number];
 
@@ -135,11 +138,19 @@ export interface SiteBackend {
   acceptOutlines(draft: DraftRef, numbers: number[]): Promise<ReviewOutcome>;
   /** Leaves out each shape inside this plot that has no mark. */
   leaveOutRest(draft: DraftRef, plot: number): Promise<ReviewOutcome>;
+  /** Marks the selected shapes. Obstacles may get their type in the same change. */
   mark(
     draft: DraftRef,
     selection: Selection,
     mark: Mark,
+    type?: ObstacleType,
   ): Promise<ReviewOutcome>;
+  /** Takes back the draft's last change. */
+  undo(draft: DraftRef): Promise<ReviewOutcome>;
+  /** Makes the last change that was undone again. */
+  redo(draft: DraftRef): Promise<ReviewOutcome>;
+  /** The user says that the obstacles are complete, also when there is none. */
+  checkObstacles(draft: DraftRef): Promise<ReviewOutcome>;
   joinPoints(draft: DraftRef, selection: Selection): Promise<ReviewOutcome>;
   resolveDefect(
     draft: DraftRef,

@@ -195,6 +195,19 @@ export interface Part {
   area: Area;
 }
 
+/** What is done and what is left in a draft from a file. The backend counts it. */
+export interface ImportProgress {
+  /** Areas that may be a boundary once the user resolves their defect, the largest first. */
+  areasToFix: { place: number; name?: string }[];
+  plotsAccepted: number;
+  obstaclesWithoutFacts: number;
+  /** Whether the user said that the obstacles are complete, for the plots as they are now. */
+  obstaclesChecked: boolean;
+  questionsOpen: number;
+  questionsAnswered: number;
+  readyToConfirm: boolean;
+}
+
 /** An import: a draft from a land file or from the current revision. */
 export interface SiteImport {
   id: string;
@@ -237,6 +250,10 @@ export interface SiteImport {
       mark?: "plot" | "obstacle" | "left-out";
     }[];
   }[];
+  /** Absent for a draft from the current revision, which changes names and facts only. */
+  progress?: ImportProgress;
+  /** The plots' total area. Absent while there is no plot, or while a plot has an open defect. */
+  areaOfPlots?: Area;
   canUndo: boolean;
   canRedo: boolean;
   /** Each plot that holds shapes without a mark. */
@@ -345,6 +362,8 @@ export interface PassedOver {
 /** An outline in the file that may be the site's boundary, the largest first. */
 export interface SuggestedOutline {
   number: number;
+  /** Its shape's place. Absent for a joined outline until it is accepted. */
+  place?: number;
   /** What its shape is called in the draft. Absent until an unnamed one is accepted. */
   name?: string;
   folder: string[];
@@ -353,6 +372,8 @@ export interface SuggestedOutline {
   area: Area;
   /** Whether its shape is marked as a plot. */
   accepted: boolean;
+  /** The plot of the current revision that it is, or is a piece of. */
+  match?: { id: string; name: string; piece: boolean; shapeChanged: boolean };
   geometry: Geometry;
 }
 
