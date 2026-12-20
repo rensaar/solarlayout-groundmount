@@ -3,6 +3,7 @@ package com.rensaar.solarlayout.site.domain
 import com.rensaar.solarlayout.sharedkernel.Length
 import org.locationtech.jts.algorithm.MinimumDiameter
 import org.locationtech.jts.geom.Coordinate
+import org.locationtech.jts.geom.LineSegment
 
 /**
  * Checks an [uploaded] area, or a line that the user marked as a plot, and
@@ -61,7 +62,9 @@ internal class BoundaryCheck(
     }
 
     private fun gap(): Defect? {
-        val metres = uploaded.boundaries.maxOf { plane.pointOf(it.first()).distance(plane.pointOf(it.last())) }
+        val ends = uploaded.boundaries.map { LineSegment(plane.pointOf(it.first()), plane.pointOf(it.last())) }
+        val widest = ends.maxBy { it.length }
+        val metres = widest.length
         val state =
             when (gapClosed) {
                 true -> DefectState.RESOLVED
@@ -69,7 +72,11 @@ internal class BoundaryCheck(
                 null -> if (metres <= LARGEST_GAP) DefectState.REPAIRED else DefectState.OPEN
             }
         val isClosed = uploaded.boundaries.all { it.first() == it.last() }
-        return if (isClosed) null else Defect(DefectKind.GAP, state, gap = Length(metres))
+        return if (isClosed) {
+            null
+        } else {
+            Defect(DefectKind.GAP, state, gap = Length(metres), location = plane.positionOf(widest.midPoint()))
+        }
     }
 
     private fun closed(): AreaShape = AreaShape(closed(uploaded.outer), uploaded.holes.map(::closed))
@@ -89,6 +96,7 @@ internal class BoundaryCheck(
         val isLooped = area.boundaries.any { !plane.polygonOf(AreaShape(it)).isValid }
         val rings = area.boundaries.map { CrossedRing(it.map(plane::pointOf)) }
         val loop = Area(rings.maxOf { it.largestLoop })
+        val place = rings.filter { it.crossing != null }.maxByOrNull { it.largestLoop }?.crossing
         val without = withoutLoops(rings)
         val holeLoop = rings.drop(1).maxOfOrNull { it.largestLoop } ?: 0.0
         return when {
@@ -103,16 +111,16 @@ internal class BoundaryCheck(
             }
 
             isLooped && loop.squareMetres > LARGEST_LOOP -> {
-                listOf(crossing(DefectState.OPEN, loop)) to null
+                listOf(crossing(DefectState.OPEN, loop, place)) to null
             }
 
             isLooped && loopsKept -> {
-                listOf(crossing(DefectState.UNDONE, loop)) to null
+                listOf(crossing(DefectState.UNDONE, loop, place)) to null
             }
 
             else -> {
                 val cut = withHolesCut(without)
-                val loops = crossing(DefectState.REPAIRED, loop).takeIf { isLooped }
+                val loops = crossing(DefectState.REPAIRED, loop, place).takeIf { isLooped }
                 if (cut.defect?.kind ==
                     DefectKind.OTHER
                 ) {
@@ -143,7 +151,8 @@ internal class BoundaryCheck(
     private fun crossing(
         state: DefectState,
         loop: Area,
-    ) = Defect(DefectKind.SELF_CROSSING, state, loop = loop)
+        place: Coordinate?,
+    ) = Defect(DefectKind.SELF_CROSSING, state, loop = loop, location = place?.let(plane::positionOf))
 
     /** The largest part of each ring; null when a ring has no part with an area. */
     private fun withoutLoops(rings: List<CrossedRing>): AreaShape? {

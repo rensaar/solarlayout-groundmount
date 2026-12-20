@@ -22,23 +22,36 @@ internal class CrossedRing(
     /** The area of the largest loop: each part but the largest is a loop. A spike is a loop without an area. */
     val largestLoop: Double get() = parts.getOrNull(1)?.let(::areaOf) ?: 0.0
 
+    /** Where the largest loop meets the rest, or the tip of a spike; null when the boundary does not cross itself. */
+    val crossing: Coordinate?
+
     init {
-        val open = ArrayDeque(listOf(withoutRepeats(corners)))
-        val simple = mutableListOf<List<Coordinate>>()
+        val open = ArrayDeque(listOf(Piece(withoutRepeats(corners), null)))
+        val simple = mutableListOf<Piece>()
         while (open.isNotEmpty()) {
-            val ring = open.removeLast()
-            val pieces = splitOnce(ring)
-            if (pieces == null) simple += ring else open += pieces
+            val piece = open.removeLast()
+            val pieces = splitOnce(piece.ring)
+            if (pieces == null) simple += piece else open += pieces
         }
-        parts = simple.map { it + it.first() }.filter { areaOf(it) > 0 }.sortedByDescending(::areaOf)
+        val withArea =
+            simple.map { Piece(it.ring + it.ring.first(), it.cutAt) }.filter { areaOf(it.ring) > 0 }
+        val largestFirst = withArea.sortedByDescending { areaOf(it.ring) }
+        parts = largestFirst.map { it.ring }
+        crossing = largestFirst.getOrNull(1)?.cutAt ?: simple.firstNotNullOfOrNull { it.cutAt }
     }
+
+    /** A [ring] that is part of the boundary, and the place where it was last cut from another part. */
+    private class Piece(
+        val ring: List<Coordinate>,
+        val cutAt: Coordinate?,
+    )
 
     /**
      * The 2 rings on either side of the first place where [ring] meets
      * itself, or null when it nowhere does. Each is shorter than [ring], so
      * splitting comes to an end.
      */
-    private fun splitOnce(ring: List<Coordinate>): List<List<Coordinate>>? {
+    private fun splitOnce(ring: List<Coordinate>): List<Piece>? {
         if (ring.size < TRIANGLE) return null
         val sides = ring.indices.map { LineSegment(ring[it], ring[(it + 1) % ring.size]) }
         val index = STRtree()
@@ -54,7 +67,7 @@ internal class CrossedRing(
         ring: List<Coordinate>,
         one: Pair<Int, LineSegment>,
         other: Pair<Int, LineSegment>,
-    ): List<List<Coordinate>>? {
+    ): List<Piece>? {
         val (i, side) = one
         val (j, otherSide) = other
         val meeting = RobustLineIntersector()
@@ -71,16 +84,16 @@ internal class CrossedRing(
             }
 
             shared == null -> {
-                val place = listOf(meeting.getIntersection(0).copy())
+                val place = meeting.getIntersection(0).copy()
                 val between = ring.subList(i + 1, j + 1)
                 val around = ring.subList(j + 1, ring.size) + ring.subList(0, i + 1)
-                listOf(withoutRepeats(place + between), withoutRepeats(place + around))
+                listOf(between, around).map { Piece(withoutRepeats(listOf(place) + it), place) }
             }
 
             // 2 sides in a row always meet at the corner they share. When they also
             // run back over each other, that corner is the tip of a spike.
             meeting.intersectionNum == LineIntersector.COLLINEAR_INTERSECTION -> {
-                listOf(withoutRepeats(ring.filterIndexed { corner, _ -> corner != shared }))
+                listOf(Piece(withoutRepeats(ring.filterIndexed { corner, _ -> corner != shared }), ring[shared]))
             }
 
             else -> {

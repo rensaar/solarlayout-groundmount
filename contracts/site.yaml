@@ -590,6 +590,9 @@ paths:
                         loop:
                           value: 0.29
                           unit: m2
+                        location:
+                          type: Point
+                          coordinates: [75.916, 17.66]
                   - place: 5
                     name: P5
                     folder:
@@ -3434,6 +3437,10 @@ components:
           $ref: "./shared.yaml#/components/schemas/Area"
         reason:
           $ref: "#/components/schemas/OtherReason"
+        location:
+          description: >-
+            Where the defect is, as longitude and latitude in WGS 84. For a gap, the middle of the straight line between its ends. For a self-crossing, the point where the boundary crosses itself at its largest loop. No other kind has it.
+          $ref: "#/components/schemas/Geometry"
     LandId:
       type: string
       description: The ID of a plot or of an obstacle.

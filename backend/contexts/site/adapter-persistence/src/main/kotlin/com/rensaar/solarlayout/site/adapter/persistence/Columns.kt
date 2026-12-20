@@ -24,6 +24,7 @@ import com.rensaar.solarlayout.site.domain.OriginalFile
 import com.rensaar.solarlayout.site.domain.OtherReason
 import com.rensaar.solarlayout.site.domain.PlotId
 import com.rensaar.solarlayout.site.domain.PointShape
+import com.rensaar.solarlayout.site.domain.Position
 import com.rensaar.solarlayout.site.domain.Shape
 import com.rensaar.solarlayout.site.domain.Source
 import com.rensaar.solarlayout.site.domain.SuggestedOutline
@@ -164,6 +165,8 @@ data class DefectJson(
     var loopSquareMetres: Double?,
     var outsideSquareMetres: Double?,
     @Enumerated(EnumType.STRING) var reason: OtherReason? = null,
+    var longitude: Double? = null,
+    var latitude: Double? = null,
 ) {
     fun toDomain() =
         Defect(
@@ -173,6 +176,7 @@ data class DefectJson(
             loopSquareMetres?.let(::Area),
             outsideSquareMetres?.let(::Area),
             reason,
+            longitude?.let { east -> latitude?.let { north -> Position(east, north) } },
         )
 
     companion object {
@@ -184,6 +188,8 @@ data class DefectJson(
                 defect.loop?.squareMetres,
                 defect.outside?.squareMetres,
                 defect.reason,
+                defect.location?.longitude,
+                defect.location?.latitude,
             )
     }
 }

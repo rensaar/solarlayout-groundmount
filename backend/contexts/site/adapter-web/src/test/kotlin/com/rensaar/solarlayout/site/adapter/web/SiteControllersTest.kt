@@ -304,6 +304,7 @@ class SiteControllersTest : SiteWebTest() {
             jsonPath("$.shapes[0].defects[0].kind") { value("gap") }
             jsonPath("$.shapes[0].defects[0].gapLimit.value") { value(100.0) }
             jsonPath("$.shapes[1].defects[0].loopLimit.value") { value(1.0) }
+            jsonPath("$.shapes[*].defects[0].location.type") { value(contains("Point", "Point")) }
             jsonPath("$.madeGeometry[*].place") { value(contains(2)) }
             jsonPath("$.madeGeometry[0].parts.length()") { value(2) }
             jsonPath("$.madeGeometry[0].parts[0].geometry.type") { value("Polygon") }

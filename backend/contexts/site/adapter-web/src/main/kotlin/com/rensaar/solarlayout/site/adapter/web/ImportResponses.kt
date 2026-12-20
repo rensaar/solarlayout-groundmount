@@ -149,6 +149,7 @@ internal fun Defect.toResponse() =
         gapLimit = gapLimit?.let { DefectGapLimit(it.metres, DefectGapLimit.Unit.M) },
         loopLimit = loopLimit?.let { DefectLoopLimit(it.squareMetres, DefectLoopLimit.Unit.M2) },
         reason = reason?.let { ApiOtherReason.valueOf(it.name) },
+        location = location?.toGeometry(),
     )
 
 internal fun Area.toDefectArea() = DefectLoop(squareMetres, DefectLoop.Unit.M2)
