@@ -13,6 +13,7 @@ import type {
   MatchCandidates,
   PassedOver,
   Readiness,
+  SiteImport,
 } from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { projectPath, reviewPath, sitePath } from "@/lib/routes";
@@ -30,6 +31,7 @@ import {
   markSchema,
   matchSchema,
   originalFileSchema,
+  rereadSchema,
   resolveSchema,
   shapeSchema,
   undoSchema,
@@ -115,7 +117,7 @@ const r = messages.site.review;
 export type ReviewStep =
   | {
       ok: true;
-      version: number;
+      import: SiteImport;
       /** After marking: the shapes that could not take the mark, by cause. */
       passedOver?: PassedOver[];
     }
@@ -129,7 +131,7 @@ function stepOf(
   if (outcome.ok)
     return {
       ok: true,
-      version: outcome.import.version,
+      import: outcome.import,
       passedOver: outcome.passedOver,
     };
   switch (outcome.reason) {
@@ -149,12 +151,43 @@ const refOf = (draft: { importId: string; version: number }) => ({
   version: draft.version,
 });
 
+/**
+ * The draft after a change: its facts, and what else the page asks for. The
+ * geometry it started with never changes, so the page reads that only once.
+ */
+export async function rereadReview(request: unknown) {
+  const { importId, also } = rereadSchema.parse(request);
+  return site.getReviewNow(importId, also);
+}
+
 export async function markShapes(request: unknown): Promise<ReviewStep> {
   const input = markSchema.parse(request);
   return stepOf(
     input,
-    await site.markShapes(refOf(input), input.selection, input.mark),
+    await site.markShapes(
+      refOf(input),
+      input.selection,
+      input.mark,
+      input.type,
+    ),
   );
+}
+
+/** Takes back the draft's last change. */
+export async function undoChange(request: unknown): Promise<ReviewStep> {
+  const input = draftSchema.parse(request);
+  return stepOf(input, await site.undoChange(refOf(input)));
+}
+
+export async function redoChange(request: unknown): Promise<ReviewStep> {
+  const input = draftSchema.parse(request);
+  return stepOf(input, await site.redoChange(refOf(input)));
+}
+
+/** The obstacles are complete, also when there is none. */
+export async function checkObstacles(request: unknown): Promise<ReviewStep> {
+  const input = draftSchema.parse(request);
+  return stepOf(input, await site.checkObstacles(refOf(input)));
 }
 
 /** The ids of the shapes that a map area selects: those wholly inside it. */
@@ -166,12 +199,6 @@ export async function shapesInMapArea(request: unknown): Promise<string[]> {
 export async function acceptOutlines(request: unknown): Promise<ReviewStep> {
   const input = acceptSchema.parse(request);
   return stepOf(input, await site.acceptOutlines(refOf(input), input.numbers));
-}
-
-/** Leaves out each shape inside a plot that nobody has marked. */
-export async function leaveOutRest(request: unknown): Promise<ReviewStep> {
-  const input = shapeSchema.parse(request);
-  return stepOf(input, await site.leaveOutRest(refOf(input), input.place));
 }
 
 export async function joinPoints(request: unknown): Promise<ReviewStep> {

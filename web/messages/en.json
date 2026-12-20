@@ -488,7 +488,6 @@
       "title": "Review import",
       "fromFile": "{file} · {shapes}",
       "fromRevision": "Names and facts of revision {revision} · {shapes}",
-      "shapesOne": "1 shape",
       "shapesMany": "{count} shapes",
       "shapesTab": "Shapes",
       "panels": "Panels",
@@ -513,17 +512,14 @@
         "no-such-defect": "This problem was already dealt with. The page now shows the shape as it is.",
         "no-such-match": "This match is no longer offered. The page now shows the shape as it is.",
         "no-such-outline": "This outline is no longer suggested. The page now shows the draft as it is.",
-        "not-a-plot": "Only a plot has shapes inside it to leave out. Mark the shape as a plot first."
+        "nothing-to-undo": "No change is left to undo. The page now shows the draft as it is.",
+        "nothing-to-redo": "No undone change is left to bring back. The page now shows the draft as it is."
       },
       "notFound": "Import not found",
       "notFoundDetail": "The address may be mistyped, or the import may belong to another project.",
       "back": "Back to the project. The draft is kept",
       "fix": {
         "closingPreview": "{gap}, closes as a straight line",
-        "keepPreview": "Part {part}, kept",
-        "dropPreview": "Part {part}, removed",
-        "keptPart": "Repaired: 1 part of the boundary was kept.",
-        "current": "{name} now",
         "candidate": "{name} · {figure}",
         "candidateMatched": "{name} · {figure} · matched to {other}",
         "pointNotPlot": "{name} · a point cannot be a plot",
@@ -561,9 +557,7 @@
             "many": "# shapes with a defect can only be left out."
           }
         }
-      },
-      "outlineOnlyLeftOut": "It has an open defect, so it can only be left out.",
-      "leaveOutRest": "Leave out the rest"
+      }
     },
     "page": {
       "title": "Site",
@@ -919,7 +913,6 @@
       "zoomToSelection": "Zoom to the selection",
       "joinedFrom": "From {count} shapes",
       "notMarkedMany": "Not marked: they are left out when you confirm.",
-      "problems": "Problems",
       "plots": {
         "one": "Plot",
         "many": "Plots"
@@ -939,6 +932,7 @@
       "voltage": "Voltage",
       "notKnown": "Not known",
       "voltageNotKnown": "Voltage not known",
+      "voltageHelp": "It sets the clear corridor below the line. You can add it later.",
       "current": "Current",
       "currents": {
         "AC": "AC",
@@ -955,59 +949,8 @@
       "decrease": "Decrease"
     },
     "fix": {
-      "openBoundary": {
-        "title": "The boundary is open.",
-        "action": "Close with a straight line",
-        "body": "Its ends are {gap} apart, more than the {limit} that closes by itself.",
-        "undone": "Its ends are {gap} apart. They are open again because the repair was undone."
-      },
-      "crossing": {
-        "title": "The boundary crosses itself.",
-        "body": "The loop is {area}, more than the {limit} that is removed by itself.",
-        "keep": "Keep part {part} · {area}",
-        "choice": "The part to keep",
-        "larger": "the larger part",
-        "action": "Keep part {part}",
-        "undone": "The loop is {area}. It is back because the repair was undone."
-      },
-      "repairDone": {
-        "hole": "Repaired: a hole that crossed the outer edge was cut at the edge.",
-        "undo": "Undo repair",
-        "gap": "Repaired: a {gap} gap was closed.",
-        "loop": "Repaired: a {area} loop was removed where the boundary crossed itself."
-      },
-      "joinedPlot": {
-        "title": "Check this plot.",
-        "body": "It joins {first} to {last} in file order, and closes from {last} back to {first} ({closing}). The points stay in the draft as uploaded.",
-        "accept": "Accept as plot",
-        "change": "Change points",
-        "leaveOut": "Leave the points out"
-      },
-      "other": {
-        "tooFewCorners": {
-          "title": "Too few corners.",
-          "body": "Its boundary has fewer than 3 corners that are not on 1 line, so it encloses no area. Leave the shape out, or fix it in the file and import it again."
-        },
-        "holeCannotBeCut": {
-          "title": "A hole cannot be cut.",
-          "body": "A hole crosses the outer edge. Cutting it would divide the land into parts, leave the hole wholly outside the land, or remove the whole area. Leave the shape out, or fix it in the file and import it again."
-        },
-        "loopInAHole": {
-          "title": "A hole cannot be repaired.",
-          "body": "Its edge crosses itself with a loop over {limit}. Leave the shape out, or fix it in the file and import it again.",
-          "noArea": {
-            "title": "A hole cannot be repaired.",
-            "body": "Its edge encloses no area, so it cannot be cut out of the land. Leave the shape out, or fix it in the file and import it again."
-          }
-        },
-        "unknown": {
-          "title": "This shape cannot be used.",
-          "body": "It has a defect that cannot be fixed here. Leave it out, or fix it in the file and import it again."
-        },
-        "holeCutUndone": {
-          "title": "A hole crosses the outer edge.",
-          "body": "Its repair was undone. Leave the shape out, or fix it in the file and import it again."
-        }
+      "choosingMatch": {
+        "status": "Choose the shape that replaces {name}"
       },
       "voltageNotKnown": {
         "body": "It takes the largest AC setback in the table until you give the voltage.",
@@ -1016,23 +959,7 @@
       "voltageAboveTable": {
         "title": "{name}: voltage above the highest for its current in the table.",
         "body": "The table has no setback for this line. It takes the largest AC setback in the table."
-      },
-      "proposedMatch": {
-        "title": "Proposed: {name}, corrected.",
-        "body": "It overlaps the current {name} by {overlap}. Confirm, choose another, or mark it as new.",
-        "bodyDistance": "It lies within {distance} of the current {name}. Confirm, choose another, or mark it as new.",
-        "confirm": "Confirm match",
-        "another": "Choose another",
-        "markAsNew": "Mark as new"
-      },
-      "choosingMatch": {
-        "title": "Choose the shape that replaces {name}.",
-        "status": "Choose the shape that replaces {name}",
-        "body": "Click or tap a shape on the map, or pick a row in the list. Each shows how much it overlaps {name} now.",
-        "bodyDistance": "Click or tap a shape on the map, or pick a row in the list. Each shows its largest distance from {name} now.",
-        "cancel": "Cancel"
-      },
-      "show": "Show"
+      }
     },
     "confirmImport": {
       "title": "Confirm this import?",
@@ -1320,21 +1247,387 @@
       }
     },
     "outlines": {
-      "title": "Suggested outlines",
-      "body": "Each outline may be the site boundary. Land that touches is shown as 1 outline. Select the ones to accept as plots.",
       "unnamed": "Outline {number}",
       "joined": {
         "one": "joined from # shape",
         "many": "joined from # shapes"
+      }
+    },
+    "wizard": {
+      "steps": {
+        "label": "Steps",
+        "boundary": "Boundary",
+        "obstacles": "Obstacles",
+        "questions": "Questions",
+        "check": "Check",
+        "done": ", done",
+        "at": "Step {number} of {count}",
+        "state": {
+          "done": "Done",
+          "current": "You are here",
+          "locked": "Locked"
+        },
+        "close": "Close"
       },
-      "accepted": "Accepted",
-      "show": "Show {name} on the map",
-      "accept": {
-        "none": "Accept as plots",
-        "one": "Accept # outline as a plot",
-        "many": "Accept # outlines as plots"
+      "undo": "Undo",
+      "redo": "Redo",
+      "back": "Back",
+      "working": "Making the change…",
+      "boundary": {
+        "title": "Is this your land?",
+        "body": "These outlines in your file may be the site boundary. Clear any that are not yours.",
+        "bodyShort": "Clear any outline that is not yours.",
+        "again": {
+          "title": "Is this your land now?",
+          "body": "The new file is compared with revision {revision} of the site."
+        },
+        "total": {
+          "one": "Total area of # outline",
+          "many": "Total area of # outlines"
+        },
+        "compare": "Compare it with the land you leased.",
+        "revisionArea": "Revision {revision} has {area}.",
+        "list": "Suggested outlines",
+        "match": {
+          "same": "Not changed",
+          "changed": "Changed",
+          "piece": "Part of {name}"
+        },
+        "manually": "Choose manually",
+        "accept": {
+          "none": "Select an outline",
+          "one": "Accept # as a plot",
+          "many": "Accept # as plots"
+        },
+        "keep": {
+          "one": "Continue with # plot",
+          "many": "Continue with # plots"
+        },
+        "recheck": "Accepting this change checks your obstacles and questions again.",
+        "cleared": "{name} is cleared",
+        "none": {
+          "title": "No boundary found",
+          "body": "This file has no closed outline that may be the site boundary. Choose the shapes that make up your land."
+        }
       },
-      "tab": "Outlines"
+      "choose": {
+        "shapes": "Shapes in the file",
+        "land": {
+          "title": "Choose your land",
+          "body": "Select the shapes that make up your site, on the map or here.",
+          "bodyShort": "Select the shapes on the map or here.",
+          "suggestions": "Back to the suggestions",
+          "none": "Select a shape",
+          "points": {
+            "one": "Continue with # point",
+            "many": "Continue with # points"
+          },
+          "fewest": "Select at least {count} points"
+        },
+        "points": {
+          "title": "Join the corner points",
+          "body": {
+            "one": "This # point is joined in this order. Check the outline on the map.",
+            "many": "These # points are joined in this order. Check the outline on the map."
+          },
+          "list": "Points in order",
+          "corner": "Corner {number}",
+          "other": "Choose other points",
+          "action": {
+            "one": "Join # point into a plot",
+            "many": "Join # points into a plot"
+          }
+        }
+      },
+      "obstacles": {
+        "title": "Which shapes are obstacles?",
+        "body": "Choose a type, then select the shapes in your file, on the map or here.",
+        "bodyShort": "Choose a type, then select the shapes.",
+        "type": "Type",
+        "chooseType": "Choose a type",
+        "needsType": "Choose a type first",
+        "without": "Continue without obstacles",
+        "keep": {
+          "one": "Continue with # obstacle",
+          "many": "Continue with # obstacles"
+        },
+        "mark": {
+          "tree": {
+            "one": "Mark # as a tree",
+            "many": "Mark # as trees"
+          },
+          "building": {
+            "one": "Mark # as a building",
+            "many": "Mark # as buildings"
+          },
+          "water-body": {
+            "one": "Mark # as a water body",
+            "many": "Mark # as water bodies"
+          },
+          "stream": {
+            "one": "Mark # as a stream",
+            "many": "Mark # as streams"
+          },
+          "canal": {
+            "one": "Mark # as a canal",
+            "many": "Mark # as canals"
+          },
+          "road": {
+            "one": "Mark # as a road",
+            "many": "Mark # as roads"
+          },
+          "transmission-line": {
+            "one": "Mark # as a transmission line",
+            "many": "Mark # as transmission lines"
+          },
+          "other": {
+            "one": "Mark # as another obstacle",
+            "many": "Mark # as other obstacles"
+          }
+        },
+        "marked": {
+          "tree": {
+            "one": "# shape is marked as a tree",
+            "many": "# shapes are marked as trees"
+          },
+          "building": {
+            "one": "# shape is marked as a building",
+            "many": "# shapes are marked as buildings"
+          },
+          "water-body": {
+            "one": "# shape is marked as a water body",
+            "many": "# shapes are marked as water bodies"
+          },
+          "stream": {
+            "one": "# shape is marked as a stream",
+            "many": "# shapes are marked as streams"
+          },
+          "canal": {
+            "one": "# shape is marked as a canal",
+            "many": "# shapes are marked as canals"
+          },
+          "road": {
+            "one": "# shape is marked as a road",
+            "many": "# shapes are marked as roads"
+          },
+          "transmission-line": {
+            "one": "# shape is marked as a transmission line",
+            "many": "# shapes are marked as transmission lines"
+          },
+          "other": {
+            "one": "# shape is marked as another obstacle",
+            "many": "# shapes are marked as other obstacles"
+          }
+        },
+        "see": {
+          "one": "See the # obstacle",
+          "many": "See the # obstacles"
+        },
+        "seeAll": "Show all the shapes",
+        "again": {
+          "title": "Are these still your obstacles?",
+          "same": {
+            "one": "The new file draws the # obstacle of revision {revision} in the same place.",
+            "many": "The new file draws the # obstacles of revision {revision} in the same place."
+          },
+          "changed": "The new file has these obstacles of revision {revision}. Clear any that are not obstacles."
+        },
+        "groups": {
+          "label": "Obstacles",
+          "more": "Mark more shapes as obstacles",
+          "open": "Open {name}",
+          "rest": {
+            "one": "Show # more",
+            "many": "Show # more"
+          },
+          "name": {
+            "tree": "Trees",
+            "building": "Buildings",
+            "water-body": "Water bodies",
+            "stream": "Streams",
+            "canal": "Canals",
+            "road": "Roads",
+            "transmission-line": "Transmission lines",
+            "other": "Other obstacles"
+          },
+          "changed": {
+            "one": "# changed",
+            "many": "# changed"
+          },
+          "added": {
+            "one": "# new",
+            "many": "# new"
+          }
+        },
+        "missing": {
+          "no-type": "No type",
+          "no-height": "No height",
+          "voltage": "Voltage to check"
+        },
+        "editor": {
+          "saved": "Changes are saved as you make them.",
+          "area": "{size}. Changes are saved as you make them.",
+          "length": "{size} long. Changes are saved as you make them.",
+          "leaveOut": "Leave {name} out",
+          "done": "Done"
+        }
+      },
+      "question": {
+        "at": "{number} of {count}",
+        "first": "Fix this area first",
+        "options": "Your choices",
+        "unnamed": "Shape {number}",
+        "open": {
+          "title": "{name} is open",
+          "body": "The boundary of {name} is open. Its ends are {gap} apart, and only a gap of up to {limit} is closed for you.",
+          "undone": "The boundary of {name} is open again because its repair was undone. Its ends are {gap} apart.",
+          "close": "Close it with a straight line",
+          "action": "Close the gap"
+        },
+        "crossing": {
+          "title": "{name} crosses itself",
+          "body": "The boundary of {name} makes a loop. Choose the part to keep.",
+          "area": "{name} may be part of your land, but its boundary crosses itself. Choose the part to keep.",
+          "keep": "Keep part {part}",
+          "larger": "{area}, the larger part"
+        },
+        "other": {
+          "title": "{name} cannot be used",
+          "first": "{name} cannot be used.",
+          "fix": "Correct it in your drawing to use it later.",
+          "reason": {
+            "tooFewCorners": "Its boundary has fewer than 3 corners that are not on 1 line, so it encloses no area.",
+            "holeCannotBeCut": "A hole in it crosses its outer edge, and the shape cannot be repaired.",
+            "holeCutUndone": "A hole in it crosses its outer edge, and the repair was undone.",
+            "loopInAHole": "The edge of a hole in it crosses itself with a loop over {limit}.",
+            "noArea": "The edge of a hole in it encloses no area, so it cannot be cut out of the land.",
+            "unknown": "Its boundary has a problem that cannot be repaired here."
+          }
+        },
+        "leaveOut": {
+          "label": "Leave {name} out",
+          "plot": "It will not be a plot",
+          "obstacle": "It will not be an obstacle",
+          "area": "It is not part of the site"
+        },
+        "split": {
+          "title": {
+            "one": "{name} is now # piece",
+            "many": "{name} is now # pieces"
+          },
+          "body": {
+            "one": "The piece stays in your site as {name}.",
+            "many": "All the pieces stay in your site. Choose the one that continues as {name}. Each other piece becomes a new plot."
+          },
+          "larger": "{area}, the larger piece",
+          "action": "Continue with {name}"
+        },
+        "match": {
+          "title": "Is this still {name}?",
+          "current": "Revision {revision}",
+          "new": "New file",
+          "overlap": "The new file draws it in a different place. The new outline covers {overlap} of it.",
+          "distance": "The new file draws it in a different place, {distance} away.",
+          "yes": "Yes, it is {name}",
+          "corrected": "Its shape is corrected",
+          "no": {
+            "plot": "No, it is a new plot",
+            "obstacle": "No, it is a new obstacle"
+          },
+          "removed": "{name} is removed",
+          "another": "Choose another shape"
+        },
+        "pick": {
+          "title": "Which shape is {name}?",
+          "body": "Select its shape in the new file, on the map or here.",
+          "back": "Back to the question"
+        },
+        "answered": {
+          "title": "No question is left",
+          "body": {
+            "one": "You answered # question in this import. Undo takes back your last change.",
+            "many": "You answered # questions in this import. Undo takes back your last change."
+          },
+          "action": "Continue"
+        }
+      },
+      "check": {
+        "title": "Check your site",
+        "again": "Check what changes",
+        "body": "Confirming makes revision {revision} of the site.",
+        "total": {
+          "one": "Total area of # plot",
+          "many": "Total area of # plots"
+        },
+        "counts": {
+          "plots": {
+            "one": "plot",
+            "many": "plots"
+          },
+          "obstacles": {
+            "one": "obstacle",
+            "many": "obstacles"
+          },
+          "leftOut": {
+            "one": "left out",
+            "many": "left out"
+          }
+        },
+        "changes": {
+          "added": "Added",
+          "corrected": "Corrected",
+          "removed": "Removed",
+          "unchanged": "Not changed"
+        },
+        "before": "Before you confirm",
+        "good": "Good to know",
+        "notice": {
+          "removed": {
+            "one": "# plot or obstacle is removed from the site",
+            "many": "# plots or obstacles are removed from the site"
+          },
+          "split-plot": {
+            "one": "# piece of a split plot is left out",
+            "many": "# pieces of split plots are left out"
+          },
+          "overlap": {
+            "one": "Plots share land in # place. It is counted once.",
+            "many": "Plots share land in # places. It is counted once."
+          },
+          "line-to-check": {
+            "one": "# transmission line has a voltage to check",
+            "many": "# transmission lines have a voltage to check"
+          },
+          "left-out": {
+            "one": "# shape is left out",
+            "many": "# shapes are left out"
+          }
+        },
+        "repairs": {
+          "made": {
+            "one": "# repair was made for you",
+            "many": "# repairs were made for you"
+          },
+          "gap": "A gap of {gap} in the boundary of {name} was closed.",
+          "loop": "A loop of {area} in the boundary of {name} was removed.",
+          "hole": "A hole that crossed the outer edge of {name} was cut at the edge.",
+          "undo": "Undo",
+          "see": "Show",
+          "hide": "Hide"
+        },
+        "confirm": "Confirm import",
+        "outOfDate": {
+          "title": "The site has changed",
+          "body": "A new revision was made after this import began, so it cannot be confirmed. Discard it, then import the file again.",
+          "action": "Discard this import"
+        }
+      },
+      "discard": {
+        "title": "Discard this import?",
+        "body": "Your choices in this import are deleted. The file on your computer stays as it is.",
+        "keep": "Keep the import",
+        "action": "Discard import"
+      }
     }
   }
 }

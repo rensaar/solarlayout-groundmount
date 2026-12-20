@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ImportReview } from "@/components/site/import-review";
+import { FactsReview } from "@/components/site/facts-review";
+import { ImportWizard } from "@/components/site/import-wizard/import-wizard";
 import { ReviewSkeleton } from "@/components/site/review-skeleton";
 import { messages } from "@/lib/messages";
 import { projectPath, sitePath } from "@/lib/routes";
@@ -28,21 +29,17 @@ async function Review({
   if (!IMPORT_ID.test(importId)) notFound();
   const review = await getReview(importId);
   // Another organisation's import, or one of another project, is not found.
-  if (review === null || review.import.projectId !== projectId) notFound();
+  if (review === null || review.now.import.projectId !== projectId) notFound();
   // A closed import has nothing left to review: its project shows the result.
-  if (review.import.state === "confirmed") redirect(sitePath(projectId));
-  if (review.import.state === "discarded") redirect(projectPath(projectId));
+  if (review.now.import.state === "confirmed") redirect(sitePath(projectId));
+  if (review.now.import.state === "discarded") redirect(projectPath(projectId));
 
-  return (
-    <ImportReview
-      projectId={projectId}
-      draft={review.import}
-      shapes={review.shapes}
-      facts={review.facts}
-      parts={review.parts}
-      land={review.land}
-      changes={review.changes}
-      outlines={review.outlines}
-    />
+  // Only a draft from a file has steps. One from the current revision changes
+  // names and facts.
+  const { progress } = review.now.import;
+  return progress ? (
+    <ImportWizard projectId={projectId} review={review} progress={progress} />
+  ) : (
+    <FactsReview projectId={projectId} review={review} />
   );
 }

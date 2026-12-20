@@ -1,6 +1,6 @@
 import { formatCount } from "../../lib/count";
 import type { SiteShape } from "../site-map";
-import { formatArea, formatLength } from "../site-map/describe";
+import { formatArea, formatLength } from "../size";
 import type { SiteRecordWords } from "./words";
 
 /** A line of a record, with a value or several, one below the other. */

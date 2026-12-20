@@ -8,8 +8,6 @@ import type {
   OtherReason,
   Part,
   ShapeKind,
-  SiteImport,
-  SuggestedOutline,
 } from "@/domain/site";
 
 /**
@@ -215,22 +213,3 @@ export const SHAPE_BLOCKERS: readonly string[] = [
   "no-type",
   "no-height",
 ] satisfies BlockerKind[];
-
-/**
- * Where the user resolves what stops the confirmation: in the list of shapes
- * when a blocker is about a shape. With no plot yet, it is in the outlines
- * that can still be accepted, if there are any. Otherwise the summary says
- * what to do, because a list of shapes would be empty.
- */
-export function resolvedIn(
-  draft: SiteImport,
-  outlines: readonly SuggestedOutline[],
-): "shapes" | "outlines" | "summary" {
-  const kinds = draft.readiness.blockers.map((it) => it.kind);
-  if (kinds.some((kind) => SHAPE_BLOCKERS.includes(kind))) return "shapes";
-  // A draft that is out of date can only be discarded.
-  if (kinds.includes("out-of-date")) return "summary";
-  return outlines.some((it) => !it.accepted && !it.cannotAccept)
-    ? "outlines"
-    : "summary";
-}

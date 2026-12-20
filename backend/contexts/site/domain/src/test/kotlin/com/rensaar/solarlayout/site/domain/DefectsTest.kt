@@ -33,6 +33,13 @@ class DefectsTest {
     private fun crossed(size: Double) =
         AreaShape(path(0 to 0, 100 to 0, 100 to 100 + size, 100 + size to 100, 0 to 100, 0 to 0))
 
+    /** Within 1 mm of this point of the field. */
+    private infix fun Position.shouldBeAt(point: Pair<Number, Number>) {
+        val expected = Drawn.at(point.first.toDouble(), point.second.toDouble())
+        longitude shouldBe (expected.longitude plusOrMinus 1e-8)
+        latitude shouldBe (expected.latitude plusOrMinus 1e-8)
+    }
+
     private fun DraftShape.states() = defects.map { it.kind to it.state }
 
     private fun SiteImport.resolve(resolution: Resolution) = resolve(1, resolution, null, Drawn.now)
@@ -153,6 +160,23 @@ class DefectsTest {
         // Nothing else is repaired by its size.
         val flat = draft(AreaShape(path(0 to 0, 100 to 0, 0 to 0)))[1].defects.single()
         listOf(flat.gapLimit, flat.loopLimit) shouldContainExactly listOf(null, null)
+    }
+
+    @Test
+    fun `a gap is located halfway between its ends, and a crossing at its largest loop (A66)`() {
+        val gap = draft(openBy(101.0)).mark(1, Mark.PLOT)[1].defects.single()
+        // Its top edge crosses itself at (140, 110) with a loop of 100 m², then at (70, 120) with 1 of 400 m².
+        val small = path(200 to 100, 150 to 100, 130 to 120, 150 to 120, 130 to 100)
+        val large = path(90 to 100, 50 to 140, 90 to 140, 50 to 100)
+        val twice = AreaShape(path(0 to 0, 200 to 0) + small + large + path(0 to 100, 0 to 0))
+        val crossing = draft(twice)[1].defects.single()
+        val cutHole = draft(rectangle(0, 0, 100, 100, corners(80, 40, 40, 20)))[1].defects.single()
+
+        gap.location.shouldNotBeNull() shouldBeAt (0 to 50.5)
+        crossing.kind shouldBe SELF_CROSSING
+        crossing.location.shouldNotBeNull() shouldBeAt (70 to 120)
+        cutHole.kind shouldBe CROSSING_HOLE
+        cutHole.location.shouldBeNull()
     }
 
     @Test

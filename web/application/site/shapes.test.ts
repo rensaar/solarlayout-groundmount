@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { DraftFeature, DraftShape } from "@/domain/site";
-import { draftShapes, withChanges } from "./shapes";
+import type {
+  DraftShape,
+  Geometry,
+  MadeGeometry,
+  ShapeGeometry,
+} from "@/domain/site";
+import { draftShapes as draw, withChanges } from "./shapes";
 
 const square = {
   type: "Polygon" as const,
@@ -32,47 +37,65 @@ const line = {
   ] as [number, number][],
 };
 
+/** 1 shape as the API gives it: what was uploaded, its facts, and what the draft made of it. */
+interface Given {
+  uploaded?: ShapeGeometry;
+  facts: DraftShape;
+  made?: MadeGeometry;
+}
+
 const feature = (
   place: number,
   facts: Partial<DraftShape> = {},
-  geometry: DraftFeature["geometry"] = square,
-  repaired?: DraftFeature["geometry"],
-): DraftFeature => ({
-  id: place,
-  geometry,
-  properties: {
-    shape: {
-      place,
-      folder: [],
-      kind: "area",
-      joinedFrom: [],
-      defects: [],
-      marks: ["plot", "obstacle", "left-out"],
-      marksOff: [],
-      joinable: false,
-      factsTaken: [],
-      blockers: [],
-      notices: [],
-      ...facts,
-    },
-    repaired,
+  geometry: Geometry | undefined = square,
+  made?: Omit<MadeGeometry, "place">,
+): Given => ({
+  uploaded: { place, geometry },
+  facts: {
+    place,
+    folder: [],
+    kind: "area",
+    joinedFrom: [],
+    defects: [],
+    marks: ["plot", "obstacle", "left-out"],
+    marksOff: [],
+    joinable: false,
+    factsTaken: [],
+    blockers: [],
+    notices: [],
+    ...facts,
   },
+  made: made && { place, ...made },
 });
+
+const draftShapes = (
+  given: readonly Given[],
+  overlaps: Parameters<typeof draw>[2],
+) =>
+  draw(
+    given.flatMap((it) => it.uploaded ?? []),
+    {
+      version: 1,
+      shapes: given.map((it) => it.facts),
+      madeGeometry: given.flatMap((it) => it.made ?? []),
+    },
+    overlaps,
+  );
+
+const crossing: Geometry = { type: "Point", coordinates: [75.91, 17.71] };
+const gap: Geometry = { type: "Point", coordinates: [75.92, 17.72] };
 
 describe("a draft's shapes on the map", () => {
   it("draw a repaired shape as repaired, and say what the person should look at", () => {
     const [repaired, open, undone] = draftShapes(
       [
-        feature(
-          1,
-          { defects: [{ kind: "gap", state: "repaired" }] },
-          square,
-          closed,
-        ),
+        feature(1, { defects: [{ kind: "gap", state: "repaired" }] }, square, {
+          repaired: closed,
+        }),
         feature(2, {
           defects: [
-            { kind: "self-crossing", state: "repaired" },
-            { kind: "other", state: "open", reason: "hole-cannot-be-cut" },
+            { kind: "self-crossing", state: "repaired", location: crossing },
+            { kind: "gap", state: "open", location: gap },
           ],
         }),
         feature(3, { defects: [{ kind: "gap", state: "undone" }] }),
@@ -84,7 +107,18 @@ describe("a draft's shapes on the map", () => {
     expect(repaired?.statuses).toEqual(["repair"]);
     expect(open?.geometry).toEqual(square);
     expect(open?.statuses).toEqual(["defect", "repair"]);
+    expect(open?.defect).toEqual(gap);
     expect(undone?.statuses).toEqual(["defect"]);
+  });
+
+  it("draw a joined plot, which was not in the file, from what the draft made", () => {
+    const joined = {
+      ...feature(2, { joinedFrom: [1] }, square, { joined: closed }),
+      uploaded: undefined,
+    };
+    const [, plot] = draftShapes([feature(1, {}, line), joined], []);
+
+    expect(plot).toMatchObject({ id: "2", geometry: closed });
   });
 
   it("ask to check what the API says is missing, and nothing else", () => {

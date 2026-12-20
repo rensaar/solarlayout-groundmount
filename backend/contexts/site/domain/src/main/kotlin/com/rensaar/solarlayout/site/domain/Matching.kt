@@ -47,22 +47,29 @@ internal class Matching(
         )
 
     /**
-     * For each plot, the places of the [loose] areas that cover land which
-     * its [corrected] shape no longer does.
+     * The pieces of each plot, the largest first: its [corrected] shape, and
+     * each of the [others] that covers land which the corrected shape no
+     * longer does, unless it lies inside another piece, such as a pond (A35).
      */
     fun pieces(
         corrected: Map<PlotId, DraftShape>,
-        loose: List<DraftShape>,
-    ): Map<PlotId, List<Int>> {
-        val candidates = candidatesOf(loose.map(::onPlane).filter { it.isOnPlane })
+        others: List<DraftShape>,
+    ): Map<PlotId, List<Piece>> {
+        val candidates = candidatesOf(others.map(::onPlane).filter { it.isOnPlane })
         return corrected.mapValues { (id, shape) ->
-            val kept = onPlane(shape).polygon ?: return@mapValues emptyList()
-            val lost = landWithout(plane.polygonOf(current.plot(id).shape), kept)
-            candidates.near(id, 0.0).filter { it.covers(lost) }.map { it.place }
+            val matched = onPlane(shape)
+            val kept = matched.polygon ?: return@mapValues emptyList()
+            val land = plane.polygonOf(current.plot(id).shape)
+            val lost = landWithout(land, kept)
+            val pieces =
+                candidates.near(id, 0.0).filter { piece -> piece.polygon?.let { sharedLand(lost, it) } != null } +
+                    matched
+            pieces
+                .sortedWith(compareByDescending<Candidate> { it.polygon?.area }.thenBy { it !== matched })
+                .withoutThoseInside(matched)
+                .map { it.pieceOf(land, isMatched = it === matched) }
         }
     }
-
-    private fun Candidate.covers(land: Geometry) = polygon?.let { sharedLand(land, it) } != null
 
     private fun assign(
         shapes: List<DraftShape>,
@@ -165,5 +172,26 @@ internal fun DraftShape.matchedAs(
             markedAs(Mark.OBSTACLE)
                 .copy(match = match, name = obstacle.name, type = facts.type, height = facts.height, width = width)
         }
+    }
+}
+
+/** The shape as a piece of a plot with this [land]. */
+private fun Candidate.pieceOf(
+    land: Geometry,
+    isMatched: Boolean,
+) = Piece(
+    place = place,
+    name = draft.name,
+    area = checkNotNull(area).measured(),
+    share = shareOf(land, checkNotNull(polygon)),
+    isMatched = isMatched,
+    mark = draft.mark,
+)
+
+/** Without each area that lies inside a larger one, the largest first. The [matched] one always stays. */
+private fun List<Candidate>.withoutThoseInside(matched: Candidate): List<Candidate> {
+    val enclosures = map { Enclosure(it.draft.shape as AreaShape) }
+    return filterIndexed { index, piece ->
+        piece === matched || enclosures.take(index).none { it.holds(piece.draft.shape) }
     }
 }

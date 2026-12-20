@@ -1,10 +1,8 @@
 package com.rensaar.solarlayout.site.domain
 
-import java.time.Instant
-
 /**
  * An outline of the file that may be the site's boundary, so the user may
- * want it as a plot (Q68, Q69). It is found once, when the draft starts (A48).
+ * want it as a plot (Q68, Q69). No 2 suggested outlines share land.
  */
 data class SuggestedOutline(
     /** Its name in the file. A joined outline has none. */
@@ -13,14 +11,14 @@ data class SuggestedOutline(
     val folder: List<String>,
     /** The place of the area or the closed line that draws it, or of each line and area that it is joined from. */
     val places: List<Int>,
-    /** Its area without its holes, after the automatic repairs. */
+    /** Its area without its holes, as it is repaired or resolved. */
     val area: Area,
 ) {
     /** True when it is joined from lines or areas, so that accepting it adds a shape to the draft. */
     val isJoined get() = places.size > 1
 }
 
-/** The shape to draw for a suggested [outline], after the automatic repairs. */
+/** The shape to draw for a suggested [outline], as it is repaired or resolved. */
 fun SiteImport.shapeOf(outline: SuggestedOutline): AreaShape {
     val drawn = boundaryOf(outline)
     return BoundaryCheck(drawn).repaired ?: drawn
@@ -35,12 +33,16 @@ fun SiteImport.nameOf(outline: SuggestedOutline): String? = draftOf(outline)?.na
 /** Whether the [outline]'s shape is marked as a plot, however that happened. */
 fun SiteImport.isAccepted(outline: SuggestedOutline): Boolean = draftOf(outline)?.mark == Mark.PLOT
 
-/** Why the [outline] cannot be accepted as a plot, or null when it can: it can only be left out (Q56). */
-fun SiteImport.cannotAccept(outline: SuggestedOutline): NotCandidateCause? = draftOf(outline)?.cannotBe(Mark.PLOT)
-
+/**
+ * The [outline]'s shape in the draft. After a fix, the same shapes may join
+ * into another boundary, and the plot accepted before is not it (A55).
+ */
 internal fun SiteImport.draftOf(outline: SuggestedOutline): DraftShape? =
     if (outline.isJoined) {
-        shapes.firstOrNull { it.joinedFrom == outline.places }
+        shapes.filter { it.joinedFrom == outline.places }.ifEmpty { return null }.let { joined ->
+            val boundary = boundaryOf(outline)
+            joined.firstOrNull { it.uploaded == boundary }
+        }
     } else {
         shapes.firstOrNull { it.place == outline.places.single() }
     }
@@ -66,37 +68,4 @@ internal fun SiteImport.joinedOutline(
 ): DraftShape {
     val joined = DraftShape(place, null, outline.folder, boundaryOf(outline), joinedFrom = outline.places)
     return joined.checked(joined.check())
-}
-
-/**
- * Marks the suggested outlines with these [numbers], from 1 for the
- * largest, as plots (Q68). A joined outline becomes 1 shape
- * more, after the file's shapes, and is matched like any other (Q24).
- */
-fun SiteImport.acceptOutlines(
-    numbers: Set<Int>,
-    names: DefaultNames,
-    current: SiteRevision?,
-    at: Instant,
-): SiteImport =
-    changeShapes(at) {
-        refuseUnless(numbers.all { it in 1..suggestedOutlines.size }, Refusal.NO_SUCH_OUTLINE)
-        numbers
-            .sorted()
-            .map { suggestedOutlines[it - 1] }
-            .fold(this) { draft, outline ->
-                draft.copy(shapes = draft.accepting(outline, names, current))
-            }.shapes
-    }
-
-private fun SiteImport.accepting(
-    outline: SuggestedOutline,
-    names: DefaultNames,
-    current: SiteRevision?,
-): List<DraftShape> {
-    val known = draftOf(outline)
-    val shape = known ?: joinedOutline(outline, shapes.size + 1)
-    refuseUnless(Mark.PLOT in shape.marks, Refusal.CANNOT_BE_THAT)
-    val accepted = shape.markedAs(Mark.PLOT).named(names, takenNames())
-    return if (known == null) (shapes + accepted).matched(current, accepted.place) else shapes.with(accepted)
 }

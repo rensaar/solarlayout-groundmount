@@ -153,7 +153,14 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page).toHaveTitle(pageTitle(r.title));
       // The contract's "inReview" example: from Solapur.kmz.
       await expect(page.getByText(/Solapur\.kmz/).first()).toBeVisible();
-      await expect(page.getByRole("button", { name: r.confirm })).toBeVisible();
+      // Its plot P5 has an open defect, so the import asks about that first.
+      const { question } = messages.site.wizard;
+      await expect(page.getByRole("heading", { level: 2 })).toHaveText(
+        question.first,
+      );
+      await expect(
+        page.getByRole("main").getByText("P5").first(),
+      ).toBeVisible();
       await expectImagery(tiles);
       await expectAccessible(page);
     });

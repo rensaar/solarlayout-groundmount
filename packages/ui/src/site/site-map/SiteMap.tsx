@@ -31,6 +31,8 @@ import {
   Icon,
   Segment,
   SegmentedControl,
+  Tooltip,
+  TooltipProvider,
 } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
 import { useMergedRefs } from "../../lib/refs";
@@ -53,13 +55,7 @@ import {
   useMap,
   zoomForScale,
 } from "../../map-base";
-import {
-  anchorOf,
-  type Bounds,
-  boundsOf,
-  distance,
-  touches,
-} from "../../map-base/geometry";
+import { anchorOf, boundsOf, distance, touches } from "../../map-base/geometry";
 import { describeShape } from "./describe";
 import { extentOf, featuresOf, markerOf, type SiteMapView } from "./map-data";
 import { MARKER_IMAGES } from "./map-icons";
@@ -127,6 +123,11 @@ export interface SiteMapProps extends Omit<
   onSweep?: (area: SweptArea, how: "only" | "add" | "remove") => void;
   /** Pan and Select area. Off where people only look. Default true. */
   tools?: boolean;
+  /**
+   * Choosing several shapes as the answer to something: each click adds a
+   * shape or takes it away, and a drawn area adds to the selection.
+   */
+  toggles?: boolean;
   /** The tool in use, when the page needs to know or to change it. */
   tool?: SiteMapTool;
   onToolChange?: (tool: SiteMapTool) => void;
@@ -143,6 +144,8 @@ export interface SiteMapProps extends Omit<
   buildable?: Buildable;
   /** P, O and L mark the selection as a plot, an obstacle or left out. */
   onMark?: (use: ShapeUse) => void;
+  /** The shapes to show first, such as the one being asked about. Without them the map starts on everything. */
+  startAt?: readonly string[];
   /** Choosing a shape as the answer to something. */
   pick?: SiteMapPick;
   /** What a fix would do. */
@@ -252,7 +255,8 @@ export function SiteMap({
   selectedIds,
   onSelectedIdsChange,
   onSweep,
-  tools = true,
+  tools: offered = true,
+  toggles = false,
   tool: toolProp,
   onToolChange,
   view = "use",
@@ -263,6 +267,7 @@ export function SiteMap({
   buildable,
   onMark,
   pick,
+  startAt,
   preview,
   outlines,
   bar,
@@ -280,8 +285,10 @@ export function SiteMap({
   const surface = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const icons = useRef<HTMLDivElement>(null);
-  const { compact } = useCanvasSize(own);
+  const { compact, short, tight } = useCanvasSize(own);
 
+  // Where each tap adds or removes a shape, a phone needs no area box.
+  const tools = offered && !(toggles && compact && short);
   const [ownTool, setOwnTool] = useState<SiteMapTool>("pan");
   const tool = tools ? (toolProp ?? ownTool) : "pan";
   const setTool = (next: SiteMapTool) => {
@@ -326,7 +333,7 @@ export function SiteMap({
       }),
     [showsImagery, labels, leftOut, previewing],
   );
-  const { map, failed, camera, settled } = useMap(host, {
+  const { map, failed, camera, bounds } = useMap(host, {
     imagery: showsImagery ? imagery : undefined,
     content,
     addImages: (on: MapLibre, t: MapTokens) => {
@@ -396,7 +403,8 @@ export function SiteMap({
     buildable,
   ]);
 
-  const previewed = preview?.shape;
+  // Its parts are drawn in its place.
+  const previewed = preview && "keep" in preview ? preview.shape : undefined;
   const drawn = useRef(new Set<string>());
   useEffect(() => {
     if (!map) {
@@ -415,7 +423,9 @@ export function SiteMap({
   }, [map, selected, previewed]);
 
   // Its tag says its name, so its label stands down.
-  const tagged = taggedOf({ selected: chosen, named, preview })?.id;
+  // The same where its parts have letters.
+  const tagged =
+    taggedOf({ selected: chosen, named, preview })?.id ?? previewed;
   useEffect(() => {
     if (!map || tagged === undefined) return;
     map.setFeatureState({ source: SHAPES, id: tagged }, { tagged: true });
@@ -424,6 +434,15 @@ export function SiteMap({
         map.removeFeatureState({ source: SHAPES, id: tagged }, "tagged");
     };
   }, [map, tagged]);
+
+  useEffect(() => {
+    if (!map || previewed === undefined) return;
+    map.setFeatureState({ source: SHAPES, id: previewed }, { parted: true });
+    return () => {
+      if (map.getSource(SHAPES))
+        map.removeFeatureState({ source: SHAPES, id: previewed }, "parted");
+    };
+  }, [map, previewed]);
 
   const outlined =
     pointed !== undefined && !selected.has(pointed) ? pointed : undefined;
@@ -440,18 +459,11 @@ export function SiteMap({
   // --- What is in view -----------------------------------------------------
 
   const visible = useMemo(() => {
-    if (!map || settled < 0) return shapes;
-    const b = map.getBounds();
-    const inside: Bounds = [
-      b.getWest(),
-      b.getSouth(),
-      b.getEast(),
-      b.getNorth(),
-    ];
+    if (!bounds) return shapes;
     return boxes
-      .filter(([, box]) => box && touches(box, inside))
+      .filter(([, box]) => box && touches(box, bounds))
       .map(([shape]) => shape);
-  }, [map, boxes, shapes, settled]);
+  }, [boxes, shapes, bounds]);
   const visibleIds = useMemo(
     () => new Set(visible.map((s) => s.id)),
     [visible],
@@ -479,27 +491,6 @@ export function SiteMap({
 
   // --- Moving --------------------------------------------------------------
 
-  const start = useRef<() => void>(undefined);
-  useEffect(() => {
-    start.current = () => {
-      if (!map || !own.current) return;
-      const t = readMapTokens(own.current);
-      fitTo(
-        map,
-        shapes.flatMap((s) => extentOf(s, view)),
-        {
-          padding: fitPadding(own.current, t, compact),
-          duration: 0,
-          maxZoom: startZoom(t),
-        },
-      );
-    };
-  });
-  // The controls come with the map, so only now is there something to clear.
-  useEffect(() => {
-    if (map) start.current?.();
-  }, [map]);
-
   const begin = useRef<() => void>(undefined);
   useEffect(() => {
     begin.current = () => {
@@ -508,7 +499,7 @@ export function SiteMap({
   });
 
   const flyTo = useCallback(
-    (drawn: readonly ShapeGeometry[], marked = false) => {
+    (drawn: readonly ShapeGeometry[], marked = false, duration = FLIGHT) => {
       const bounds = boundsOf(drawn);
       if (!map || !own.current || !bounds) return;
       const t = readMapTokens(own.current);
@@ -519,13 +510,13 @@ export function SiteMap({
           marked,
           (bounds[1] + bounds[3]) / 2,
         ),
-        duration: FLIGHT,
+        duration,
       });
     },
     [map, compact],
   );
   const fly = useCallback(
-    (ids?: readonly string[]) => {
+    (ids?: readonly string[], duration = FLIGHT) => {
       if (!map || !own.current) return;
       const t = readMapTokens(own.current);
       if (!ids) {
@@ -547,10 +538,35 @@ export function SiteMap({
           markerOf(s, view) !== undefined ||
           (s.use === "obstacle" && s.obstacleType !== undefined),
       );
-      flyTo(drawn, marked);
+      flyTo(drawn, marked, duration);
     },
     [map, byId, view, compact, flyTo],
   );
+  const start = useRef<() => void>(undefined);
+  useEffect(() => {
+    start.current = () => {
+      if (!map || !own.current) return;
+      if (startAt && startAt.length > 0) {
+        fly(startAt, 0);
+        return;
+      }
+      const t = readMapTokens(own.current);
+      fitTo(
+        map,
+        shapes.flatMap((s) => extentOf(s, view)),
+        {
+          padding: fitPadding(own.current, t, compact),
+          duration: 0,
+          maxZoom: startZoom(t),
+        },
+      );
+    };
+  });
+  // The controls come with the map, so only now is there something to clear.
+  useEffect(() => {
+    if (map) start.current?.();
+  }, [map]);
+
   useImperativeHandle(
     mapRef,
     () => ({
@@ -728,7 +744,7 @@ export function SiteMap({
     pointers.current.delete(event.pointerId);
     const now = press.current;
     if (now?.id !== event.pointerId) return;
-    const selecting = tool === "select" && now.touch;
+    const selecting = toggles || (tool === "select" && now.touch);
     if (now.moved) {
       if (now.sweeping && marquee)
         sweep(
@@ -883,6 +899,18 @@ export function SiteMap({
       setSaid(summary || words.say.none);
   }
 
+  // What the mark under the pointer means.
+  const hinted = byId.get(hovered ?? "")?.hint;
+  const mark = hinted
+    ? features.find(
+        ({ properties: p }) => p.shape === hovered && p.kind === "status",
+      )?.geometry
+    : undefined;
+  const markAt =
+    map && mark?.type === "Point"
+      ? map.project([mark.coordinates[0], mark.coordinates[1]])
+      : undefined;
+
   const label = plural(shapes.length, words.label);
   const name =
     counted > 0
@@ -968,6 +996,18 @@ export function SiteMap({
                 : "cursor-grab active:cursor-grabbing",
           )}
         />
+        {markAt && !marquee ? (
+          <TooltipProvider>
+            <Tooltip content={hinted}>
+              <span
+                data-part="mark"
+                className="absolute size-map-marker-size -translate-1/2 rounded-full"
+                // Where the mark is.
+                style={{ left: markAt.x, top: markAt.y }}
+              />
+            </Tooltip>
+          </TooltipProvider>
+        ) : null}
         {marquee ? (
           <div
             data-marquee=""
@@ -1057,7 +1097,8 @@ export function SiteMap({
         )}
       >
         <div className="pointer-events-auto grid min-w-0 justify-items-start gap-2">
-          {visible.length > MANY ? (
+          {/* A phone's map above a question has no room for it. */}
+          {visible.length > MANY && !(compact && short) ? (
             <div className="flex items-center gap-2 rounded-md px-3 py-1.5 text-sm text-strong glass-chrome">
               <Icon icon={Info} className="text-muted" />
               {zoom < DETAIL ? fill(words.inViewFar, { inView }) : inView}
@@ -1087,6 +1128,7 @@ export function SiteMap({
           <div className="pointer-events-auto flex-none">
             <MapZoom
               compact={compact}
+              fitOnly={tight}
               scale={scale}
               words={words}
               onScaleChange={(next) => {

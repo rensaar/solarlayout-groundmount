@@ -1,0 +1,80 @@
+package com.rensaar.solarlayout.site.domain
+
+import java.time.Instant
+
+/**
+ * The user says that the suggested outlines with these [numbers], from 1 for
+ * the largest, are the land. They become plots (Q68), and each other one is
+ * left out, also when it was accepted before (A57).
+ */
+fun SiteImport.acceptOutlines(
+    numbers: Set<Int>,
+    names: DefaultNames,
+    current: SiteRevision?,
+    at: Instant,
+): SiteImport =
+    changeShapes(at, UserAction.ACCEPT_OUTLINES) {
+        refuseUnless(numbers.all { it in 1..suggestedOutlines.size }, Refusal.NO_SUCH_OUTLINE)
+        val land = numbers.sorted().map { suggestedOutlines[it - 1] }
+        val others = suggestedOutlines - land.toSet()
+        val cleared = others.fold(this) { draft, outline -> draft.copy(shapes = draft.leavingOut(outline)) }
+        land.fold(cleared) { draft, outline -> draft.copy(shapes = draft.accepting(outline, names, current)) }.shapes
+    }
+
+/**
+ * The shapes without this [outline]'s land. One that is not joined yet has no
+ * shape, so its parts are left out, but not a part that the user marked. An
+ * outline that the user marked as an obstacle stays it.
+ */
+private fun SiteImport.leavingOut(outline: SuggestedOutline): List<DraftShape> {
+    val drawn = draftOf(outline)
+    val cleared =
+        if (drawn == null) {
+            shapes.filter { it.place in outline.places.toSet() && it.mark == null }
+        } else {
+            listOf(drawn).filter { it.mark != Mark.OBSTACLE }
+        }
+    return shapes.with(cleared.map { it.markedAs(Mark.LEFT_OUT) })
+}
+
+/**
+ * The shapes with this [outline] as a plot. It replaces the plots made from
+ * its parts or inside it (A58). A joined one becomes 1 shape more, after the
+ * file's shapes, and is matched like any other (Q24).
+ */
+private fun SiteImport.accepting(
+    outline: SuggestedOutline,
+    names: DefaultNames,
+    current: SiteRevision?,
+): List<DraftShape> {
+    val known = draftOf(outline)
+    if (known?.mark == Mark.PLOT) return shapes
+    val shape = known ?: joinedOutline(outline, shapes.size + 1)
+    val others = releasingPartsOf(outline).replacing(Enclosure(shapeOf(outline)), shape.place)
+    val accepted = shape.markedAs(Mark.PLOT).named(names, takenNames())
+    return when {
+        known == null -> (others + accepted).matched(current, accepted.place)
+        others == shapes -> shapes.with(accepted)
+        else -> others.with(accepted).matched(current, accepted.place)
+    }
+}
+
+/** Each plot inside [land] except the 1 at [place] is left out. The parts of an outline always lie inside it. */
+private fun List<DraftShape>.replacing(
+    land: Enclosure,
+    place: Int,
+): List<DraftShape> =
+    map { shape ->
+        val isReplaced = shape.mark == Mark.PLOT && shape.place != place && land.holds(shape.shape)
+        if (isReplaced) shape.markedAs(Mark.LEFT_OUT).copy(match = null) else shape
+    }
+
+/**
+ * The shapes where no part of a joined [outline] is matched any more, so that
+ * the outline can be matched in their place. An obstacle keeps its match.
+ */
+internal fun SiteImport.releasingPartsOf(outline: SuggestedOutline): List<DraftShape> {
+    if (!outline.isJoined) return shapes
+    val parts = outline.places.toSet()
+    return shapes.map { if (it.place in parts && it.mark != Mark.OBSTACLE) it.copy(match = null) else it }
+}

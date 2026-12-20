@@ -2,6 +2,7 @@ package com.rensaar.solarlayout.site.domain
 
 import com.rensaar.solarlayout.sharedkernel.Length
 import org.locationtech.jts.geom.Envelope
+import org.locationtech.jts.geom.Geometry
 import org.locationtech.jts.geom.Polygon
 
 /**
@@ -122,7 +123,7 @@ internal class MatchOverlaps(
         draft: DraftShape,
     ): Double? {
         val land = landOf(id) ?: return null
-        return areaOf(id, draft, land)?.let { fraction(land, sharedSquareMetres(land, it)) }
+        return areaOf(id, draft, land)?.let { shareOf(land, it) }
     }
 
     /** Null unless the obstacle with this [id] is a line or a point. */
@@ -211,11 +212,6 @@ internal class MatchOverlaps(
 
     /** False for a shape a quarter of the earth away, which has no place on the plane. */
     private fun isOnPlane(draft: DraftShape) = extentOf(draft).diameter.isFinite()
-
-    private fun fraction(
-        land: Polygon,
-        shared: Double,
-    ) = (shared / land.area).coerceIn(0.0, 1.0)
 }
 
 /** A shape that is not a candidate; too-far comes with its limit (Q39). */
@@ -223,3 +219,14 @@ private fun notCandidate(
     place: Int,
     cause: NotCandidateCause,
 ) = NotCandidate(place, cause, Length(Matching.NEAR).takeIf { cause == NotCandidateCause.TOO_FAR })
+
+/** How much of the [land] this [other] area covers, from 0 to 1. */
+internal fun shareOf(
+    land: Geometry,
+    other: Geometry,
+) = fraction(land, sharedSquareMetres(land, other))
+
+private fun fraction(
+    land: Geometry,
+    shared: Double,
+) = (shared / land.area).coerceIn(0.0, 1.0)

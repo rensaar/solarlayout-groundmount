@@ -80,8 +80,10 @@ export interface SiteShape {
   overlaps?: readonly { id: string; name: string; area: number }[];
   /** What the person should look at. The list shows all, the map one. */
   statuses?: readonly ShapeStatus[];
-  /** The open part: the gap to close, or where the edge crosses itself. */
+  /** Where its problem or its repair is: the gap, or where the edge crosses itself. */
   defect?: ShapeGeometry;
+  /** What its mark on the map means, for a pointer: "A gap of 12 m was closed." */
+  hint?: string;
   /** Made by joining these points, by id, in the file's order. */
   joinedFrom?: readonly string[];
   change?: ShapeChange;

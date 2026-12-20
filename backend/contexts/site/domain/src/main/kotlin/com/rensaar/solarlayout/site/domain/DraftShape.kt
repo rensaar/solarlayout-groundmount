@@ -54,7 +54,7 @@ data class Part(
 /** [this] on a plane centred on it, to measure it. */
 private fun AreaShape.onItsPlane() = LocalPlane.centredOn(listOf(this)).polygonOf(this)
 
-private fun AreaShape.measured() = Area(onItsPlane().area)
+internal fun AreaShape.measured() = Area(onItsPlane().area)
 
 /** 1 point, line or area in a draft, as uploaded and as repaired, with what the user said about it. */
 data class DraftShape(
@@ -80,6 +80,9 @@ data class DraftShape(
 
     /** Whether a defect still needs the user: 1 that is open, or whose repair the user undid (Q66). */
     val hasOpenDefect get() = defects.any { it.state.isOpen }
+
+    /** Whether the file draws it as an area, and not as a line or as points that were joined. */
+    internal val isDrawnAsArea get() = uploaded is AreaShape && joinedFrom.isEmpty()
 
     /** The shape as an area: a line is the boundary it draws. Null for a point. */
     internal val drawnArea: AreaShape?
@@ -249,6 +252,16 @@ data class DraftShape(
     companion object {
         const val NAME_MAX = 120
     }
+}
+
+/**
+ * The shape as an obstacle of this [kind], or as it is without 1. Its height
+ * stays, and a fact that the new type does not take is cleared (A65).
+ */
+internal fun DraftShape.ofKind(kind: ObstacleKind?): DraftShape {
+    if (kind == null || kind == type?.kind) return this
+    val hasWidth = ObstacleFact.WIDTH in kind.factsDrawnAs(uploaded)
+    return copy(type = ObstacleType.of(kind), width = width.takeIf { hasWidth })
 }
 
 private fun Defect.undoneIf(undone: Boolean) = if (undone) copy(state = DefectState.UNDONE) else this

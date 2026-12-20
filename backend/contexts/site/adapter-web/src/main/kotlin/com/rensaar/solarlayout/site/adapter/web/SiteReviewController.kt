@@ -14,6 +14,7 @@ import com.rensaar.solarlayout.site.application.MarkAsNew
 import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.domain.DefectKind
 import com.rensaar.solarlayout.site.domain.Mark
+import com.rensaar.solarlayout.site.domain.ObstacleKind
 import com.rensaar.solarlayout.web.CurrentActor
 import com.rensaar.solarlayout.web.ETags
 import org.springframework.http.ResponseEntity
@@ -35,9 +36,13 @@ class SiteReviewController(
         importId: String,
         markShapes: MarkShapes,
     ): ResponseEntity<MarkedShapes> {
-        val mark = Mark.valueOf(markShapes.mark.name)
         val command =
-            MarkShapesUseCase.Command(draftRef(importId, ifMatch), markShapes.selection.toSelection(), mark)
+            MarkShapesUseCase.Command(
+                draft = draftRef(importId, ifMatch),
+                selection = markShapes.selection.toSelection(),
+                mark = Mark.valueOf(markShapes.mark.name),
+                kind = markShapes.type?.let { ObstacleKind.valueOf(it.name) },
+            )
         val marked = onSelected { site.mark(CurrentActor.get(), command) }
         return ResponseEntity.ok().eTag(ETags.of(marked.import.version)).body(marked.toResponse())
     }
@@ -105,6 +110,11 @@ class SiteReviewController(
         ifMatch: String,
         importId: String,
     ): ResponseEntity<Site> = ok(site.confirm(CurrentActor.get(), draftRef(importId, ifMatch)))
+
+    override fun checkObstacles(
+        ifMatch: String,
+        importId: String,
+    ): ResponseEntity<SiteImport> = ok(site.checkObstacles(CurrentActor.get(), draftRef(importId, ifMatch)))
 
     override fun discardSiteImport(
         ifMatch: String,

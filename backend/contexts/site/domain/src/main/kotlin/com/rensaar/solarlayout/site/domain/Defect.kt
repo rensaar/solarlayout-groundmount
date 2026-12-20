@@ -58,7 +58,9 @@ enum class OtherReason {
  * Something wrong with a shape as uploaded: a gap of this [gap], a crossing
  * whose largest loop has this [loop], holes that lie [outside] the outer
  * edge with this much of their area, or an other defect for its [reason],
- * with the [loop] of a hole when that is its cause.
+ * with the [loop] of a hole when that is its cause. A gap and a crossing have
+ * a [location]: the middle of the straight line between the ends, and the
+ * point where the boundary crosses itself at its largest loop (A66).
  */
 data class Defect(
     val kind: DefectKind,
@@ -67,6 +69,7 @@ data class Defect(
     val loop: Area? = null,
     val outside: Area? = null,
     val reason: OtherReason? = null,
+    val location: Position? = null,
 ) {
     init {
         require(

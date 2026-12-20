@@ -48,6 +48,7 @@ spring-boot-starter-security-oauth2-resource-server = { module = "org.springfram
 spring-boot-starter-security-test = { module = "org.springframework.boot:spring-boot-starter-security-test" }
 spring-boot-starter-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway" }
 spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
+jackson-annotations = { module = "com.fasterxml.jackson.core:jackson-annotations" }
 spring-boot-starter-jackson = { module = "org.springframework.boot:spring-boot-starter-jackson" }
 spring-boot = { module = "org.springframework.boot:spring-boot" }
 flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }

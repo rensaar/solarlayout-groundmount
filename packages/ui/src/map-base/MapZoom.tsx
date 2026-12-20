@@ -56,6 +56,8 @@ export interface MapZoomProps extends Omit<
   atMax?: boolean;
   /** A column of buttons, for a narrow map. */
   compact?: boolean;
+  /** With `compact`, only the button that shows everything. Pinching and the keys still zoom. */
+  fitOnly?: boolean;
 }
 
 /** Zoom on a map: the level is a scale, and the keys are the map's own. */
@@ -70,6 +72,7 @@ export function MapZoom({
   atMin = false,
   atMax = false,
   compact = false,
+  fitOnly = false,
   className,
   ...props
 }: MapZoomProps) {
@@ -112,7 +115,7 @@ export function MapZoom({
         )}
         {...props}
       >
-        {compact ? (
+        {compact && fitOnly ? null : compact ? (
           <>
             {zoomIn}
             {zoomOut}

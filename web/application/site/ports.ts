@@ -2,13 +2,14 @@ import type {
   BlockerKind,
   BuildableAreaPreview,
   Download,
-  DraftMap,
+  DraftFacts,
   LandFileUpload,
   MapArea,
   Mark,
   MatchCandidates,
   NoticeKind,
   ObstacleDescription,
+  ObstacleType,
   PassedOver,
   Selection,
   Site,
@@ -17,6 +18,7 @@ import type {
   SiteImportOverview,
   SiteRevision,
   SiteRevisionSummary,
+  ShapeGeometry,
   SuggestedOutline,
 } from "@/domain/site";
 
@@ -55,7 +57,8 @@ export const REVIEW_REFUSALS = [
   "no-such-defect",
   "no-such-match",
   "no-such-outline",
-  "not-a-plot",
+  "nothing-to-undo",
+  "nothing-to-redo",
 ] as const;
 export type ReviewRefusal = (typeof REVIEW_REFUSALS)[number];
 
@@ -122,21 +125,29 @@ export interface SiteBackend {
   changeInProgress(projectId: string): Promise<SiteImportOverview | null>;
   /** The import, or null when the caller's organisation has none with this ID. */
   findImport(importId: string): Promise<SiteImport | null>;
-  /** Every shape of the draft in 1 read, with its facts. */
-  map(importId: string, filter?: ShapeFilter): Promise<DraftMap>;
+  /** Every shape that the draft started with, as uploaded: it never changes, so it is read once. */
+  geometry(importId: string): Promise<ShapeGeometry[]>;
+  /** The facts of every shape of the draft in 1 read, or of those a filter is about. */
+  facts(importId: string, filter?: ShapeFilter): Promise<DraftFacts>;
   /** The places of the shapes that a map area selects. */
   shapesInMapArea(importId: string, area: MapArea): Promise<number[]>;
   /** The outlines that may be the site's boundary, largest first. */
   suggestedOutlines(importId: string): Promise<SuggestedOutline[]>;
   /** Marks these suggested outlines as plots, by their numbers. */
   acceptOutlines(draft: DraftRef, numbers: number[]): Promise<ReviewOutcome>;
-  /** Leaves out each shape inside this plot that has no mark. */
-  leaveOutRest(draft: DraftRef, plot: number): Promise<ReviewOutcome>;
+  /** Marks the selected shapes. Obstacles may get their type in the same change. */
   mark(
     draft: DraftRef,
     selection: Selection,
     mark: Mark,
+    type?: ObstacleType,
   ): Promise<ReviewOutcome>;
+  /** Takes back the draft's last change. */
+  undo(draft: DraftRef): Promise<ReviewOutcome>;
+  /** Makes the last change that was undone again. */
+  redo(draft: DraftRef): Promise<ReviewOutcome>;
+  /** The user says that the obstacles are complete, also when there is none. */
+  checkObstacles(draft: DraftRef): Promise<ReviewOutcome>;
   joinPoints(draft: DraftRef, selection: Selection): Promise<ReviewOutcome>;
   resolveDefect(
     draft: DraftRef,

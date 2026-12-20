@@ -195,21 +195,18 @@ class SiteUseCasesTest {
         site.listOutlines(member, outlines).items.map { it.number to it.isAccepted } shouldContainExactly
             listOf(1 to false)
 
-        val accepted = site.acceptOutlines(member, AcceptOutlines.Command(draft.ref(), setOf(1))).import
+        site.acceptOutlines(member, AcceptOutlines.Command(draft.ref(), setOf(1)))
 
         site.listOutlines(member, outlines).items.map { it.number to it.isAccepted } shouldContainExactly
             listOf(1 to true)
         val inside = ShapeFilter(insidePlot = 1)
         placesListed(draft.id, inside) shouldContainExactly listOf(2)
-        site.getMap(member, GetDraftMap.Query(draft.id, inside)).shapes.map { it.place } shouldContainExactly listOf(2)
+        site.getFacts(member, GetDraftFacts.Query(draft.id, inside)).shapes.map { it.place } shouldContainExactly
+            listOf(2)
         // A filter on a blocker as well lets only shapes through that pass both.
         placesListed(draft.id, ShapeFilter(ProblemKind.NO_TYPE, insidePlot = 1)).shouldBeEmpty()
 
-        site.leaveOutRest(member, LeaveOutRest.Command(accepted.ref(), 1))
-
-        placesListed(draft.id, inside).shouldBeEmpty()
-        events.takeLast(2).map { it.action } shouldContainExactly
-            listOf("site-import.outlines-accepted", "site-import.rest-left-out")
+        events.last().action shouldBe "site-import.outlines-accepted"
     }
 
     @Test
@@ -307,12 +304,12 @@ class SiteUseCasesTest {
     }
 
     @Test
-    fun `a match in the list and on the map, and each shape to choose instead, give how much of the plot they cover`() {
+    fun `a match, listed or with the facts, and each shape to choose instead, give how much of the plot they cover`() {
         val plot = confirmedLand().plots.single()
         val draft = start(upload(CORRECTED_PLOT)).import
 
         val listed = site.listShapes(member, ListDraftShapes.Query(draft.id, after = null, limit = 10))
-        val mapped = site.getMap(member, GetDraftMap.Query(draft.id))
+        val mapped = site.getFacts(member, GetDraftFacts.Query(draft.id))
         val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, plot.id)).candidates
 
         // The corrected triangle is 2 thirds of the plot's.
@@ -324,12 +321,12 @@ class SiteUseCasesTest {
     }
 
     @Test
-    fun `a match with a line, in the list and on the map, and each line to choose instead, give how far it lies`() {
+    fun `a match with a line, listed or with the facts, and each line to choose instead, give how far it lies`() {
         val line = confirmedLand().obstacles.single()
         val draft = start(upload("line TL 74.99,25.00102 75.01,25.00102")).import
 
         val listed = site.listShapes(member, ListDraftShapes.Query(draft.id, after = null, limit = 10))
-        val mapped = site.getMap(member, GetDraftMap.Query(draft.id))
+        val mapped = site.getFacts(member, GetDraftFacts.Query(draft.id))
         val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, line.id)).candidates
 
         // 0.00002° of latitude is about 2.2 m.
@@ -484,6 +481,18 @@ class SiteUseCasesTest {
     }
 
     @Test
+    fun `undo and redo work on the stored draft, and the events say what happened`() {
+        val marked = markedDraft()
+
+        val undone = site.undo(member, marked.ref()).import
+        undone.shapes[1].mark shouldBe null
+        site.redo(member, undone.ref()).import.shapes shouldBe marked.shapes
+
+        events.takeLast(2).map { it.action } shouldBe
+            listOf("site-import.change-undone", "site-import.change-redone")
+    }
+
+    @Test
     fun `a discarded import can be read, and names no next revision`() {
         val draft = start(upload(PLOT_AND_LINE)).import
 
@@ -526,9 +535,10 @@ class SiteUseCasesTest {
         val plot = PlotId.next(ids)
         shouldThrow<AccessDenied> { site.confirmMatch(reader, ConfirmMatch.Command(draft.ref(), 1, plot)) }
         shouldThrow<AccessDenied> { site.markAsNew(reader, MarkAsNew.Command(draft.ref(), 1)) }
-        shouldThrow<AccessDenied> { site.discard(reader, draft.ref()) }
+        for (change in listOf(site.undo, site.redo, site.checkObstacles, site.discard)) {
+            shouldThrow<AccessDenied> { change(reader, draft.ref()) }
+        }
         shouldThrow<AccessDenied> { site.acceptOutlines(reader, AcceptOutlines.Command(draft.ref(), setOf(1))) }
-        shouldThrow<AccessDenied> { site.leaveOutRest(reader, LeaveOutRest.Command(draft.ref(), 1)) }
         shouldThrow<AccessDenied> { startUpload(reader, StartLandFileUpload.Command("land.kml", 1)) }
         shouldThrow<AccessDenied> { site.getImport(nobody, draft.id) }
         shouldThrow<AccessDenied> { site.getSite(nobody, project) }

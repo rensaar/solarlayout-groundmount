@@ -8,6 +8,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.LandFileType
 import com.rensaar.solarlayout.site.adapter.web.api.MarkCounts
 import com.rensaar.solarlayout.site.adapter.web.api.ShapeCounts
 import com.rensaar.solarlayout.site.adapter.web.api.ShapeDefect
+import com.rensaar.solarlayout.site.adapter.web.api.SiteImportAreaOfPlots
 import com.rensaar.solarlayout.site.adapter.web.api.SourceAccuracy
 import com.rensaar.solarlayout.site.application.ImportReview
 import com.rensaar.solarlayout.site.application.SiteImportOverview
@@ -20,6 +21,8 @@ import com.rensaar.solarlayout.site.domain.OriginalFile
 import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.Source
+import com.rensaar.solarlayout.site.domain.canRedo
+import com.rensaar.solarlayout.site.domain.canUndo
 import org.springframework.core.convert.converter.Converter
 import org.springframework.stereotype.Component
 import java.time.Instant
@@ -90,6 +93,8 @@ internal fun ImportReview.toResponse() =
         suggestedOutlines = import.suggestedOutlines.size,
         linesToCheck = linesToCheck.sorted(),
         fewestPointsToJoin = SiteImport.FEWEST_POINTS_TO_JOIN,
+        canUndo = import.canUndo,
+        canRedo = import.canRedo,
         nextRevision = nextRevision,
         readiness = readiness.toResponse(),
         version = import.version,
@@ -98,6 +103,8 @@ internal fun ImportReview.toResponse() =
         siteId = import.siteId?.toString(),
         startedFrom = import.startedFrom,
         changes = changes?.counts(),
+        areaOfPlots = areaOfPlots?.let { SiteImportAreaOfPlots(it.squareMetres, SiteImportAreaOfPlots.Unit.M2) },
+        progress = progress?.toResponse(),
     )
 
 /** The file's own shapes by kind. A joined plot counts apart, because the file does not hold it. */
@@ -142,6 +149,7 @@ internal fun Defect.toResponse() =
         gapLimit = gapLimit?.let { DefectGapLimit(it.metres, DefectGapLimit.Unit.M) },
         loopLimit = loopLimit?.let { DefectLoopLimit(it.squareMetres, DefectLoopLimit.Unit.M2) },
         reason = reason?.let { ApiOtherReason.valueOf(it.name) },
+        location = location?.toGeometry(),
     )
 
 internal fun Area.toDefectArea() = DefectLoop(squareMetres, DefectLoop.Unit.M2)

@@ -28,7 +28,7 @@ import { fill, plural } from "../../lib/words";
 import { ShapeProblem } from "../shape-details/ShapeProblem";
 import { voltageProblem } from "../shape-details/voltage-problem";
 import { MapSwatch, type ObstacleType, type SiteShape } from "../site-map";
-import { formatArea, formatLength } from "../site-map/describe";
+import { formatArea, formatLength } from "../size";
 import { OBSTACLES } from "../site-map/map-icons";
 import { holesIn, recordOf } from "./record";
 import type { SiteSummaryWords } from "./words";

@@ -1,41 +1,19 @@
-import type { SiteShape } from "@solarlayout/ui/site/site-map";
 import type {
   BlockerKind,
   BuildableAreaPreview,
   Geometry,
   Download,
-  DraftShape,
   NoticeKind,
-  Part,
   Site,
   SiteImport,
   SiteImportOverview,
   SiteRevision,
   SiteRevisionSummary,
   ShapeKind,
-  SiteChange,
-  SuggestedOutline,
 } from "@/domain/site";
 import { SHAPE_BLOCKERS } from "./fixes";
 import type { ShapeFilter, SiteBackend } from "./ports";
-import { draftShapes } from "./shapes";
-import type { CurrentLand } from "./view";
-
-/** A draft under review: the import, and its shapes as the map and list show them. */
-export interface Review {
-  import: SiteImport;
-  shapes: SiteShape[];
-  /** Each shape's facts, by its id on the map: its defects, its match, its points. */
-  facts: Record<string, DraftShape>;
-  /** The parts of each boundary that crosses itself, by its id on the map. */
-  parts: Record<string, Part[]>;
-  /** The plots and obstacles of the revision the draft started from, by their ID, for its matches. */
-  land: Record<string, CurrentLand>;
-  /** What confirming does to each plot and obstacle, for the map's Changes view. Empty without a site. */
-  changes: SiteChange[];
-  /** The outlines that may be the site's boundary, largest first. */
-  outlines: SuggestedOutline[];
-}
+import type { CurrentLand, Review, ReviewNow } from "./view";
 
 /** The draft, with every shape, or null when the caller's organisation has no such import. */
 export async function review(
@@ -46,22 +24,18 @@ export async function review(
   if (found === null) return null;
   const { siteId, startedFrom } = found;
   const fromSite = siteId !== undefined && startedFrom !== undefined;
-  const [map, from, changes, outlines] = await Promise.all([
-    site.map(importId),
+  const [geometry, from, now] = await Promise.all([
+    site.geometry(importId),
     fromSite ? site.revision(siteId, startedFrom) : null,
-    fromSite ? site.changes(importId) : [],
-    found.suggestedOutlines > 0 ? site.suggestedOutlines(importId) : [],
+    reread(site, importId, {
+      import: false,
+      changes: fromSite,
+      outlines: found.suggestedOutlines > 0,
+    }),
   ]);
-  const facts = map.features.map((it) => it.properties.shape);
   return {
-    import: found,
-    shapes: draftShapes(map.features, found.overlaps),
-    facts: Object.fromEntries(facts.map((it) => [String(it.place), it])),
-    parts: Object.fromEntries(
-      map.features.flatMap(({ id, properties }) =>
-        properties.parts ? [[String(id), properties.parts]] : [],
-      ),
-    ),
+    now: { ...now, import: found },
+    geometry,
     land: Object.fromEntries([
       ...(from?.plots ?? []).map((it) => [
         it.id,
@@ -77,9 +51,30 @@ export async function review(
         },
       ]),
     ]) as Record<string, CurrentLand>,
-    changes,
-    outlines,
+    ...(from ? { from: { number: from.number, area: from.area } } : {}),
   };
+}
+
+/** What to read again beside the facts. A change answers with its import, so that is read only after a refusal. */
+export interface Reread {
+  import: boolean;
+  changes: boolean;
+  outlines: boolean;
+}
+
+/** The draft after a change, without the geometry it started with. The import is null when it was not asked for, or is gone. */
+export async function reread(
+  site: SiteBackend,
+  importId: string,
+  also: Reread,
+): Promise<Omit<ReviewNow, "import"> & { import: SiteImport | null }> {
+  const [found, facts, changes, outlines] = await Promise.all([
+    also.import ? site.findImport(importId) : null,
+    site.facts(importId),
+    also.changes ? site.changes(importId) : [],
+    also.outlines ? site.suggestedOutlines(importId) : [],
+  ]);
+  return { import: found, facts, changes, outlines };
 }
 
 /** What a list of a draft's shapes can be narrowed to: to resolve, or 1 blocker or notice that is about shapes. */
@@ -118,9 +113,11 @@ export async function listed(
                     : (filter as NoticeKind),
               },
             ];
-  const maps = await Promise.all(filters.map((it) => site.map(draft.id, it)));
+  const found = await Promise.all(
+    filters.map((it) => site.facts(draft.id, it)),
+  );
   const places = new Set(
-    maps.flatMap((map) => map.features.map((it) => it.id)),
+    found.flatMap((facts) => facts.shapes.map((it) => it.place)),
   );
   return [...places].map(String);
 }

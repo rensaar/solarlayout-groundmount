@@ -6,6 +6,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.SuggestedOutlineArea
 import com.rensaar.solarlayout.site.application.ListSuggestedOutlines
 import com.rensaar.solarlayout.site.application.MarkShapes
 import com.rensaar.solarlayout.site.domain.ShapesInside
+import com.rensaar.solarlayout.site.adapter.web.api.OutlineMatch as ApiOutlineMatch
 import com.rensaar.solarlayout.site.adapter.web.api.PassedOver as ApiPassedOver
 import com.rensaar.solarlayout.site.adapter.web.api.ShapesInside as ApiShapesInside
 import com.rensaar.solarlayout.site.adapter.web.api.SuggestedOutline as ApiSuggestedOutline
@@ -23,7 +24,7 @@ internal fun ListSuggestedOutlines.Item.toResponse() =
         geometry = shape.toGeometry(),
         place = place,
         name = name,
-        cannotAccept = cannotAccept?.let { MarkOffCause.valueOf(it.name) },
+        match = match?.let { ApiOutlineMatch(it.id.toString(), it.name, it.isPiece, it.shapeChanged) },
     )
 
 internal fun ShapesInside.toResponse() = ApiShapesInside(place, points, lines, areas, name)

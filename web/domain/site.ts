@@ -95,6 +95,8 @@ export interface Defect {
   gapLimit?: Length;
   /** The largest loop removed without asking: for a self-crossing, or a loop in a hole when a loop is the cause. */
   loopLimit?: Area;
+  /** Where a boundary is open or crosses itself, as a point. */
+  location?: Geometry;
 }
 
 /** A defect, with the place of the shape it is in. */
@@ -195,6 +197,21 @@ export interface Part {
   area: Area;
 }
 
+/** What is done and what is left in a draft from a file. The backend counts it. */
+export interface ImportProgress {
+  /** Areas that may be a boundary once the user resolves their defect, the largest first. */
+  areasToFix: { place: number; name?: string }[];
+  plotsAccepted: number;
+  /** The plots with an open defect. */
+  plotsToFix: number;
+  obstaclesWithoutFacts: number;
+  /** Whether the user said that the obstacles are complete, for the plots as they are now. */
+  obstaclesChecked: boolean;
+  questionsOpen: number;
+  questionsAnswered: number;
+  readyToConfirm: boolean;
+}
+
 /** An import: a draft from a land file or from the current revision. */
 export interface SiteImport {
   id: string;
@@ -222,7 +239,27 @@ export interface SiteImport {
     name?: string;
   }[];
   overlaps: { places: number[]; area: Area }[];
-  splitPlots: { id: string; name: string; unmarked: number[] }[];
+  /** Each plot that the draft splits, with its pieces, the largest first. */
+  splitPlots: {
+    id: string;
+    name: string;
+    pieces: {
+      place: number;
+      name?: string;
+      area: Area;
+      /** The part of the plot's land that it covers, from 0 to 1. */
+      share: number;
+      /** Whether it is the shape that the plot is matched with. */
+      matched: boolean;
+      mark?: "plot" | "obstacle" | "left-out";
+    }[];
+  }[];
+  /** Absent for a draft from the current revision, which changes names and facts only. */
+  progress?: ImportProgress;
+  /** The plots' total area. Absent while there is no plot, or while a plot has an open defect. */
+  areaOfPlots?: Area;
+  canUndo: boolean;
+  canRedo: boolean;
   /** Each plot that holds shapes without a mark. */
   shapesInside: ShapesInside[];
   /** How many outlines the import suggests as plots, accepted or not. */
@@ -285,21 +322,26 @@ export interface DraftShape {
   notices: NoticeKind[];
 }
 
-/** 1 shape of a draft on the map: the shape as uploaded, and a repair beside it. */
-export interface DraftFeature {
-  id: number;
+/** 1 shape that a draft started with, as uploaded. It never changes. */
+export interface ShapeGeometry {
+  place: number;
   geometry: Geometry;
-  properties: {
-    shape: DraftShape;
-    repaired?: Geometry;
-    parts?: Part[];
-  };
 }
 
-/** Every shape of a draft, at the version the map shows. */
-export interface DraftMap {
+/** What a draft made of 1 shape, such as a joined plot's boundary. */
+export interface MadeGeometry {
+  place: number;
+  joined?: Geometry;
+  repaired?: Geometry;
+  /** The parts of a boundary that crosses itself, largest first. */
+  parts?: Part[];
+}
+
+/** The facts of a draft's shapes, at 1 version of it, which a change may change. */
+export interface DraftFacts {
   version: number;
-  features: DraftFeature[];
+  shapes: DraftShape[];
+  madeGeometry: MadeGeometry[];
 }
 
 /** A rectangle on the map, by its edges in degrees, and whether the map shows the shapes left out. */
@@ -324,6 +366,8 @@ export interface PassedOver {
 /** An outline in the file that may be the site's boundary, the largest first. */
 export interface SuggestedOutline {
   number: number;
+  /** Its shape's place. Absent for a joined outline until it is accepted. */
+  place?: number;
   /** What its shape is called in the draft. Absent until an unnamed one is accepted. */
   name?: string;
   folder: string[];
@@ -332,8 +376,8 @@ export interface SuggestedOutline {
   area: Area;
   /** Whether its shape is marked as a plot. */
   accepted: boolean;
-  /** Why it cannot be accepted. Absent when it can. */
-  cannotAccept?: MarkOff["cause"];
+  /** The plot of the current revision that it is, or is a piece of. */
+  match?: { id: string; name: string; piece: boolean; shapeChanged: boolean };
   geometry: Geometry;
 }
 

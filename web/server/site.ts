@@ -7,6 +7,7 @@ import type {
   MapArea,
   Mark,
   ObstacleDescription,
+  ObstacleType,
   Selection,
 } from "@/domain/site";
 import { apiSite } from "@/infrastructure/api-site";
@@ -19,6 +20,11 @@ const site = async () => apiSite(await signedInClient());
 
 export async function getReview(importId: string) {
   return queries.review(await site(), importId);
+}
+
+/** The draft after a change, without the geometry it started with. */
+export async function getReviewNow(importId: string, also: queries.Reread) {
+  return queries.reread(await site(), importId, also);
 }
 
 /** The ids of the shapes behind a filter, or null when there is no such import. */
@@ -91,8 +97,21 @@ export async function markShapes(
   draft: DraftRef,
   selection: Selection,
   as: Mark,
+  type?: ObstacleType,
 ) {
-  return commands.mark(await site(), draft, selection, as);
+  return commands.mark(await site(), draft, selection, as, type);
+}
+
+export async function undoChange(draft: DraftRef) {
+  return commands.undo(await site(), draft);
+}
+
+export async function redoChange(draft: DraftRef) {
+  return commands.redo(await site(), draft);
+}
+
+export async function checkObstacles(draft: DraftRef) {
+  return commands.checkObstacles(await site(), draft);
 }
 
 /** The places of the shapes that a map area selects, as the backend finds them. */
@@ -102,10 +121,6 @@ export async function getShapesInMapArea(importId: string, area: MapArea) {
 
 export async function acceptOutlines(draft: DraftRef, numbers: number[]) {
   return commands.acceptOutlines(await site(), draft, numbers);
-}
-
-export async function leaveOutRest(draft: DraftRef, plot: number) {
-  return commands.leaveOutRest(await site(), draft, plot);
 }
 
 export async function joinPoints(draft: DraftRef, selection: Selection) {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { MapPosition, MapTokens } from "../../map-base";
 import { contains } from "../../map-base/geometry";
-import { describeShape, formatArea, formatLength } from "./describe";
+import { formatArea, formatLength } from "../size";
+import { describeShape } from "./describe";
 import { extentOf, featuresOf, type SiteMapView, statusesOf } from "./map-data";
 import { overlayOf } from "./map-overlay";
 import { selectionFit } from "./map-shapes";

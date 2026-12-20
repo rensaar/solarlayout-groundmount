@@ -1,5 +1,4 @@
 import { type ComponentProps, useState } from "react";
-import { Button } from "@rensaar/ui";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { formatCount } from "../../../src/lib/count";
@@ -314,13 +313,12 @@ export const NarrowerFilter = meta.story({
   },
 });
 
-/** The shapes inside 1 plot: the chip names the plot, and 1 button deals with the rest. */
+/** The shapes inside 1 plot: the chip names the plot. */
 export const InsideAPlot = meta.story({
   args: {
     filter: "inside-plot",
     filteredIds: ["tree-1", "tree-2"],
     insidePlot: { name: "Plot 2", count: 2 },
-    filterAction: <Button size="sm">{words.review.leaveOutRest}</Button>,
   },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
@@ -334,12 +332,6 @@ export const InsideAPlot = meta.story({
     await expect(c.getByRole("status")).toHaveTextContent(
       plural(2, filters.insidePlot.found),
     );
-    // The button stands clear of the count, also in a narrow panel.
-    const count = c.getByRole("status").getBoundingClientRect();
-    const button = c
-      .getByRole("button", { name: words.review.leaveOutRest })
-      .getBoundingClientRect();
-    await expect(count.top).toBeGreaterThanOrEqual(button.bottom);
   },
 });
 
@@ -356,5 +348,54 @@ export const Loading = meta.story({
       "aria-busy",
       "true",
     );
+  },
+});
+
+const openPlot = fn();
+/** Choosing several: a click ticks a row, and what is settled already cannot be ticked. */
+export const ChoosingSeveral = meta.story({
+  args: {
+    title: words.wizard.choose.shapes,
+    choosing: {
+      noteOf: (shape) => (shape.id === "plot-2" ? "1.8 ha" : undefined),
+      settledAs: (shape) => (shape.id === "plot-1" ? use.plot : undefined),
+      onOpen: (shape) => () => {
+        openPlot(shape.id);
+      },
+    },
+  },
+  play: async ({ args, canvasElement }) => {
+    const c = within(canvasElement);
+    // The folders are closed at first.
+    const folder = c.getByRole("treeitem", { name: new RegExp("^Boundaries") });
+    await expect(folder).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(folder);
+    await userEvent.click(c.getByRole("treeitem", { name: "Plot 2, 1.8 ha" }));
+    await userEvent.click(c.getByRole("treeitem", { name: "Plot 3" }));
+    await expect(args.onSelectedIdsChange).toHaveBeenLastCalledWith(
+      ["plot-2", "plot-3"],
+      true,
+    );
+    await userEvent.click(
+      c.getByRole("treeitem", { name: rowName("Plot 1", use.plot) }),
+    );
+    // What is settled opens, and is not selected.
+    await expect(openPlot).toHaveBeenLastCalledWith("plot-1");
+    // Nor with its folder, which is full without it.
+    await userEvent.click(
+      c.getByRole("checkbox", {
+        name: fill(list.selectFolder, { name: "Boundaries" }),
+      }),
+    );
+    await expect(args.onSelectedIdsChange).toHaveBeenLastCalledWith(
+      ["plot-2", "plot-3", "old-fence"],
+      true,
+    );
+    await expect(
+      c.getByRole("treeitem", { name: new RegExp("^Boundaries") }),
+    ).toHaveAttribute("aria-checked", "true");
+    await expect(
+      c.queryByRole("radiogroup", { name: list.filters }),
+    ).not.toBeInTheDocument();
   },
 });

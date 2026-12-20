@@ -56,6 +56,12 @@ internal class Enclosure(
             }
         }
 
+    /** Whether at least 95% of the edge that the [area] draws lies inside, or along the edge of the land (A56). */
+    fun holdsEdgeOf(area: AreaShape): Boolean {
+        val edge = plane.geometryOf(LineShape(area.outer + area.outer.first()))
+        return prepared.covers(edge) || (prepared.intersects(edge) && lengthIn(edge, land) >= edge.length * INSIDE)
+    }
+
     private fun lengthIn(
         line: Geometry,
         other: Geometry,

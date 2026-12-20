@@ -2,9 +2,6 @@ package com.rensaar.solarlayout.site.adapter.web
 
 import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.sharedkernel.Voltage
-import com.rensaar.solarlayout.site.adapter.web.api.DraftFeature
-import com.rensaar.solarlayout.site.adapter.web.api.DraftMap
-import com.rensaar.solarlayout.site.adapter.web.api.DraftProperties
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShapeClosingLength
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShapeMeasuredArea
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShapeMeasuredLength
@@ -12,7 +9,6 @@ import com.rensaar.solarlayout.site.adapter.web.api.DraftShapeMeasuredPerimeter
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionHeight
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionLineVoltage
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionWidth
-import com.rensaar.solarlayout.site.adapter.web.api.Part
 import com.rensaar.solarlayout.site.adapter.web.api.ShapeKind
 import com.rensaar.solarlayout.site.application.ShapeFacts
 import com.rensaar.solarlayout.site.domain.AreaShape
@@ -22,7 +18,6 @@ import com.rensaar.solarlayout.site.domain.LineShape
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.ObstacleType
 import com.rensaar.solarlayout.site.domain.PointShape
-import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.VoltageToCheck
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShape as ApiDraftShape
 import com.rensaar.solarlayout.site.adapter.web.api.FactsTaken as ApiFactsTaken
@@ -37,8 +32,8 @@ import com.rensaar.solarlayout.site.adapter.web.api.ObstacleType as ApiObstacleT
 import com.rensaar.solarlayout.site.adapter.web.api.ProblemKind as ApiProblemKind
 import com.rensaar.solarlayout.site.adapter.web.api.VoltageToCheck as ApiVoltageToCheck
 
-// The contract's shapes of a draft's points, lines and areas, in a list and
-// on a map (contracts/site.yaml).
+// The contract's shapes of a draft's points, lines and areas, with their
+// facts (contracts/site.yaml).
 
 /**
  * The shape with the [facts] that the import finds about it:
@@ -100,21 +95,3 @@ private fun DraftShape.kind() =
         is LineShape -> ShapeKind.LINE
         is AreaShape -> ShapeKind.AREA
     }
-
-/** The [shapes] of the import as GeoJSON, each with its [facts], and the import's version. */
-internal fun SiteImport.toMap(
-    shapes: List<DraftShape>,
-    facts: ShapeFacts,
-) = DraftMap(DraftMap.Type.FEATURE_COLLECTION, version, shapes.map { it.toFeature(facts) })
-
-private fun DraftShape.toFeature(facts: ShapeFacts) =
-    DraftFeature(
-        DraftFeature.Type.FEATURE,
-        place,
-        uploaded.toGeometry(),
-        DraftProperties(
-            shape = toResponse(facts),
-            repaired = repaired?.toGeometry(),
-            parts = parts.map { Part(it.shape.toGeometry(), it.area.toDefectArea()) }.ifEmpty { null },
-        ),
-    )

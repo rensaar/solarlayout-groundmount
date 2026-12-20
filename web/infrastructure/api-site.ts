@@ -11,9 +11,10 @@ import {
 import type {
   BlockerKind,
   BuildableAreaPreview,
-  DraftMap,
+  DraftFacts,
   MatchCandidate,
   NotCandidate,
+  ShapeGeometry,
   Site,
   SiteImport,
   SiteChange,
@@ -110,13 +111,22 @@ export function apiSite(client: ApiClient): SiteBackend {
       return data as SiteImport;
     },
 
-    async map(importId, filter = {}) {
+    async geometry(importId) {
       const { data, error, response } = await api.GET(
-        "/v1/site-imports/{importId}/map",
+        "/v1/site-imports/{importId}/geometry",
+        { params: { path: { importId } } },
+      );
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data.shapes as ShapeGeometry[];
+    },
+
+    async facts(importId, filter = {}) {
+      const { data, error, response } = await api.GET(
+        "/v1/site-imports/{importId}/facts",
         { params: { path: { importId }, query: filter } },
       );
       if (data === undefined) throw new ApiError(response.status, error);
-      return data as DraftMap;
+      return data as DraftFacts;
     },
 
     async shapesInMapArea(importId, area) {
@@ -151,23 +161,37 @@ export function apiSite(client: ApiClient): SiteBackend {
       return reviewOutcome(answer);
     },
 
-    async leaveOutRest(draft, plot) {
-      const answer = await api.POST(
-        "/v1/site-imports/{importId}/shapes/{place}/leave-out-rest",
-        { params: atPlace(draft, plot) },
-      );
-      return reviewOutcome(answer);
-    },
-
-    async mark(draft, selection, mark) {
+    async mark(draft, selection, mark, type) {
       const answer = await api.POST("/v1/site-imports/{importId}/mark", {
         params: ifMatch(draft),
-        body: { selection, mark },
+        body: { selection, mark, type },
       });
       const outcome = reviewOutcome({ ...answer, data: answer.data?.import });
       return outcome.ok
         ? { ...outcome, passedOver: answer.data?.passedOver }
         : outcome;
+    },
+
+    async undo(draft) {
+      const answer = await api.POST("/v1/site-imports/{importId}/undo", {
+        params: ifMatch(draft),
+      });
+      return reviewOutcome(answer);
+    },
+
+    async redo(draft) {
+      const answer = await api.POST("/v1/site-imports/{importId}/redo", {
+        params: ifMatch(draft),
+      });
+      return reviewOutcome(answer);
+    },
+
+    async checkObstacles(draft) {
+      const answer = await api.POST(
+        "/v1/site-imports/{importId}/check-obstacles",
+        { params: ifMatch(draft) },
+      );
+      return reviewOutcome(answer);
     },
 
     async joinPoints(draft, selection) {
