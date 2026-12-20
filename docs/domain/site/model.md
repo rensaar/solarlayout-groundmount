@@ -126,7 +126,7 @@ classDiagram
 
 ## Site import
 
-Status: Agreed, 20 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -140,6 +140,7 @@ classDiagram
       contents not shown
       changesAgainst(revision)
       suggestedOutlines()
+      acceptSuggestion()
       acceptOutlines(outlines)
       mark(shapes, mark, obstacle type [0..1])
       describe(shape, name and facts)
@@ -210,7 +211,25 @@ classDiagram
       name [0..1]
       folder in the file
       area in m²
-      1 area, or the lines and areas it is joined from, by place [1..*]
+      1 area, or the lines, areas or points it is joined from, by place [1..*]
+    }
+    class SiteSuggestions {
+      <<domain service>>
+      suggestFor(import)
+    }
+    class ObstacleWords {
+      <<value object>>
+      word and obstacle type [1..*]
+      typeOf(name)
+    }
+    class SiteSuggestion {
+      <<value object>>
+      suggested outlines [0..*]
+    }
+    class SuggestedObstacle {
+      <<value object>>
+      draft shape by place
+      name that it is suggested by
     }
     class ShapesInside {
       <<value object>>
@@ -247,6 +266,11 @@ classDiagram
   SiteImport ..> SplitPlot : finds against a revision
   SiteImport ..> ShapesInside : finds for each plot
   OutlineSuggestions ..> SuggestedOutline : finds in a file
+  SiteSuggestions ..> SuggestedOutline : takes the land from
+  SiteSuggestions ..> ObstacleWords : reads names with
+  SiteSuggestions ..> SiteSuggestion : gives for a draft
+  SiteSuggestion *-- "0..*" SuggestedObstacle : holds
+  SuggestedObstacle --> "1" ObstacleType : is of
   SiteImport --> "0..*" SuggestedOutline : suggests
 ```
 
@@ -288,11 +312,12 @@ classDiagram
 | A map area takes only shapes that the map shows: while the shapes left out are hidden, none of them is selected.                                                                                                                                                                                                                                                  | DDD review (pull request 79)                                 |
 | The answer to a mark says how many shapes were passed over, by cause: a point for a plot, joined points for an obstacle, or a shape that can only be left out.                                                                                                                                                                                                    | DDD review (issue 78)                                        |
 | The site boundary is a plot. The import suggests which outlines to mark as plots, and never marks 1 itself.                                                                                                                                                                                                                                                       | Domain expert (Q68)                                          |
-| Every clean area that is not inside another outline is suggested, whether or not it holds anything. A closed line is suggested when it holds other areas or lines. The largest comes first, with its name, folder and area. Names are never used to guess. The user accepts the ones they want.                                                                   | Domain expert (Q69, Q76)                                     |
+| Every clean area that is not inside another outline is suggested, whether or not it holds anything. A closed line is suggested when it holds other areas or lines. The largest comes first, with its name, folder and area. The user accepts the ones they want.                                                                                                  | Domain expert (Q69, Q76)                                     |
 | Land that touches, overlaps or lies within 1 m is suggested as 1 outer boundary. Land further apart stays separate. The separate pieces can still be marked by hand.                                                                                                                                                                                              | Domain expert (Q72, Q73, Q43)                                |
 | A closed line is part of that land only when it holds other areas or lines. A drawn area always is.                                                                                                                                                                                                                                                               | Assumption (A50)                                             |
 | Land that the outer boundary encloses and no outline covers is filled when it is up to 1 m wide on average. Wider land stays a hole.                                                                                                                                                                                                                              | Assumption (A51)                                             |
 | An outline may be an area, or joined from the lines of 1 folder. Lines are joined where their ends meet, a line drawn twice counts once, and a gap within the gap limit is closed.                                                                                                                                                                                | Domain expert (Q69); Assumption (A44, A45)                   |
+| In a file with only points, points with the same word and running numbers are joined in the order of their numbers. The outline is suggested when it does not cross itself and its closing edge is no longer than its longest step.                                                                                                                               | Assumption (A70)                                             |
 | Land with no boundary drawn around it is not part of the site, also when the lines of parcels enclose it. The user who wants it draws its boundary in the file.                                                                                                                                                                                                   | Domain expert (Q75)                                          |
 | Only areas and lines count as the other shapes that a closed line holds. An outline that larger ones cover together by 95% is inside them and is not suggested. There is no smallest size.                                                                                                                                                                        | Assumption (A42, A43, A46)                                   |
 | A shape is inside an outline or a plot when at least 95% of its area or length lies inside. A point is inside when it lies in it.                                                                                                                                                                                                                                 | Assumption (A43)                                             |
@@ -303,6 +328,14 @@ classDiagram
 | A joined outline takes the place of the plots that were accepted from its parts, so no land is in 2 plots because of the suggestions.                                                                                                                                                                                                                             | Assumption (A58)                                             |
 | When the project has a site, each suggested outline says which plot of the current revision it matches, or is a piece of, and whether its shape changed. For a joined outline, this is the match it gets when it is accepted.                                                                                                                                     | DDD review; Assumption (A28)                                 |
 | An accepted outline is marked as a plot, with the same checks. It is matched with the current revision like any other shape. The lines or areas it was joined from are parts of it, so they are not left out.                                                                                                                                                     | Domain expert (Q68, Q24, Q40); Assumption (A44)              |
+| The import also suggests a site in auto mode: the outlines as plots, and obstacles with their types. The user accepts all of it in 1 change, or chooses by hand.                                                                                                                                                                                                  | Domain expert (Q82)                                          |
+| Auto mode leaves out an outline whose name stands for an obstacle, and one smaller than 1% of the largest.                                                                                                                                                                                                                                                        | Assumption (A72, A74)                                        |
+| An obstacle is suggested by its name, from a published word list, on a best-effort basis. Case does not matter, and a number may follow the word.                                                                                                                                                                                                                 | Domain expert (Q83); Assumption (A67)                        |
+| A number from 11 up after a transmission line word is its voltage in kV. Otherwise the voltage is not known.                                                                                                                                                                                                                                                      | Domain expert (Q85); Assumption (A68)                        |
+| An area named as a stream is suggested as a water body. A point is suggested only as a tree, a building or another obstacle, and never when a suggested boundary is joined from it.                                                                                                                                                                               | Assumption (A69, A70, A71)                                   |
+| An obstacle is suggested only inside a suggested plot, across its edge, or within the largest default setback of it.                                                                                                                                                                                                                                              | Assumption (A73)                                             |
+| A shape that has a mark or a match, or that can only be left out, is not suggested as an obstacle. A proposed match still needs the user's answer.                                                                                                                                                                                                                | DDD review; domain expert (Q24)                              |
+| Accepting the suggestion marks its plots and obstacles and says that the obstacles are checked. Other shapes stay unmarked, so confirming leaves them out.                                                                                                                                                                                                        | Domain expert (Q84); Assumption (A75)                        |
 | An outline is accepted while its shape is marked as a plot, however that happened. One that can only be left out is no longer an outline to suggest.                                                                                                                                                                                                              | DDD review (Q56)                                             |
 | A joined outline has no name of its own. Accepting it gives it a name such as "Plot 1", and the folder that its pieces share is shown beside it.                                                                                                                                                                                                                  | Assumption (A49)                                             |
 | A single line that closes on itself is suggested as that line, with its own name. Accepting it marks the line as a plot and adds no shape.                                                                                                                                                                                                                        | Assumption, DDD review                                       |
@@ -353,6 +386,7 @@ classDiagram
 - **Matching:** the import proposes and the user decides. Site receives the confirmed plots and obstacles with their IDs, and gives a new ID to each one without a match.
 - **A plot that nobody marked:** on importing again, its proposed match still needs an answer, so a plot cannot disappear only because its shape was left unmarked. A plot for which nothing is proposed (Q65) shows in the notice of what the confirmation removes (Q55).
 - **Suggested outlines:** a domain service finds them in the shapes of the file, because an outline can be made of many draft shapes. There is no new aggregate: accepting 1 marks an area as a plot, or adds 1 joined draft shape.
+- **Auto mode:** a domain service reads the draft and gives the suggestion each time it is asked, so nothing more is stored. The word list is data that the system holds, the same for every tenant, like the default setbacks.
 - **Draft plot from points:** the points stay in the draft as uploaded, and the joined shape refers to them. If the user never accepts it, it is left out like any unmarked shape.
 
 ### What the user did, and what is left

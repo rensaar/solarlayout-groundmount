@@ -9,12 +9,12 @@ data class SuggestedOutline(
     val name: String?,
     /** The folders it lies in, from the outermost. */
     val folder: List<String>,
-    /** The place of the area or the closed line that draws it, or of each line and area that it is joined from. */
+    /** The place of the area or closed line that draws it, or of each line, area or point that it is joined from. */
     val places: List<Int>,
     /** Its area without its holes, as it is repaired or resolved. */
     val area: Area,
 ) {
-    /** True when it is joined from lines or areas, so that accepting it adds a shape to the draft. */
+    /** True when it is joined from lines, areas or points, so that accepting it adds a shape to the draft. */
     val isJoined get() = places.size > 1
 }
 

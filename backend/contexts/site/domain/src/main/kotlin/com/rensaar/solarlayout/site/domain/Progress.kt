@@ -35,7 +35,7 @@ internal val SiteImport.openQuestions: Set<Question>
 fun SiteImport.checkObstacles(at: Instant): SiteImport =
     change(at, UserAction.CHECK_OBSTACLES) {
         refuseFixedShapes()
-        copy(obstaclesChecked = true)
+        this
     }
 
 /** An area with an open defect that may be a boundary once the user fixes it (A56). */

@@ -41,6 +41,9 @@ class SetbackRules(
     private val lines = defaults.filter { it.appliesTo == ObstacleKind.TRANSMISSION_LINE }
     private val largestForAc: DefaultSetback
 
+    /** The largest distance to keep from anything. */
+    val largest: Length = defaults.maxOf { it.distance }
+
     init {
         val missing = (ObstacleKind.entries - ObstacleKind.TRANSMISSION_LINE + null) - byKind.keys
         require(missing.isEmpty()) { "No default setback for $missing" }

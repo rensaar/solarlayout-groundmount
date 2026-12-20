@@ -42,7 +42,7 @@ private fun SiteImport.leavingOut(outline: SuggestedOutline): List<DraftShape> {
  * its parts or inside it (A58). A joined one becomes 1 shape more, after the
  * file's shapes, and is matched like any other (Q24).
  */
-private fun SiteImport.accepting(
+internal fun SiteImport.accepting(
     outline: SuggestedOutline,
     names: DefaultNames,
     current: SiteRevision?,
