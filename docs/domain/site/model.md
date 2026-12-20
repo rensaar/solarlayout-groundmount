@@ -125,7 +125,7 @@ classDiagram
 
 ## Site import
 
-Status: Proposed
+Status: Agreed, 20 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram
@@ -178,6 +178,7 @@ classDiagram
       kind: gap, self-crossing, crossing hole or other
       reason, for other: too few corners, hole cannot be cut or loop in a hole
       open, repaired, undone or resolved
+      location [0..1]
     }
     class Readiness {
       <<value object>>
@@ -275,6 +276,7 @@ classDiagram
 | A shape with any other defect, such as fewer than 3 different corners, can only be left out.                                                                                                                                                                                                                                                                      | Domain expert (Q41, Q56)                                     |
 | A shape that can only be left out cannot be marked as a plot or obstacle: the mark is refused.                                                                                                                                                                                                                                                                    | Domain expert (Q56)                                          |
 | An "other" defect has 1 of 3 reasons: too few corners, a hole that cannot be cut, or a loop in a hole.                                                                                                                                                                                                                                                            | Domain expert (Q50, Q51, Q53)                                |
+| A gap and a self-crossing each have a location, so that the map can show the user where the problem is. For a gap, it is the middle of the straight line between the 2 ends. For a self-crossing, it is the point where the boundary crosses itself at its largest loop. The other kinds have none.                                                               | DDD review; Assumption (A66)                                 |
 | An outer boundary whose corners all lie in a strip up to 1 mm wide encloses no area, so it has too few corners.                                                                                                                                                                                                                                                   | Assumption (A37)                                             |
 | When a file has only points, they are joined in file order into 1 draft plot with a warning. The user accepts it or leaves the points out.                                                                                                                                                                                                                        | Domain expert (Q29)                                          |
 | The user can select which points form each plot. They are joined in file order too.                                                                                                                                                                                                                                                                               | Domain expert (Q29); for any file, DDD review (A18)          |
@@ -354,7 +356,7 @@ classDiagram
 
 ### What the user did, and what is left
 
-Status: Proposed
+Status: Agreed, 20 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram
