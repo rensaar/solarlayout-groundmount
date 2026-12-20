@@ -8,10 +8,9 @@ import {
   useRef,
   useState,
 } from "react";
-import { LocateFixed, MousePointerClick, Undo2 } from "lucide-react";
+import { LocateFixed, MousePointerClick } from "lucide-react";
 import {
   Button,
-  Checkbox,
   cn,
   DescriptionDetails,
   DescriptionItem,
@@ -22,24 +21,20 @@ import {
   Icon,
   Input,
   Inspector,
-  InspectorFields,
   InspectorHeader,
   type InspectorProps,
   InspectorSection,
-  NumberInput,
   Segment,
   SegmentedControl,
-  Select,
 } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
 import { useMergedRefs } from "../../lib/refs";
-import { fill, listed, plural } from "../../lib/words";
-import { MapSwatch, type ObstacleType, type SiteShape } from "../site-map";
+import { fill, plural } from "../../lib/words";
+import { MapSwatch, type SiteShape } from "../site-map";
 import { formatArea, formatLength, sizeGiven } from "../site-map/describe";
-import { OBSTACLES } from "../site-map/map-icons";
-import { factsCleared, type ShapeFacts, takes } from "./obstacle-facts";
-import { ShapeProblem } from "./ShapeProblem";
-import { voltageProblem } from "./voltage-problem";
+import type { ShapeFacts } from "./obstacle-facts";
+import { ObstacleFacts } from "./ObstacleFacts";
+import { shared } from "./shared";
 import type { ShapeDetailsWords } from "./words";
 
 /** A mark the API may allow a shape: its `marks`. */
@@ -81,17 +76,6 @@ export interface ShapeDetailsProps extends Omit<
    * without it there is no help line.
    */
   markOff?: ShapeMarkOff;
-}
-
-/** What every one of them has, "mixed" when they differ. */
-function shared<T>(
-  shapes: readonly SiteShape[],
-  read: (shape: SiteShape) => T,
-): { value: T | undefined; mixed: boolean } {
-  const [first, ...rest] = shapes.map(read);
-  return rest.every((value) => value === first)
-    ? { value: first, mixed: false }
-    : { value: undefined, mixed: true };
 }
 
 function describe(shape: SiteShape, { details }: ShapeDetailsWords): string {
@@ -283,13 +267,14 @@ export function ShapeDetails({
           />
         ) : null}
         {use === "obstacle" ? (
-          <ObstacleSection
-            key={key}
-            shapes={shapes}
-            only={only}
-            onChange={onChange}
-            words={words}
-          />
+          <InspectorSection title={plural(shapes.length, details.obstacles)}>
+            <ObstacleFacts
+              key={key}
+              shapes={[only, ...shapes.slice(1)]}
+              onChange={onChange}
+              words={words}
+            />
+          </InspectorSection>
         ) : null}
         {problems ? (
           <InspectorSection title={details.problems}>
@@ -404,218 +389,6 @@ function PlotSection({ shapes, only, onChange, words }: SectionProps) {
           </DescriptionItem>
         ) : null}
       </DescriptionList>
-    </InspectorSection>
-  );
-}
-
-interface Cleared {
-  from: ObstacleType;
-  facts: ShapeFacts;
-}
-
-/** The cleared facts, with the values they had. */
-function clearedWords(
-  facts: ShapeFacts,
-  { cleared }: ShapeDetailsWords["details"],
-): string[] {
-  return [
-    ...("voltage" in facts
-      ? [
-          facts.voltage === undefined
-            ? cleared.voltageNotKnown
-            : fill(cleared.voltage, { value: String(facts.voltage) }),
-        ]
-      : []),
-    ...(facts.current === undefined
-      ? []
-      : [fill(cleared.current, { value: facts.current })]),
-    ...(facts.width === undefined
-      ? []
-      : [fill(cleared.width, { value: String(facts.width) })]),
-  ];
-}
-
-function ObstacleSection({ shapes, only, onChange, words }: SectionProps) {
-  const { details, shape: shapeWords } = words;
-  const type = shared(shapes, (s) => s.obstacleType);
-  const height = shared(shapes, (s) => s.height);
-  const width = shared(shapes, (s) => s.width);
-  const voltage = shared(shapes, (s) => s.voltage);
-  const current = shared(shapes, (s) => s.current);
-  const steps = {
-    incrementLabel: details.increase,
-    decrementLabel: details.decrease,
-  };
-  const wide = shapes.every((s) => takes(s, "width"));
-  const hasVoltage = shapes.every((s) => takes(s, "line-voltage"));
-  const hasCurrent = shapes.every((s) => takes(s, "line-current"));
-  const notKnown = hasVoltage && !voltage.mixed && voltage.value === undefined;
-  const toCheck = voltageProblem(shapes, words.fix);
-  /** "Voltage not known" was unticked, and the voltage is still to be typed. */
-  const [giving, setGiving] = useState(false);
-  const [cleared, setCleared] = useState<Cleared>();
-
-  const changeType = (next: ObstacleType) => {
-    const gone = shapes.length === 1 ? factsCleared(only, next) : undefined;
-    setGiving(false);
-    setCleared(
-      gone && only.obstacleType
-        ? { from: only.obstacleType, facts: gone }
-        : undefined,
-    );
-    onChange({ obstacleType: next });
-  };
-
-  const gone = cleared ? clearedWords(cleared.facts, details) : [];
-  return (
-    <InspectorSection title={plural(shapes.length, details.obstacles)}>
-      <InspectorFields>
-        <Field label={details.type} className="col-span-full">
-          <Select
-            size="sm"
-            required
-            value={type.value ?? ""}
-            onChange={(event) => {
-              changeType(event.target.value as ObstacleType);
-            }}
-          >
-            {type.value === undefined ? (
-              <option value="" disabled>
-                {type.mixed ? details.mixed : details.chooseType}
-              </option>
-            ) : null}
-            {(Object.keys(OBSTACLES) as ObstacleType[]).map((value) => (
-              <option key={value} value={value}>
-                {shapeWords.type[value]}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        {hasVoltage ? (
-          <Field label={details.voltage}>
-            <NumberInput
-              {...steps}
-              size="sm"
-              unit="kV"
-              min={0}
-              value={voltage.value ?? null}
-              mixed={voltage.mixed}
-              placeholder={
-                voltage.mixed
-                  ? details.mixed
-                  : giving
-                    ? undefined
-                    : details.notKnown
-              }
-              disabled={notKnown && !giving}
-              onValueCommit={(next) => {
-                if (next === (voltage.value ?? null)) return;
-                setGiving(false);
-                onChange({ voltage: next ?? undefined });
-              }}
-            />
-          </Field>
-        ) : null}
-        {hasCurrent ? (
-          <SegmentedControl
-            label={details.current}
-            value={current.value ?? ""}
-            onValueChange={(next) => {
-              onChange({ current: next as "AC" | "DC" });
-            }}
-          >
-            <Segment value="AC">{details.currents.AC}</Segment>
-            <Segment value="DC">{details.currents.DC}</Segment>
-          </SegmentedControl>
-        ) : null}
-        {hasVoltage ? (
-          <Checkbox
-            className="col-span-full"
-            checked={notKnown && !giving}
-            onCheckedChange={(checked) => {
-              setGiving(!checked);
-              if (checked && !notKnown) onChange({ voltage: undefined });
-            }}
-          >
-            {details.voltageNotKnown}
-          </Checkbox>
-        ) : null}
-        <Field label={details.height}>
-          <NumberInput
-            {...steps}
-            size="sm"
-            unit="m"
-            min={0}
-            required
-            value={height.value ?? null}
-            mixed={height.mixed}
-            placeholder={height.mixed ? details.mixed : undefined}
-            onValueCommit={(next) => {
-              if (next !== (height.value ?? null))
-                onChange({ height: next ?? undefined });
-            }}
-          />
-        </Field>
-        {wide ? (
-          <Field
-            label={details.width}
-            optional
-            optionalLabel={details.optional}
-          >
-            <NumberInput
-              {...steps}
-              size="sm"
-              unit="m"
-              min={0}
-              value={width.value ?? null}
-              mixed={width.mixed}
-              placeholder={width.mixed ? details.mixed : undefined}
-              onValueCommit={(next) => {
-                if (next !== (width.value ?? null))
-                  onChange({ width: next ?? undefined });
-              }}
-            />
-          </Field>
-        ) : null}
-      </InspectorFields>
-      {wide ? <p className="text-sm text-muted">{details.widthHelp}</p> : null}
-      {toCheck ? (
-        <ShapeProblem
-          kind="to-check"
-          title={
-            shapes.length === 1
-              ? fill(toCheck.title, { name: only.name })
-              : undefined
-          }
-        >
-          {toCheck.body}
-        </ShapeProblem>
-      ) : null}
-      {cleared ? (
-        <ShapeProblem
-          kind="note"
-          actions={
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setCleared(undefined);
-                onChange({ obstacleType: cleared.from, ...cleared.facts });
-              }}
-            >
-              <Icon icon={Undo2} />
-              {details.undo}
-            </Button>
-          }
-        >
-          {fill(details.typeCleared.text, {
-            from: words.map.say.obstacle[cleared.from],
-            cleared: listed(gone),
-            apply: plural(gone.length, details.typeCleared.apply),
-            were: plural(gone.length, details.typeCleared.were),
-          })}
-        </ShapeProblem>
-      ) : null}
     </InspectorSection>
   );
 }

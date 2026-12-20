@@ -16,6 +16,7 @@ export {
   RepairDone,
   type RepairDoneProps,
 } from "./fixes";
+export { ObstacleFacts, type ObstacleFactsProps } from "./ObstacleFacts";
 export type { ShapeFacts } from "./obstacle-facts";
 export {
   ShapeDetails,

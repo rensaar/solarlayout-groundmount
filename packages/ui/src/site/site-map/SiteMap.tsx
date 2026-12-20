@@ -127,6 +127,11 @@ export interface SiteMapProps extends Omit<
   onSweep?: (area: SweptArea, how: "only" | "add" | "remove") => void;
   /** Pan and Select area. Off where people only look. Default true. */
   tools?: boolean;
+  /**
+   * Choosing several shapes as the answer to something: each click adds a
+   * shape or takes it away, and a drawn area adds to the selection.
+   */
+  toggles?: boolean;
   /** The tool in use, when the page needs to know or to change it. */
   tool?: SiteMapTool;
   onToolChange?: (tool: SiteMapTool) => void;
@@ -253,6 +258,7 @@ export function SiteMap({
   onSelectedIdsChange,
   onSweep,
   tools = true,
+  toggles = false,
   tool: toolProp,
   onToolChange,
   view = "use",
@@ -728,7 +734,7 @@ export function SiteMap({
     pointers.current.delete(event.pointerId);
     const now = press.current;
     if (now?.id !== event.pointerId) return;
-    const selecting = tool === "select" && now.touch;
+    const selecting = toggles || (tool === "select" && now.touch);
     if (now.moved) {
       if (now.sweeping && marquee)
         sweep(

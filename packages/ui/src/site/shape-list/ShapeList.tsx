@@ -13,7 +13,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { ChevronDown, Folder, FolderOpen, Search } from "lucide-react";
+import { Check, ChevronDown, Folder, FolderOpen, Search } from "lucide-react";
 import { component } from "@rensaar/tokens";
 import {
   Button,
@@ -99,10 +99,22 @@ export interface ShapeListProps extends Omit<
   view?: SiteMapView;
   /** Choosing a shape as the answer to something, here or on the map. */
   pick?: SiteMapPick;
-  /** The import summary, above the search. */
+  /**
+   * Choosing several shapes as the answer to something: a click ticks a row,
+   * and the list offers nothing else. Each row has a note beside its name.
+   */
+  choosing?: ShapeChoosing;
+  /** What stands above the search, such as the import summary. */
   summary?: ReactNode;
   /** The list's heading, such as "Shapes". */
   title: string;
+}
+
+export interface ShapeChoosing {
+  /** A row's note: "31.2 ha". */
+  noteOf?: (shape: SiteShape) => string | undefined;
+  /** What a shape is already, such as "Water body". It has a check, and cannot be ticked. */
+  settledAs?: (shape: SiteShape) => string | undefined;
 }
 
 const ROW = Number.parseFloat(component["menu-item-height"]);
@@ -161,6 +173,7 @@ export function ShapeList({
   filterAction,
   view = "use",
   pick,
+  choosing,
   summary,
   title,
   className,
@@ -249,7 +262,11 @@ export function ShapeList({
     () => shapes.filter((shape) => selected.has(shape.id)),
     [shapes, selected],
   );
-  const ticks = selectedIds.length > 1 || (ticking && selectedIds.length === 1);
+  const ticks =
+    choosing !== undefined ||
+    selectedIds.length > 1 ||
+    (ticking && selectedIds.length === 1);
+  const settled = (shape: SiteShape) => choosing?.settledAs?.(shape);
   const picked = useMemo(
     () => countByFolder(ticks ? shown.filter((s) => selected.has(s.id)) : []),
     [shown, selected, ticks],
@@ -371,15 +388,29 @@ export function ShapeList({
 
   // --- Selecting -----------------------------------------------------------
 
+  const fixed = useMemo(
+    () =>
+      new Set(
+        choosing?.settledAs
+          ? shapes.filter((s) => choosing.settledAs?.(s)).map((s) => s.id)
+          : [],
+      ),
+    [shapes, choosing],
+  );
+  const free = (id: string) => !fixed.has(id);
+  /** How many of a folder's shapes can be ticked: it is full without the settled ones. */
+  const room = (ids: readonly string[]) =>
+    fixed.size === 0 ? ids.length : ids.filter(free).length;
   const select = (chosenIds: Iterable<string>, many: boolean) => {
-    const ids = [...chosenIds];
+    const ids = [...chosenIds].filter(free);
     setTicking(many);
     setMine(ids.at(-1));
     onSelectedIdsChange(ids, many);
   };
   /** Ticks one row, or a folder's every shape that the list shows. */
   const tick = (row: ListRow) => {
-    const ids = row.kind === "shape" ? [row.shape.id] : row.ids;
+    const ids = (row.kind === "shape" ? [row.shape.id] : row.ids).filter(free);
+    if (ids.length === 0) return;
     const next = new Set(selected);
     const off = ids.every((id) => next.has(id)) && (ticks || ids.length > 1);
     for (const id of ids)
@@ -413,6 +444,10 @@ export function ShapeList({
       return;
     }
     const { shape } = row;
+    if (choosing) {
+      tick(row);
+      return;
+    }
     if (pick) {
       if (pick.canPick?.(shape) ?? true) pick.onPick(shape.id);
       return;
@@ -525,7 +560,12 @@ export function ShapeList({
       )}
       {...props}
     >
-      <div className="flex min-h-control-xl shrink-0 items-center gap-2 border-b border-default pr-2 pl-4 @max-tablet/review:sr-only">
+      <div
+        className={cn(
+          "flex min-h-control-xl shrink-0 items-center gap-2 border-b border-default pr-2 pl-4 @max-tablet/review:sr-only",
+          choosing && "sr-only",
+        )}
+      >
         <h2 id={titleId} className="flex-1 font-semibold text-strong">
           {title}
         </h2>
@@ -545,41 +585,43 @@ export function ShapeList({
               }}
             />
           </div>
-          <div className="scrollbar-none overflow-x-auto px-2 pt-2">
-            <SegmentedControl
-              label={list.filters}
-              hideLabel
-              value={buttonOf(filter)}
-              onValueChange={(next) => {
-                setFilter(next as ShapeFilter);
-              }}
-              className="w-max"
-            >
-              {FILTERS.map((value, i) => {
-                const count = counts[i];
-                return (
-                  <Segment
-                    key={value}
-                    value={value}
-                    // The kind a link chose gives way to all of them.
-                    onClick={() => {
-                      if (value !== filter) setFilter(value);
-                    }}
-                  >
-                    {words.filter[FILTER_KEYS[value]].chip}
-                    {count === undefined ? null : (
-                      <>
-                        {" "}
-                        <span className="text-muted tabular-nums">
-                          {formatCount(count)}
-                        </span>
-                      </>
-                    )}
-                  </Segment>
-                );
-              })}
-            </SegmentedControl>
-          </div>
+          {choosing ? null : (
+            <div className="scrollbar-none overflow-x-auto px-2 pt-2">
+              <SegmentedControl
+                label={list.filters}
+                hideLabel
+                value={buttonOf(filter)}
+                onValueChange={(next) => {
+                  setFilter(next as ShapeFilter);
+                }}
+                className="w-max"
+              >
+                {FILTERS.map((value, i) => {
+                  const count = counts[i];
+                  return (
+                    <Segment
+                      key={value}
+                      value={value}
+                      // The kind a link chose gives way to all of them.
+                      onClick={() => {
+                        if (value !== filter) setFilter(value);
+                      }}
+                    >
+                      {words.filter[FILTER_KEYS[value]].chip}
+                      {count === undefined ? null : (
+                        <>
+                          {" "}
+                          <span className="text-muted tabular-nums">
+                            {formatCount(count)}
+                          </span>
+                        </>
+                      )}
+                    </Segment>
+                  );
+                })}
+              </SegmentedControl>
+            </div>
+          )}
           {narrow && !searching ? (
             <div className="flex flex-wrap items-center gap-2 px-3 pt-2">
               <span className="inline-flex h-control-sm max-w-full items-center gap-1 overflow-clip rounded-full bg-surface-raised pl-3 text-sm text-default shadow-button-secondary">
@@ -655,16 +697,18 @@ export function ShapeList({
                   >
                     {list.search.none.clear}
                   </Button>
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      setQuery("");
-                      setFilter("all");
-                      search.current?.focus();
-                    }}
-                  >
-                    {list.search.none.showAll}
-                  </Button>
+                  {choosing ? null : (
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setQuery("");
+                        setFilter("all");
+                        search.current?.focus();
+                      }}
+                    >
+                      {list.search.none.showAll}
+                    </Button>
+                  )}
                 </>
               }
             />
@@ -776,16 +820,28 @@ export function ShapeList({
               [row.shape.name, rowTag(row.shape)].filter(Boolean).join(" "),
               shapeWords.use[row.shape.use],
             ]
-          : [
-              row.shape.name,
-              shapeWords.use[row.shape.use],
-              ...flagsOf(row.shape, view).map((kind) => shapeWords.flag[kind]),
-            ]
+          : choosing
+            ? [
+                row.shape.name,
+                settled(row.shape),
+                choosing.noteOf?.(row.shape),
+              ].filter(Boolean)
+            : [
+                row.shape.name,
+                shapeWords.use[row.shape.use],
+                ...flagsOf(row.shape, view).map(
+                  (kind) => shapeWords.flag[kind],
+                ),
+              ]
         ).join(", "),
         "aria-selected": selected.has(row.shape.id),
-        "aria-disabled": pick?.canPick?.(row.shape) === false || undefined,
+        "aria-disabled":
+          pick?.canPick?.(row.shape) === false ||
+          settled(row.shape) !== undefined ||
+          undefined,
       };
     const on = picked.get(row.key) ?? 0;
+    const most = room(row.ids);
     return {
       "aria-label": fill(list.label, { title: row.name, count: amountIn(row) }),
       "aria-expanded": row.open,
@@ -793,7 +849,7 @@ export function ShapeList({
         ? undefined
         : on === 0
           ? false
-          : on === row.ids.length
+          : on === most
             ? true
             : ("mixed" as const),
     };
@@ -808,6 +864,7 @@ export function ShapeList({
   function rowContent(row: ListRow) {
     if (row.kind === "shape") return shapeContent(row);
     const on = picked.get(row.key) ?? 0;
+    const most = room(row.ids);
     return (
       <>
         {/* The keyboard uses the arrow keys; this is for a pointer. */}
@@ -831,8 +888,8 @@ export function ShapeList({
         {pick ? null : (
           <RowCheckbox
             label={fill(list.selectFolder, { name: row.name })}
-            checked={on === row.ids.length}
-            indeterminate={on > 0 && on < row.ids.length}
+            checked={on > 0 && on === most}
+            indeterminate={on > 0 && on < most}
           />
         )}
         <Icon icon={row.open ? FolderOpen : Folder} />
@@ -848,7 +905,9 @@ export function ShapeList({
     return (
       <>
         <span className="size-icon-md shrink-0" />
-        {pick ? null : (
+        {pick ? null : settled(shape) !== undefined ? (
+          <Icon icon={Check} className="shrink-0 text-success" />
+        ) : (
           <RowCheckbox
             label={fill(list.select, { name: shape.name })}
             checked={ticks && selected.has(shape.id)}
@@ -859,6 +918,10 @@ export function ShapeList({
         {pick ? (
           <span className="text-xs text-muted tabular-nums">
             {rowTag(shape)}
+          </span>
+        ) : choosing ? (
+          <span className="shrink-0 pr-1 text-xs text-muted tabular-nums">
+            {settled(shape) ?? choosing.noteOf?.(shape)}
           </span>
         ) : (
           <span className="inline-flex shrink-0 gap-1">

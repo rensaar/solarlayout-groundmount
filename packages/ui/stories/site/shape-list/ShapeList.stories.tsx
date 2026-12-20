@@ -358,3 +358,42 @@ export const Loading = meta.story({
     );
   },
 });
+
+/** Choosing several: a click ticks a row, and what is settled already cannot be ticked. */
+export const ChoosingSeveral = meta.story({
+  args: {
+    title: words.wizard.choose.shapes,
+    choosing: {
+      noteOf: (shape) => (shape.id === "plot-2" ? "1.8 ha" : undefined),
+      settledAs: (shape) => (shape.id === "plot-1" ? use.plot : undefined),
+    },
+  },
+  play: async ({ args, canvasElement }) => {
+    const c = within(canvasElement);
+    await userEvent.click(c.getByRole("treeitem", { name: "Plot 2, 1.8 ha" }));
+    await userEvent.click(c.getByRole("treeitem", { name: "Plot 3" }));
+    await expect(args.onSelectedIdsChange).toHaveBeenLastCalledWith(
+      ["plot-2", "plot-3"],
+      true,
+    );
+    await userEvent.click(
+      c.getByRole("treeitem", { name: rowName("Plot 1", use.plot) }),
+    );
+    // Nor with its folder, which is full without it.
+    await userEvent.click(
+      c.getByRole("checkbox", {
+        name: fill(list.selectFolder, { name: "Boundaries" }),
+      }),
+    );
+    await expect(args.onSelectedIdsChange).toHaveBeenLastCalledWith(
+      ["plot-2", "plot-3", "old-fence"],
+      true,
+    );
+    await expect(
+      c.getByRole("treeitem", { name: new RegExp("^Boundaries") }),
+    ).toHaveAttribute("aria-checked", "true");
+    await expect(
+      c.queryByRole("radiogroup", { name: list.filters }),
+    ).not.toBeInTheDocument();
+  },
+});

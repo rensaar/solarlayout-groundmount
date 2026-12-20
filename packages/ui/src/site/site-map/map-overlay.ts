@@ -23,6 +23,8 @@ export type SiteMapPreview = {
 export interface SiteMapOutline {
   geometry: ShapeGeometry;
   label: string;
+  /** Chosen, or a plot as the current site draws it, dash-dot. Default "chosen". */
+  look?: "chosen" | "current";
 }
 
 /** Choosing one shape on the map, as the answer to something. */
@@ -163,9 +165,14 @@ export function overlayOf({
     });
   }
 
-  for (const { geometry, label } of outlines) {
-    add("kept", geometry);
-    add("note", point(anchorOf(geometry)), { text: label, place: "centre" });
+  for (const { geometry, label, look = "chosen" } of outlines) {
+    if (look === "chosen") {
+      add("kept", geometry);
+      add("note", point(anchorOf(geometry)), { text: label, place: "centre" });
+    } else {
+      add("previous", geometry);
+      add("note", point(lowest(geometry)), { text: label, place: "below" });
+    }
   }
 
   if (pick?.current) {

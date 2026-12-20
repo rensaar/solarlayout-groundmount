@@ -1,0 +1,268 @@
+"use client";
+
+import { useState } from "react";
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  Ellipsis,
+  Redo2,
+  Trash2,
+  Undo2,
+} from "lucide-react";
+import {
+  Button,
+  cn,
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  Icon,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+  Stepper,
+} from "@rensaar/ui";
+import { fill } from "../../lib/words";
+import { useWizardSize } from "./wizard-size";
+import type { WizardFrameWords, WizardStepId } from "./words";
+
+export interface WizardStep {
+  id: WizardStepId;
+  /** It is finished, or everything before it is. A step that is not open is locked. */
+  open: boolean;
+  done: boolean;
+}
+
+export interface WizardBarProps {
+  words: WizardFrameWords;
+  /** The file the import is from. */
+  file: string;
+  steps: readonly WizardStep[];
+  current: WizardStepId;
+  /** Goes to an open step. It resets nothing. */
+  onStep: (id: WizardStepId) => void;
+  /** Leaves the import. The draft stays. */
+  onLeave: () => void;
+  leaveLabel: string;
+  /** Undoes the last change. Absent when there is none. */
+  onUndo?: () => void;
+  onRedo?: () => void;
+  onDiscard: () => void;
+}
+
+/** The bar over the wizard: where it is, the steps, and Undo. */
+export function WizardBar(props: WizardBarProps) {
+  const {
+    words,
+    file,
+    steps,
+    current,
+    onStep,
+    onLeave,
+    leaveLabel,
+    onUndo,
+    onRedo,
+    onDiscard,
+  } = props;
+  const size = useWizardSize();
+  const phone = size === "phone";
+  const { review, wizard } = words;
+  const stepper = <Steps {...props} />;
+
+  return (
+    <>
+      <header className="flex h-topbar-height min-w-0 items-center gap-3 border-b border-default bg-surface px-3 font-sans">
+        <Button
+          variant="ghost"
+          iconOnly
+          aria-label={leaveLabel}
+          onClick={onLeave}
+        >
+          <Icon icon={ArrowLeft} />
+        </Button>
+        <div className="min-w-0 flex-1">
+          <h1
+            className={cn(
+              "truncate text-md font-semibold text-strong",
+              phone && "sr-only",
+            )}
+          >
+            {review.title}
+          </h1>
+          {phone ? (
+            <StepsSheet
+              words={words}
+              steps={steps}
+              current={current}
+              onStep={onStep}
+            />
+          ) : (
+            <p className="truncate text-xs text-muted">{file}</p>
+          )}
+        </div>
+        {size === "desktop" ? (
+          <div className="min-w-0 flex-2">{stepper}</div>
+        ) : null}
+        <div className="flex flex-1 shrink-0 items-center justify-end gap-1">
+          {phone ? (
+            <Button
+              variant="ghost"
+              iconOnly
+              aria-label={wizard.undo}
+              disabled={!onUndo}
+              onClick={onUndo}
+            >
+              <Icon icon={Undo2} />
+            </Button>
+          ) : (
+            <>
+              <Button variant="ghost" disabled={!onUndo} onClick={onUndo}>
+                <Icon icon={Undo2} />
+                {wizard.undo}
+              </Button>
+              <Button variant="ghost" disabled={!onRedo} onClick={onRedo}>
+                <Icon icon={Redo2} />
+                {wizard.redo}
+              </Button>
+            </>
+          )}
+          <Menu>
+            <MenuTrigger asChild>
+              <Button variant="ghost" iconOnly aria-label={review.more}>
+                <Icon icon={Ellipsis} />
+              </Button>
+            </MenuTrigger>
+            <MenuContent align="end">
+              {phone ? (
+                <MenuItem disabled={!onRedo} onSelect={onRedo}>
+                  <Icon icon={Redo2} />
+                  {wizard.redo}
+                </MenuItem>
+              ) : null}
+              <MenuItem onSelect={onDiscard}>
+                <Icon icon={Trash2} />
+                {review.discardMenu}
+              </MenuItem>
+            </MenuContent>
+          </Menu>
+        </div>
+      </header>
+      {size === "tablet" ? (
+        <div className="border-b border-default bg-surface px-5 py-3">
+          {stepper}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+// TODO(finding 23): Stepper knows only the steps before the current one as
+// done, so after going back the later finished steps are reached with the
+// main button. On a phone the sheet offers them.
+function Steps({ words, steps, current, onStep }: WizardBarProps) {
+  const say = words.wizard.steps;
+  return (
+    <Stepper
+      aria-label={say.label}
+      steps={steps.map(({ id }) => ({ label: say[id] }))}
+      current={steps.findIndex(({ id }) => id === current)}
+      doneLabel={say.done}
+      onStepSelect={(index) => {
+        const step = steps[index];
+        if (step) onStep(step.id);
+      }}
+    />
+  );
+}
+
+/** On a phone the title says the step, and opens all of them. */
+function StepsSheet({
+  words,
+  steps,
+  current,
+  onStep,
+}: Pick<WizardBarProps, "words" | "steps" | "current" | "onStep">) {
+  const [open, setOpen] = useState(false);
+  const say = words.wizard.steps;
+  const at = steps.findIndex(({ id }) => id === current);
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => {
+          setOpen(true);
+        }}
+        className="flex min-h-touch cursor-pointer items-center gap-2 rounded-sm text-left"
+      >
+        <span>
+          <span className="block text-md font-semibold text-strong">
+            {say[current]}
+          </span>{" "}
+          <span className="block text-xs text-muted tabular-nums">
+            {fill(say.at, {
+              number: String(at + 1),
+              count: String(steps.length),
+            })}
+          </span>
+        </span>
+        <Icon icon={ChevronDown} size="sm" />
+      </button>
+      <Drawer open={open} onOpenChange={setOpen}>
+        <DrawerContent
+          side="left"
+          className="h-auto pb-safe"
+          aria-describedby={undefined}
+        >
+          <DrawerHeader closeLabel={say.close}>
+            <DrawerTitle>{say.label}</DrawerTitle>
+          </DrawerHeader>
+          <ol>
+            {steps.map(({ id, open: reachable, done }, i) => {
+              const here = id === current;
+              const state = here
+                ? say.state.current
+                : done
+                  ? say.state.done
+                  : reachable
+                    ? ""
+                    : say.state.locked;
+              return (
+                <li key={id} aria-current={here ? "step" : undefined}>
+                  <button
+                    type="button"
+                    disabled={!reachable || here}
+                    onClick={() => {
+                      setOpen(false);
+                      onStep(id);
+                    }}
+                    className="flex min-h-touch w-full cursor-pointer items-center gap-3 px-5 text-left text-md text-default disabled:cursor-default"
+                  >
+                    <span className="w-icon-lg text-center text-muted tabular-nums">
+                      {done && !here ? (
+                        <Icon icon={Check} className="text-success" />
+                      ) : (
+                        i + 1
+                      )}
+                    </span>
+                    <span
+                      className={cn(
+                        "flex-1",
+                        here && "font-semibold text-strong",
+                      )}
+                    >
+                      {say[id]}
+                    </span>
+                    <span className="text-sm text-muted">{state}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </DrawerContent>
+      </Drawer>
+    </>
+  );
+}
