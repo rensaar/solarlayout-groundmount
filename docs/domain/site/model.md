@@ -141,7 +141,7 @@ classDiagram
       suggestedOutlines()
       acceptOutlines(outlines)
       leaveOutRest(plot)
-      mark(shapes, mark)
+      mark(shapes, mark, obstacle type [0..1])
       describe(shape, name and facts)
       joinPoints(points)
       resolve(shape, choice)
@@ -281,6 +281,7 @@ classDiagram
 | The user can select which points form each plot. They are joined in file order too.                                                                                                                                                                                                                                                                               | Domain expert (Q29); for any file, DDD review (A18)          |
 | A joined plot is checked for defects like any other shape. Its last point is joined to its first at any distance.                                                                                                                                                                                                                                                 | DDD review (A18)                                             |
 | The user marks shapes as plot, obstacle or left out: one at a time, by folder, or by selecting an area on the map.                                                                                                                                                                                                                                                | Domain expert (Q19, Q26)                                     |
+| Marking shapes as obstacles may give them their type in the same change, so that 1 undo takes back both. Each keeps its height, and a fact that the new type does not take is cleared.                                                                                                                                                                            | Assumption (A65)                                             |
 | A map area takes the shapes wholly inside it, and a folder takes the folders inside it. Points are passed over when marking as a plot.                                                                                                                                                                                                                            | Assumption (A27)                                             |
 | A map area takes only shapes that the map shows: while the shapes left out are hidden, none of them is selected.                                                                                                                                                                                                                                                  | DDD review (pull request 79)                                 |
 | The answer to a mark says how many shapes were passed over, by cause: a point for a plot, joined points for an obstacle, or a shape that can only be left out.                                                                                                                                                                                                    | DDD review (issue 78)                                        |

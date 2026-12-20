@@ -1113,7 +1113,7 @@ paths:
         - site-review
       summary: Mark shapes
       description: >-
-        Marks each selected shape as a plot, an obstacle or left out. A line marked as a plot is checked as a boundary. Shapes that cannot be it, such as points for a plot, are passed over, unless no other shape is selected. The response is the import's new summary, with how many shapes were passed over, by cause. Needs site:manage.
+        Marks each selected shape as a plot, an obstacle or left out. Obstacles may get their type in the same change. A line marked as a plot is checked as a boundary. Shapes that cannot be it, such as points for a plot, are passed over, unless no other shape is selected. The response is the import's new summary, with how many shapes were passed over, by cause. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IfMatch"
       requestBody:
@@ -4653,6 +4653,10 @@ components:
           $ref: "#/components/schemas/Selection"
         mark:
           $ref: "#/components/schemas/Mark"
+        type:
+          description: >-
+            The type that the shapes get, only when the mark is obstacle. Each keeps its height, and a fact that the new type does not take is cleared. Absent leaves the type as it is.
+          $ref: "#/components/schemas/ObstacleType"
     JoinPoints:
       type: object
       description: >-

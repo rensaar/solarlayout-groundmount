@@ -99,20 +99,27 @@ data class SiteImport(
     /**
      * Marks each selected shape as [mark]. Shapes that cannot be it, such as
      * points for a plot, are passed over, unless no other shape is selected.
+     * Obstacles may get their type, the [kind], in the same change (A65).
      */
     fun mark(
         selection: Selection,
         mark: Mark,
         names: DefaultNames,
         at: Instant,
+        kind: ObstacleKind? = null,
     ): SiteImport =
         changeShapes(at, UserAction.MARK) {
+            refuseUnless(kind == null || mark == Mark.OBSTACLE, Refusal.NOT_AN_OBSTACLE)
             val (marked, passedOver) = selected(selection).partition { mark in it.marks }
             refuseUnless(marked.isNotEmpty() || passedOver.isEmpty(), Refusal.CANNOT_BE_THAT)
             val taken = takenNames().toMutableSet()
             shapes.with(
                 marked.map { shape ->
-                    shape.markedAs(mark).named(names, taken).also { taken += it.name.orEmpty() }
+                    shape
+                        .markedAs(mark)
+                        .ofKind(kind)
+                        .named(names, taken)
+                        .also { taken += it.name.orEmpty() }
                 },
             )
         }

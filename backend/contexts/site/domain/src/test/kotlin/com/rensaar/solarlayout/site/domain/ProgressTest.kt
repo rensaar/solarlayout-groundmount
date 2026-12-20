@@ -159,4 +159,28 @@ class ProgressTest {
         plots.areaOfPlots().shouldNotBeNull().squareMetres shouldBe (60_000.0 plusOrMinus 1.0)
         plots.mark(3, Mark.PLOT).areaOfPlots().shouldBeNull()
     }
+
+    @Test
+    fun `a mark may give every selected obstacle its type, in 1 change (A65)`() {
+        val road = ObstacleDescription(ObstacleKind.ROAD, height = Length(0.0), width = Length(6.0))
+        val described =
+            draft(line(0 to 0, 90 to 0), point(10, 10)).mark(1, Mark.OBSTACLE).describe(1, "Road", road, now)
+
+        val lines = described.markBoth(Mark.OBSTACLE, ObstacleKind.TRANSMISSION_LINE)
+
+        lines.shapes.map { it.type } shouldContainExactly List(2) { ObstacleType.of(ObstacleKind.TRANSMISSION_LINE) }
+        // A line has no width, and keeps the height it had.
+        lines.shapes.first().let { it.height to it.width } shouldBe (Length(0.0) to null)
+        lines.undo(now).shapes shouldBe described.shapes
+        // The same type again keeps every fact, and so does a mark without a type.
+        described.markBoth(Mark.OBSTACLE, ObstacleKind.ROAD).shapes.first() shouldBe described.shapes.first()
+        described.markBoth(Mark.OBSTACLE, null).shapes.first() shouldBe described.shapes.first()
+        shouldThrow<ChangeRefused> { described.markBoth(Mark.PLOT, ObstacleKind.ROAD) }
+            .reason shouldBe Refusal.NOT_AN_OBSTACLE
+    }
+
+    private fun SiteImport.markBoth(
+        mark: Mark,
+        kind: ObstacleKind?,
+    ) = mark(Selection.Places(1, 2), mark, names, now, kind)
 }

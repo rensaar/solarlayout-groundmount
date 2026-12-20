@@ -254,6 +254,16 @@ data class DraftShape(
     }
 }
 
+/**
+ * The shape as an obstacle of this [kind], or as it is without 1. Its height
+ * stays, and a fact that the new type does not take is cleared (A65).
+ */
+internal fun DraftShape.ofKind(kind: ObstacleKind?): DraftShape {
+    if (kind == null || kind == type?.kind) return this
+    val hasWidth = ObstacleFact.WIDTH in kind.factsDrawnAs(uploaded)
+    return copy(type = ObstacleType.of(kind), width = width.takeIf { hasWidth })
+}
+
 private fun Defect.undoneIf(undone: Boolean) = if (undone) copy(state = DefectState.UNDONE) else this
 
 /** The defects that, while open, leave a shape only to be left out (Q41, Q44). */

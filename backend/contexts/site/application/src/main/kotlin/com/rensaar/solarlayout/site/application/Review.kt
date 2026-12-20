@@ -15,6 +15,7 @@ import com.rensaar.solarlayout.site.domain.DefectKind
 import com.rensaar.solarlayout.site.domain.LandId
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.ObstacleDescription
+import com.rensaar.solarlayout.site.domain.ObstacleKind
 import com.rensaar.solarlayout.site.domain.PassedOver
 import com.rensaar.solarlayout.site.domain.Refusal
 import com.rensaar.solarlayout.site.domain.Resolution
@@ -96,6 +97,8 @@ class MarkShapes(
         val draft: DraftRef,
         val selection: Selection,
         val mark: Mark,
+        /** The type that the shapes get, when the mark makes them obstacles. */
+        val kind: ObstacleKind? = null,
     )
 
     /** The [review] after the change, and the shapes of the selection that were [passedOver], by cause (A27). */
@@ -114,7 +117,7 @@ class MarkShapes(
         val review =
             drafts.change(actor, command.draft, "shapes-marked") {
                 passedOver = it.draft.passedOver(command.selection, command.mark)
-                it.draft.mark(command.selection, command.mark, drafts.names, it.at)
+                it.draft.mark(command.selection, command.mark, drafts.names, it.at, command.kind)
             }
         return Result(review, passedOver)
     }
