@@ -649,6 +649,15 @@ paths:
                       coordinates:
                         - [75.91, 17.66]
                         - [75.92, 17.67]
+                  - place: 5
+                    geometry:
+                      type: Polygon
+                      coordinates:
+                        - - [75.921, 17.661]
+                          - [75.927, 17.661]
+                          - [75.927, 17.667]
+                          - [75.921, 17.667]
+                          - [75.921, 17.661]
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"
         "403":
@@ -730,6 +739,25 @@ paths:
                     blockers: []
                     notices: [line-to-check]
                     defects: []
+                  - place: 5
+                    name: P5
+                    folder:
+                      - Plots
+                    kind: area
+                    mark: plot
+                    joinedFrom: []
+                    marks: [plot, obstacle, left-out]
+                    marksOff: []
+                    joinable: false
+                    factsTaken:
+                      - type: transmission-line
+                        facts: [line-voltage, line-current]
+                    blockers: [open-defect]
+                    notices: []
+                    defects:
+                      - kind: other
+                        state: open
+                        reason: hole-cannot-be-cut
                 madeGeometry: []
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"
