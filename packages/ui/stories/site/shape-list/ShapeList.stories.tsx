@@ -351,6 +351,7 @@ export const Loading = meta.story({
   },
 });
 
+const openPlot = fn();
 /** Choosing several: a click ticks a row, and what is settled already cannot be ticked. */
 export const ChoosingSeveral = meta.story({
   args: {
@@ -358,10 +359,17 @@ export const ChoosingSeveral = meta.story({
     choosing: {
       noteOf: (shape) => (shape.id === "plot-2" ? "1.8 ha" : undefined),
       settledAs: (shape) => (shape.id === "plot-1" ? use.plot : undefined),
+      onOpen: (shape) => () => {
+        openPlot(shape.id);
+      },
     },
   },
   play: async ({ args, canvasElement }) => {
     const c = within(canvasElement);
+    // The folders are closed at first.
+    const folder = c.getByRole("treeitem", { name: new RegExp("^Boundaries") });
+    await expect(folder).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(folder);
     await userEvent.click(c.getByRole("treeitem", { name: "Plot 2, 1.8 ha" }));
     await userEvent.click(c.getByRole("treeitem", { name: "Plot 3" }));
     await expect(args.onSelectedIdsChange).toHaveBeenLastCalledWith(
@@ -371,6 +379,8 @@ export const ChoosingSeveral = meta.story({
     await userEvent.click(
       c.getByRole("treeitem", { name: rowName("Plot 1", use.plot) }),
     );
+    // What is settled opens, and is not selected.
+    await expect(openPlot).toHaveBeenLastCalledWith("plot-1");
     // Nor with its folder, which is full without it.
     await userEvent.click(
       c.getByRole("checkbox", {

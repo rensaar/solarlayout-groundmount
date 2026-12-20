@@ -82,6 +82,9 @@ const draftShapes = (
     overlaps,
   );
 
+const crossing: Geometry = { type: "Point", coordinates: [75.91, 17.71] };
+const gap: Geometry = { type: "Point", coordinates: [75.92, 17.72] };
+
 describe("a draft's shapes on the map", () => {
   it("draw a repaired shape as repaired, and say what the person should look at", () => {
     const [repaired, open, undone] = draftShapes(
@@ -91,8 +94,8 @@ describe("a draft's shapes on the map", () => {
         }),
         feature(2, {
           defects: [
-            { kind: "self-crossing", state: "repaired" },
-            { kind: "other", state: "open", reason: "hole-cannot-be-cut" },
+            { kind: "self-crossing", state: "repaired", location: crossing },
+            { kind: "gap", state: "open", location: gap },
           ],
         }),
         feature(3, { defects: [{ kind: "gap", state: "undone" }] }),
@@ -104,6 +107,7 @@ describe("a draft's shapes on the map", () => {
     expect(repaired?.statuses).toEqual(["repair"]);
     expect(open?.geometry).toEqual(square);
     expect(open?.statuses).toEqual(["defect", "repair"]);
+    expect(open?.defect).toEqual(gap);
     expect(undone?.statuses).toEqual(["defect"]);
   });
 

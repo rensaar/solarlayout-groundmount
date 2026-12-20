@@ -26,8 +26,8 @@ import {
 } from "@/app/(app)/projects/site-actions";
 import type { SuggestedOutline } from "@/domain/site";
 import { messages } from "@/lib/messages";
-import { defectQuestion } from "./questions";
-import { nameOf, type Stage, useChoice, type Wizard } from "./stage";
+import { defectQuestion, revisionLabel } from "./questions";
+import { nameOf, sizeOf, type Stage, useChoice, type Wizard } from "./stage";
 
 const words = messages.site;
 const { boundary, choose, question } = words.wizard;
@@ -52,10 +52,8 @@ export function useBoundary(w: Wizard): Stage {
   const [joining, setJoining] = useChoice(draft.version, false);
   // Until the land is accepted, every outline that nobody has cleared is chosen.
   const asked = plots.length === 0 || !draft.canUndo;
-  const cleared = (it: SuggestedOutline) => {
-    const places = it.place === undefined ? it.joinedFrom : [it.place];
-    return places.every((place) => facts[String(place)]?.mark !== undefined);
-  };
+  const cleared = (it: SuggestedOutline) =>
+    placesOf(it).every((place) => facts[String(place)]?.mark !== undefined);
   const atFirst = outlines
     .filter((it) => it.accepted || (asked && !cleared(it)))
     .map((it) => it.number);
@@ -69,6 +67,8 @@ export function useBoundary(w: Wizard): Stage {
     undefined,
   );
 
+  const land = outlines.flatMap(placesOf).map(String);
+
   if (view.kind === "fix") {
     const id = String(view.place);
     const defect = defectQuestion(w, id);
@@ -77,13 +77,13 @@ export function useBoundary(w: Wizard): Stage {
         defect.answers.find((it) => it.id === look) ?? defect.answers[0];
       return {
         screen: `fix-${id}`,
-        focus: [id],
+        focus: [...land, id],
+        closeUp: true,
         panel: (
           <ChoiceStep
             key={id}
-            kicker={question.first}
-            title={defect.title}
-            body={defect.body}
+            title={question.first}
+            body={defect.first ?? defect.body}
             label={question.options}
             choices={defect.answers}
             onLook={setLook}
@@ -94,7 +94,15 @@ export function useBoundary(w: Wizard): Stage {
             pending={w.pending}
           />
         ),
-        map: { preview: answer.preview },
+        map: {
+          ...drawn(
+            w,
+            outlines.filter((it) => chosen.includes(it.number)),
+            chosen,
+          ),
+          selectedIds: [id],
+          preview: answer.preview,
+        },
       };
     }
   }
@@ -154,6 +162,7 @@ export function useBoundary(w: Wizard): Stage {
           pending={w.pending}
         />
       ),
+      map: { outlines: joinedThrough(w, points) },
     };
   }
 
@@ -171,6 +180,7 @@ export function useBoundary(w: Wizard): Stage {
     };
     return {
       screen: "suggestions",
+      focus: land,
       panel: (
         <BoundaryStep
           words={words}
@@ -219,9 +229,7 @@ export function useBoundary(w: Wizard): Stage {
         ...drawn(w, outlines, chosen),
         toggles: true,
         onSelectedIdsChange: ([id]) => {
-          const hit = outlines.find(
-            (it) => it.place !== undefined && String(it.place) === id,
-          );
+          const hit = outlines.find((it) => idOf(it) === id);
           if (!hit) return;
           toggle(
             chosen.includes(hit.number)
@@ -282,7 +290,8 @@ export function useBoundary(w: Wizard): Stage {
   };
   return {
     screen: "choose-land",
-    list: true,
+    // What to choose from, or the land as it is now.
+    focus: plots.length > 0 ? plots : shapes.map((it) => it.id),
     panel: (
       <ChooseLand
         shapes={shapes}
@@ -383,44 +392,57 @@ function ChooseLand({
   );
 }
 
-/** A shape's size, or that its boundary is open. */
-const LAND = {
-  noteOf: ({ area, statuses, geometry }: SiteShape) =>
-    area !== undefined
-      ? formatArea({ value: area, unit: "m2" })
-      : statuses?.includes("defect") && geometry.type === "LineString"
-        ? choose.openBoundary
-        : undefined,
-};
+const LAND = { noteOf: sizeOf };
 
-/** The suggestions on the map: the chosen ones as plots, the others as not used. */
+/** The shapes in the file that an outline is made of. */
+const placesOf = ({ place, joinedFrom }: SuggestedOutline) =>
+  place === undefined ? joinedFrom : [place];
+
+/** What the map calls an outline: its shape's id, or its own if it is joined from several. */
+const idOf = ({ place, number }: SuggestedOutline) =>
+  place === undefined ? `outline-${number}` : String(place);
+
+/** The suggestions on the map: the chosen ones as plots, the others as cleared. */
 function drawn(
   w: Wizard,
   outlines: readonly SuggestedOutline[],
   chosen: readonly number[],
 ) {
-  const byPlace = new Map(outlines.map((it) => [String(it.place), it]));
-  const shapes = w.shapes.map((shape): SiteShape => {
-    const outline = byPlace.get(shape.id);
+  const byId = new Map(outlines.map((it) => [idOf(it), it]));
+  const joined = outlines
+    .filter((it) => it.place === undefined)
+    .map((it): SiteShape => ({
+      id: idOf(it),
+      name: outlineName(words, it),
+      use: "plot",
+      geometry: it.geometry,
+    }));
+  const shapes = [...w.onMap, ...joined].map((shape): SiteShape => {
+    const outline = byId.get(shape.id);
     if (!outline) return shape;
-    return {
-      ...shape,
-      name: outlineName(words, outline),
-      use: chosen.includes(outline.number) ? "plot" : "unmarked",
-    };
+    const name = outlineName(words, outline);
+    return chosen.includes(outline.number)
+      ? { ...shape, name, use: "plot" }
+      : // Its name is on the cleared outline.
+        { ...shape, name, label: "", use: "unmarked" };
   });
   const over = outlines.flatMap((it): SiteMapOutline[] => {
-    const mine: SiteMapOutline[] =
-      it.place === undefined && chosen.includes(it.number)
-        ? [{ geometry: it.geometry, label: outlineName(words, it) }]
-        : [];
+    const mine: SiteMapOutline[] = chosen.includes(it.number)
+      ? []
+      : [
+          {
+            geometry: it.geometry,
+            label: outlineName(words, it),
+            look: "cleared",
+          },
+        ];
     const land = it.match?.shapeChanged ? w.land[it.match.id] : undefined;
     return land
       ? [
           ...mine,
           {
             geometry: land.geometry,
-            label: fill(words.review.fix.current, { name: land.name }),
+            label: revisionLabel(w),
             look: "current",
           },
         ]

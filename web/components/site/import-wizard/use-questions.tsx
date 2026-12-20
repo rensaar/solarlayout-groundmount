@@ -12,7 +12,7 @@ import {
 } from "@/app/(app)/projects/site-actions";
 import type { MatchCandidates, ShapeKind } from "@/domain/site";
 import { messages } from "@/lib/messages";
-import { defectQuestion, matchQuestion } from "./questions";
+import { defectQuestion, matchQuestion, revisionLabel } from "./questions";
 import { nameOf, type Stage, useChoice, type Wizard } from "./stage";
 
 const words = messages.site;
@@ -61,7 +61,7 @@ export function useQuestions(w: Wizard): Stage {
       prompt: fill(words.fix.choosingMatch.status, { name: land.name }),
       current: {
         geometry: land.geometry,
-        label: fill(fixWords.current, { name: land.name }),
+        label: revisionLabel(w),
       },
       canPick: (shape) =>
         choices.candidates.some((it) => String(it.place) === shape.id),
@@ -88,7 +88,6 @@ export function useQuestions(w: Wizard): Stage {
     };
     return {
       screen: `${key}-pick`,
-      list: true,
       panel: (
         <StepPanel
           kicker={kicker}
@@ -119,7 +118,8 @@ export function useQuestions(w: Wizard): Stage {
   const looked = asked.answers.find((it) => it.id === look) ?? asked.answers[0];
   return {
     screen: key,
-    focus: [id],
+    focus: asked.pieces ?? [id],
+    closeUp: true,
     panel: (
       <ChoiceStep
         key={key}
@@ -153,7 +153,14 @@ export function useQuestions(w: Wizard): Stage {
       />
     ),
     map: {
-      selectedIds: [id],
+      ...(asked.label
+        ? {
+            shapes: w.onMap.map((it) =>
+              it.id === id ? { ...it, label: asked.label } : it,
+            ),
+          }
+        : {}),
+      selectedIds: [asked.pieces?.[asked.answers.indexOf(looked)] ?? id],
       preview: looked.preview,
       outlines: asked.outlines,
     },

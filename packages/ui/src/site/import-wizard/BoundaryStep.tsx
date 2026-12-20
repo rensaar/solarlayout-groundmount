@@ -98,9 +98,12 @@ export function BoundaryStep({
         area={total}
         note={revision?.note ?? (phone ? undefined : boundary.compare)}
       />
-      <ul aria-label={boundary.list} className="grid gap-4">
+      <ul aria-label={boundary.list} className="grid">
         {outlines.map((outline) => (
-          <li key={outline.number} className="min-w-0 wrap-anywhere">
+          <li
+            key={outline.number}
+            className="flex min-h-touch min-w-0 items-center py-1 wrap-anywhere pointer-coarse:py-0"
+          >
             <Checkbox
               checked={chosen.includes(outline.number)}
               description={[

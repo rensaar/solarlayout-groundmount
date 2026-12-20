@@ -1,5 +1,4 @@
 import type { Plural } from "../../lib/words";
-import type { ObstacleType } from "../site-map";
 
 export type WizardStepId = "boundary" | "obstacles" | "questions" | "check";
 
@@ -60,16 +59,14 @@ export interface JoinPointsWords {
   };
 }
 
-export interface ObstacleListWords {
-  details: { head: { separator: string } };
-  shape: { type: Record<ObstacleType, string> };
+export interface ObstacleGroupsWords {
+  list: { expand: string; collapse: string };
   wizard: {
     back: string;
     obstacles: {
       keep: Plural;
       without: string;
-      list: { label: string; more: string; rest: Plural };
-      missing: { "no-type": string; "no-height": string };
+      groups: { label: string; more: string; open: string; rest: Plural };
     };
   };
 }

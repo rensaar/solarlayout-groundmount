@@ -31,6 +31,8 @@ import {
   Icon,
   Segment,
   SegmentedControl,
+  Tooltip,
+  TooltipProvider,
 } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
 import { useMergedRefs } from "../../lib/refs";
@@ -53,13 +55,7 @@ import {
   useMap,
   zoomForScale,
 } from "../../map-base";
-import {
-  anchorOf,
-  type Bounds,
-  boundsOf,
-  distance,
-  touches,
-} from "../../map-base/geometry";
+import { anchorOf, boundsOf, distance, touches } from "../../map-base/geometry";
 import { describeShape } from "./describe";
 import { extentOf, featuresOf, markerOf, type SiteMapView } from "./map-data";
 import { MARKER_IMAGES } from "./map-icons";
@@ -259,7 +255,7 @@ export function SiteMap({
   selectedIds,
   onSelectedIdsChange,
   onSweep,
-  tools = true,
+  tools: offered = true,
   toggles = false,
   tool: toolProp,
   onToolChange,
@@ -291,6 +287,8 @@ export function SiteMap({
   const icons = useRef<HTMLDivElement>(null);
   const { compact, short, tight } = useCanvasSize(own);
 
+  // Where each tap adds or removes a shape, a phone needs no area box.
+  const tools = offered && !(toggles && compact);
   const [ownTool, setOwnTool] = useState<SiteMapTool>("pan");
   const tool = tools ? (toolProp ?? ownTool) : "pan";
   const setTool = (next: SiteMapTool) => {
@@ -335,7 +333,7 @@ export function SiteMap({
       }),
     [showsImagery, labels, leftOut, previewing],
   );
-  const { map, failed, camera, settled } = useMap(host, {
+  const { map, failed, camera, bounds } = useMap(host, {
     imagery: showsImagery ? imagery : undefined,
     content,
     addImages: (on: MapLibre, t: MapTokens) => {
@@ -405,7 +403,8 @@ export function SiteMap({
     buildable,
   ]);
 
-  const previewed = preview?.shape;
+  // Its parts are drawn in its place.
+  const previewed = preview && "keep" in preview ? preview.shape : undefined;
   const drawn = useRef(new Set<string>());
   useEffect(() => {
     if (!map) {
@@ -424,7 +423,9 @@ export function SiteMap({
   }, [map, selected, previewed]);
 
   // Its tag says its name, so its label stands down.
-  const tagged = taggedOf({ selected: chosen, named, preview })?.id;
+  // The same where its parts have letters.
+  const tagged =
+    taggedOf({ selected: chosen, named, preview })?.id ?? previewed;
   useEffect(() => {
     if (!map || tagged === undefined) return;
     map.setFeatureState({ source: SHAPES, id: tagged }, { tagged: true });
@@ -433,6 +434,15 @@ export function SiteMap({
         map.removeFeatureState({ source: SHAPES, id: tagged }, "tagged");
     };
   }, [map, tagged]);
+
+  useEffect(() => {
+    if (!map || previewed === undefined) return;
+    map.setFeatureState({ source: SHAPES, id: previewed }, { parted: true });
+    return () => {
+      if (map.getSource(SHAPES))
+        map.removeFeatureState({ source: SHAPES, id: previewed }, "parted");
+    };
+  }, [map, previewed]);
 
   const outlined =
     pointed !== undefined && !selected.has(pointed) ? pointed : undefined;
@@ -449,18 +459,11 @@ export function SiteMap({
   // --- What is in view -----------------------------------------------------
 
   const visible = useMemo(() => {
-    if (!map || settled < 0) return shapes;
-    const b = map.getBounds();
-    const inside: Bounds = [
-      b.getWest(),
-      b.getSouth(),
-      b.getEast(),
-      b.getNorth(),
-    ];
+    if (!bounds) return shapes;
     return boxes
-      .filter(([, box]) => box && touches(box, inside))
+      .filter(([, box]) => box && touches(box, bounds))
       .map(([shape]) => shape);
-  }, [map, boxes, shapes, settled]);
+  }, [boxes, shapes, bounds]);
   const visibleIds = useMemo(
     () => new Set(visible.map((s) => s.id)),
     [visible],
@@ -896,6 +899,18 @@ export function SiteMap({
       setSaid(summary || words.say.none);
   }
 
+  // What the mark under the pointer means.
+  const hinted = byId.get(hovered ?? "")?.hint;
+  const mark = hinted
+    ? features.find(
+        ({ properties: p }) => p.shape === hovered && p.kind === "status",
+      )?.geometry
+    : undefined;
+  const markAt =
+    map && mark?.type === "Point"
+      ? map.project([mark.coordinates[0], mark.coordinates[1]])
+      : undefined;
+
   const label = plural(shapes.length, words.label);
   const name =
     counted > 0
@@ -981,6 +996,18 @@ export function SiteMap({
                 : "cursor-grab active:cursor-grabbing",
           )}
         />
+        {markAt && !marquee ? (
+          <TooltipProvider>
+            <Tooltip content={hinted}>
+              <span
+                data-part="mark"
+                className="absolute size-map-marker-size -translate-1/2 rounded-full"
+                // Where the mark is.
+                style={{ left: markAt.x, top: markAt.y }}
+              />
+            </Tooltip>
+          </TooltipProvider>
+        ) : null}
         {marquee ? (
           <div
             data-marquee=""

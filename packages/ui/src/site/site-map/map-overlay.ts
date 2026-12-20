@@ -23,8 +23,11 @@ export type SiteMapPreview = {
 export interface SiteMapOutline {
   geometry: ShapeGeometry;
   label: string;
-  /** Chosen, or a plot as the current site draws it, dash-dot. Default "chosen". */
-  look?: "chosen" | "current";
+  /**
+   * Chosen, cleared by the person, or a plot as the current site draws it,
+   * dash-dot. Default "chosen".
+   */
+  look?: "chosen" | "cleared" | "current";
 }
 
 /** Choosing one shape on the map, as the answer to something. */
@@ -62,13 +65,15 @@ export interface OverlayFeature {
       | "kept"
       | "dropped"
       | "previous"
+      | "cleared"
       | "note"
+      | "number"
       | "tag";
     text?: string;
     /** Clear of the marker at the same place. */
     below?: boolean;
-    /** Where a note sits: in an area, under a marker, or beside a point. */
-    place?: "centre" | "below" | "left" | "right";
+    /** Where a note sits: in an area, or under a marker. */
+    place?: "centre" | "below";
   };
   geometry: SiteShape["geometry"];
 }
@@ -83,20 +88,13 @@ const lowest = (geometry: ShapeGeometry): MapPosition =>
     .flat()
     .reduce((low, at) => (at[1] < low[1] ? at : low), cornerOf(geometry));
 
-/** The numbers beside points, on the side away from the others. */
-function ordered(points: readonly SiteShape[]): OverlayFeature[] {
-  const at = points.map((p) => anchorOf(p.geometry));
-  const middle = at.reduce((sum, [x]) => sum + x, 0) / at.length;
-  return at.map((position, i) => ({
+/** A number on each point, in their order. */
+const ordered = (points: readonly SiteShape[]): OverlayFeature[] =>
+  points.map((it, i) => ({
     type: "Feature",
-    properties: {
-      kind: "note",
-      text: String(i + 1),
-      place: position[0] < middle ? "left" : "right",
-    },
-    geometry: point(position),
+    properties: { kind: "number", text: String(i + 1) },
+    geometry: point(anchorOf(it.geometry)),
   }));
-}
 
 export interface OverlayOptions {
   shapes: ReadonlyMap<string, SiteShape>;
@@ -157,17 +155,18 @@ export function overlayOf({
     add("kept", preview.keep.geometry);
     add("note", point(anchorOf(preview.keep.geometry)), {
       text: preview.keep.label,
-      place: "centre",
+      // Clear of its type, which is in the middle.
+      place: shapes.get(preview.shape)?.obstacleType ? "below" : "centre",
     });
-    add("note", point(lowest(preview.drop.geometry)), {
+    add("note", point(anchorOf(preview.drop.geometry)), {
       text: preview.drop.label,
-      place: "below",
+      place: "centre",
     });
   }
 
   for (const { geometry, label, look = "chosen" } of outlines) {
-    if (look === "chosen") {
-      add("kept", geometry);
+    if (look !== "current") {
+      add(look === "chosen" ? "kept" : "cleared", geometry);
       add("note", point(anchorOf(geometry)), { text: label, place: "centre" });
     } else {
       add("previous", geometry);

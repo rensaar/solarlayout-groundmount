@@ -9,10 +9,11 @@ export { CheckStep, type CheckStepProps, type MadeRepair } from "./CheckStep";
 export { type Choice, ChoiceStep, type ChoiceStepProps } from "./ChoiceStep";
 export { JoinPointsStep, type JoinPointsStepProps } from "./JoinPointsStep";
 export {
-  type ListedObstacle,
-  ObstacleListStep,
-  type ObstacleListStepProps,
-} from "./ObstacleListStep";
+  type GroupedObstacle,
+  type ObstacleGroup,
+  ObstacleGroupsStep,
+  type ObstacleGroupsStepProps,
+} from "./ObstacleGroupsStep";
 export { type StepAction, StepPanel, type StepPanelProps } from "./StepPanel";
 export { useWizardSize } from "./wizard-size";
 export type { WizardStep } from "./WizardBar";
@@ -22,7 +23,7 @@ export type {
   CheckNoticeKind,
   CheckWords,
   JoinPointsWords,
-  ObstacleListWords,
+  ObstacleGroupsWords,
   WizardFrameWords,
   WizardStepId,
 } from "./words";

@@ -95,6 +95,8 @@ export interface Defect {
   gapLimit?: Length;
   /** The largest loop removed without asking: for a self-crossing, or a loop in a hole when a loop is the cause. */
   loopLimit?: Area;
+  /** Where a boundary is open or crosses itself, as a point. */
+  location?: Geometry;
 }
 
 /** A defect, with the place of the shape it is in. */

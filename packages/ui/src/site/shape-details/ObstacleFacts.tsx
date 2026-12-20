@@ -27,6 +27,8 @@ export interface ObstacleFactsProps {
   shapes: readonly [SiteShape, ...SiteShape[]];
   /** A change to every one of them. A key with an undefined value clears that fact. */
   onChange: (facts: ShapeFacts) => void;
+  /** Only the questions, for a step that says elsewhere what is to check. */
+  brief?: boolean;
 }
 
 interface Cleared {
@@ -60,7 +62,12 @@ function clearedWords(
  * An obstacle's type and the facts that its type takes: the API says which.
  * With several it shows what they share.
  */
-export function ObstacleFacts({ shapes, onChange, words }: ObstacleFactsProps) {
+export function ObstacleFacts({
+  shapes,
+  onChange,
+  words,
+  brief = false,
+}: ObstacleFactsProps) {
   const [only] = shapes;
   const { details, shape: shapeWords } = words;
   const type = shared(shapes, (s) => s.obstacleType);
@@ -74,9 +81,11 @@ export function ObstacleFacts({ shapes, onChange, words }: ObstacleFactsProps) {
   };
   const wide = shapes.every((s) => takes(s, "width"));
   const hasVoltage = shapes.every((s) => takes(s, "line-voltage"));
-  const hasCurrent = shapes.every((s) => takes(s, "line-current"));
+  const hasCurrent =
+    shapes.every((s) => takes(s, "line-current")) &&
+    (!brief || voltage.mixed || voltage.value !== undefined);
   const notKnown = hasVoltage && !voltage.mixed && voltage.value === undefined;
-  const toCheck = voltageProblem(shapes, words.fix);
+  const toCheck = brief ? undefined : voltageProblem(shapes, words.fix);
   /** "Voltage not known" was unticked, and the voltage is still to be typed. */
   const [giving, setGiving] = useState(false);
   const [cleared, setCleared] = useState<Cleared>();
@@ -118,7 +127,11 @@ export function ObstacleFacts({ shapes, onChange, words }: ObstacleFactsProps) {
           </Select>
         </Field>
         {hasVoltage ? (
-          <Field label={details.voltage}>
+          <Field
+            label={details.voltage}
+            help={brief ? details.voltageHelp : undefined}
+            className={brief ? "col-span-full" : undefined}
+          >
             <NumberInput
               {...steps}
               size="sm"
@@ -133,7 +146,7 @@ export function ObstacleFacts({ shapes, onChange, words }: ObstacleFactsProps) {
                     ? undefined
                     : details.notKnown
               }
-              disabled={notKnown && !giving}
+              disabled={notKnown && !giving && !brief}
               onValueCommit={(next) => {
                 if (next === (voltage.value ?? null)) return;
                 setGiving(false);
@@ -154,7 +167,7 @@ export function ObstacleFacts({ shapes, onChange, words }: ObstacleFactsProps) {
             <Segment value="DC">{details.currents.DC}</Segment>
           </SegmentedControl>
         ) : null}
-        {hasVoltage ? (
+        {hasVoltage && !brief ? (
           <Checkbox
             className="col-span-full"
             checked={notKnown && !giving}

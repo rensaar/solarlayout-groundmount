@@ -256,7 +256,11 @@ export function siteStyle(
         type: "fill",
         source: SHAPES,
         filter: all(kind, is("form", "area"), is("use", "obstacle")),
-        paint: { "fill-pattern": "hatch" },
+        paint: {
+          "fill-pattern": "hatch",
+          // Where it crosses itself, its parts are drawn in its place.
+          "fill-opacity": ["case", when("parted"), 0, 1],
+        },
       },
       {
         id: "buildable-fill",
@@ -274,6 +278,13 @@ export function siteStyle(
           "fill-color": t.color("color-map-selection-fill"),
           "fill-opacity": shown("selected"),
         },
+      },
+      {
+        id: "kept-fill",
+        type: "fill",
+        source: OVERLAY,
+        filter: all(is("kind", "kept"), ["==", ["geometry-type"], "Polygon"]),
+        paint: { "fill-color": t.color("color-map-selection-fill") },
       },
       // Far out, unmarked shapes are a texture: hairlines and dots, no casing.
       {
@@ -361,6 +372,13 @@ export function siteStyle(
       ...cased("selected", all(kind, lines), selection, picked, {
         opacity: shown("selected"),
       }),
+      ...cased(
+        "cleared",
+        all(is("kind", "cleared")),
+        t.color("color-map-unmarked"),
+        wide,
+        { dash: "map-dash-unmarked", source: OVERLAY },
+      ),
       ...cased("kept", all(is("kind", "kept")), selection, picked, {
         source: OVERLAY,
       }),
@@ -503,30 +521,42 @@ export function siteStyle(
           "text-size": ["case", is("place", "centre"), text, small],
           "text-padding": padding,
           "text-allow-overlap": true,
-          "text-anchor": [
-            "match",
-            get("place"),
-            "below",
-            "top",
-            "left",
-            "bottom-right",
-            "right",
-            "bottom-left",
-            "center",
-          ],
+          "text-anchor": ["match", get("place"), "below", "top", "center"],
           "text-offset": [
             "match",
             get("place"),
             "below",
             ["literal", [0, past]],
-            "left",
-            ["literal", [-radius / small, -radius / small]],
-            "right",
-            ["literal", [radius / small, -radius / small]],
             ["literal", [0, 0]],
           ],
         },
         paint: words,
+      },
+      {
+        id: "number-dot",
+        type: "circle",
+        source: OVERLAY,
+        filter: all(is("kind", "number")),
+        paint: {
+          "circle-color": selection,
+          "circle-radius": marker / 2,
+          "circle-stroke-color": casing,
+          "circle-stroke-width": casingWidth,
+        },
+      },
+      {
+        id: "number",
+        type: "symbol",
+        source: OVERLAY,
+        filter: all(is("kind", "number")),
+        layout: {
+          "text-field": get("text"),
+          "text-font": MAP_FONT,
+          "text-size": small,
+          "text-allow-overlap": true,
+          "text-ignore-placement": true,
+        },
+        paint: { "text-color": casing },
       },
       {
         id: "tag",

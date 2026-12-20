@@ -54,6 +54,7 @@ export interface ShapeDetailsWords {
     voltage: string;
     notKnown: string;
     voltageNotKnown: string;
+    voltageHelp: string;
     current: string;
     currents: { AC: string; DC: string };
     typeCleared: { text: string; apply: Plural; were: Plural };

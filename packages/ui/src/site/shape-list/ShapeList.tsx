@@ -13,7 +13,14 @@ import {
   useRef,
   useState,
 } from "react";
-import { Check, ChevronDown, Folder, FolderOpen, Search } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  FolderOpen,
+  Search,
+} from "lucide-react";
 import { component } from "@rensaar/tokens";
 import {
   Button,
@@ -99,7 +106,8 @@ export interface ShapeListProps extends Omit<
   pick?: SiteMapPick;
   /**
    * Choosing several shapes as the answer to something: a click ticks a row,
-   * and the list offers nothing else. Each row has a note beside its name.
+   * and the list offers nothing else. Each row has a note below its name, and
+   * the folders start closed.
    */
   choosing?: ShapeChoosing;
   /** What stands above the search, such as the import summary. */
@@ -113,6 +121,12 @@ export interface ShapeChoosing {
   noteOf?: (shape: SiteShape) => string | undefined;
   /** What a shape is already, such as "Water body". It has a check, and cannot be ticked. */
   settledAs?: (shape: SiteShape) => string | undefined;
+  /** What a settled shape still lacks: "No height". */
+  missing?: (shape: SiteShape) => string | undefined;
+  /** Opens a settled shape. Undefined for 1 that does not open. */
+  onOpen?: (shape: SiteShape) => (() => void) | undefined;
+  /** Lists only these shapes, with their folders open. */
+  only?: (shape: SiteShape) => boolean;
 }
 
 const ROW = Number.parseFloat(component["menu-item-height"]);
@@ -189,7 +203,9 @@ export function ShapeList({
     setOwnFilter(next);
     onFilterChange?.(next);
   };
-  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  const [closed, setClosed] = useState<ReadonlySet<string>>(
+    () => new Set(choosing ? countByFolder(shapes).keys() : []),
+  );
   const [visited, setVisited] = useState<string>();
   const anchor = useRef<string>(undefined);
   /** A single shape shows its tick only when ticking is how it was chosen. */
@@ -197,7 +213,8 @@ export function ShapeList({
 
   const { list, shape: shapeWords } = words;
   const q = query.trim().toLowerCase();
-  const narrowed = q !== "" || filter !== "all";
+  const only = choosing?.only;
+  const narrowed = q !== "" || filter !== "all" || only !== undefined;
   // The app's API knows which shapes are behind a blocker or a notice.
   const theirs = !isUseFilter(filter);
   const loading = theirs && filteredIds === undefined;
@@ -209,10 +226,12 @@ export function ShapeList({
             (shape) =>
               (isUseFilter(filter)
                 ? passes(shape, filter)
-                : found.has(shape.id)) && shape.name.toLowerCase().includes(q),
+                : found.has(shape.id)) &&
+              (only?.(shape) ?? true) &&
+              shape.name.toLowerCase().includes(q),
           )
         : shapes,
-    [shapes, filter, found, q, narrowed],
+    [shapes, filter, found, only, q, narrowed],
   );
   // Rows that have loaded win over the count the summary gave.
   const listed = useMemo(
@@ -245,9 +264,10 @@ export function ShapeList({
   const top = useMemo(() => treeOf(shown), [shown]);
   // A search opens every folder it finds something in.
   const searching = q !== "";
+  const opened = searching || only !== undefined;
   const rows = useMemo(
-    () => rowsOf(top, (key) => searching || !closed.has(key)),
-    [top, closed, searching],
+    () => rowsOf(top, (key) => opened || !closed.has(key)),
+    [top, closed, opened],
   );
   const places = useMemo(
     () => new Map(rows.map((row, i) => [row.key, i])),
@@ -430,7 +450,7 @@ export function ShapeList({
     select(next, true);
   };
   const toggle = (key: string) => {
-    if (searching) return;
+    if (opened) return;
     const next = new Set(closed);
     if (!next.delete(key)) next.add(key);
     setClosed(next);
@@ -442,7 +462,9 @@ export function ShapeList({
     }
     const { shape } = row;
     if (choosing) {
-      tick(row);
+      const openIt = settled(shape) && choosing.onOpen?.(shape);
+      if (openIt) openIt();
+      else tick(row);
       return;
     }
     if (pick) {
@@ -495,7 +517,7 @@ export function ShapeList({
           else if (row.kind === "folder") goTo(rows[at + 1]?.key);
           return true;
         case "ArrowLeft":
-          if (row.kind === "folder" && row.open && !searching) toggle(row.key);
+          if (row.kind === "folder" && row.open && !opened) toggle(row.key);
           else goTo(row.parent);
           return true;
         case "Home":
@@ -636,7 +658,10 @@ export function ShapeList({
               </span>
             </div>
           ) : null}
-          {narrowed && !narrow && !loading && shown.length > 0 ? (
+          {(searching || filter !== "all") &&
+          !narrow &&
+          !loading &&
+          shown.length > 0 ? (
             <div className="flex items-center gap-2 px-3 pt-2 text-sm text-muted">
               <span role="status" className="min-w-0 flex-1">
                 {said}
@@ -756,7 +781,8 @@ export function ShapeList({
                       } as CSSProperties
                     }
                     className={cn(
-                      "absolute inset-x-0 flex h-menu-item-height cursor-default items-center gap-2 rounded-xs pr-1 pl-depth select-none focus-visible:focus-inside pointer-coarse:h-touch pointer-coarse:gap-1.5 pointer-coarse:pr-0",
+                      "absolute inset-x-0 isolate flex h-menu-item-height cursor-default items-center gap-2 rounded-xs pr-1 pl-depth select-none focus-visible:focus-inside pointer-coarse:h-touch pointer-coarse:gap-3 pointer-coarse:pr-0",
+                      choosing && "h-touch",
                       row.kind === "shape" && selected.has(row.shape.id)
                         ? "bg-brand-subtle text-strong"
                         : "hover:bg-state-hover",
@@ -819,8 +845,8 @@ export function ShapeList({
           : choosing
             ? [
                 row.shape.name,
-                settled(row.shape),
-                choosing.noteOf?.(row.shape),
+                settled(row.shape) ?? choosing.noteOf?.(row.shape),
+                settled(row.shape) && choosing.missing?.(row.shape),
               ].filter(Boolean)
             : [
                 row.shape.name,
@@ -833,7 +859,8 @@ export function ShapeList({
         "aria-selected": selected.has(row.shape.id),
         "aria-disabled":
           pick?.canPick?.(row.shape) === false ||
-          settled(row.shape) !== undefined ||
+          (settled(row.shape) !== undefined &&
+            !choosing?.onOpen?.(row.shape)) ||
           undefined,
       };
     const on = picked.get(row.key) ?? 0;
@@ -873,7 +900,8 @@ export function ShapeList({
             event.stopPropagation();
             toggle(row.key);
           }}
-          className="grid size-icon-md shrink-0 cursor-pointer place-items-center rounded-xs text-muted touch-area"
+          // Over the touch area of the checkbox beside it.
+          className="z-1 grid size-icon-md shrink-0 cursor-pointer place-items-center rounded-xs text-muted touch-area"
         >
           <Icon
             icon={ChevronDown}
@@ -897,13 +925,52 @@ export function ShapeList({
     );
   }
 
-  function shapeContent({ shape }: ShapeRow) {
+  function choiceContent(shape: SiteShape, choice: ShapeChoosing) {
+    const is = settled(shape);
+    const lacks = is === undefined ? undefined : choice.missing?.(shape);
+    const note = is === undefined ? choice.noteOf?.(shape) : undefined;
     return (
       <>
         <span className="size-icon-md shrink-0" />
-        {pick ? null : settled(shape) !== undefined ? (
-          <Icon icon={Check} className="shrink-0 text-success" />
+        {is === undefined ? (
+          <RowCheckbox
+            label={fill(list.select, { name: shape.name })}
+            checked={selected.has(shape.id)}
+          />
         ) : (
+          <Icon icon={Check} className="shrink-0 text-success" />
+        )}
+        <span className="grid min-w-0 flex-1">
+          <span className="flex min-w-0 items-baseline gap-2">
+            <span className="min-w-0 flex-1 truncate">{shape.name}</span>{" "}
+            {lacks && is ? (
+              <span className="shrink-0 text-xs text-muted">{is}</span>
+            ) : null}
+          </span>{" "}
+          {lacks ? (
+            <span className="truncate text-xs text-warning">{lacks}</span>
+          ) : note ? (
+            <span className="truncate text-xs text-muted tabular-nums">
+              {note}
+            </span>
+          ) : null}
+        </span>{" "}
+        {is === undefined || lacks ? null : (
+          <span className="shrink-0 pr-1 text-xs text-muted">{is}</span>
+        )}
+        {is !== undefined && choice.onOpen?.(shape) ? (
+          <Icon icon={ChevronRight} className="shrink-0 text-muted" />
+        ) : null}
+      </>
+    );
+  }
+
+  function shapeContent({ shape }: ShapeRow) {
+    if (choosing) return choiceContent(shape, choosing);
+    return (
+      <>
+        <span className="size-icon-md shrink-0" />
+        {pick ? null : (
           <RowCheckbox
             label={fill(list.select, { name: shape.name })}
             checked={ticks && selected.has(shape.id)}
@@ -914,10 +981,6 @@ export function ShapeList({
         {pick ? (
           <span className="text-xs text-muted tabular-nums">
             {rowTag(shape)}
-          </span>
-        ) : choosing ? (
-          <span className="shrink-0 pr-1 text-xs text-muted tabular-nums">
-            {settled(shape) ?? choosing.noteOf?.(shape)}
           </span>
         ) : (
           <span className="inline-flex shrink-0 gap-1">

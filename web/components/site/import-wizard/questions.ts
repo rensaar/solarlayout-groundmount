@@ -20,6 +20,10 @@ const q = messages.site.wizard.question;
 const fixWords = messages.site.review.fix;
 const percent = new Intl.NumberFormat("en-IN", { style: "percent" });
 
+/** What the map calls a plot or obstacle as the site has it now. */
+export const revisionLabel = ({ from }: Pick<Wizard, "from">) =>
+  from ? fill(q.match.current, { revision: from.number }) : "";
+
 /** 1 answer: what it is called, what it does, and how it looks on the map. */
 export interface Answer extends Choice {
   change: Change;
@@ -30,6 +34,12 @@ export interface Answer extends Choice {
 export interface Asked {
   title: string;
   body: string;
+  /** The body where the title does not name the shape: in the first step. */
+  first?: string;
+  /** The shapes that the answers are about, where each is about its own. */
+  pieces?: string[];
+  /** What the map calls the shape while it is asked about. */
+  label?: string;
   answers: [Answer, ...Answer[]];
   outlines?: readonly SiteMapOutline[];
   /** The plot or obstacle that another shape may be chosen for. */
@@ -135,11 +145,11 @@ export function defectQuestion(w: Wizard, id: string): Asked | undefined {
                   shape: id,
                   keep: {
                     geometry: keeps.geometry,
-                    label: fill(fixWords.keepPreview, { part: kept.letter }),
+                    label: kept.letter,
                   },
                   drop: {
                     geometry: drops.geometry,
-                    label: fill(fixWords.dropPreview, { part: dropped.letter }),
+                    label: dropped.letter,
                   },
                 },
               }
@@ -149,6 +159,9 @@ export function defectQuestion(w: Wizard, id: string): Asked | undefined {
       return {
         title: fill(q.crossing.title, { name }),
         body: fill(q.crossing.body, { name }),
+        ...(facts.mark === "plot"
+          ? {}
+          : { first: fill(q.crossing.area, { name }) }),
         answers: [keep(0), keep(1), leaveOut],
       };
     }
@@ -171,6 +184,7 @@ export function defectQuestion(w: Wizard, id: string): Asked | undefined {
       return {
         title: fill(q.other.title, { name }),
         body: `${why} ${q.other.fix}`,
+        first: `${fill(q.other.first, { name })} ${why} ${q.other.fix}`,
         answers: [leaveOut],
       };
     }
@@ -188,7 +202,7 @@ export function matchQuestion(w: Wizard, id: string): Asked | undefined {
   const outlines: SiteMapOutline[] = [
     {
       geometry: current.geometry,
-      label: fill(fixWords.current, { name }),
+      label: revisionLabel(w),
       look: "current",
     },
   ];
@@ -218,6 +232,7 @@ export function matchQuestion(w: Wizard, id: string): Asked | undefined {
       title: fill(plural(pieces.length, q.split.title), { name }),
       body: fill(plural(pieces.length, q.split.body), { name }),
       answers: [first, ...others],
+      pieces: pieces.map((it) => String(it.place)),
       outlines,
     };
   const no = q.match.no[current.use];
@@ -246,6 +261,7 @@ export function matchQuestion(w: Wizard, id: string): Asked | undefined {
       },
     ],
     outlines,
+    label: q.match.new,
     matchOf: match.id,
   };
 }

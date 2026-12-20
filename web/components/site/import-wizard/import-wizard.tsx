@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Toast, ToastViewport } from "@rensaar/ui";
 import { StepPanel, WizardLayout } from "@solarlayout/ui/site/import-wizard";
 import { SiteMap, type SiteMapHandle } from "@solarlayout/ui/site/site-map";
@@ -22,7 +22,7 @@ import { useChanges } from "../use-changes";
 import { useReview } from "../use-review";
 import type { Stage, Wizard } from "./stage";
 import { useBoundary } from "./use-boundary";
-import { useCheck } from "./use-check";
+import { placeOf, repairsOf, useCheck } from "./use-check";
 import { useObstacles } from "./use-obstacles";
 import { useQuestions } from "./use-questions";
 
@@ -45,7 +45,7 @@ export function ImportWizard({
 }) {
   const router = useRouter();
   const { reread, ...now } = useReview(review);
-  const { draft, shapes } = now;
+  const { draft, shapes, facts } = now;
   const changes = useChanges(draft.version, reread);
   const { change } = changes;
   const map = useRef<SiteMapHandle>(null);
@@ -64,8 +64,23 @@ export function ImportWizard({
     change((version) => undoChange({ ...ref, version }));
   };
 
+  const onMap = useMemo(() => {
+    const asked = new Set(draft.progress?.areasToFix.map((it) => it.place));
+    const hints = new Map(
+      repairsOf({ shapes, facts }).map((it) => [placeOf(it.id), it.text]),
+    );
+    return shapes.map((shape) =>
+      shape.use === "plot" ||
+      shape.use === "obstacle" ||
+      asked.has(Number(shape.id))
+        ? { ...shape, hint: hints.get(shape.id) }
+        : { ...shape, statuses: undefined, defect: undefined },
+    );
+  }, [shapes, facts, draft.progress]);
+
   const w: Wizard = {
     ...now,
+    onMap,
     land: review.land,
     from: review.from,
     ref,
@@ -136,14 +151,14 @@ export function ImportWizard({
         }
         onDiscard={() => setDiscarding(true)}
         screen={screen}
-        list={stage.list ?? false}
+        closeUp={stage.closeUp ?? false}
         pending={changes.pending}
         map={
           <SiteMap
             words={words}
             className="h-full"
             mapRef={map}
-            shapes={shapes}
+            shapes={onMap}
             selectedIds={NONE}
             onSelectedIdsChange={ignore}
             tools={false}

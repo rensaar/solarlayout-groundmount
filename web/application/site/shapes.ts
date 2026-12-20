@@ -68,6 +68,7 @@ export function draftShapes(
       joinable: shape.joinable,
       overlaps: shared.length > 0 ? shared : undefined,
       statuses: statusesOf(shape),
+      defect: locationOf(shape),
       joinedFrom:
         shape.joinedFrom.length > 0 ? shape.joinedFrom.map(String) : undefined,
       change: shape.match?.state === "proposed" ? "match" : undefined,
@@ -86,6 +87,14 @@ function statusesOf({ defects, voltageToCheck, blockers }: DraftShape) {
   if (voltageToCheck || blockers.some((it) => FACTS_MISSING.includes(it)))
     statuses.push("to-check");
   return statuses.length > 0 ? statuses : undefined;
+}
+
+/** Where the problem that the map marks is: an open one before a repaired one. */
+function locationOf({ defects }: DraftShape) {
+  const marked =
+    defects.find((it) => it.state === "open" || it.state === "undone") ??
+    defects.find((it) => it.state === "repaired");
+  return marked?.location && shown(marked.location);
 }
 
 // The domain's geometry, as the library's read-only type takes it.

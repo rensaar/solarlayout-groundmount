@@ -1,16 +1,15 @@
 import type { ReactNode } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
-import { plural } from "../../../src/lib/words";
+import { fill, plural } from "../../../src/lib/words";
 import {
   BoundaryStep,
   CheckStep,
   ChoiceStep,
   JoinPointsStep,
-  ObstacleListStep,
+  ObstacleGroupsStep,
 } from "../../../src/site/import-wizard";
 import { words } from "../../words";
-import { POWER_LINE, PUMP_HOUSE } from "../site-map/site-demo";
 
 const { question, check, obstacles, back } = words.wizard;
 
@@ -133,19 +132,39 @@ export const JoiningPoints = meta.story({
   ),
 });
 
-/** What an obstacle lacks is on its row, which opens it. */
+const clear = fn();
 const open = fn();
-export const Obstacles = meta.story({
+/** The obstacles a new file has already, by type. Clearing a type clears each of its obstacles. */
+export const ObstaclesAgain = meta.story({
   render: () => (
     <Panel>
-      <ObstacleListStep
+      <ObstacleGroupsStep
         words={words}
-        title={obstacles.list.title}
-        body={obstacles.list.body}
-        obstacles={[
-          { shape: PUMP_HOUSE, missing: ["no-height"] },
-          { shape: POWER_LINE, missing: [] },
+        title={obstacles.again.title}
+        body={fill(plural(3, obstacles.again.same), { revision: "1" })}
+        groups={[
+          {
+            id: "transmission-line",
+            name: obstacles.groups.name["transmission-line"],
+            note: words.wizard.boundary.match.same,
+            obstacles: [
+              { id: "tl-1", name: "TL-1", note: "1,742 m" },
+              {
+                id: "tl-2",
+                name: "TL-2",
+                missing: obstacles.missing["no-height"],
+              },
+            ],
+          },
+          {
+            id: "road",
+            name: obstacles.groups.name.road,
+            note: words.wizard.boundary.match.same,
+            obstacles: [{ id: "road", name: "Village road" }],
+          },
         ]}
+        cleared={["road"]}
+        onClearedChange={clear}
         onOpen={open}
         onMore={fn()}
         onBack={fn()}
@@ -154,12 +173,24 @@ export const Obstacles = meta.story({
     </Panel>
   ),
   play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const lines = obstacles.groups.name["transmission-line"];
+    await expect(
+      c.getByRole("button", { name: plural(2, obstacles.keep) }),
+    ).toBeVisible();
     await userEvent.click(
-      within(canvasElement).getByRole("button", {
-        name: new RegExp(`Pump house.*${obstacles.missing["no-height"]}`),
+      c.getByRole("checkbox", { name: new RegExp(`^${lines}`) }),
+    );
+    await expect(clear).toHaveBeenLastCalledWith(["road", "tl-1", "tl-2"]);
+    await userEvent.click(
+      c.getByRole("button", { name: fill(words.list.expand, { name: lines }) }),
+    );
+    await userEvent.click(
+      c.getByRole("button", {
+        name: fill(obstacles.groups.open, { name: "TL-2" }),
       }),
     );
-    await expect(open).toHaveBeenLastCalledWith(PUMP_HOUSE.id);
+    await expect(open).toHaveBeenLastCalledWith("tl-2");
   },
 });
 

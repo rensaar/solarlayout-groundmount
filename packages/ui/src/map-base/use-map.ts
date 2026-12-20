@@ -2,7 +2,7 @@
 
 import { type RefObject, useEffect, useRef, useState } from "react";
 import type { Map as MapLibre, StyleSpecification } from "maplibre-gl";
-import { boundsOf } from "./geometry";
+import { type Bounds, boundsOf } from "./geometry";
 import { applyStyle } from "./map-engine";
 import { loadMapFonts } from "./map-fonts";
 import { type MapContent, mapStyle } from "./map-style";
@@ -50,8 +50,8 @@ export function useMap(
   const [map, setMap] = useState<MapLibre | null>(null);
   const [failed, setFailed] = useState(false);
   const [camera, setCamera] = useState<Camera | null>(null);
-  /** Counts the moves that ended, for what is only worked out then. */
-  const [settled, setSettled] = useState(0);
+  /** What the map shows, once it has stopped moving. */
+  const [bounds, setBounds] = useState<Bounds>();
   const style = useRef<StyleSpecification | null>(null);
   const latest = useRef(options);
 
@@ -72,7 +72,7 @@ export function useMap(
         if (leaving.signal.aborted) return;
         setWorkerUrl(workerUrl());
         const now = latest.current;
-        const bounds = boundsOf(now.first);
+        const start = boundsOf(now.first);
         const initial = mapStyle(t, now.imagery, now.content(t));
         const engine = new Engine({
           container,
@@ -86,9 +86,9 @@ export function useMap(
           maxZoom: MAX_ZOOM,
           renderWorldCopies: false,
           fadeDuration: t.number("duration-base"),
-          ...(bounds
+          ...(start
             ? {
-                bounds: [...bounds] as [number, number, number, number],
+                bounds: [...start] as [number, number, number, number],
                 fitBoundsOptions: {
                   padding: t.number("space-4"),
                   maxZoom: startZoom(t),
@@ -109,7 +109,8 @@ export function useMap(
           });
         };
         const settle = () => {
-          setSettled((n) => n + 1);
+          const b = engine.getBounds();
+          setBounds([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
         };
         engine.on("move", look);
         engine.on("moveend", settle);
@@ -119,6 +120,7 @@ export function useMap(
           latest.current.addImages?.(engine, t);
           style.current = initial;
           look();
+          settle();
           setMap(engine);
         });
       })
@@ -174,5 +176,5 @@ export function useMap(
     latest.current.addImages?.(map, readMapTokens(host.current));
   }, [host, map, theme]);
 
-  return { map, failed, camera, settled };
+  return { map, failed, camera, bounds };
 }

@@ -30,7 +30,7 @@ export function TotalArea({
     >
       <p className="text-sm text-muted">{label}</p>
       <p
-        className="text-3xl font-semibold text-strong tabular-nums"
+        className="text-display-sm font-semibold text-strong tabular-nums"
         role="status"
       >
         {area}

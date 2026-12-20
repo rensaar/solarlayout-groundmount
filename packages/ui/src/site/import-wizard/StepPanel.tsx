@@ -54,7 +54,7 @@ export function StepPanel({
       <h2
         tabIndex={-1}
         data-part="step-title"
-        className="text-xl font-semibold wrap-anywhere text-strong focus-visible:focus-inside"
+        className="text-2xl font-semibold wrap-anywhere text-strong focus-visible:focus-inside"
       >
         {title}
       </h2>
@@ -121,9 +121,13 @@ export function StepPanel({
           loading={pending}
           disabled={primary.disabled ?? false}
           onClick={primary.onClick}
-          className="min-w-0 flex-1"
+          // A long answer takes 2 lines beside Back.
+          className={cn(
+            "h-auto min-w-0 flex-1 py-1 whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-control-lg",
+            size === "lg" ? "min-h-control-lg" : "min-h-control-md",
+          )}
         >
-          <span className="truncate">{primary.label}</span>
+          <span className="min-w-0 wrap-anywhere">{primary.label}</span>
         </Button>
       </div>
     </section>

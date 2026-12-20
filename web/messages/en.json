@@ -520,9 +520,6 @@
       "back": "Back to the project. The draft is kept",
       "fix": {
         "closingPreview": "{gap}, closes as a straight line",
-        "keepPreview": "Part {part}, kept",
-        "dropPreview": "Part {part}, removed",
-        "current": "{name} now",
         "candidate": "{name} · {figure}",
         "candidateMatched": "{name} · {figure} · matched to {other}",
         "pointNotPlot": "{name} · a point cannot be a plot",
@@ -935,6 +932,7 @@
       "voltage": "Voltage",
       "notKnown": "Not known",
       "voltageNotKnown": "Voltage not known",
+      "voltageHelp": "It sets the clear corridor below the line. You can add it later.",
       "current": "Current",
       "currents": {
         "AC": "AC",
@@ -1314,7 +1312,6 @@
       },
       "choose": {
         "shapes": "Shapes in the file",
-        "openBoundary": "Open boundary",
         "land": {
           "title": "Choose your land",
           "body": "Select the shapes that make up your site, on the map or here.",
@@ -1426,27 +1423,51 @@
           "one": "See the # obstacle",
           "many": "See the # obstacles"
         },
-        "list": {
-          "title": "Your obstacles",
-          "body": "Open an obstacle to check or add its facts.",
-          "again": {
-            "title": "Are these still your obstacles?",
-            "body": "The new file has these obstacles of revision {revision}. Open 1 to check its facts."
+        "seeAll": "Show all the shapes",
+        "again": {
+          "title": "Are these still your obstacles?",
+          "same": {
+            "one": "The new file draws the # obstacle of revision {revision} in the same place.",
+            "many": "The new file draws the # obstacles of revision {revision} in the same place."
           },
+          "changed": "The new file has these obstacles of revision {revision}. Clear any that are not obstacles."
+        },
+        "groups": {
           "label": "Obstacles",
           "more": "Mark more shapes as obstacles",
+          "open": "Open {name}",
           "rest": {
             "one": "Show # more",
             "many": "Show # more"
+          },
+          "name": {
+            "tree": "Trees",
+            "building": "Buildings",
+            "water-body": "Water bodies",
+            "stream": "Streams",
+            "canal": "Canals",
+            "road": "Roads",
+            "transmission-line": "Transmission lines",
+            "other": "Other obstacles"
+          },
+          "changed": {
+            "one": "# changed",
+            "many": "# changed"
+          },
+          "added": {
+            "one": "# new",
+            "many": "# new"
           }
         },
         "missing": {
           "no-type": "No type",
-          "no-height": "No height"
+          "no-height": "No height",
+          "voltage": "Voltage to check"
         },
         "editor": {
           "saved": "Changes are saved as you make them.",
-          "size": "{size}. Changes are saved as you make them.",
+          "area": "{size}. Changes are saved as you make them.",
+          "length": "{size} long. Changes are saved as you make them.",
           "leaveOut": "Leave {name} out",
           "done": "Done"
         }
@@ -1466,11 +1487,13 @@
         "crossing": {
           "title": "{name} crosses itself",
           "body": "The boundary of {name} makes a loop. Choose the part to keep.",
+          "area": "{name} may be part of your land, but its boundary crosses itself. Choose the part to keep.",
           "keep": "Keep part {part}",
           "larger": "{area}, the larger part"
         },
         "other": {
           "title": "{name} cannot be used",
+          "first": "{name} cannot be used.",
           "fix": "Correct it in your drawing to use it later.",
           "reason": {
             "tooFewCorners": "Its boundary has fewer than 3 corners that are not on 1 line, so it encloses no area.",
@@ -1501,6 +1524,8 @@
         },
         "match": {
           "title": "Is this still {name}?",
+          "current": "Revision {revision}",
+          "new": "New file",
           "overlap": "The new file draws it in a different place. The new outline covers {overlap} of it.",
           "distance": "The new file draws it in a different place, {distance} away.",
           "yes": "Yes, it is {name}",

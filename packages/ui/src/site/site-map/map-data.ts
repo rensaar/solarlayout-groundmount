@@ -248,7 +248,7 @@ export function featuresOf(
     if (marker) {
       const place = link
         ? middleOf(link)
-        : marker === "defect" && shape.defect
+        : (marker === "defect" || marker === "repair") && shape.defect
           ? anchorOf(shape.defect)
           : form === "area" && !joined
             ? cornerOf(shape.geometry)

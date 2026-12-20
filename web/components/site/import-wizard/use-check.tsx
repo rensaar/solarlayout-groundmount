@@ -1,10 +1,10 @@
-import { type RefObject, useMemo, useState } from "react";
+import { type RefObject, useMemo } from "react";
 import {
   type CheckNoticeKind,
   CheckStep,
   type MadeRepair,
 } from "@solarlayout/ui/site/import-wizard";
-import type { SiteMapHandle, SiteMapView } from "@solarlayout/ui/site/site-map";
+import type { SiteMapHandle } from "@solarlayout/ui/site/site-map";
 import { fill, plural } from "@/application/projects/view";
 import { fixesOf } from "@/application/site/fixes";
 import { removedIds, withChanges } from "@/application/site/shapes";
@@ -26,14 +26,13 @@ export function useCheck(
   }: {
     map: RefObject<SiteMapHandle | null>;
     onConfirm: () => void;
-    onObstacles: (what: "list" | "mark" | { id: string }) => void;
+    onObstacles: (what: "missing" | "voltage" | "all" | { id: string }) => void;
   },
 ): Stage {
-  const { draft, shapes, facts, changes, land, from } = w;
-  const [view, setView] = useState<SiteMapView>(from ? "changes" : "use");
+  const { draft, shapes, facts, onMap, changes, land, from } = w;
   const mapShapes = useMemo(
-    () => (view === "changes" ? withChanges(shapes, changes, land) : shapes),
-    [view, shapes, changes, land],
+    () => (from ? withChanges(onMap, changes, land) : onMap),
+    [from, onMap, changes, land],
   );
   const repairs = useMemo(() => repairsOf({ shapes, facts }), [shapes, facts]);
   const used = shapes.filter((it) => it.use === "plot").map((it) => it.id);
@@ -50,7 +49,6 @@ export function useCheck(
   function show(kind: CheckNoticeKind) {
     switch (kind) {
       case "removed":
-        setView("changes");
         return map.current?.zoomTo(removedIds(changes));
       case "split-plot":
         return w.go("boundary");
@@ -63,11 +61,11 @@ export function useCheck(
         return onObstacles(
           line !== undefined && others.length === 0
             ? { id: String(line) }
-            : "list",
+            : "voltage",
         );
       }
       case "left-out":
-        return onObstacles("mark");
+        return onObstacles("all");
     }
   }
 
@@ -91,7 +89,7 @@ export function useCheck(
         blockers={draft.readiness.blockers.flatMap(({ kind, count }) =>
           kind === "no-type" || kind === "no-height" ? [{ kind, count }] : [],
         )}
-        onBlocker={() => onObstacles("list")}
+        onBlocker={() => onObstacles("missing")}
         notices={notices}
         onNotice={show}
         notShown={
@@ -120,15 +118,16 @@ export function useCheck(
     ),
     map: {
       shapes: mapShapes,
-      ...(from ? { view, onViewChange: setView } : {}),
+      view: from ? "changes" : "use",
     },
   };
 }
 
-const placeOf = (id: string) => id.slice(0, id.indexOf(":"));
+/** The shape that a repair is in. */
+export const placeOf = (id: string) => id.slice(0, id.indexOf(":"));
 
 /** What the import repaired by itself in the shapes that the site gets. */
-function repairsOf(w: Pick<Wizard, "shapes" | "facts">): MadeRepair[] {
+export function repairsOf(w: Pick<Wizard, "shapes" | "facts">): MadeRepair[] {
   return w.shapes.flatMap((shape) => {
     const facts = w.facts[shape.id];
     if (!facts || (shape.use !== "plot" && shape.use !== "obstacle")) return [];

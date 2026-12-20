@@ -24,6 +24,8 @@ export interface Step {
 export function stepsOf(progress: ImportProgress): Step[] {
   const { areasToFix, plotsAccepted, plotsToFix, obstaclesChecked } = progress;
   const { questionsAnswered } = progress;
+  // TODO(https://github.com/rensaar/solarlayout-groundmount/issues/80): the API
+  // stops counting a plot's problem as a question, and this subtraction goes.
   const questionsOpen = progress.questionsOpen - plotsToFix;
   const steps: Omit<Step, "open">[] = [
     {

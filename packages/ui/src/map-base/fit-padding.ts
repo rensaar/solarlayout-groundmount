@@ -13,8 +13,9 @@ export interface FitPadding {
  * now: the legend opens and folds, a notice comes and goes, and a phone's sheet
  * moves. On a narrow map the controls at the bottom are small and in the
  * corners, so it may go under them. Where the controls leave next to
- * nothing, it goes under them all. A selection never goes under the
- * zoom column or the Legend button, even on a narrow map.
+ * nothing, it goes under them all. A selection keeps clear of the zoom column
+ * and the Legend button, also on a narrow map, unless that leaves it less than
+ * half of the map's height.
  */
 export function fitPadding(
   root: Element,
@@ -30,13 +31,17 @@ export function fitPadding(
     [...root.querySelectorAll(`[data-chrome="${name}"]`)].map((el) =>
       el.getBoundingClientRect(),
     );
-  const top =
+  const clear =
     Math.max(0, ...parts("top").map((el) => el.bottom - box.top)) + side;
-  const feet =
+  const above = (...names: string[]) =>
+    Math.max(0, ...names.flatMap(parts).map((el) => box.bottom - el.top)) + gap;
+  const foot =
     narrow && !selection
-      ? parts("attribution")
-      : [...parts("bottom"), ...parts("attribution")];
-  const bottom = Math.max(0, ...feet.map((el) => box.bottom - el.top)) + gap;
+      ? above("attribution")
+      : above("bottom", "attribution");
+  const cramped = narrow && box.height - clear - foot < box.height / 2;
+  const top = cramped ? side : clear;
+  const bottom = cramped ? above("attribution") : foot;
   const legend = narrow ? null : root.querySelector("[data-legend-list]");
   const left = Math.max(side, legend?.getBoundingClientRect().width ?? 0);
   const tall = box.height - top - bottom >= least;

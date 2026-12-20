@@ -21,6 +21,7 @@ import {
   Menu,
   MenuContent,
   MenuItem,
+  MenuSeparator,
   MenuTrigger,
   Stepper,
 } from "@rensaar/ui";
@@ -136,12 +137,15 @@ export function WizardBar(props: WizardBarProps) {
             </MenuTrigger>
             <MenuContent align="end">
               {phone ? (
-                <MenuItem disabled={!onRedo} onSelect={onRedo}>
-                  <Icon icon={Redo2} />
-                  {wizard.redo}
-                </MenuItem>
+                <>
+                  <MenuItem disabled={!onRedo} onSelect={onRedo}>
+                    <Icon icon={Redo2} />
+                    {wizard.redo}
+                  </MenuItem>
+                  <MenuSeparator />
+                </>
               ) : null}
-              <MenuItem onSelect={onDiscard}>
+              <MenuItem danger onSelect={onDiscard}>
                 <Icon icon={Trash2} />
                 {review.discardMenu}
               </MenuItem>
@@ -240,12 +244,17 @@ function StepsSheet({
                     }}
                     className="flex min-h-touch w-full cursor-pointer items-center gap-3 px-5 text-left text-md text-default disabled:cursor-default"
                   >
-                    <span className="w-icon-lg text-center text-muted tabular-nums">
-                      {done && !here ? (
-                        <Icon icon={Check} className="text-success" />
-                      ) : (
-                        i + 1
+                    <span
+                      className={cn(
+                        "flex size-step-size shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
+                        here
+                          ? "bg-surface-raised text-brand-text shadow-step-current"
+                          : done
+                            ? "bg-brand text-on-brand"
+                            : "bg-surface-raised text-muted shadow-button-secondary",
                       )}
+                    >
+                      {done && !here ? <Icon icon={Check} size="sm" /> : i + 1}
                     </span>
                     <span
                       className={cn(

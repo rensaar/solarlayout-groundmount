@@ -22,8 +22,8 @@ export interface WizardLayoutProps
   children: ReactNode;
   /** A `SiteMap`. Give it the whole height: `className="h-full"`. */
   map: ReactNode;
-  /** The step is a long list: on a phone the map leaves it more room. */
-  list?: boolean;
+  /** The map shows a problem up close: on a phone it gets more room. */
+  closeUp?: boolean;
   /** A change is on its way. */
   pending?: boolean;
 }
@@ -47,7 +47,7 @@ export function WizardLayout({
   screen,
   children,
   map,
-  list = false,
+  closeUp = false,
   pending = false,
   className,
   ref,
@@ -94,14 +94,14 @@ export function WizardLayout({
           <div
             className={cn(
               "grid min-h-0 flex-1 grid-cols-1 @tablet/review:grid-cols-review-summary @tablet/review:grid-rows-1",
-              list ? "grid-rows-3" : "grid-rows-5",
+              closeUp ? "grid-rows-5" : "grid-rows-3",
             )}
           >
             <div
               ref={panel}
               key={screen}
               className={cn(
-                list ? "row-span-2 row-start-2" : "row-span-3 row-start-3",
+                closeUp ? "row-span-3 row-start-3" : "row-span-2 row-start-2",
                 "min-h-0 min-w-0 border-t border-default @tablet/review:row-span-1 @tablet/review:row-start-1 @tablet/review:border-t-0 @tablet/review:border-r",
               )}
             >
@@ -110,7 +110,7 @@ export function WizardLayout({
             <div
               className={cn(
                 "relative row-start-1 min-h-0 min-w-0 *:min-h-0 @tablet/review:col-start-2 @tablet/review:row-span-1",
-                !list && "row-span-2",
+                closeUp && "row-span-2",
               )}
             >
               {map}

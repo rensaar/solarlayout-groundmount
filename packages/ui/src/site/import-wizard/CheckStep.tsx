@@ -11,16 +11,7 @@ import {
   TriangleAlert,
   Wrench,
 } from "lucide-react";
-import {
-  Button,
-  DescriptionDetails,
-  DescriptionItem,
-  DescriptionList,
-  DescriptionTerm,
-  Icon,
-  Tooltip,
-  TooltipProvider,
-} from "@rensaar/ui";
+import { Button, Icon, Tooltip, TooltipProvider } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
 import { fill, plural, type Plural } from "../../lib/words";
 import { StepPanel } from "./StepPanel";
@@ -118,18 +109,18 @@ export function CheckStep({
         />
       ) : null}
       {changes ? (
-        <DescriptionList>
+        <dl className="grid gap-2">
           {(["added", "corrected", "removed", "unchanged"] as const).map(
             (kind) => (
-              <DescriptionItem key={kind}>
-                <DescriptionTerm>{check.changes[kind]}</DescriptionTerm>
-                <DescriptionDetails numeric>
+              <div key={kind} className="flex justify-between gap-3">
+                <dt>{check.changes[kind]}</dt>
+                <dd className="font-semibold text-strong tabular-nums">
                   {formatCount(changes[kind])}
-                </DescriptionDetails>
-              </DescriptionItem>
+                </dd>
+              </div>
             ),
           )}
-        </DescriptionList>
+        </dl>
       ) : (
         <ul className="flex flex-wrap gap-x-3 gap-y-1 text-muted">
           {(["plots", "obstacles", "leftOut"] as const).map((kind) => (
@@ -192,7 +183,7 @@ export function CheckStep({
 function Lines({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <h3 className="text-sm font-semibold text-muted">{title}</h3>
+      <h3 className="mb-1 text-sm font-semibold text-muted">{title}</h3>
       <ul>{children}</ul>
     </div>
   );
@@ -215,7 +206,7 @@ function Line({
       <button
         type="button"
         onClick={onClick}
-        className="-mx-2 flex min-h-touch w-full cursor-pointer items-center gap-2 rounded-sm px-2 text-left hover:bg-state-hover"
+        className="-mx-2 flex min-h-touch w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-left hover:bg-state-hover"
       >
         <Icon icon={icon} className={`shrink-0 ${ink}`} />
         <span className="min-w-0 flex-1">{children}</span>
