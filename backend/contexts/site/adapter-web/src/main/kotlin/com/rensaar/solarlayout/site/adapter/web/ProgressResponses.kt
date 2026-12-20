@@ -3,12 +3,13 @@ package com.rensaar.solarlayout.site.adapter.web
 import com.rensaar.solarlayout.site.domain.ImportProgress
 import com.rensaar.solarlayout.site.adapter.web.api.AreaToFix as ApiAreaToFix
 import com.rensaar.solarlayout.site.adapter.web.api.ImportProgress as ApiImportProgress
+import com.rensaar.solarlayout.site.adapter.web.api.PlotToFix as ApiPlotToFix
 
 internal fun ImportProgress.toResponse() =
     ApiImportProgress(
         areasToFix = areasToFix.map { ApiAreaToFix(it.place, it.name) },
         plotsAccepted = plotsAccepted,
-        plotsToFix = plotsToFix,
+        plotsToFix = plotsToFix.map { ApiPlotToFix(it.place, it.name) },
         obstaclesWithoutType = obstaclesWithoutType,
         obstaclesChecked = obstaclesChecked,
         questionsOpen = questionsOpen,

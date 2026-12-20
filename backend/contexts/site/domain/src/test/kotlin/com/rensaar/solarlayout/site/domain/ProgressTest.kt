@@ -95,9 +95,9 @@ class ProgressTest {
     }
 
     @Test
-    fun `an open defect in a used shape is a question, and stays counted once it is answered (A62)`() {
+    fun `an open defect in an obstacle is a question, and stays counted once it is answered (A62)`() {
         val draft = draft(field, crossed(1000), crossed(2000))
-        val used = draft.mark(1, Mark.PLOT).mark(2, Mark.PLOT).mark(3, Mark.OBSTACLE)
+        val used = draft.mark(1, Mark.PLOT).mark(2, Mark.OBSTACLE).mark(3, Mark.OBSTACLE)
         val answered = used.resolve(2, Resolution.KeepPart(0), null, now)
 
         draft.questions() shouldBe (0 to 0)
@@ -110,15 +110,15 @@ class ProgressTest {
     }
 
     @Test
-    fun `a plot with an open defect is to be fixed, and an obstacle with 1 is not a plot to fix`() {
+    fun `a plot with an open defect is to be fixed, and is no question`() {
         val draft = draft(field, crossed(1000), crossed(2000))
         val used = draft.mark(1, Mark.PLOT).mark(2, Mark.PLOT).mark(3, Mark.OBSTACLE)
+        val fixed = used.resolve(2, Resolution.KeepPart(0), null, now)
 
-        used.progressNow().plotsToFix shouldBe 1
-        used
-            .resolve(2, Resolution.KeepPart(0), null, now)
-            .progressNow()
-            .plotsToFix shouldBe 0
+        used.progressNow().plotsToFix shouldContainExactly listOf(PlotToFix(2, "Shape 2"))
+        used.questions() shouldBe (1 to 0)
+        fixed.progressNow().plotsToFix.shouldBeEmpty()
+        fixed.questions() shouldBe (1 to 0)
     }
 
     @Test

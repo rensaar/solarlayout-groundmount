@@ -197,8 +197,8 @@ export interface ImportProgress {
   /** Areas that may be a boundary once the user resolves their defect, the largest first. */
   areasToFix: { place: number; name?: string }[];
   plotsAccepted: number;
-  /** The plots with an open defect. */
-  plotsToFix: number;
+  /** The plots with an open defect, in the file's order. They are not questions. */
+  plotsToFix: { place: number; name?: string }[];
   obstaclesWithoutType: number;
   /** Whether the user said that the obstacles are complete, for the plots as they are now. */
   obstaclesChecked: boolean;

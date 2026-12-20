@@ -5,7 +5,7 @@ import { boundaryView, currentStep, questionsOf, stepsOf } from "./wizard";
 const progress = (facts: Partial<ImportProgress> = {}): ImportProgress => ({
   areasToFix: [],
   plotsAccepted: 0,
-  plotsToFix: 0,
+  plotsToFix: [],
   obstaclesWithoutType: 0,
   obstaclesChecked: false,
   questionsOpen: 0,
@@ -51,11 +51,9 @@ describe("the steps of an import", () => {
     expect(at({ ...checked, areasToFix: [{ place: 4 }] })).toBe("boundary");
   });
 
-  it("ask about a plot's problem in the first step, not among the questions", () => {
-    const left = { plotsAccepted: 1, obstaclesChecked: true, questionsOpen: 1 };
-    const steps = stepsOf(progress({ ...left, plotsToFix: 1 }));
-    expect(currentStep(steps)).toBe("boundary");
-    expect(steps.map((it) => it.id)).not.toContain("questions");
+  it("ask about a plot's problem in the first step", () => {
+    const left = { plotsAccepted: 1, obstaclesChecked: true };
+    expect(at({ ...left, plotsToFix: [{ place: 2 }] })).toBe("boundary");
   });
 
   it("stay where the user went back to, unless that step is locked now", () => {
@@ -67,24 +65,34 @@ describe("the steps of an import", () => {
 
 describe("what the boundary step shows", () => {
   const outline = { place: 1, accepted: false };
+  const NONE = { areasToFix: [], plotsToFix: [] };
 
   it("asks about an area to fix before anything else", () => {
     expect(
-      boundaryView([shape(1), shape(4)], [outline], [{ place: 4 }]),
+      boundaryView([shape(1), shape(4)], [outline], {
+        areasToFix: [{ place: 4 }],
+        plotsToFix: [{ place: 1 }],
+      }),
     ).toEqual({ kind: "fix", place: 4 });
     // So is a plot that the user chose with an open boundary.
-    const open = shape(2, { mark: "plot", blockers: ["open-defect"] });
-    expect(boundaryView([open], [], [])).toEqual({ kind: "fix", place: 2 });
+    expect(
+      boundaryView([shape(2)], [], {
+        areasToFix: [],
+        plotsToFix: [{ place: 2 }],
+      }),
+    ).toEqual({ kind: "fix", place: 2 });
   });
 
   it("goes back to choosing by hand when a plot is not a suggested outline", () => {
     const plot = shape(1, { mark: "plot" });
-    expect(boundaryView([plot], [{ place: 1, accepted: true }], [])).toEqual({
+    expect(boundaryView([plot], [{ place: 1, accepted: true }], NONE)).toEqual({
       kind: "suggestions",
     });
-    expect(boundaryView([plot], [{ place: 3, accepted: false }], [])).toEqual({
-      kind: "choose",
-    });
+    expect(boundaryView([plot], [{ place: 3, accepted: false }], NONE)).toEqual(
+      {
+        kind: "choose",
+      },
+    );
   });
 
   it("offers a plot joined from the file's points, or says that it found none", () => {
@@ -92,8 +100,11 @@ describe("what the boundary step shows", () => {
       notices: ["joined-plot"],
       joinedFrom: [1, 2, 3],
     });
-    expect(boundaryView([joined], [], [])).toEqual({ kind: "join", place: 7 });
-    expect(boundaryView([shape(1)], [], [])).toEqual({ kind: "none" });
+    expect(boundaryView([joined], [], NONE)).toEqual({
+      kind: "join",
+      place: 7,
+    });
+    expect(boundaryView([shape(1)], [], NONE)).toEqual({ kind: "none" });
   });
 });
 
@@ -103,7 +114,7 @@ describe("the questions left", () => {
     const plot = shape(2, { mark: "plot", blockers: ["open-defect"] });
     const yard = shape(3, { blockers: ["unanswered-match"] });
     const tree = shape(4, { mark: "obstacle", blockers: ["no-type"] });
-    expect(questionsOf([pond, plot, yard, tree])).toEqual([
+    expect(questionsOf([pond, plot, yard, tree], [{ place: 2 }])).toEqual([
       { kind: "defect", place: 1 },
       { kind: "match", place: 3 },
     ]);

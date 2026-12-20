@@ -319,8 +319,8 @@ classDiagram
 | A file that cannot be read, or that holds no usable shape, is rejected and makes no draft. Any point, line or area is usable.                                                                                                                                                                                                                                     | Domain expert (Q10, Q29); "usable" is DDD review (A17)       |
 | A draft cannot be confirmed while a defect is open in a shape that is used, while an obstacle has no type, while a proposed match has no answer, or with no plot.                                                                                                                                                                                                 | DDD review, from B12, Q7, Q19, Q24 and Q26                   |
 | The import states its readiness: the blockers that stop the confirmation and the notices that do not. The domain works it out again after every change, and confirming refuses with the same blockers.                                                                                                                                                            | Domain expert (Q46)                                          |
-| The import also states its progress, so that the user can stop and go on later: the areas to fix first, the plots accepted, the plots to fix, whether the obstacles are checked, the questions open and answered, and whether it is ready to confirm. The domain works it out, and it names no screen.                                                            | DDD review (canvas)                                          |
-| A question is an open defect in a shape that is used, or a proposed match that has no answer. An answered question stays counted as answered.                                                                                                                                                                                                                     | DDD review (canvas); Assumption (A62)                        |
+| The import also states its progress, so that the user can stop and go on later: the areas to fix first, the plots accepted, the plots to fix, each by its place, whether the obstacles are checked, the questions open and answered, and whether it is ready to confirm. The domain works it out, and it names no screen.                                         | DDD review (canvas)                                          |
+| A question is an open defect in an obstacle, or a proposed match that has no answer. An open defect in a plot is no question: the plot is listed as a plot to fix. An answered question stays counted as answered.                                                                                                                                                | DDD review (canvas); Assumption (A62)                        |
 | The user says when the obstacles are checked, also when there is none. A plot that is added, removed or drawn differently means that they are to be checked again. Nothing else that the user did is reset.                                                                                                                                                       | DDD review (canvas); Assumption (A61)                        |
 | The notices are: shapes not marked, which are left out; shapes inside a plot, for each plot; the unmarked pieces of a split plot; lines to check; joined plots not accepted; and plots and obstacles removed. A shape inside a plot is not counted again as not marked.                                                                                           | Domain expert (Q46, Q48, Q55, Q71); Assumption (A47)         |
 | A joined plot that is not accepted does not stop the confirmation. It is left out like any unmarked shape, and shown as a notice.                                                                                                                                                                                                                                 | Domain expert (Q47)                                          |
@@ -381,7 +381,6 @@ classDiagram
         class ImportProgress {
             <<value object>>
             plots accepted: count
-            plots to fix: count
             obstacles without type: count
             obstacles checked: yes or no
             questions open: count
@@ -389,6 +388,10 @@ classDiagram
             ready to confirm: yes or no
         }
         class AreaToFix {
+            <<value object>>
+            draft shape by place
+        }
+        class PlotToFix {
             <<value object>>
             draft shape by place
         }
@@ -418,6 +421,7 @@ classDiagram
     SiteImport "1" *-- "0..*" DraftChange : keeps in order
     SiteImport ..> ImportProgress : works out
     ImportProgress --> "0..*" AreaToFix : lists first
+    ImportProgress --> "0..*" PlotToFix : lists
     SiteImport --> "0..*" SuggestedOutline : suggests
     SuggestedOutline --> "0..1" OutlineMatch : compared with the current revision
     SiteImport ..> SplitPlot : finds against a revision

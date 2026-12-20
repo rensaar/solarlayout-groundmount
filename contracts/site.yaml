@@ -251,7 +251,7 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 0
-                  plotsToFix: 0
+                  plotsToFix: []
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: 0
@@ -374,10 +374,12 @@ paths:
                     progress:
                       areasToFix: []
                       plotsAccepted: 6
-                      plotsToFix: 1
+                      plotsToFix:
+                        - place: 5
+                          name: P5
                       obstaclesWithoutType: 0
                       obstaclesChecked: false
-                      questionsOpen: 1
+                      questionsOpen: 0
                       questionsAnswered: 0
                       readyToConfirm: false
                     nextRevision: 1
@@ -456,7 +458,7 @@ paths:
                     progress:
                       areasToFix: []
                       plotsAccepted: 5
-                      plotsToFix: 0
+                      plotsToFix: []
                       obstaclesWithoutType: 0
                       obstaclesChecked: true
                       questionsOpen: 0
@@ -1144,10 +1146,12 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
-                  plotsToFix: 1
+                  plotsToFix:
+                    - place: 5
+                      name: P5
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 1
+                  questionsOpen: 0
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -1283,10 +1287,12 @@ paths:
                   progress:
                     areasToFix: []
                     plotsAccepted: 6
-                    plotsToFix: 1
+                    plotsToFix:
+                      - place: 5
+                        name: P5
                     obstaclesWithoutType: 0
                     obstaclesChecked: false
-                    questionsOpen: 1
+                    questionsOpen: 0
                     questionsAnswered: 0
                     readyToConfirm: false
                   nextRevision: 1
@@ -1423,10 +1429,12 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
-                  plotsToFix: 1
+                  plotsToFix:
+                    - place: 5
+                      name: P5
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 1
+                  questionsOpen: 0
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -1569,10 +1577,12 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
-                  plotsToFix: 1
+                  plotsToFix:
+                    - place: 5
+                      name: P5
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 1
+                  questionsOpen: 0
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -1715,10 +1725,12 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
-                  plotsToFix: 1
+                  plotsToFix:
+                    - place: 5
+                      name: P5
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 1
+                  questionsOpen: 0
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -1861,10 +1873,12 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
-                  plotsToFix: 1
+                  plotsToFix:
+                    - place: 5
+                      name: P5
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 1
+                  questionsOpen: 0
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -1999,10 +2013,12 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
-                  plotsToFix: 1
+                  plotsToFix:
+                    - place: 5
+                      name: P5
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 1
+                  questionsOpen: 0
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -2150,10 +2166,12 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
-                  plotsToFix: 1
+                  plotsToFix:
+                    - place: 5
+                      name: P5
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 1
+                  questionsOpen: 0
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -2355,10 +2373,12 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
-                  plotsToFix: 1
+                  plotsToFix:
+                    - place: 5
+                      name: P5
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 1
+                  questionsOpen: 0
                   questionsAnswered: 0
                   readyToConfirm: false
                 readiness:
@@ -2480,10 +2500,12 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
-                  plotsToFix: 1
+                  plotsToFix:
+                    - place: 5
+                      name: P5
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 1
+                  questionsOpen: 0
                   questionsAnswered: 0
                   readyToConfirm: false
                 readiness:
@@ -2605,10 +2627,12 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
-                  plotsToFix: 1
+                  plotsToFix:
+                    - place: 5
+                      name: P5
                   obstaclesWithoutType: 0
                   obstaclesChecked: true
-                  questionsOpen: 1
+                  questionsOpen: 0
                   questionsAnswered: 0
                   readyToConfirm: false
                 readiness:
@@ -2729,10 +2753,12 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
-                  plotsToFix: 1
+                  plotsToFix:
+                    - place: 5
+                      name: P5
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 1
+                  questionsOpen: 0
                   questionsAnswered: 0
                   readyToConfirm: false
                 readiness:
@@ -4230,10 +4256,10 @@ components:
           minimum: 0
           description: How many shapes are plots.
         plotsToFix:
-          type: integer
-          format: int32
-          minimum: 0
-          description: How many plots have an open defect. The land of each is not known until the user resolves it.
+          type: array
+          description: The plots with an open defect, in the file's order. The land of each is not known until the user resolves it. They are not questions.
+          items:
+            $ref: "#/components/schemas/PlotToFix"
         obstaclesWithoutType:
           type: integer
           format: int32
@@ -4246,7 +4272,7 @@ components:
           type: integer
           format: int32
           minimum: 0
-          description: How many questions wait for the user. A question is an open defect in a shape that is used, or a proposed match without an answer, also the 1 that a joined outline gets when it is accepted.
+          description: How many questions wait for the user. A question is an open defect in an obstacle, or a proposed match without an answer, also the 1 that a joined outline gets when it is accepted.
         questionsAnswered:
           type: integer
           format: int32
@@ -4259,6 +4285,22 @@ components:
       type: object
       description: >-
         An area with an open defect that may be a boundary.
+      additionalProperties: false
+      required:
+        - place
+      properties:
+        place:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The shape's place in the file's order.
+        name:
+          type: string
+          description: The shape's name. Absent when it has none.
+    PlotToFix:
+      type: object
+      description: >-
+        A plot with an open defect.
       additionalProperties: false
       required:
         - place

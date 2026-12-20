@@ -32,12 +32,14 @@ import { nameOf, sizeOf, type Stage, useChoice, type Wizard } from "./stage";
 const words = messages.site;
 const { boundary, choose, question } = words.wizard;
 
+const NOTHING_TO_FIX = { areasToFix: [], plotsToFix: [] };
+
 /** Step 1: which land is the site. */
 export function useBoundary(w: Wizard): Stage {
   const { draft, shapes, facts, outlines } = w;
   const all = useMemo(() => Object.values(facts), [facts]);
   const view = useMemo(
-    () => boundaryView(all, outlines, draft.progress?.areasToFix ?? []),
+    () => boundaryView(all, outlines, draft.progress ?? NOTHING_TO_FIX),
     [all, outlines, draft.progress],
   );
   const [manually, setManually] = useState<boolean>();

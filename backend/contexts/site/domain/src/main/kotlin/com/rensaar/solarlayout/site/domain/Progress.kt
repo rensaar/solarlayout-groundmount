@@ -5,10 +5,11 @@ import java.time.Instant
 
 /**
  * Something in a draft that only the user can decide (A62). A missing type
- * is not one: it belongs to the obstacles.
+ * is not one: it belongs to the obstacles. Nor is an open defect in a plot,
+ * which is a [PlotToFix].
  */
 sealed interface Question {
-    /** How to resolve the open defects of the used shape at [place]. */
+    /** How to resolve the open defects of the obstacle at [place]. */
     data class OpenDefect(
         val place: Int,
     ) : Question
@@ -25,7 +26,7 @@ internal val SiteImport.openQuestions: Set<Question>
         shapes
             .flatMap { shape ->
                 listOfNotNull(
-                    Question.OpenDefect(shape.place).takeIf { shape.isUsed && shape.hasOpenDefect },
+                    Question.OpenDefect(shape.place).takeIf { shape.mark == Mark.OBSTACLE && shape.hasOpenDefect },
                     shape.match?.takeIf { shape.awaitsAnswer }?.let { Question.SameLand(it.id) },
                 )
             }.toSet()
@@ -43,13 +44,19 @@ data class AreaToFix(
     val name: String?,
 )
 
+/** A plot with an open defect, whose land is not known until the user resolves it. */
+data class PlotToFix(
+    val place: Int,
+    val name: String?,
+)
+
 /** What is done and what is left in a draft from a file, as facts about the draft. */
 data class ImportProgress(
     /** The largest first. */
     val areasToFix: List<AreaToFix>,
     val plotsAccepted: Int,
-    /** The plots with an open defect, whose land is not known until the user resolves it. */
-    val plotsToFix: Int,
+    /** In the file's order. */
+    val plotsToFix: List<PlotToFix>,
     val obstaclesWithoutType: Int,
     val obstaclesChecked: Boolean,
     val questionsOpen: Int,
@@ -68,7 +75,7 @@ fun SiteImport.progress(currentRevision: Int?): ImportProgress? {
     return ImportProgress(
         areasToFix = areasToFix(),
         plotsAccepted = shapes.count { it.mark == Mark.PLOT },
-        plotsToFix = shapes.count { it.mark == Mark.PLOT && it.hasOpenDefect },
+        plotsToFix = shapes.filter { it.mark == Mark.PLOT && it.hasOpenDefect }.map { PlotToFix(it.place, it.name) },
         obstaclesWithoutType = shapes.count { it.mark == Mark.OBSTACLE && it.type == null },
         obstaclesChecked = obstaclesChecked,
         questionsOpen = openQuestions.size,
