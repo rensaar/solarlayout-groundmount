@@ -4,7 +4,7 @@ The aggregates of the Site context, what they hold and the rules they keep. The 
 
 ## Site
 
-Status: Agreed, 19 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -43,7 +43,7 @@ classDiagram
     }
     class ObstacleFacts {
       <<value object>>
-      height in m
+      height in m [0..1]
       width in m [0..1]
     }
     class ObstacleType {
@@ -100,7 +100,8 @@ classDiagram
 | An obstacle belongs to the site, not to a plot, because 1 transmission line or canal can cross several plots.                                                                                 | Domain expert (Q8)                                                                                |
 | An obstacle has exactly 1 type: tree, building, water body, stream, canal, road, transmission line or other.                                                                                  | Domain expert (Q8, Q16)                                                                           |
 | A transmission line has a voltage, or its voltage is "not known". No other type has either.                                                                                                   | Domain expert (Q8, Q35)                                                                           |
-| An obstacle's height is 0 for a surface, and above 0 for something that casts a shadow.                                                                                                       | Domain expert (B7)                                                                                |
+| Only a tree, a building or another obstacle takes a height. It is 0 until the user gives one.                                                                                                 | Domain expert (Q79)                                                                               |
+| A water body, stream, canal, road or transmission line takes no height.                                                                                                                       | Domain expert (Q80, Q81)                                                                          |
 | A transmission line is AC unless the user says it is DC.                                                                                                                                      | Domain expert (Q34)                                                                               |
 | Only a road, stream or canal drawn as a line may have a width. The user gives it, and it is optional.                                                                                         | Domain expert (Q23)                                                                               |
 | A `PlotId` means a piece of land, not its exact shape. A corrected plot keeps its ID when its shape or its name changes between revisions.                                                    | Domain expert (Q24)                                                                               |
@@ -282,7 +283,7 @@ classDiagram
 | The user can select which points form each plot. They are joined in file order too.                                                                                                                                                                                                                                                                               | Domain expert (Q29); for any file, DDD review (A18)          |
 | A joined plot is checked for defects like any other shape. Its last point is joined to its first at any distance.                                                                                                                                                                                                                                                 | DDD review (A18)                                             |
 | The user marks shapes as plot, obstacle or left out: one at a time, by folder, or by selecting an area on the map.                                                                                                                                                                                                                                                | Domain expert (Q19, Q26)                                     |
-| Marking shapes as obstacles may give them their type in the same change, so that 1 undo takes back both. Each keeps its height, and a fact that the new type does not take is cleared.                                                                                                                                                                            | Assumption (A65)                                             |
+| Marking shapes as obstacles may give them their type in the same change, so that 1 undo takes back both. A fact that the new type does not take, such as a height, is cleared.                                                                                                                                                                                    | Assumption (A65)                                             |
 | A map area takes the shapes wholly inside it, and a folder takes the folders inside it. Points are passed over when marking as a plot.                                                                                                                                                                                                                            | Assumption (A27)                                             |
 | A map area takes only shapes that the map shows: while the shapes left out are hidden, none of them is selected.                                                                                                                                                                                                                                                  | DDD review (pull request 79)                                 |
 | The answer to a mark says how many shapes were passed over, by cause: a point for a plot, joined points for an obstacle, or a shape that can only be left out.                                                                                                                                                                                                    | DDD review (issue 78)                                        |
@@ -308,7 +309,7 @@ classDiagram
 | A shape inside 2 plots is in the list of each, and counts once in the notice. Leaving it out for 1 plot leaves it out for both.                                                                                                                                                                                                                                   | DDD review                                                   |
 | Nothing inside a plot is left out unseen. 1 notice for each plot counts the areas, lines and points inside it that have no mark, and opens their list on the map. 1 point alone gives no notice. The user marks what matters. Confirming leaves the rest out in 1 step, and the check before it says how many shapes that is (Q26).                               | Domain expert (Q70, Q71); Assumption (A47, A52)              |
 | A shape that is not marked is left out. Confirming shows how many shapes are left out.                                                                                                                                                                                                                                                                            | Domain expert (Q26)                                          |
-| The user gives an obstacle its type, its height and, for a transmission line, its voltage or "not known". A line starts as "not known" and AC.                                                                                                                                                                                                                    | Domain expert (Q19, Q34, Q35); the start is DDD review (A22) |
+| The user gives an obstacle its type and the facts that the type takes: a height, or for a transmission line its voltage or "not known". A line starts as "not known" and AC.                                                                                                                                                                                      | Domain expert (Q19, Q34, Q35); the start is DDD review (A22) |
 | Plots that overlap are shown in review, and do not stop the confirmation.                                                                                                                                                                                                                                                                                         | Domain expert (Q28)                                          |
 | A draft has the total area of its plots, worked out as for a revision, with shared land counted once. It has none while there is no plot, or while a plot has an open defect.                                                                                                                                                                                     | DDD review, from Q28; Assumption (A64)                       |
 | Up to 1 m² of shared land is an error of drawing. It is not shown as an overlap, and it proposes no match.                                                                                                                                                                                                                                                        | Assumption (A30)                                             |
@@ -316,7 +317,7 @@ classDiagram
 | The user may give a width to a road, stream or canal drawn as a line.                                                                                                                                                                                                                                                                                             | Domain expert (Q23)                                          |
 | Corners do not move in phase 5.                                                                                                                                                                                                                                                                                                                                   | Domain expert (Q19)                                          |
 | A file that cannot be read, or that holds no usable shape, is rejected and makes no draft. Any point, line or area is usable.                                                                                                                                                                                                                                     | Domain expert (Q10, Q29); "usable" is DDD review (A17)       |
-| A draft cannot be confirmed while a defect is open in a shape that is used, while an obstacle has no type or height, while a proposed match has no answer, or with no plot.                                                                                                                                                                                       | DDD review, from B12, Q7, Q19, Q24 and Q26                   |
+| A draft cannot be confirmed while a defect is open in a shape that is used, while an obstacle has no type, while a proposed match has no answer, or with no plot.                                                                                                                                                                                                 | DDD review, from B12, Q7, Q19, Q24 and Q26                   |
 | The import states its readiness: the blockers that stop the confirmation and the notices that do not. The domain works it out again after every change, and confirming refuses with the same blockers.                                                                                                                                                            | Domain expert (Q46)                                          |
 | The import also states its progress, so that the user can stop and go on later: the areas to fix first, the plots accepted, the plots to fix, whether the obstacles are checked, the questions open and answered, and whether it is ready to confirm. The domain works it out, and it names no screen.                                                            | DDD review (canvas)                                          |
 | A question is an open defect in a shape that is used, or a proposed match that has no answer. An answered question stays counted as answered.                                                                                                                                                                                                                     | DDD review (canvas); Assumption (A62)                        |
@@ -356,7 +357,7 @@ classDiagram
 
 ### What the user did, and what is left
 
-Status: Agreed, 20 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -381,7 +382,7 @@ classDiagram
             <<value object>>
             plots accepted: count
             plots to fix: count
-            obstacles without type or height: count
+            obstacles without type: count
             obstacles checked: yes or no
             questions open: count
             questions answered: count
@@ -530,7 +531,7 @@ classDiagram
 | A new contour survey does not make a new site revision.                  | Domain expert (Q2)      |
 | A design also keeps the contour version it used.                         | Proposed (A1)           |
 
-- **What a design takes:** 1 pinned site revision, held as its `SiteId` and number, with its plots and its obstacles with their type, height and line voltage. Setbacks, crossings, plot choice and the final buildable area are decided in the design (O1).
+- **What a design takes:** 1 pinned site revision, held as its `SiteId` and number, with its plots and its obstacles with their type and the facts that it takes, such as a height or a line voltage. Setbacks, crossings, plot choice and the final buildable area are decided in the design (O1).
 - **Moving a design to a newer revision:** Detailed Design owns the move and its impact report (Q25, O1). Site makes the report possible, because a plot's ID means the same land in both revisions.
 - **DesignContext:** Detailed Design, the first design consumer (Q3), modelled in phase 7. This model does not define it.
 - **`OwnerOpen_O2` is not a context.** It marks that the owner of Contour, Site or Terrain, is open (O2).

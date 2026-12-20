@@ -76,7 +76,6 @@ export const STATES = {
     shapes: [
       shape("o", "Canal", "obstacle", line([14, 98], [140, 50], [310, 74]), {
         obstacleType: "canal",
-        height: 0,
       }),
     ],
   },
@@ -94,7 +93,7 @@ export const STATES = {
             line([270, 48], [330, 36]),
           ].map((part) => (part.type === "LineString" ? part.coordinates : [])),
         },
-        { obstacleType: "transmission-line", height: 28, voltage: 132 },
+        { obstacleType: "transmission-line", voltage: 132 },
       ),
     ],
     selectedIds: ["o"],
@@ -150,7 +149,6 @@ export const STATES = {
       shape("o", "132 kV line", "obstacle", line([-60, 120], [400, 20]), {
         label: "132 kV line · voltage not known",
         obstacleType: "transmission-line",
-        height: 28,
         statuses: ["to-check"],
       }),
     ],

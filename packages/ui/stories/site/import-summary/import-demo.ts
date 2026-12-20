@@ -32,7 +32,7 @@ export const WHOLE_FILE: readonly SiteShape[] = [
 
 export const NOT_READY: Readiness = {
   blockers: [
-    { kind: "no-height", count: 1 },
+    { kind: "no-type", count: 1 },
     { kind: "open-defect", count: 2 },
     { kind: "unanswered-match", count: 1 },
   ],

@@ -82,8 +82,7 @@ export function useObstacles(w: Wizard): Stage & {
   );
   const missing = (shape: SiteShape) => {
     const { blockers = [], voltageToCheck } = facts[shape.id] ?? {};
-    const fact = blockers.find((it) => it === "no-type" || it === "no-height");
-    if (fact === "no-type" || fact === "no-height") return say.missing[fact];
+    if (blockers.includes("no-type")) return say.missing["no-type"];
     if (voltageToCheck === undefined) return undefined;
     return voltageToCheck === "not-known"
       ? words.details.voltageNotKnown
@@ -92,9 +91,7 @@ export function useObstacles(w: Wizard): Stage & {
   const isListed = (shape: SiteShape) => {
     if (shape.use !== "obstacle") return false;
     if (only === "missing")
-      return (facts[shape.id]?.blockers ?? []).some(
-        (it) => it === "no-type" || it === "no-height",
-      );
+      return facts[shape.id]?.blockers.includes("no-type") === true;
     return only !== "voltage" || facts[shape.id]?.voltageToCheck !== undefined;
   };
   // Once nothing is missing, the list is of all the obstacles again.

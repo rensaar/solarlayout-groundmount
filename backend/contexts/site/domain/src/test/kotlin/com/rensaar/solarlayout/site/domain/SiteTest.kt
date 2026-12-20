@@ -216,8 +216,10 @@ class SiteTest {
     }
 
     @Test
-    fun `an obstacle's height is 0 or more, and only a road, stream or canal drawn as a line has a width`() {
+    fun `a height of 0 or more is for a tree, building or other, and a width for a road, stream or canal line`() {
         shouldThrow<IllegalArgumentException> { facts(ObstacleKind.TREE, height = -1.0) }
+        shouldThrow<IllegalArgumentException> { facts(ObstacleKind.TREE, height = null) }
+        shouldThrow<IllegalArgumentException> { facts(ObstacleKind.TRANSMISSION_LINE, height = 30.0) }
         shouldThrow<IllegalArgumentException> { facts(ObstacleKind.TREE, width = 3.0) }
         shouldThrow<IllegalArgumentException> {
             Obstacle(ObstacleId.next(Drawn.ids), "Road", point(0, 0), facts(ObstacleKind.ROAD, width = 3.0))

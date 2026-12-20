@@ -62,6 +62,7 @@ export interface ShapeDetailsWords {
       voltage: string;
       voltageNotKnown: string;
       current: string;
+      height: string;
       width: string;
     };
     undo: string;

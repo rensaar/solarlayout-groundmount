@@ -456,7 +456,7 @@ class ImportAgainTest {
     fun `a correction says whether the shape, the name or the facts changed`() {
         val current = revision(field, rectangle(300, 0, 50, 50), obstacles = listOf(obstacle(roadLine)))
         val draft = draft(field, roadLine, rectangle(300, 0, 50, 40), current = current)
-        val wider = ObstacleDescription(ObstacleKind.ROAD, height = Length(0.0), width = Length(7.0))
+        val wider = ObstacleDescription(ObstacleKind.ROAD, width = Length(7.0))
 
         val changed = draft.describe(1, "North field", null, now).describe(2, "Main road", wider, now)
 

@@ -152,7 +152,7 @@ export const ObstaclesAgain = meta.story({
               {
                 id: "tl-2",
                 name: "TL-2",
-                missing: obstacles.missing["no-height"],
+                missing: obstacles.missing.voltage,
               },
             ],
           },
@@ -204,7 +204,7 @@ export const Check = meta.story({
         nextRevision={1}
         area="283.4 ha"
         counts={{ plots: 3, obstacles: 7, leftOut: 412 }}
-        blockers={[{ kind: "no-height", count: 1 }]}
+        blockers={[{ kind: "no-type", count: 1 }]}
         notices={[
           { kind: "line-to-check", count: 1 },
           { kind: "left-out", count: 412 },
@@ -232,7 +232,7 @@ export const Check = meta.story({
     await expect(c.getByRole("button", { name: check.confirm })).toBeDisabled();
     await expect(
       c.getByRole("button", {
-        name: plural(1, words.summary.blocker.noHeight),
+        name: plural(1, words.summary.blocker.noType),
       }),
     ).toBeVisible();
     await userEvent.click(c.getByRole("button", { name: check.repairs.see }));

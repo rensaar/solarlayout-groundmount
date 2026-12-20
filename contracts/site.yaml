@@ -252,7 +252,7 @@ paths:
                   areasToFix: []
                   plotsAccepted: 0
                   plotsToFix: 0
-                  obstaclesWithoutFacts: 0
+                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: 0
                   questionsAnswered: 0
@@ -375,7 +375,7 @@ paths:
                       areasToFix: []
                       plotsAccepted: 6
                       plotsToFix: 1
-                      obstaclesWithoutFacts: 0
+                      obstaclesWithoutType: 0
                       obstaclesChecked: false
                       questionsOpen: 1
                       questionsAnswered: 0
@@ -457,7 +457,7 @@ paths:
                       areasToFix: []
                       plotsAccepted: 5
                       plotsToFix: 0
-                      obstaclesWithoutFacts: 0
+                      obstaclesWithoutType: 0
                       obstaclesChecked: true
                       questionsOpen: 0
                       questionsAnswered: 0
@@ -541,9 +541,6 @@ paths:
                     obstacle:
                       type: transmission-line
                       lineCurrent: ac
-                      height:
-                        value: 25
-                        unit: m
                     measuredLength:
                       value: 1532
                       unit: m
@@ -552,6 +549,10 @@ paths:
                     marksOff: []
                     joinable: false
                     factsTaken:
+                      - type: tree
+                        facts: [height]
+                      - type: building
+                        facts: [height]
                       - type: stream
                         facts: [width]
                       - type: canal
@@ -560,6 +561,8 @@ paths:
                         facts: [width]
                       - type: transmission-line
                         facts: [line-voltage, line-current]
+                      - type: other
+                        facts: [height]
                     blockers: []
                     notices: [line-to-check]
                     defects: []
@@ -580,8 +583,14 @@ paths:
                     marksOff: []
                     joinable: false
                     factsTaken:
+                      - type: tree
+                        facts: [height]
+                      - type: building
+                        facts: [height]
                       - type: transmission-line
                         facts: [line-voltage, line-current]
+                      - type: other
+                        facts: [height]
                     blockers: []
                     notices: []
                     defects:
@@ -604,8 +613,14 @@ paths:
                     marksOff: []
                     joinable: false
                     factsTaken:
+                      - type: tree
+                        facts: [height]
+                      - type: building
+                        facts: [height]
                       - type: transmission-line
                         facts: [line-voltage, line-current]
+                      - type: other
+                        facts: [height]
                     blockers: [open-defect]
                     notices: []
                     defects:
@@ -726,9 +741,6 @@ paths:
                     obstacle:
                       type: transmission-line
                       lineCurrent: ac
-                      height:
-                        value: 25
-                        unit: m
                     measuredLength:
                       value: 1532
                       unit: m
@@ -737,8 +749,14 @@ paths:
                     marksOff: []
                     joinable: false
                     factsTaken:
+                      - type: tree
+                        facts: [height]
+                      - type: building
+                        facts: [height]
                       - type: transmission-line
                         facts: [line-voltage, line-current]
+                      - type: other
+                        facts: [height]
                     blockers: []
                     notices: [line-to-check]
                     defects: []
@@ -753,8 +771,14 @@ paths:
                     marksOff: []
                     joinable: false
                     factsTaken:
+                      - type: tree
+                        facts: [height]
+                      - type: building
+                        facts: [height]
                       - type: transmission-line
                         facts: [line-voltage, line-current]
+                      - type: other
+                        facts: [height]
                     blockers: [open-defect]
                     notices: []
                     defects:
@@ -1121,7 +1145,7 @@ paths:
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix: 1
-                  obstaclesWithoutFacts: 0
+                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: 1
                   questionsAnswered: 0
@@ -1260,7 +1284,7 @@ paths:
                     areasToFix: []
                     plotsAccepted: 6
                     plotsToFix: 1
-                    obstaclesWithoutFacts: 0
+                    obstaclesWithoutType: 0
                     obstaclesChecked: false
                     questionsOpen: 1
                     questionsAnswered: 0
@@ -1400,7 +1424,7 @@ paths:
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix: 1
-                  obstaclesWithoutFacts: 0
+                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: 1
                   questionsAnswered: 0
@@ -1546,7 +1570,7 @@ paths:
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix: 1
-                  obstaclesWithoutFacts: 0
+                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: 1
                   questionsAnswered: 0
@@ -1692,7 +1716,7 @@ paths:
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix: 1
-                  obstaclesWithoutFacts: 0
+                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: 1
                   questionsAnswered: 0
@@ -1838,7 +1862,7 @@ paths:
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix: 1
-                  obstaclesWithoutFacts: 0
+                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: 1
                   questionsAnswered: 0
@@ -1976,7 +2000,7 @@ paths:
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix: 1
-                  obstaclesWithoutFacts: 0
+                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: 1
                   questionsAnswered: 0
@@ -2061,9 +2085,6 @@ paths:
                   value: 132000
                   unit: V
                 lineCurrent: ac
-                height:
-                  value: 25
-                  unit: m
       responses:
         "200":
           description: The import's summary after the change.
@@ -2130,7 +2151,7 @@ paths:
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix: 1
-                  obstaclesWithoutFacts: 0
+                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: 1
                   questionsAnswered: 0
@@ -2335,7 +2356,7 @@ paths:
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix: 1
-                  obstaclesWithoutFacts: 0
+                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: 1
                   questionsAnswered: 0
@@ -2460,7 +2481,7 @@ paths:
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix: 1
-                  obstaclesWithoutFacts: 0
+                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: 1
                   questionsAnswered: 0
@@ -2585,7 +2606,7 @@ paths:
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix: 1
-                  obstaclesWithoutFacts: 0
+                  obstaclesWithoutType: 0
                   obstaclesChecked: true
                   questionsOpen: 1
                   questionsAnswered: 0
@@ -2709,7 +2730,7 @@ paths:
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix: 1
-                  obstaclesWithoutFacts: 0
+                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: 1
                   questionsAnswered: 0
@@ -2948,9 +2969,6 @@ paths:
                     name: TL
                     type: transmission-line
                     lineCurrent: ac
-                    height:
-                      value: 25
-                      unit: m
                     length:
                       value: 1532
                       unit: m
@@ -3293,15 +3311,16 @@ components:
     ObstacleFact:
       type: string
       description: >-
-        A fact of an obstacle that only some types take. A transmission line takes a line voltage, or "not known", and a line current. A road, stream or canal drawn as a line takes a width.
+        A fact of an obstacle that only some types take. A tree, a building or another obstacle takes a height. A transmission line takes a line voltage, or "not known", and a line current. A road, stream or canal drawn as a line takes a width.
       enum:
+        - height
         - line-voltage
         - line-current
         - width
     FactsTaken:
       type: object
       description: >-
-        The facts that 1 obstacle type takes for a shape, besides its height.
+        The facts that 1 obstacle type takes for a shape.
       additionalProperties: false
       required:
         - type
@@ -4194,7 +4213,7 @@ components:
         - areasToFix
         - plotsAccepted
         - plotsToFix
-        - obstaclesWithoutFacts
+        - obstaclesWithoutType
         - obstaclesChecked
         - questionsOpen
         - questionsAnswered
@@ -4215,11 +4234,11 @@ components:
           format: int32
           minimum: 0
           description: How many plots have an open defect. The land of each is not known until the user resolves it.
-        obstaclesWithoutFacts:
+        obstaclesWithoutType:
           type: integer
           format: int32
           minimum: 0
-          description: How many obstacles have no type or no height yet.
+          description: How many obstacles have no type yet.
         obstaclesChecked:
           type: boolean
           description: Whether the user said that the obstacles are complete. A plot that is added, removed or drawn differently makes it false again (A61). It does not stop a confirmation.
@@ -4320,7 +4339,7 @@ components:
           description: A transmission line's current. AC unless the request says otherwise.
           $ref: "#/components/schemas/LineCurrent"
         height:
-          description: The height above the ground. 0 is a surface; above 0 it casts a shadow.
+          description: The height above the ground of a tree, a building or another obstacle. 0 until the user gives one; above 0 it casts a shadow. Another type has none, and one that is sent for it is dropped.
           $ref: "./shared.yaml#/components/schemas/Length"
         width:
           description: The width of a road, stream or canal that the file draws as a line.
@@ -4416,7 +4435,7 @@ components:
           description: True for a point that can be joined with others into a plot. Never true in a closed import, or in a draft that started from the current revision, whose shapes are fixed (Q29, Q36).
         factsTaken:
           type: array
-          description: The facts that each obstacle type takes for this shape, besides the height that every type takes. A type that takes no other is not listed, and neither is any type for a shape that cannot be an obstacle. A fact that a new type does not take is cleared.
+          description: The facts that each obstacle type takes for this shape. A type that takes none is not listed, and neither is any type for a shape that cannot be an obstacle. A fact that a new type does not take is cleared.
           items:
             $ref: "#/components/schemas/FactsTaken"
         blockers:
@@ -4623,7 +4642,7 @@ components:
           $ref: "#/components/schemas/Mark"
         type:
           description: >-
-            The type that the shapes get, only when the mark is obstacle. Each keeps its height, and a fact that the new type does not take is cleared. Absent leaves the type as it is.
+            The type that the shapes get, only when the mark is obstacle. A fact that the new type does not take, such as a height, is cleared. Absent leaves the type as it is.
           $ref: "#/components/schemas/ObstacleType"
     JoinPoints:
       type: object
@@ -4857,7 +4876,6 @@ components:
         - id
         - name
         - type
-        - height
         - geometry
       properties:
         id:
@@ -4873,7 +4891,7 @@ components:
         lineCurrent:
           $ref: "#/components/schemas/LineCurrent"
         height:
-          description: Its height. 0 is a surface; above 0 it casts a shadow.
+          description: The height of a tree, a building or another obstacle. 0 until the user gives one; above 0 it casts a shadow. Absent for another type.
           $ref: "./shared.yaml#/components/schemas/Length"
         width:
           description: The width of a road, stream or canal drawn as a line.
@@ -4926,7 +4944,6 @@ components:
       enum:
         - open-defect
         - no-type
-        - no-height
         - unanswered-match
         - no-plot
         - out-of-date

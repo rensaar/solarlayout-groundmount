@@ -6,7 +6,7 @@ const progress = (facts: Partial<ImportProgress> = {}): ImportProgress => ({
   areasToFix: [],
   plotsAccepted: 0,
   plotsToFix: 0,
-  obstaclesWithoutFacts: 0,
+  obstaclesWithoutType: 0,
   obstaclesChecked: false,
   questionsOpen: 0,
   questionsAnswered: 0,
@@ -102,7 +102,7 @@ describe("the questions left", () => {
     const pond = shape(1, { mark: "obstacle", blockers: ["open-defect"] });
     const plot = shape(2, { mark: "plot", blockers: ["open-defect"] });
     const yard = shape(3, { blockers: ["unanswered-match"] });
-    const tree = shape(4, { mark: "obstacle", blockers: ["no-height"] });
+    const tree = shape(4, { mark: "obstacle", blockers: ["no-type"] });
     expect(questionsOf([pond, plot, yard, tree])).toEqual([
       { kind: "defect", place: 1 },
       { kind: "match", place: 3 },

@@ -140,13 +140,12 @@ class ProgressTest {
     }
 
     @Test
-    fun `a missing type or height belongs to the obstacles, and is no question (A62)`() {
+    fun `a missing type belongs to the obstacles, and is no question (A62)`() {
         val marked = draft(field, point(10, 10), point(20, 20)).mark(2, Mark.OBSTACLE).mark(3, Mark.OBSTACLE)
-        val noHeight = marked.describe(2, "Tree", ObstacleDescription(ObstacleKind.TREE), now)
-        val complete = noHeight.describe(2, "Tree", ObstacleDescription(ObstacleKind.TREE, height = Length(4.0)), now)
+        val described = marked.describe(2, "Tree", ObstacleDescription(ObstacleKind.TREE), now)
 
-        noHeight.progressNow().obstaclesWithoutFacts shouldBe 2
-        complete.progressNow().obstaclesWithoutFacts shouldBe 1
+        marked.progressNow().obstaclesWithoutType shouldBe 2
+        described.progressNow().obstaclesWithoutType shouldBe 1
         marked.questions() shouldBe (0 to 0)
     }
 
@@ -174,15 +173,14 @@ class ProgressTest {
 
     @Test
     fun `a mark may give every selected obstacle its type, in 1 change (A65)`() {
-        val road = ObstacleDescription(ObstacleKind.ROAD, height = Length(0.0), width = Length(6.0))
+        val road = ObstacleDescription(ObstacleKind.ROAD, width = Length(6.0))
         val described =
             draft(line(0 to 0, 90 to 0), point(10, 10)).mark(1, Mark.OBSTACLE).describe(1, "Road", road, now)
 
         val lines = described.markBoth(Mark.OBSTACLE, ObstacleKind.TRANSMISSION_LINE)
 
         lines.shapes.map { it.type } shouldContainExactly List(2) { ObstacleType.of(ObstacleKind.TRANSMISSION_LINE) }
-        // A line has no width, and keeps the height it had.
-        lines.shapes.first().let { it.height to it.width } shouldBe (Length(0.0) to null)
+        lines[1].width.shouldBeNull()
         lines.undo(now).shapes shouldBe described.shapes
         // The same type again keeps every fact, and so does a mark without a type.
         described.markBoth(Mark.OBSTACLE, ObstacleKind.ROAD).shapes.first() shouldBe described.shapes.first()

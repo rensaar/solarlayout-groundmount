@@ -6,7 +6,7 @@ data class Problem(
     val place: Int? = null,
 )
 
-enum class ProblemKind { OPEN_DEFECT, NO_TYPE, NO_HEIGHT, UNANSWERED_MATCH, NO_PLOT, OUT_OF_DATE }
+enum class ProblemKind { OPEN_DEFECT, NO_TYPE, UNANSWERED_MATCH, NO_PLOT, OUT_OF_DATE }
 
 /** A draft that is not ready, with each [problems] at once. */
 class ConfirmationRefused(
@@ -31,7 +31,7 @@ enum class Refusal {
      */
     CANNOT_BE_THAT,
 
-    /** Only an obstacle has a type, a height and a width. */
+    /** Only an obstacle has a type and the facts that it takes. */
     NOT_AN_OBSTACLE,
 
     /** The defect is not there, or is not in a state that this change is for. */

@@ -26,9 +26,9 @@ internal fun DraftShape.matchedAsIfConfirmed(current: SiteRevision): DraftShape 
     return matchedAs(proposed.copy(state = MatchState.CONFIRMED), current)
 }
 
-/** The facts of the obstacle; null while its type or its height is missing. */
+/** The facts of the obstacle; null while its type is missing. */
 internal val DraftShape.facts: ObstacleFacts?
-    get() = if (type == null || height == null) null else ObstacleFacts(type, height, width)
+    get() = type?.let { ObstacleFacts(it, height, width) }
 
 /** Why this shape stops a confirmation. */
 internal fun DraftShape.problems(): List<Problem> =
@@ -36,7 +36,6 @@ internal fun DraftShape.problems(): List<Problem> =
         ProblemKind.OPEN_DEFECT.takeIf { isUsed && hasOpenDefect },
         ProblemKind.UNANSWERED_MATCH.takeIf { awaitsAnswer },
         ProblemKind.NO_TYPE.takeIf { mark == Mark.OBSTACLE && type == null },
-        ProblemKind.NO_HEIGHT.takeIf { mark == Mark.OBSTACLE && height == null },
     ).map { Problem(it, place) }
 
 internal fun DraftShape.toPlot(): ConfirmedPlot? =

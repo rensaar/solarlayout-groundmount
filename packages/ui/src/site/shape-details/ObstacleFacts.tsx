@@ -52,6 +52,9 @@ function clearedWords(
     ...(facts.current === undefined
       ? []
       : [fill(cleared.current, { value: facts.current })]),
+    ...(facts.height === undefined
+      ? []
+      : [fill(cleared.height, { value: String(facts.height) })]),
     ...(facts.width === undefined
       ? []
       : [fill(cleared.width, { value: String(facts.width) })]),
@@ -79,6 +82,7 @@ export function ObstacleFacts({
     incrementLabel: details.increase,
     decrementLabel: details.decrease,
   };
+  const hasHeight = shapes.every((s) => takes(s, "height"));
   const wide = shapes.every((s) => takes(s, "width"));
   const hasVoltage = shapes.every((s) => takes(s, "line-voltage"));
   const hasCurrent =
@@ -179,22 +183,24 @@ export function ObstacleFacts({
             {details.voltageNotKnown}
           </Checkbox>
         ) : null}
-        <Field label={details.height}>
-          <NumberInput
-            {...steps}
-            size="sm"
-            unit="m"
-            min={0}
-            required
-            value={height.value ?? null}
-            mixed={height.mixed}
-            placeholder={height.mixed ? details.mixed : undefined}
-            onValueCommit={(next) => {
-              if (next !== (height.value ?? null))
-                onChange({ height: next ?? undefined });
-            }}
-          />
-        </Field>
+        {hasHeight ? (
+          <Field label={details.height}>
+            <NumberInput
+              {...steps}
+              size="sm"
+              unit="m"
+              min={0}
+              required
+              value={height.value ?? null}
+              mixed={height.mixed}
+              placeholder={height.mixed ? details.mixed : undefined}
+              onValueCommit={(next) => {
+                if (next !== (height.value ?? null))
+                  onChange({ height: next ?? undefined });
+              }}
+            />
+          </Field>
+        ) : null}
         {wide ? (
           <Field
             label={details.width}

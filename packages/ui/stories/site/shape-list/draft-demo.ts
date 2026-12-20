@@ -37,7 +37,7 @@ export const READINESS: Readiness = {
   blockers: [
     { kind: "open-defect", count: 2 },
     { kind: "unanswered-match", count: 1 },
-    { kind: "no-height", count: 1 },
+    { kind: "no-type", count: 1 },
   ],
   notices: [{ kind: "line-to-check", count: 1 }],
 };

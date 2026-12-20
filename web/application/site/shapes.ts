@@ -1,7 +1,6 @@
 import type { ShapeStatus, SiteShape } from "@solarlayout/ui/site/site-map";
 import type {
   Area,
-  BlockerKind,
   DraftFacts,
   DraftShape,
   Geometry,
@@ -76,16 +75,12 @@ export function draftShapes(
   });
 }
 
-/** The blockers that ask for a fact of an obstacle. The others have their own marks. */
-const FACTS_MISSING: readonly BlockerKind[] = ["no-type", "no-height"];
-
 function statusesOf({ defects, voltageToCheck, blockers }: DraftShape) {
   const statuses: ShapeStatus[] = [];
   if (defects.some((it) => it.state === "open" || it.state === "undone"))
     statuses.push("defect");
   if (defects.some((it) => it.state === "repaired")) statuses.push("repair");
-  if (voltageToCheck || blockers.some((it) => FACTS_MISSING.includes(it)))
-    statuses.push("to-check");
+  if (voltageToCheck || blockers.includes("no-type")) statuses.push("to-check");
   return statuses.length > 0 ? statuses : undefined;
 }
 

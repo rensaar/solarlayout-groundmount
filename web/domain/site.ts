@@ -49,8 +49,8 @@ export type ObstacleType =
  */
 export type VoltageToCheck = "not-known" | "above-table";
 
-/** A fact that only some obstacle types take. Every type takes a height. */
-export type ObstacleFact = "line-voltage" | "line-current" | "width";
+/** A fact that only some obstacle types take. */
+export type ObstacleFact = "height" | "line-voltage" | "line-current" | "width";
 export type LineCurrent = "ac" | "dc";
 export type DefectKind = "gap" | "self-crossing" | "crossing-hole" | "other";
 export type OtherReason =
@@ -62,12 +62,7 @@ export type ChangeKind = "added" | "removed" | "corrected" | "unchanged";
 
 /** What stops a draft from being confirmed. The backend decides. */
 export type BlockerKind =
-  | "open-defect"
-  | "no-type"
-  | "no-height"
-  | "unanswered-match"
-  | "no-plot"
-  | "out-of-date";
+  "open-defect" | "no-type" | "unanswered-match" | "no-plot" | "out-of-date";
 
 /** What is good to know before confirming. It never stops it. */
 export type NoticeKind =
@@ -204,7 +199,7 @@ export interface ImportProgress {
   plotsAccepted: number;
   /** The plots with an open defect. */
   plotsToFix: number;
-  obstaclesWithoutFacts: number;
+  obstaclesWithoutType: number;
   /** Whether the user said that the obstacles are complete, for the plots as they are now. */
   obstaclesChecked: boolean;
   questionsOpen: number;
@@ -309,7 +304,7 @@ export interface DraftShape {
   voltageToCheck?: VoltageToCheck;
   /** Whether it can be joined with others into a plot. */
   joinable: boolean;
-  /** The facts each obstacle type takes on it. A type that is absent takes only a height. */
+  /** The facts each obstacle type takes on it. A type that is absent takes none. */
   factsTaken: { type: ObstacleType; facts: ObstacleFact[] }[];
   /** Why it stops the confirmation. */
   blockers: BlockerKind[];
@@ -404,7 +399,8 @@ export interface Obstacle {
   type: ObstacleType;
   lineVoltage?: Voltage;
   lineCurrent?: LineCurrent;
-  height: Length;
+  /** Only a tree, a building or another obstacle has one. */
+  height?: Length;
   width?: Length;
   /** For an obstacle drawn as an area. */
   area?: Area;

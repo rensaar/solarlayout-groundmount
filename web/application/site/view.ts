@@ -105,7 +105,7 @@ export function siteShapes(
     area: obstacle.area?.value,
     length: obstacle.length?.value,
     obstacleType: obstacle.type,
-    height: obstacle.height.value,
+    height: obstacle.height?.value,
     width: obstacle.width?.value,
     voltage:
       obstacle.lineVoltage === undefined

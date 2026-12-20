@@ -87,7 +87,7 @@ export function useCheck(
         counts={draft.marked}
         changes={from && draft.changes}
         blockers={draft.readiness.blockers.flatMap(({ kind, count }) =>
-          kind === "no-type" || kind === "no-height" ? [{ kind, count }] : [],
+          kind === "no-type" ? [{ kind, count }] : [],
         )}
         onBlocker={() => onObstacles("missing")}
         notices={notices}

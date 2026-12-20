@@ -791,7 +791,19 @@ These rules needed 10 assumptions, which the DDD session agreed on 20 Dec 2026:
 | A65 | Marking several shapes as obstacles gives them all 1 type, as 1 change. The agreed design does this: the user chooses a type, then selects the shapes.                                                                                                                                                                | People expect the type to stay as it was, or undo it apart from the mark.            |
 | A66 | 1 location for each defect is enough. A boundary that crosses itself in several places shows the location of the largest loop.                                                                                                                                                                                        | People fix the marked place and do not find the others.                              |
 
-A count on the 14 real public sample files, on 20 Dec 2026, gave 1 area to fix (A56): `PLOT 1` in `Bijabagri.kml`, whose boundary crosses itself, so the user chooses the part to keep. Its largest part has 2.6 ha. The other 13 files have none.
+A count on the 14 real public sample files, on 20 Dec 2026, gave no area to fix (A56). `Bijabagri.kml` holds only points, and the plot joined from them crosses itself. It is not an area that the file draws, so it is not listed: the user accepts it or leaves the points out (Q29).
+
+### Heights
+
+Arun Patra decided this on 20 Dec 2026, through the DDD session, for [issue 80](https://github.com/rensaar/solarlayout-groundmount/issues/80). It also settles findings F7 and F10 of the hand test with `Balaton.kmz`.
+
+| ID  | Date        | Answer                                                                                                                                                                                                                           | State   |
+| --- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Q79 | 20 Dec 2026 | "Height is needed only for volumetric obstacles, such as trees, buildings, temples and pump rooms, because it is used for shadow analysis. By default every height is 0, and the user gives a height only where it makes sense." | Working |
+| Q80 | 20 Dec 2026 | "Water bodies, streams, canals and roads take no height. They only mark where tables cannot be laid."                                                                                                                            | Working |
+| Q81 | 20 Dec 2026 | "A transmission line takes no height. Only its voltage matters, because it sets the corridor below the line. Its shadow is too diffuse to matter."                                                                               | Working |
+
+A temple or a pump room is a building or an "other" obstacle (Q16). These answers change B7, where every obstacle has a height, and Q19, where the user gives each obstacle its height. A missing height no longer stops a confirmation. A62 and A65 change with them: a missing height is nothing to ask about, and a new type clears a height that it does not take.
 
 ## Open questions
 

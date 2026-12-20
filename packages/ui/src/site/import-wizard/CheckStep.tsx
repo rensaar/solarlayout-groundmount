@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { Button, Icon, Tooltip, TooltipProvider } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
-import { fill, plural, type Plural } from "../../lib/words";
+import { fill, plural } from "../../lib/words";
 import { StepPanel } from "./StepPanel";
 import { TotalArea } from "./TotalArea";
 import type { CheckNoticeKind, CheckWords } from "./words";
@@ -42,7 +42,7 @@ export interface CheckStepProps {
     unchanged: number;
   };
   /** What stops the confirmation and is put right in step 2. */
-  blockers?: readonly { kind: "no-type" | "no-height"; count: number }[];
+  blockers?: readonly { kind: "no-type"; count: number }[];
   onBlocker?: () => void;
   notices?: readonly { kind: CheckNoticeKind; count: number }[];
   onNotice: (kind: CheckNoticeKind) => void;
@@ -85,10 +85,6 @@ export function CheckStep({
   pending = false,
 }: CheckStepProps) {
   const { check } = words.wizard;
-  const stopped: Record<"no-type" | "no-height", Plural> = {
-    "no-type": words.summary.blocker.noType,
-    "no-height": words.summary.blocker.noHeight,
-  };
   return (
     <StepPanel
       title={changes ? check.again : check.title}
@@ -142,7 +138,7 @@ export function CheckStep({
               ink="text-warning"
               onClick={onBlocker}
             >
-              {plural(count, stopped[kind])}
+              {plural(count, words.summary.blocker.noType)}
             </Line>
           ))}
         </Lines>

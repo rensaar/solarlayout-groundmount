@@ -23,7 +23,6 @@ export type FilterKey =
   | "openDefect"
   | "unansweredMatch"
   | "noType"
-  | "noHeight"
   | "splitPlot"
   | "lineToCheck"
   | "joinedPlot"

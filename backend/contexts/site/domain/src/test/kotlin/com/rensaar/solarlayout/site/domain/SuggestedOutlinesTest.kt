@@ -237,7 +237,7 @@ class SuggestedOutlinesTest {
         one.shapes.map { it.mark } shouldContainExactly listOf(Mark.PLOT, Mark.LEFT_OUT, Mark.OBSTACLE)
         // Nobody is asked about land that the user said is not theirs.
         one.blockers(current.number).map { it.kind } shouldContainExactly
-            listOf(ProblemKind.NO_TYPE, ProblemKind.NO_HEIGHT)
+            listOf(ProblemKind.NO_TYPE)
         one.undo(now).shapes shouldBe all.shapes
     }
 

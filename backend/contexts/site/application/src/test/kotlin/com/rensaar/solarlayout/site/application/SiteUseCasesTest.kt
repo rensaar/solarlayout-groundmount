@@ -462,7 +462,7 @@ class SiteUseCasesTest {
                 marked.ref(),
             )
         }.problems.map { it.kind } shouldContainExactly
-            listOf(ProblemKind.NO_TYPE, ProblemKind.NO_HEIGHT, ProblemKind.NO_PLOT)
+            listOf(ProblemKind.NO_TYPE, ProblemKind.NO_PLOT)
         imports.rows[draft.id] shouldBe marked
         sites.rows.shouldBeEmpty()
         events.shouldBeEmpty()
@@ -562,7 +562,7 @@ class SiteUseCasesTest {
             fakeSetbacks,
         )
 
-    private fun line() = ObstacleDescription(ObstacleKind.TRANSMISSION_LINE, height = Length(25.0))
+    private fun line() = ObstacleDescription(ObstacleKind.TRANSMISSION_LINE)
 
     private fun upload(text: String): String =
         startUpload(member, StartLandFileUpload.Command("land.kml", 100)).key.value.also {

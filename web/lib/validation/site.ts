@@ -134,7 +134,6 @@ export const listedSchema = z.object({
     "open-defect",
     "unanswered-match",
     "no-type",
-    "no-height",
     "inside-plot",
     "unmarked-outside",
     "split-plot",

@@ -13,7 +13,7 @@ export interface GroupedObstacle {
   name: string;
   /** Beside its name: "220 kV". */
   note?: string;
-  /** What it still lacks: "No height". */
+  /** What it still lacks: "No type". */
   missing?: string;
 }
 

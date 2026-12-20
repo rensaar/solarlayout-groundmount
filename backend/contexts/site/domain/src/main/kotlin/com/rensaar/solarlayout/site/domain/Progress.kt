@@ -4,8 +4,8 @@ import org.locationtech.jts.geom.util.GeometryFixer
 import java.time.Instant
 
 /**
- * Something in a draft that only the user can decide (A62). A missing type or
- * height is not one: it belongs to the obstacles.
+ * Something in a draft that only the user can decide (A62). A missing type
+ * is not one: it belongs to the obstacles.
  */
 sealed interface Question {
     /** How to resolve the open defects of the used shape at [place]. */
@@ -50,7 +50,7 @@ data class ImportProgress(
     val plotsAccepted: Int,
     /** The plots with an open defect, whose land is not known until the user resolves it. */
     val plotsToFix: Int,
-    val obstaclesWithoutFacts: Int,
+    val obstaclesWithoutType: Int,
     val obstaclesChecked: Boolean,
     val questionsOpen: Int,
     val questionsAnswered: Int,
@@ -69,7 +69,7 @@ fun SiteImport.progress(currentRevision: Int?): ImportProgress? {
         areasToFix = areasToFix(),
         plotsAccepted = shapes.count { it.mark == Mark.PLOT },
         plotsToFix = shapes.count { it.mark == Mark.PLOT && it.hasOpenDefect },
-        obstaclesWithoutFacts = shapes.count { it.mark == Mark.OBSTACLE && it.facts == null },
+        obstaclesWithoutType = shapes.count { it.mark == Mark.OBSTACLE && it.type == null },
         obstaclesChecked = obstaclesChecked,
         questionsOpen = openQuestions.size,
         questionsAnswered = answered.size,

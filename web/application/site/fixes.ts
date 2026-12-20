@@ -211,5 +211,4 @@ export const SHAPE_BLOCKERS: readonly string[] = [
   "open-defect",
   "unanswered-match",
   "no-type",
-  "no-height",
 ] satisfies BlockerKind[];

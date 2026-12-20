@@ -22,7 +22,7 @@ describe("a shape's description, as the API replaces it", () => {
     },
     use: "obstacle",
     obstacleType: "transmission-line",
-    height: 30,
+    width: 6,
     voltage: 220,
     current: "AC",
   };
@@ -32,7 +32,7 @@ describe("a shape's description, as the API replaces it", () => {
       name: "TL 2",
       obstacle: {
         type: "transmission-line",
-        height: { value: 30, unit: "m" },
+        width: { value: 6, unit: "m" },
         lineVoltage: { value: 220_000, unit: "V" },
         lineCurrent: "ac",
       },
@@ -43,7 +43,7 @@ describe("a shape's description, as the API replaces it", () => {
     const { obstacle } = descriptionOf(line, { voltage: undefined });
 
     expect(obstacle?.lineVoltage).toBeUndefined();
-    expect(obstacle?.height).toEqual({ value: 30, unit: "m" });
+    expect(obstacle?.width).toEqual({ value: 6, unit: "m" });
   });
 });
 
@@ -76,7 +76,6 @@ describe("the confirmed site", () => {
           id: "obs_1",
           name: "TL",
           type: "transmission-line",
-          height: { value: 30, unit: "m" },
           voltageToCheck: "not-known",
           geometry: square,
         },
@@ -86,7 +85,6 @@ describe("the confirmed site", () => {
           type: "transmission-line",
           lineVoltage: { value: 220_000, unit: "V" },
           lineCurrent: "dc",
-          height: { value: 30, unit: "m" },
           geometry: square,
         },
       ],
@@ -100,7 +98,6 @@ describe("the confirmed site", () => {
     expect(shapes[2]).toMatchObject({
       voltage: 220,
       current: "DC",
-      height: 30,
     });
   });
 

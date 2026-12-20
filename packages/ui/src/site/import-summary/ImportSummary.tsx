@@ -11,7 +11,6 @@ import {
   Link2,
   type LucideIcon,
   OctagonAlert,
-  Ruler,
   Shapes,
   SquareDashed,
   Split,
@@ -117,12 +116,6 @@ const BLOCKERS: readonly Line<BlockerKind>[] = [
     icon: Tag,
     ink: "text-warning",
     text: ({ blocker }, n) => plural(n, blocker.noType),
-  },
-  {
-    kind: "no-height",
-    icon: Ruler,
-    ink: "text-warning",
-    text: ({ blocker }, n) => plural(n, blocker.noHeight),
   },
 ];
 

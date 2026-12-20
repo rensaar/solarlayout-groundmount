@@ -46,7 +46,6 @@ const obstacle = (more: Partial<SiteShape>): SiteShape => ({
   id: "obstacle",
   name: "Obstacle",
   use: "obstacle",
-  height: 9,
   geometry: along,
   ...more,
 });
@@ -78,12 +77,10 @@ describe("the record of an obstacle", () => {
     ).toEqual({
       [record.type]: [words.shape.type.road],
       [record.length]: ["1,532 m"],
-      [record.height]: ["9 m"],
       [record.width]: ["6 m"],
     });
     expect(Object.keys(facts(obstacle({ obstacleType: "canal" })))).toEqual([
       record.type,
-      record.height,
     ]);
   });
 });

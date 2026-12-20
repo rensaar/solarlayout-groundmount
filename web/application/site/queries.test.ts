@@ -29,7 +29,7 @@ const draft = {
   readiness: {
     blockers: [
       { kind: "open-defect", count: 1 },
-      { kind: "no-height", count: 2 },
+      { kind: "no-type", count: 2 },
       { kind: "no-plot", count: 1 },
     ],
     notices: [],
@@ -40,7 +40,7 @@ describe("the shapes a filter lists", () => {
   it("are, for to-resolve, the shapes of each blocker the draft has, once each", async () => {
     const { site, asked } = backend({
       "open-defect": [4],
-      "no-height": [4, 9],
+      "no-type": [4, 9],
     });
 
     await expect(listed(site, draft, "to-resolve")).resolves.toEqual([
@@ -48,10 +48,7 @@ describe("the shapes a filter lists", () => {
       "9",
     ]);
     // No plot and out of date are about the draft, not about a shape.
-    expect(asked).toEqual([
-      { blocker: "open-defect" },
-      { blocker: "no-height" },
-    ]);
+    expect(asked).toEqual([{ blocker: "open-defect" }, { blocker: "no-type" }]);
   });
 
   it("are, for inside a plot, the ones inside that plot and not another", async () => {
