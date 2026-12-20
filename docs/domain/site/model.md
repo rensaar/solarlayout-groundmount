@@ -125,7 +125,7 @@ classDiagram
 
 ## Site import
 
-Status: Agreed, 20 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -140,7 +140,6 @@ classDiagram
       changesAgainst(revision)
       suggestedOutlines()
       acceptOutlines(outlines)
-      leaveOutRest(plot)
       mark(shapes, mark, obstacle type [0..1])
       describe(shape, name and facts)
       joinPoints(points)
@@ -305,7 +304,7 @@ classDiagram
 | A joined outline has no name of its own. Accepting it gives it a name such as "Plot 1", and the folder that its pieces share is shown beside it.                                                                                                                                                                                                                  | Assumption (A49)                                             |
 | A single line that closes on itself is suggested as that line, with its own name. Accepting it marks the line as a plot and adds no shape.                                                                                                                                                                                                                        | Assumption, DDD review                                       |
 | A shape inside 2 plots is in the list of each, and counts once in the notice. Leaving it out for 1 plot leaves it out for both.                                                                                                                                                                                                                                   | DDD review                                                   |
-| Nothing inside a plot is left out unseen. 1 notice for each plot counts the areas, lines and points inside it that have no mark, and opens their list on the map. 1 point alone gives no notice. The user marks what matters, then leaves the rest out in 1 step.                                                                                                 | Domain expert (Q70, Q71); Assumption (A47, A52)              |
+| Nothing inside a plot is left out unseen. 1 notice for each plot counts the areas, lines and points inside it that have no mark, and opens their list on the map. 1 point alone gives no notice. The user marks what matters. Confirming leaves the rest out in 1 step, and the check before it says how many shapes that is (Q26).                               | Domain expert (Q70, Q71); Assumption (A47, A52)              |
 | A shape that is not marked is left out. Confirming shows how many shapes are left out.                                                                                                                                                                                                                                                                            | Domain expert (Q26)                                          |
 | The user gives an obstacle its type, its height and, for a transmission line, its voltage or "not known". A line starts as "not known" and AC.                                                                                                                                                                                                                    | Domain expert (Q19, Q34, Q35); the start is DDD review (A22) |
 | Plots that overlap are shown in review, and do not stop the confirmation.                                                                                                                                                                                                                                                                                         | Domain expert (Q28)                                          |
@@ -317,7 +316,7 @@ classDiagram
 | A file that cannot be read, or that holds no usable shape, is rejected and makes no draft. Any point, line or area is usable.                                                                                                                                                                                                                                     | Domain expert (Q10, Q29); "usable" is DDD review (A17)       |
 | A draft cannot be confirmed while a defect is open in a shape that is used, while an obstacle has no type or height, while a proposed match has no answer, or with no plot.                                                                                                                                                                                       | DDD review, from B12, Q7, Q19, Q24 and Q26                   |
 | The import states its readiness: the blockers that stop the confirmation and the notices that do not. The domain works it out again after every change, and confirming refuses with the same blockers.                                                                                                                                                            | Domain expert (Q46)                                          |
-| The import also states its progress, so that the user can stop and go on later: the areas to fix first, the plots accepted, whether the obstacles are checked, the questions open and answered, and whether it is ready to confirm. The domain works it out, and it names no screen.                                                                              | DDD review (canvas)                                          |
+| The import also states its progress, so that the user can stop and go on later: the areas to fix first, the plots accepted, the plots to fix, whether the obstacles are checked, the questions open and answered, and whether it is ready to confirm. The domain works it out, and it names no screen.                                                            | DDD review (canvas)                                          |
 | A question is an open defect in a shape that is used, or a proposed match that has no answer. An answered question stays counted as answered.                                                                                                                                                                                                                     | DDD review (canvas); Assumption (A62)                        |
 | The user says when the obstacles are checked, also when there is none. A plot that is added, removed or drawn differently means that they are to be checked again. Nothing else that the user did is reset.                                                                                                                                                       | DDD review (canvas); Assumption (A61)                        |
 | The notices are: shapes not marked, which are left out; shapes inside a plot, for each plot; the unmarked pieces of a split plot; lines to check; joined plots not accepted; and plots and obstacles removed. A shape inside a plot is not counted again as not marked.                                                                                           | Domain expert (Q46, Q48, Q55, Q71); Assumption (A47)         |
@@ -355,7 +354,7 @@ classDiagram
 
 ### What the user did, and what is left
 
-Status: Agreed, 20 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -379,6 +378,7 @@ classDiagram
         class ImportProgress {
             <<value object>>
             plots accepted: count
+            plots to fix: count
             obstacles without type or height: count
             obstacles checked: yes or no
             questions open: count

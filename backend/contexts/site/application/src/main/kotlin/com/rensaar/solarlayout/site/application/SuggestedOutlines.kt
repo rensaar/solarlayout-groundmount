@@ -15,7 +15,6 @@ import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SuggestedOutline
 import com.rensaar.solarlayout.site.domain.acceptOutlines
 import com.rensaar.solarlayout.site.domain.isAccepted
-import com.rensaar.solarlayout.site.domain.leaveOutRest
 import com.rensaar.solarlayout.site.domain.nameOf
 import com.rensaar.solarlayout.site.domain.outlineMatches
 import com.rensaar.solarlayout.site.domain.placeOf
@@ -119,20 +118,4 @@ class AcceptOutlines(
         drafts.change(actor, command.draft, "outlines-accepted") {
             it.draft.acceptOutlines(command.numbers, drafts.names, it.current, it.at)
         }
-}
-
-/** Leaves out each shape inside the plot at a place that has no mark yet (Q71). */
-class LeaveOutRest(
-    private val drafts: Drafts,
-) : UseCase<LeaveOutRest.Command, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
-    data class Command(
-        val draft: DraftRef,
-        val place: Int,
-    )
-
-    override fun execute(
-        actor: Actor,
-        command: Command,
-    ): ImportReview =
-        drafts.change(actor, command.draft, "rest-left-out") { it.draft.leaveOutRest(command.place, it.at) }
 }

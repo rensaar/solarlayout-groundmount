@@ -5,6 +5,7 @@ import { boundaryView, currentStep, questionsOf, stepsOf } from "./wizard";
 const progress = (facts: Partial<ImportProgress> = {}): ImportProgress => ({
   areasToFix: [],
   plotsAccepted: 0,
+  plotsToFix: 0,
   obstaclesWithoutFacts: 0,
   obstaclesChecked: false,
   questionsOpen: 0,
@@ -51,9 +52,8 @@ describe("the steps of an import", () => {
   });
 
   it("ask about a plot's problem in the first step, not among the questions", () => {
-    const plot = shape(2, { mark: "plot", blockers: ["open-defect"] });
     const left = { plotsAccepted: 1, obstaclesChecked: true, questionsOpen: 1 };
-    const steps = stepsOf(progress(left), [plot]);
+    const steps = stepsOf(progress({ ...left, plotsToFix: 1 }));
     expect(currentStep(steps)).toBe("boundary");
     expect(steps.map((it) => it.id)).not.toContain("questions");
   });

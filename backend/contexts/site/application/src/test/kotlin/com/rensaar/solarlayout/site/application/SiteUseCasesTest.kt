@@ -195,7 +195,7 @@ class SiteUseCasesTest {
         site.listOutlines(member, outlines).items.map { it.number to it.isAccepted } shouldContainExactly
             listOf(1 to false)
 
-        val accepted = site.acceptOutlines(member, AcceptOutlines.Command(draft.ref(), setOf(1))).import
+        site.acceptOutlines(member, AcceptOutlines.Command(draft.ref(), setOf(1)))
 
         site.listOutlines(member, outlines).items.map { it.number to it.isAccepted } shouldContainExactly
             listOf(1 to true)
@@ -206,11 +206,7 @@ class SiteUseCasesTest {
         // A filter on a blocker as well lets only shapes through that pass both.
         placesListed(draft.id, ShapeFilter(ProblemKind.NO_TYPE, insidePlot = 1)).shouldBeEmpty()
 
-        site.leaveOutRest(member, LeaveOutRest.Command(accepted.ref(), 1))
-
-        placesListed(draft.id, inside).shouldBeEmpty()
-        events.takeLast(2).map { it.action } shouldContainExactly
-            listOf("site-import.outlines-accepted", "site-import.rest-left-out")
+        events.last().action shouldBe "site-import.outlines-accepted"
     }
 
     @Test
@@ -543,7 +539,6 @@ class SiteUseCasesTest {
             shouldThrow<AccessDenied> { change(reader, draft.ref()) }
         }
         shouldThrow<AccessDenied> { site.acceptOutlines(reader, AcceptOutlines.Command(draft.ref(), setOf(1))) }
-        shouldThrow<AccessDenied> { site.leaveOutRest(reader, LeaveOutRest.Command(draft.ref(), 1)) }
         shouldThrow<AccessDenied> { startUpload(reader, StartLandFileUpload.Command("land.kml", 1)) }
         shouldThrow<AccessDenied> { site.getImport(nobody, draft.id) }
         shouldThrow<AccessDenied> { site.getSite(nobody, project) }

@@ -110,6 +110,18 @@ class ProgressTest {
     }
 
     @Test
+    fun `a plot with an open defect is to be fixed, and an obstacle with 1 is not a plot to fix`() {
+        val draft = draft(field, crossed(1000), crossed(2000))
+        val used = draft.mark(1, Mark.PLOT).mark(2, Mark.PLOT).mark(3, Mark.OBSTACLE)
+
+        used.progressNow().plotsToFix shouldBe 1
+        used
+            .resolve(2, Resolution.KeepPart(0), null, now)
+            .progressNow()
+            .plotsToFix shouldBe 0
+    }
+
+    @Test
     fun `a proposed match is a question from the start, and answering it counts (A62)`() {
         val current = Drawn.newSite(Drawn.land(field)).revision
         val draft = draft(rectangle(0, 0, 200, 190), current = current)

@@ -5,13 +5,12 @@ import com.rensaar.solarlayout.site.domain.Drawn.line
 import com.rensaar.solarlayout.site.domain.Drawn.now
 import com.rensaar.solarlayout.site.domain.Drawn.point
 import com.rensaar.solarlayout.site.domain.Drawn.rectangle
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
-/** The shapes inside a plot that nobody has marked: they are counted, listed and left out in 1 step (Q71). */
+/** The shapes inside a plot that nobody has marked: they are counted and listed (Q71). */
 class ShapesInsideTest {
     private val field = rectangle(0, 0, 100, 100)
     private val rules = SetbackRules(Setbacks.table)
@@ -62,30 +61,13 @@ class ShapesInsideTest {
     }
 
     @Test
-    fun `leaving out the rest keeps what the user marked`() {
-        val draft =
-            draft(field, rectangle(10, 10, 5, 5), rectangle(20, 20, 5, 5), point(150, 50))
-                .mark(1, Mark.PLOT)
-                .mark(2, Mark.OBSTACLE)
-
-        val left = draft.leaveOutRest(1, now)
-
-        left.shapes.map { it.mark } shouldContainExactly listOf(Mark.PLOT, Mark.OBSTACLE, Mark.LEFT_OUT, null)
-        left.shapesInside.shouldBeEmpty()
-        left.noticed(NoticeKind.INSIDE_PLOT).shouldBeEmpty()
-        shouldThrow<ChangeRefused> { left.leaveOutRest(2, now) }.reason shouldBe Refusal.NOT_A_PLOT
-        shouldThrow<UnknownShape> { left.leaveOutRest(9, now) }
-    }
-
-    @Test
-    fun `a shape inside 2 plots is listed for each, counts once, and is left out for both`() {
+    fun `a shape inside 2 plots is listed for each and counts once`() {
         val draft =
             draft(field, rectangle(0, 0, 60, 60), rectangle(10, 10, 5, 5), rectangle(80, 80, 5, 5))
                 .mark(Selection.Places(1, 2), Mark.PLOT, Drawn.names, now)
 
         draft.shapesInside.map { it.places } shouldContainExactly listOf(setOf(3, 4), setOf(3))
         draft.noticed(NoticeKind.INSIDE_PLOT) shouldContainExactly listOf(3, 4)
-        draft.leaveOutRest(2, now).shapesInside.map { it.places } shouldContainExactly listOf(setOf(4))
     }
 
     @Test
@@ -97,7 +79,6 @@ class ShapesInsideTest {
         val draft = NewImports(Drawn.ids, Drawn.names).fromCurrentRevision(project, current, Drawn.user, now)
 
         draft.shapesInside.shouldBeEmpty()
-        shouldThrow<ChangeRefused> { draft.leaveOutRest(1, now) }.reason shouldBe Refusal.SHAPES_ARE_FIXED
     }
 
     @Test

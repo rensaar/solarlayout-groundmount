@@ -4,7 +4,6 @@ import com.rensaar.solarlayout.site.adapter.web.api.AcceptOutlines
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImport
 import com.rensaar.solarlayout.site.adapter.web.api.SiteOutlinesApi
 import com.rensaar.solarlayout.site.adapter.web.api.SuggestedOutlinePage
-import com.rensaar.solarlayout.site.application.LeaveOutRest
 import com.rensaar.solarlayout.site.application.ListSuggestedOutlines
 import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.domain.SiteImportId
@@ -40,11 +39,4 @@ class SiteOutlinesController(
         val command = AcceptOutlinesUseCase.Command(draftRef(importId, ifMatch), acceptOutlines.numbers.toSet())
         return ok(site.acceptOutlines(CurrentActor.get(), command))
     }
-
-    override fun leaveOutRest(
-        ifMatch: String,
-        importId: String,
-        place: Int,
-    ): ResponseEntity<SiteImport> =
-        ok(site.leaveOutRest(CurrentActor.get(), LeaveOutRest.Command(draftRef(importId, ifMatch), place)))
 }

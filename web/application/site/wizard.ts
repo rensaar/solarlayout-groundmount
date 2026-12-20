@@ -16,22 +16,14 @@ export interface Step {
   open: boolean;
 }
 
-/** A plot that the user cannot have yet, because its boundary has a problem. */
-const isPlotToFix = ({ mark, blockers }: DraftShape) =>
-  mark === "plot" && blockers.includes("open-defect");
-
 /**
  * The steps in order. Questions is one only when there are some, open or
  * answered. The backend counts a plot's problem as a question, but it is
  * about the boundary, so it belongs to the first step.
  */
-export function stepsOf(
-  progress: ImportProgress,
-  shapes: readonly DraftShape[] = [],
-): Step[] {
-  const { areasToFix, plotsAccepted, obstaclesChecked } = progress;
+export function stepsOf(progress: ImportProgress): Step[] {
+  const { areasToFix, plotsAccepted, plotsToFix, obstaclesChecked } = progress;
   const { questionsAnswered } = progress;
-  const plotsToFix = shapes.filter(isPlotToFix).length;
   const questionsOpen = progress.questionsOpen - plotsToFix;
   const steps: Omit<Step, "open">[] = [
     {
@@ -64,6 +56,10 @@ export type BoundaryView =
   | { kind: "join"; place: number }
   | { kind: "choose" }
   | { kind: "none" };
+
+/** A plot that the user cannot have yet, because its boundary has a problem. */
+const isPlotToFix = ({ mark, blockers }: DraftShape) =>
+  mark === "plot" && blockers.includes("open-defect");
 
 /** What the boundary step asks first. */
 export function boundaryView(

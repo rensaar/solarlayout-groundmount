@@ -59,7 +59,6 @@ class SiteUseCases(
 
     val mark = MarkShapes(drafts)
     val acceptOutlines = AcceptOutlines(drafts)
-    val leaveOutRest = LeaveOutRest(drafts)
     val joinPoints = JoinPoints(drafts)
     val resolve = ResolveDefect(drafts)
     val undoRepair = UndoRepair(drafts)

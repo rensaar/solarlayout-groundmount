@@ -56,7 +56,7 @@ export function ImportWizard({
   );
   const [said, setSaid] = useState<{ text: string; undo: () => void }>();
   const [discarding, setDiscarding] = useState(false);
-  const steps = stepsOf(draft.progress ?? first, Object.values(now.facts));
+  const steps = stepsOf(draft.progress ?? first);
   const at = currentStep(steps, chosen);
   const ref = { projectId, importId: draft.id };
   const undo = () => {

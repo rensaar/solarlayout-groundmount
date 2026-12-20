@@ -48,6 +48,8 @@ data class ImportProgress(
     /** The largest first. */
     val areasToFix: List<AreaToFix>,
     val plotsAccepted: Int,
+    /** The plots with an open defect, whose land is not known until the user resolves it. */
+    val plotsToFix: Int,
     val obstaclesWithoutFacts: Int,
     val obstaclesChecked: Boolean,
     val questionsOpen: Int,
@@ -66,6 +68,7 @@ fun SiteImport.progress(currentRevision: Int?): ImportProgress? {
     return ImportProgress(
         areasToFix = areasToFix(),
         plotsAccepted = shapes.count { it.mark == Mark.PLOT },
+        plotsToFix = shapes.count { it.mark == Mark.PLOT && it.hasOpenDefect },
         obstaclesWithoutFacts = shapes.count { it.mark == Mark.OBSTACLE && it.facts == null },
         obstaclesChecked = obstaclesChecked,
         questionsOpen = openQuestions.size,

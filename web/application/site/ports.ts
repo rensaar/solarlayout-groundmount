@@ -57,7 +57,6 @@ export const REVIEW_REFUSALS = [
   "no-such-defect",
   "no-such-match",
   "no-such-outline",
-  "not-a-plot",
   "nothing-to-undo",
   "nothing-to-redo",
 ] as const;

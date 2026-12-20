@@ -512,7 +512,6 @@
         "no-such-defect": "This problem was already dealt with. The page now shows the shape as it is.",
         "no-such-match": "This match is no longer offered. The page now shows the shape as it is.",
         "no-such-outline": "This outline is no longer suggested. The page now shows the draft as it is.",
-        "not-a-plot": "Only a plot has shapes inside it to leave out. Mark the shape as a plot first.",
         "nothing-to-undo": "No change is left to undo. The page now shows the draft as it is.",
         "nothing-to-redo": "No undone change is left to bring back. The page now shows the draft as it is."
       },

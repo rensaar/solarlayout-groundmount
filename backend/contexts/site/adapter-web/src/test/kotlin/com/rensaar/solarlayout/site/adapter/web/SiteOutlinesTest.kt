@@ -39,11 +39,6 @@ class SiteOutlinesTest : SiteWebTest() {
             // The import gives them for each plot, so no shape repeats it.
             jsonPath("$.shapes[*].notices[*]") { value(empty<String>()) }
         }
-
-        review(import, 1, "shapes/1/leave-out-rest").andExpect {
-            jsonPath("$.shapesInside") { value(empty<Any>()) }
-            jsonPath("$.marked.leftOut") { value(2) }
-        }
     }
 
     @Test

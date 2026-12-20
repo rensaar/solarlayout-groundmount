@@ -8,6 +8,7 @@ internal fun ImportProgress.toResponse() =
     ApiImportProgress(
         areasToFix = areasToFix.map { ApiAreaToFix(it.place, it.name) },
         plotsAccepted = plotsAccepted,
+        plotsToFix = plotsToFix,
         obstaclesWithoutFacts = obstaclesWithoutFacts,
         obstaclesChecked = obstaclesChecked,
         questionsOpen = questionsOpen,

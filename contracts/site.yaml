@@ -251,6 +251,7 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 0
+                  plotsToFix: 0
                   obstaclesWithoutFacts: 0
                   obstaclesChecked: false
                   questionsOpen: 0
@@ -373,6 +374,7 @@ paths:
                     progress:
                       areasToFix: []
                       plotsAccepted: 6
+                      plotsToFix: 1
                       obstaclesWithoutFacts: 0
                       obstaclesChecked: false
                       questionsOpen: 1
@@ -454,6 +456,7 @@ paths:
                     progress:
                       areasToFix: []
                       plotsAccepted: 5
+                      plotsToFix: 0
                       obstaclesWithoutFacts: 0
                       obstaclesChecked: true
                       questionsOpen: 0
@@ -1086,6 +1089,7 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
+                  plotsToFix: 1
                   obstaclesWithoutFacts: 0
                   obstaclesChecked: false
                   questionsOpen: 1
@@ -1224,6 +1228,7 @@ paths:
                   progress:
                     areasToFix: []
                     plotsAccepted: 6
+                    plotsToFix: 1
                     obstaclesWithoutFacts: 0
                     obstaclesChecked: false
                     questionsOpen: 1
@@ -1263,133 +1268,6 @@ paths:
         "422":
           description: >-
             The request breaks a rule (validation-failed), or none of the selected shapes can be marked so (cannot-be-that).
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ReviewProblem"
-        "428":
-          $ref: "./shared.yaml#/components/responses/Problem"
-        default:
-          $ref: "./shared.yaml#/components/responses/Problem"
-  /v1/site-imports/{importId}/shapes/{place}/leave-out-rest:
-    parameters:
-      - name: importId
-        in: path
-        required: true
-        description: The site import's ID.
-        schema:
-          $ref: "#/components/schemas/SiteImportId"
-      - name: place
-        in: path
-        required: true
-        description: The plot's place in the file's order, from 1.
-        schema:
-          type: integer
-          format: int32
-          minimum: 1
-    post:
-      operationId: leaveOutRest
-      tags:
-        - site-outlines
-      summary: Leave out the rest inside a plot
-      description: >-
-        Marks each shape inside the plot that has no mark yet as left out, in 1 step (Q71). The shapes that the user has marked, such as ponds, stay as they are. The response is the import's new summary. Needs site:manage.
-      parameters:
-        - $ref: "./shared.yaml#/components/parameters/IfMatch"
-      responses:
-        "200":
-          description: The import's summary after the change.
-          headers:
-            ETag:
-              $ref: "./shared.yaml#/components/headers/ETag"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SiteImport"
-              example:
-                id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
-                projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
-                state: draft
-                source:
-                  date: "2026-12-17T09:30:00Z"
-                  addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
-                  coordinateSystem: WGS 84
-                  file:
-                    name: Solapur.kmz
-                    sizeBytes: 21874
-                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
-                    type: kmz
-                shapes:
-                  points: 0
-                  lines: 2
-                  areas: 23
-                  joinedPlots: 0
-                marked:
-                  plots: 6
-                  obstacles: 0
-                  leftOut: 19
-                defects:
-                  - place: 3
-                    name: P3_A
-                    kind: self-crossing
-                    state: repaired
-                    loop:
-                      value: 0.29
-                      unit: m2
-                    loopLimit:
-                      value: 1
-                      unit: m2
-                  - place: 5
-                    name: P5
-                    kind: other
-                    state: open
-                    reason: hole-cannot-be-cut
-                notShown: []
-                overlaps: []
-                splitPlots: []
-                shapesInside: []
-                linesToCheck: []
-                suggestedOutlines: 5
-                fewestPointsToJoin: 3
-                canUndo: true
-                canRedo: false
-                progress:
-                  areasToFix: []
-                  plotsAccepted: 6
-                  obstaclesWithoutFacts: 0
-                  obstaclesChecked: false
-                  questionsOpen: 1
-                  questionsAnswered: 0
-                  readyToConfirm: false
-                nextRevision: 1
-                readiness:
-                  blockers:
-                    - kind: open-defect
-                      count: 1
-                  notices:
-                    - kind: unmarked
-                      count: 2
-                version: 1
-                createdAt: "2026-12-17T09:30:00Z"
-                updatedAt: "2026-12-17T09:31:00Z"
-        "401":
-          $ref: "./shared.yaml#/components/responses/Problem"
-        "403":
-          $ref: "./shared.yaml#/components/responses/Problem"
-        "404":
-          $ref: "./shared.yaml#/components/responses/Problem"
-        "409":
-          description: >-
-            The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
-          content:
-            application/problem+json:
-              schema:
-                $ref: "./shared.yaml#/components/schemas/Problem"
-        "412":
-          $ref: "./shared.yaml#/components/responses/Problem"
-        "422":
-          description: >-
-            The request breaks a rule (validation-failed), or the shape is not marked as a plot (not-a-plot).
           content:
             application/problem+json:
               schema:
@@ -1490,6 +1368,7 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
+                  plotsToFix: 1
                   obstaclesWithoutFacts: 0
                   obstaclesChecked: false
                   questionsOpen: 1
@@ -1635,6 +1514,7 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
+                  plotsToFix: 1
                   obstaclesWithoutFacts: 0
                   obstaclesChecked: false
                   questionsOpen: 1
@@ -1780,6 +1660,7 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
+                  plotsToFix: 1
                   obstaclesWithoutFacts: 0
                   obstaclesChecked: false
                   questionsOpen: 1
@@ -1925,6 +1806,7 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
+                  plotsToFix: 1
                   obstaclesWithoutFacts: 0
                   obstaclesChecked: false
                   questionsOpen: 1
@@ -2062,6 +1944,7 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
+                  plotsToFix: 1
                   obstaclesWithoutFacts: 0
                   obstaclesChecked: false
                   questionsOpen: 1
@@ -2215,6 +2098,7 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
+                  plotsToFix: 1
                   obstaclesWithoutFacts: 0
                   obstaclesChecked: false
                   questionsOpen: 1
@@ -2419,6 +2303,7 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
+                  plotsToFix: 1
                   obstaclesWithoutFacts: 0
                   obstaclesChecked: false
                   questionsOpen: 1
@@ -2543,6 +2428,7 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
+                  plotsToFix: 1
                   obstaclesWithoutFacts: 0
                   obstaclesChecked: false
                   questionsOpen: 1
@@ -2667,6 +2553,7 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
+                  plotsToFix: 1
                   obstaclesWithoutFacts: 0
                   obstaclesChecked: true
                   questionsOpen: 1
@@ -2790,6 +2677,7 @@ paths:
                 progress:
                   areasToFix: []
                   plotsAccepted: 6
+                  plotsToFix: 1
                   obstaclesWithoutFacts: 0
                   obstaclesChecked: false
                   questionsOpen: 1
@@ -4270,6 +4158,7 @@ components:
       required:
         - areasToFix
         - plotsAccepted
+        - plotsToFix
         - obstaclesWithoutFacts
         - obstaclesChecked
         - questionsOpen
@@ -4286,6 +4175,11 @@ components:
           format: int32
           minimum: 0
           description: How many shapes are plots.
+        plotsToFix:
+          type: integer
+          format: int32
+          minimum: 0
+          description: How many plots have an open defect. The land of each is not known until the user resolves it.
         obstaclesWithoutFacts:
           type: integer
           format: int32

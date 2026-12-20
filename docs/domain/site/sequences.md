@@ -4,7 +4,7 @@ The key flows of Site: who asks for what, which aggregate decides, and what othe
 
 ## Import a KMZ and create the site
 
-Status: Agreed, 20 Dec 2026, Arun Patra
+Status: Proposed
 
 - **Trigger:** an engineer uploads a KML or KMZ file to a project that has no site.
 - **Outcome:** the project has a site at revision 1, or the engineer knows why the file was not accepted.
@@ -41,9 +41,9 @@ sequenceDiagram
     UC-->>Web: draft
     Web-->>Engineer: the raw file on the map, defects on top
     loop until the engineer is ready
-      Engineer->>Web: accept suggested outlines, mark shapes,<br/>leave out the rest inside a plot, select points to join,<br/>resolve a defect, undo a repair, or undo and redo a change
-      Web->>UC: acceptOutlines, mark, leaveOutRest, joinPoints, resolve, undo or redo
-      UC->>Imp: acceptOutlines, mark, leaveOutRest, joinPoints, resolve, undo or redo
+      Engineer->>Web: accept suggested outlines, mark shapes,<br/>select points to join,<br/>resolve a defect, undo a repair, or undo and redo a change
+      Web->>UC: acceptOutlines, mark, joinPoints, resolve, undo or redo
+      UC->>Imp: acceptOutlines, mark, joinPoints, resolve, undo or redo
       opt a line is marked as a plot
         Imp->>Imp: close a gap up to 100 m, then check the boundary for loops
       end

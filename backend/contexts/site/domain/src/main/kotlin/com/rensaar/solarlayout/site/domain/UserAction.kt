@@ -5,7 +5,6 @@ import java.time.Instant
 /** What the user did in a draft, as 1 change that Undo reverses (Q78, A59). */
 enum class UserAction {
     ACCEPT_OUTLINES,
-    LEAVE_OUT_REST,
     MARK,
     DESCRIBE,
     JOIN_POINTS,
