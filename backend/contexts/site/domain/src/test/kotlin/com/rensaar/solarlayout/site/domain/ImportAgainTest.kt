@@ -317,6 +317,16 @@ class ImportAgainTest {
     }
 
     @Test
+    fun `a plot that the new file draws as a closed line can be split too`() {
+        val current = revision(field)
+        val edge = line(0 to 0, 60 to 0, 60 to 100, 0 to 100, 0 to 0)
+
+        val split = draft(edge, rectangle(60, 0, 40, 100), current = current).splitPlots(current).single()
+
+        split.pieces.map { it.place to it.isMatched } shouldContainExactly listOf(1 to true, 2 to false)
+    }
+
+    @Test
     fun `a piece joined from 2 areas is 1 piece, not 3`() {
         val current = revision(field)
         val draft =
