@@ -249,6 +249,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
+                  suggestionOpen: false
                   areasToFix: []
                   plotsAccepted: 0
                   plotsToFix: []
@@ -372,6 +373,7 @@ paths:
                     canUndo: true
                     canRedo: false
                     progress:
+                      suggestionOpen: false
                       areasToFix: []
                       plotsAccepted: 6
                       plotsToFix:
@@ -456,6 +458,7 @@ paths:
                       value: 1834000
                       unit: m2
                     progress:
+                      suggestionOpen: false
                       areasToFix: []
                       plotsAccepted: 5
                       plotsToFix: []
@@ -1144,6 +1147,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
+                  suggestionOpen: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -1185,6 +1189,192 @@ paths:
         "422":
           description: >-
             The request breaks a rule (validation-failed), the import suggests no outline with 1 of the numbers (no-such-outline), or an outline can only be left out since its repair was undone (cannot-be-that).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ReviewProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/suggestion:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+    get:
+      operationId: getSiteSuggestion
+      tags:
+        - site-outlines
+      summary: Get the suggested site
+      description: >-
+        What the import suggests as the site: the outlines to accept as plots, and the shapes whose names say that they are obstacles on or near that land (Q82, Q83). An outline that is named as an obstacle, or that is smaller than 1% of the largest, is not part of it. Both lists are empty when the import suggests no land.
+      responses:
+        "200":
+          description: The suggested site.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteSuggestion"
+              example:
+                outlines: [1, 2]
+                obstacles:
+                  - place: 7
+                    name: TL132
+                    type: transmission-line
+                    lineVoltage:
+                      value: 132000
+                      unit: V
+                    geometry:
+                      type: LineString
+                      coordinates:
+                        - [75.908, 17.662]
+                        - [75.918, 17.6635]
+                  - place: 9
+                    name: pond 2
+                    type: water-body
+                    geometry:
+                      type: Polygon
+                      coordinates:
+                        - - [75.912, 17.661]
+                          - [75.9128, 17.661]
+                          - [75.9128, 17.6616]
+                          - [75.912, 17.6616]
+                          - [75.912, 17.661]
+                leftOut: 17
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/accept-suggestion:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+    post:
+      operationId: acceptSuggestion
+      tags:
+        - site-outlines
+      summary: Accept the suggested site
+      description: >-
+        Takes all that the import suggests, as 1 change that 1 undo takes back: its outlines become plots, as accept-outlines makes them, and its obstacles are marked with their types. The obstacles are then checked (A61). Other shapes keep no mark, so confirming leaves them out (Q84).
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: The import's summary after the change.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteImport"
+              example:
+                id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
+                projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                state: draft
+                source:
+                  date: "2026-12-17T09:30:00Z"
+                  addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+                  coordinateSystem: WGS 84
+                  file:
+                    name: Solapur.kmz
+                    sizeBytes: 21874
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                    type: kmz
+                shapes:
+                  points: 0
+                  lines: 2
+                  areas: 23
+                  joinedPlots: 0
+                marked:
+                  plots: 6
+                  obstacles: 2
+                  leftOut: 17
+                defects:
+                  - place: 3
+                    name: P3_A
+                    kind: self-crossing
+                    state: repaired
+                    loop:
+                      value: 0.29
+                      unit: m2
+                    loopLimit:
+                      value: 1
+                      unit: m2
+                  - place: 5
+                    name: P5
+                    kind: other
+                    state: open
+                    reason: hole-cannot-be-cut
+                notShown: []
+                overlaps: []
+                splitPlots: []
+                shapesInside:
+                  - place: 3
+                    name: P3_A
+                    points: 0
+                    lines: 0
+                    areas: 17
+                linesToCheck: []
+                suggestedOutlines: 5
+                fewestPointsToJoin: 3
+                canUndo: true
+                canRedo: false
+                progress:
+                  suggestionOpen: false
+                  areasToFix: []
+                  plotsAccepted: 6
+                  plotsToFix:
+                    - place: 5
+                      name: P5
+                  obstaclesWithoutType: 0
+                  obstaclesChecked: true
+                  questionsOpen: 0
+                  questionsAnswered: 0
+                  readyToConfirm: false
+                nextRevision: 1
+                readiness:
+                  blockers:
+                    - kind: open-defect
+                      count: 1
+                  notices:
+                    - kind: unmarked
+                      count: 2
+                    - kind: inside-plot
+                      count: 17
+                version: 1
+                createdAt: "2026-12-17T09:30:00Z"
+                updatedAt: "2026-12-17T09:31:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
+            The import suggests no land, so there is nothing to accept (nothing-suggested).
           content:
             application/problem+json:
               schema:
@@ -1285,6 +1475,7 @@ paths:
                   canUndo: true
                   canRedo: false
                   progress:
+                    suggestionOpen: false
                     areasToFix: []
                     plotsAccepted: 6
                     plotsToFix:
@@ -1427,6 +1618,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
+                  suggestionOpen: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -1575,6 +1767,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
+                  suggestionOpen: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -1723,6 +1916,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
+                  suggestionOpen: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -1871,6 +2065,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
+                  suggestionOpen: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -2011,6 +2206,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
+                  suggestionOpen: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -2164,6 +2360,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
+                  suggestionOpen: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -2371,6 +2568,7 @@ paths:
                 canUndo: false
                 canRedo: true
                 progress:
+                  suggestionOpen: true
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -2498,6 +2696,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
+                  suggestionOpen: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -2625,6 +2824,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
+                  suggestionOpen: false
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -2751,6 +2951,7 @@ paths:
                 canUndo: false
                 canRedo: false
                 progress:
+                  suggestionOpen: true
                   areasToFix: []
                   plotsAccepted: 6
                   plotsToFix:
@@ -3943,6 +4144,60 @@ components:
         geometry:
           description: The outline to draw, after the automatic repairs.
           $ref: "#/components/schemas/Geometry"
+    SiteSuggestion:
+      type: object
+      description: >-
+        What an import suggests as the site.
+      additionalProperties: false
+      required:
+        - outlines
+        - obstacles
+        - leftOut
+      properties:
+        outlines:
+          type: array
+          description: The numbers of the suggested outlines that become plots, the largest first.
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+        obstacles:
+          type: array
+          description: The shapes that become obstacles, in the file's order. All of them, because the map shows them together.
+          items:
+            $ref: "#/components/schemas/SuggestedObstacle"
+        leftOut:
+          type: integer
+          format: int32
+          minimum: 0
+          description: How many other shapes confirming would leave out, once the suggestion is accepted.
+    SuggestedObstacle:
+      type: object
+      description: >-
+        A shape that is suggested as an obstacle, because its name starts with a word that stands for the type.
+      additionalProperties: false
+      required:
+        - place
+        - name
+        - type
+        - geometry
+      properties:
+        place:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The shape's place in the file's order.
+        name:
+          type: string
+          description: The shape's name, which is why it is suggested.
+        type:
+          $ref: "#/components/schemas/ObstacleType"
+        lineVoltage:
+          description: The voltage that a transmission line's name gives. Absent means not known.
+          $ref: "./shared.yaml#/components/schemas/Voltage"
+        geometry:
+          description: The shape to draw, after the automatic repairs.
+          $ref: "#/components/schemas/Geometry"
     OutlineMatch:
       type: object
       description: >-
@@ -4236,6 +4491,7 @@ components:
         What is done and what is left in an import from a file, as facts about the draft.
       additionalProperties: false
       required:
+        - suggestionOpen
         - areasToFix
         - plotsAccepted
         - plotsToFix
@@ -4245,6 +4501,9 @@ components:
         - questionsAnswered
         - readyToConfirm
       properties:
+        suggestionOpen:
+          type: boolean
+          description: Whether the review opens with the suggested site, which is while the import suggests land and the user has made no change (Q82). Undoing the only change makes it true again.
         areasToFix:
           type: array
           description: The areas that may be a boundary once the user resolves their defect, the largest first (A56). The outlines are then worked out again.

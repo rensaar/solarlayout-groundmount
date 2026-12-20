@@ -7,6 +7,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.PlotToFix as ApiPlotToFix
 
 internal fun ImportProgress.toResponse() =
     ApiImportProgress(
+        suggestionOpen = suggestionOpen,
         areasToFix = areasToFix.map { ApiAreaToFix(it.place, it.name) },
         plotsAccepted = plotsAccepted,
         plotsToFix = plotsToFix.map { ApiPlotToFix(it.place, it.name) },

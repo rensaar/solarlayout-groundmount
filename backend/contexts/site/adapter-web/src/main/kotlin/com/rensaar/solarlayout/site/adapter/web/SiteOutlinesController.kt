@@ -3,6 +3,7 @@ package com.rensaar.solarlayout.site.adapter.web
 import com.rensaar.solarlayout.site.adapter.web.api.AcceptOutlines
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImport
 import com.rensaar.solarlayout.site.adapter.web.api.SiteOutlinesApi
+import com.rensaar.solarlayout.site.adapter.web.api.SiteSuggestion
 import com.rensaar.solarlayout.site.adapter.web.api.SuggestedOutlinePage
 import com.rensaar.solarlayout.site.application.ListSuggestedOutlines
 import com.rensaar.solarlayout.site.application.SiteUseCases
@@ -12,7 +13,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 import com.rensaar.solarlayout.site.application.AcceptOutlines as AcceptOutlinesUseCase
 
-/** The outlines that a draft suggests as plots, and the shapes inside its plots. */
+/** The outlines that a draft suggests as plots, and the whole site that it suggests. */
 @RestController
 class SiteOutlinesController(
     private val site: SiteUseCases,
@@ -30,6 +31,14 @@ class SiteOutlinesController(
             }
         return ResponseEntity.ok(SuggestedOutlinePage(page.items.map { it.toResponse() }, next))
     }
+
+    override fun getSiteSuggestion(importId: String): ResponseEntity<SiteSuggestion> =
+        ResponseEntity.ok(site.getSuggestion(CurrentActor.get(), SiteImportId.parse(importId)).toResponse())
+
+    override fun acceptSuggestion(
+        ifMatch: String,
+        importId: String,
+    ): ResponseEntity<SiteImport> = ok(site.acceptSuggestion(CurrentActor.get(), draftRef(importId, ifMatch)))
 
     override fun acceptOutlines(
         ifMatch: String,

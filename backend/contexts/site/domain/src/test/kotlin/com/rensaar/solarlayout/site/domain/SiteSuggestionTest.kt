@@ -104,11 +104,12 @@ class SiteSuggestionTest {
 
         val accepted = draft.accept()
 
+        suggestions.suggestFor(draft).leftOut shouldBe accepted.leftOut.size
         accepted.shapes.map { it.mark } shouldContainExactly listOf(Mark.PLOT, Mark.OBSTACLE, Mark.OBSTACLE, null)
         accepted[2].type shouldBe ObstacleType.of(ObstacleKind.TRANSMISSION_LINE, Voltage(132_000.0))
         accepted[3].type shouldBe ObstacleType.of(ObstacleKind.BUILDING)
         accepted.obstaclesChecked shouldBe true
-        accepted.progress(null)?.readyToConfirm shouldBe true
+        accepted.progress(null, suggestions)?.readyToConfirm shouldBe true
         accepted.undo(now).let { it.shapes to it.obstaclesChecked } shouldBe (draft.shapes to false)
     }
 
@@ -117,7 +118,20 @@ class SiteSuggestionTest {
         val draft = draft("Pond" to rectangle(0, 0, 100, 100))
 
         draft.obstacles().shouldBeEmpty()
-        shouldThrow<ChangeRefused> { draft.accept() }.reason shouldBe Refusal.NO_SUCH_OUTLINE
+        shouldThrow<ChangeRefused> { draft.accept() }.reason shouldBe Refusal.NOTHING_SUGGESTED
+    }
+
+    @Test
+    fun `the suggestion is open until the user makes a change, and again once it is undone`() {
+        val draft = draft(land, "Pond" to rectangle(100, 100, 20, 20))
+
+        fun SiteImport.isOpen() = progress(null, suggestions)?.suggestionOpen
+
+        draft.isOpen() shouldBe true
+        draft.accept().isOpen() shouldBe false
+        draft.accept().undo(now).isOpen() shouldBe true
+        // A pond alone is no land to accept.
+        draft("Pond" to rectangle(0, 0, 100, 100)).isOpen() shouldBe false
     }
 
     private val walked =

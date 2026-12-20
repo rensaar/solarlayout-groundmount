@@ -37,7 +37,9 @@ class ProgressTest {
         ),
     )
 
-    private fun SiteImport.progressNow() = progress(startedFrom).shouldNotBeNull()
+    private val suggestions = SiteSuggestions(ObstacleWords(ObstacleWordList.words), SetbackRules(Setbacks.table))
+
+    private fun SiteImport.progressNow() = progress(startedFrom, suggestions).shouldNotBeNull()
 
     private fun SiteImport.areasToFix() = progressNow().areasToFix.map { it.place }
 
@@ -90,7 +92,7 @@ class ProgressTest {
                 now,
             )
 
-        draft.progress(current.number).shouldBeNull()
+        draft.progress(current.number, suggestions).shouldBeNull()
         shouldThrow<ChangeRefused> { draft.checkObstacles(now) }.reason shouldBe Refusal.SHAPES_ARE_FIXED
     }
 
@@ -158,7 +160,7 @@ class ProgressTest {
         // The obstacles are not checked, which does not stop it (A61).
         accepted.progressNow().readyToConfirm shouldBe true
         accepted.progressNow().plotsAccepted shouldBe 1
-        accepted.progress(currentRevision = 1)?.readyToConfirm shouldBe false
+        accepted.progress(currentRevision = 1, suggestions)?.readyToConfirm shouldBe false
     }
 
     @Test

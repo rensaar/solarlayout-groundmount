@@ -59,7 +59,7 @@ class SiteUseCasesTest {
     private val project = ProjectId.next(ids)
     private val site =
         SiteUseCases(
-            SiteStores(imports, sites, sites, fakeSetbacks),
+            SiteStores(imports, sites, sites, fakeSetbacks, fakeWordList),
             LandFiles(storage, FakeLandFileReader()),
             { _, id -> id == project },
             SiteRules(DefaultNames { mark, number -> "$mark $number" }, TimeZones { ZoneId.of("Asia/Kolkata") }),
@@ -431,7 +431,7 @@ class SiteUseCasesTest {
             }
         val startEdit =
             StartImportFromCurrentRevision(
-                SiteStores(late, sites, sites, fakeSetbacks),
+                SiteStores(late, sites, sites, fakeSetbacks, fakeWordList),
                 SiteRules({ _, _ -> "" }, { ZoneId.of("UTC") }),
                 ports.common,
             )
@@ -539,6 +539,7 @@ class SiteUseCasesTest {
             shouldThrow<AccessDenied> { change(reader, draft.ref()) }
         }
         shouldThrow<AccessDenied> { site.acceptOutlines(reader, AcceptOutlines.Command(draft.ref(), setOf(1))) }
+        shouldThrow<AccessDenied> { site.acceptSuggestion(reader, draft.ref()) }
         shouldThrow<AccessDenied> { startUpload(reader, StartLandFileUpload.Command("land.kml", 1)) }
         shouldThrow<AccessDenied> { site.getImport(nobody, draft.id) }
         shouldThrow<AccessDenied> { site.getSite(nobody, project) }
@@ -548,6 +549,7 @@ class SiteUseCasesTest {
         shouldThrow<AccessDenied> { site.listChanges(nobody, ListSiteChanges.Query(draft.id, 0, 10)) }
         val candidates = ListMatchCandidates.Query(draft.id, PlotId.next(ids))
         shouldThrow<AccessDenied> { site.listCandidates(nobody, candidates) }
+        shouldThrow<AccessDenied> { site.getSuggestion(nobody, draft.id) }
         shouldThrow<AccessDenied> { site.getPreview(nobody, GetBuildableAreaPreview.Query(SiteId.next(ids), 1)) }
         events.shouldBeEmpty()
     }
@@ -560,6 +562,7 @@ class SiteUseCasesTest {
             },
             sites,
             fakeSetbacks,
+            fakeWordList,
         )
 
     private fun line() = ObstacleDescription(ObstacleKind.TRANSMISSION_LINE)

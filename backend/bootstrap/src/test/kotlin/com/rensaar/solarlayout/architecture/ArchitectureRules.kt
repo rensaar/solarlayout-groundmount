@@ -34,6 +34,7 @@ object ArchitectureRules {
             "GlobalInverterEntity",
             "GlobalInverterRevisionEntity",
             "DefaultSetbackEntity",
+            "ObstacleWordEntity",
         )
 
     /**

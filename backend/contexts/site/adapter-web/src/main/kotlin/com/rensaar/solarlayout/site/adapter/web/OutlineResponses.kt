@@ -2,7 +2,11 @@ package com.rensaar.solarlayout.site.adapter.web
 
 import com.rensaar.solarlayout.site.adapter.web.api.MarkOffCause
 import com.rensaar.solarlayout.site.adapter.web.api.MarkedShapes
+import com.rensaar.solarlayout.site.adapter.web.api.SiteSuggestion
+import com.rensaar.solarlayout.site.adapter.web.api.SuggestedObstacle
+import com.rensaar.solarlayout.site.adapter.web.api.SuggestedObstacleLineVoltage
 import com.rensaar.solarlayout.site.adapter.web.api.SuggestedOutlineArea
+import com.rensaar.solarlayout.site.application.GetSiteSuggestion
 import com.rensaar.solarlayout.site.application.ListSuggestedOutlines
 import com.rensaar.solarlayout.site.application.MarkShapes
 import com.rensaar.solarlayout.site.domain.ShapesInside
@@ -26,6 +30,27 @@ internal fun ListSuggestedOutlines.Item.toResponse() =
         name = name,
         match = match?.let { ApiOutlineMatch(it.id.toString(), it.name, it.isPiece, it.shapeChanged) },
     )
+
+internal fun GetSiteSuggestion.Result.toResponse(): SiteSuggestion {
+    val geometry = import.shapes.associate { it.place to it.shape }
+    return SiteSuggestion(
+        outlines = suggestion.outlines.map { import.suggestedOutlines.indexOf(it) + 1 },
+        obstacles =
+            suggestion.obstacles.map {
+                SuggestedObstacle(
+                    place = it.place,
+                    name = it.name,
+                    type = it.type.toResponse(),
+                    geometry = geometry.getValue(it.place).toGeometry(),
+                    lineVoltage =
+                        it.type.lineVoltage?.let { voltage ->
+                            SuggestedObstacleLineVoltage(voltage.volts, SuggestedObstacleLineVoltage.Unit.V)
+                        },
+                )
+            },
+        leftOut = suggestion.leftOut,
+    )
+}
 
 internal fun ShapesInside.toResponse() = ApiShapesInside(place, points, lines, areas, name)
 

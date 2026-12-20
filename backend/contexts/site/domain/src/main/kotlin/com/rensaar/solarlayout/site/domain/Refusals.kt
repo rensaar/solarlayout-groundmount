@@ -43,6 +43,9 @@ enum class Refusal {
     /** The import suggests no outline with this number. */
     NO_SUCH_OUTLINE,
 
+    /** The import suggests no land, so there is no site to accept (Q84). */
+    NOTHING_SUGGESTED,
+
     /** The user has made no change, or has undone each of them (Q78). */
     NOTHING_TO_UNDO,
 

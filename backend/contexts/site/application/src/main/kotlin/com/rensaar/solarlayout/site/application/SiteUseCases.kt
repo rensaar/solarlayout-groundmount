@@ -2,10 +2,12 @@ package com.rensaar.solarlayout.site.application
 
 import com.rensaar.solarlayout.application.CommonPorts
 import com.rensaar.solarlayout.site.domain.DefaultNames
+import com.rensaar.solarlayout.site.domain.ObstacleWords
 import com.rensaar.solarlayout.site.domain.SetbackRules
 import com.rensaar.solarlayout.site.domain.SiteId
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteRevision
+import com.rensaar.solarlayout.site.domain.SiteSuggestions
 import com.rensaar.solarlayout.site.domain.TimeZones
 
 /** Where the site context keeps what it knows. */
@@ -14,6 +16,7 @@ class SiteStores(
     val sites: SiteRepository,
     val revisions: SiteRevisionRepository,
     private val setbacks: DefaultSetbacks,
+    private val wordList: WordList,
 ) {
     /** The revision that an import started from; null for a project that had no site. */
     internal fun startOf(import: SiteImport): SiteRevision? = startOf(import.siteId, import.startedFrom)
@@ -27,6 +30,9 @@ class SiteStores(
 
     /** The default setbacks as rules. Call it inside a transaction. */
     fun setbackRules() = SetbackRules(setbacks.all())
+
+    /** What suggests a site in a draft. Call it inside a transaction. */
+    internal fun siteSuggestions() = SiteSuggestions(ObstacleWords(wordList.all()), setbackRules())
 }
 
 /** What the domain asks the outside world: the words for a default name, and the time zone of a place. */
@@ -55,10 +61,12 @@ class SiteUseCases(
     val listChanges = ListSiteChanges(stores, ports)
     val listCandidates = ListMatchCandidates(stores, ports)
     val listOutlines = ListSuggestedOutlines(stores, ports)
+    val getSuggestion = GetSiteSuggestion(stores, ports)
     val listInMapArea = ListShapesInMapArea(stores, ports)
 
     val mark = MarkShapes(drafts)
     val acceptOutlines = AcceptOutlines(drafts)
+    val acceptSuggestion = AcceptSuggestion(drafts, stores)
     val joinPoints = JoinPoints(drafts)
     val resolve = ResolveDefect(drafts)
     val undoRepair = UndoRepair(drafts)

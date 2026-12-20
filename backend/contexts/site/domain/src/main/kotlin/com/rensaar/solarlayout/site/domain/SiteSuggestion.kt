@@ -15,6 +15,8 @@ data class SiteSuggestion(
     val outlines: List<SuggestedOutline>,
     /** In the file's order. */
     val obstacles: List<SuggestedObstacle>,
+    /** How many other shapes a confirmation would leave out, once this is accepted. */
+    val leftOut: Int,
 )
 
 /** Suggests the plots and the obstacles of a file by its drawing and its names, on a best-effort basis (Q82, Q83). */
@@ -24,8 +26,13 @@ class SiteSuggestions(
 ) {
     fun suggestFor(import: SiteImport): SiteSuggestion {
         val outlines = landOf(import)
-        return SiteSuggestion(outlines, if (outlines.isEmpty()) emptyList() else obstaclesNear(import, outlines))
+        val obstacles = if (outlines.isEmpty()) emptyList() else obstaclesNear(import, outlines)
+        val taken = outlines.flatMap { it.places }.toSet() + obstacles.map { it.place }
+        return SiteSuggestion(outlines, obstacles, leftOut = import.leftOut.count { it.place !in taken })
     }
+
+    /** Whether there is a site to accept in the [import]. */
+    internal fun suggestsLand(import: SiteImport) = landOf(import).isNotEmpty()
 
     /** The outlines without a pond or a road, and without the small boxes that belong to the drawing. */
     private fun landOf(import: SiteImport): List<SuggestedOutline> {
@@ -84,7 +91,7 @@ fun SiteImport.acceptSuggestion(
 ): SiteImport =
     changeShapes(at, UserAction.ACCEPT_SUGGESTION) {
         val (outlines, obstacles) = suggestions.suggestFor(this)
-        refuseUnless(outlines.isNotEmpty(), Refusal.NO_SUCH_OUTLINE)
+        refuseUnless(outlines.isNotEmpty(), Refusal.NOTHING_SUGGESTED)
         val land = outlines.fold(this) { draft, next -> draft.copy(shapes = draft.accepting(next, names, current)) }
         val marked =
             obstacles.map { (place, name, type) ->
