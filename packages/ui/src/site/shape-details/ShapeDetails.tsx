@@ -31,7 +31,8 @@ import { formatCount } from "../../lib/count";
 import { useMergedRefs } from "../../lib/refs";
 import { fill, plural } from "../../lib/words";
 import { MapSwatch, type SiteShape } from "../site-map";
-import { formatArea, formatLength, sizeGiven } from "../site-map/describe";
+import { sizeGiven } from "../site-map/describe";
+import { formatArea, formatLength } from "../size";
 import type { ShapeFacts } from "./obstacle-facts";
 import { ObstacleFacts } from "./ObstacleFacts";
 import { shared } from "./shared";
@@ -62,8 +63,6 @@ export interface ShapeDetailsProps extends Omit<
   onChange: (facts: ShapeFacts) => void;
   /** Fly the map to the selection. */
   onShow?: () => void;
-  /** The shape's open defects and repairs, such as an `OpenBoundary` or a `RepairDone`. */
-  problems?: ReactNode;
   /**
    * The marks the shapes may have, from the API's `marks`. Each one missing is
    * turned off in Use. With neither, only Leave out is possible, and it says
@@ -121,7 +120,6 @@ export function ShapeDetails({
   shapes,
   onChange,
   onShow,
-  problems,
   marks = BOTH,
   markOff,
   ref,
@@ -274,11 +272,6 @@ export function ShapeDetails({
               onChange={onChange}
               words={words}
             />
-          </InspectorSection>
-        ) : null}
-        {problems ? (
-          <InspectorSection title={details.problems}>
-            <div className="grid gap-2">{problems}</div>
           </InspectorSection>
         ) : null}
       </div>

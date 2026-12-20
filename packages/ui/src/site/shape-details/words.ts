@@ -6,41 +6,6 @@ interface Panel {
   body: string;
 }
 
-/** The part of the app's catalog that the problems and their fixes show. */
-export interface FixWords {
-  fix: {
-    show: string;
-    openBoundary: Panel & { undone: string; action: string };
-    crossing: Panel & {
-      undone: string;
-      choice: string;
-      keep: string;
-      larger: string;
-      action: string;
-    };
-    repairDone: { gap: string; loop: string; hole: string; undo: string };
-    proposedMatch: Panel & {
-      bodyDistance: string;
-      confirm: string;
-      another: string;
-      markAsNew: string;
-    };
-    choosingMatch: Panel & {
-      bodyDistance: string;
-      cancel: string;
-    };
-    joinedPlot: Panel & { accept: string; change: string; leaveOut: string };
-    other: {
-      tooFewCorners: Panel;
-      holeCannotBeCut: Panel;
-      holeCutUndone: Panel;
-      loopInAHole: Panel & { noArea: Panel };
-      unknown: Panel;
-    };
-  };
-  details: { leaveOut: string };
-}
-
 /** Why a line's voltage is to check. */
 export interface VoltageWords {
   voltageNotKnown: Panel;
@@ -68,7 +33,6 @@ export interface ShapeDetailsWords {
     notMarkedMany: string;
     onlyLeaveOut: string;
     markOff: { pointNotPlot: string; joinedPointsPlotOnly: string };
-    problems: string;
     plots: Plural;
     obstacles: Plural;
     name: string;

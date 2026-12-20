@@ -68,7 +68,7 @@ export interface ObstacleListWords {
     obstacles: {
       keep: Plural;
       without: string;
-      list: { label: string; more: string };
+      list: { label: string; more: string; rest: Plural };
       missing: { "no-type": string; "no-height": string };
     };
   };

@@ -136,8 +136,6 @@ export interface SiteBackend {
   suggestedOutlines(importId: string): Promise<SuggestedOutline[]>;
   /** Marks these suggested outlines as plots, by their numbers. */
   acceptOutlines(draft: DraftRef, numbers: number[]): Promise<ReviewOutcome>;
-  /** Leaves out each shape inside this plot that has no mark. */
-  leaveOutRest(draft: DraftRef, plot: number): Promise<ReviewOutcome>;
   /** Marks the selected shapes. Obstacles may get their type in the same change. */
   mark(
     draft: DraftRef,

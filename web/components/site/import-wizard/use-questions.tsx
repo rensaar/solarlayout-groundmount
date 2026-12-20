@@ -88,6 +88,7 @@ export function useQuestions(w: Wizard): Stage {
     };
     return {
       screen: `${key}-pick`,
+      list: true,
       panel: (
         <StepPanel
           kicker={kicker}

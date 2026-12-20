@@ -1,5 +1,4 @@
 import { type ComponentProps, useState } from "react";
-import { Button } from "@rensaar/ui";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { formatCount } from "../../../src/lib/count";
@@ -314,13 +313,12 @@ export const NarrowerFilter = meta.story({
   },
 });
 
-/** The shapes inside 1 plot: the chip names the plot, and 1 button deals with the rest. */
+/** The shapes inside 1 plot: the chip names the plot. */
 export const InsideAPlot = meta.story({
   args: {
     filter: "inside-plot",
     filteredIds: ["tree-1", "tree-2"],
     insidePlot: { name: "Plot 2", count: 2 },
-    filterAction: <Button size="sm">{words.review.leaveOutRest}</Button>,
   },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
@@ -334,12 +332,6 @@ export const InsideAPlot = meta.story({
     await expect(c.getByRole("status")).toHaveTextContent(
       plural(2, filters.insidePlot.found),
     );
-    // The button stands clear of the count, also in a narrow panel.
-    const count = c.getByRole("status").getBoundingClientRect();
-    const button = c
-      .getByRole("button", { name: words.review.leaveOutRest })
-      .getBoundingClientRect();
-    await expect(count.top).toBeGreaterThanOrEqual(button.bottom);
   },
 });
 

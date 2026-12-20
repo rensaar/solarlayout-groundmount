@@ -282,6 +282,7 @@ export function useBoundary(w: Wizard): Stage {
   };
   return {
     screen: "choose-land",
+    list: true,
     panel: (
       <ChooseLand
         shapes={shapes}

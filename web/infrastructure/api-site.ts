@@ -161,14 +161,6 @@ export function apiSite(client: ApiClient): SiteBackend {
       return reviewOutcome(answer);
     },
 
-    async leaveOutRest(draft, plot) {
-      const answer = await api.POST(
-        "/v1/site-imports/{importId}/shapes/{place}/leave-out-rest",
-        { params: atPlace(draft, plot) },
-      );
-      return reviewOutcome(answer);
-    },
-
     async mark(draft, selection, mark, type) {
       const answer = await api.POST("/v1/site-imports/{importId}/mark", {
         params: ifMatch(draft),

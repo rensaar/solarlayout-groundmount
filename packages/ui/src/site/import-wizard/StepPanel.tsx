@@ -104,7 +104,7 @@ export function StepPanel({
           {way}
         </div>
       )}
-      <div className="flex shrink-0 gap-2 border-t border-default p-3 @tablet/review:px-5">
+      <div className="flex shrink-0 gap-1 border-t border-default p-3">
         {back ? (
           <Button
             variant="ghost"

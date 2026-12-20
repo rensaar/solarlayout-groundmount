@@ -56,7 +56,7 @@ export function ImportWizard({
   );
   const [said, setSaid] = useState<{ text: string; undo: () => void }>();
   const [discarding, setDiscarding] = useState(false);
-  const steps = stepsOf(draft.progress ?? first);
+  const steps = stepsOf(draft.progress ?? first, Object.values(now.facts));
   const at = currentStep(steps, chosen);
   const ref = { projectId, importId: draft.id };
   const undo = () => {
@@ -136,6 +136,7 @@ export function ImportWizard({
         }
         onDiscard={() => setDiscarding(true)}
         screen={screen}
+        list={stage.list ?? false}
         pending={changes.pending}
         map={
           <SiteMap
@@ -146,6 +147,7 @@ export function ImportWizard({
             selectedIds={NONE}
             onSelectedIdsChange={ignore}
             tools={false}
+            startAt={focus}
             imagery={siteImagery}
             toasts={<ToastViewport within="map" />}
             {...stage.map}

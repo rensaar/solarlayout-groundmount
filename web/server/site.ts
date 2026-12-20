@@ -123,10 +123,6 @@ export async function acceptOutlines(draft: DraftRef, numbers: number[]) {
   return commands.acceptOutlines(await site(), draft, numbers);
 }
 
-export async function leaveOutRest(draft: DraftRef, plot: number) {
-  return commands.leaveOutRest(await site(), draft, plot);
-}
-
 export async function joinPoints(draft: DraftRef, selection: Selection) {
   return commands.joinPoints(await site(), draft, selection);
 }

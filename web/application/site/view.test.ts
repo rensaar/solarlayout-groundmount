@@ -1,22 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { SiteShape } from "@solarlayout/ui/site/site-map";
-import {
-  descriptionOf,
-  formatArea,
-  formatLength,
-  formatLimit,
-  revisionsShown,
-  siteShapes,
-} from "./view";
+import { descriptionOf, formatLimit, revisionsShown, siteShapes } from "./view";
 
 describe("site values", () => {
-  it("shows land in hectares and lengths in metres, with Indian grouping", () => {
-    expect(formatArea({ value: 1_124_000, unit: "m2" })).toBe("112.4 ha");
-    expect(formatArea({ value: 123_456_789, unit: "m2" })).toBe("12,345.7 ha");
-    expect(formatLength({ value: 9120.4, unit: "m" })).toBe("9,120 m");
-    expect(formatLength({ value: 0.4, unit: "m" })).toBe("0.4 m");
-  });
-
   it("writes the land file limit as the API's problems do, in binary megabytes", () => {
     expect(formatLimit(25 * 1024 * 1024)).toBe("25 MB");
     expect(formatLimit(512 * 1024)).toBe("0.5 MB");

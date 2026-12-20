@@ -148,7 +148,10 @@ function repairsOf(w: Pick<Wizard, "shapes" | "facts">): MadeRepair[] {
                   : fix.repair?.kind === "loop"
                     ? fill(check.repairs.loop, {
                         name,
-                        area: squareMetres(fix.repair.area),
+                        area: formatArea({
+                          value: fix.repair.area,
+                          unit: "m2",
+                        }),
                       })
                     : fill(check.repairs.hole, { name }),
             },
@@ -157,7 +160,3 @@ function repairsOf(w: Pick<Wizard, "shapes" | "facts">): MadeRepair[] {
     );
   });
 }
-
-// A loop removed without asking is far below a hectare.
-const small = new Intl.NumberFormat("en-IN", { maximumSignificantDigits: 2 });
-const squareMetres = (value: number) => `${small.format(value)} m²`;

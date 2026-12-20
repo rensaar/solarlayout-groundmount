@@ -13,6 +13,8 @@ export interface Stage {
   screen: string;
   panel: ReactNode;
   map?: Partial<SiteMapProps>;
+  /** The panel is a long list, which needs the room on a phone. */
+  list?: boolean;
   /** The shapes that the map flies to when the screen opens. */
   focus?: readonly string[];
 }

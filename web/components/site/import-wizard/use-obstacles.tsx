@@ -66,7 +66,11 @@ export function useObstacles(w: Wizard): Stage & {
           missing: (facts[shape.id]?.blockers ?? []).filter(
             (it) => it === "no-type" || it === "no-height",
           ),
-        })),
+        }))
+        // What still needs a fact comes first.
+        .sort(
+          (a, b) => Number(b.missing.length > 0) - Number(a.missing.length > 0),
+        ),
     [shapes, facts],
   );
   const show = (what: "list" | "mark" | { id: string }) => {
@@ -219,6 +223,7 @@ export function useObstacles(w: Wizard): Stage & {
   return {
     show,
     screen: "mark-obstacles",
+    list: true,
     panel: (
       <MarkObstacles
         shapes={shapes}

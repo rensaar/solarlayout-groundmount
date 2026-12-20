@@ -65,14 +65,6 @@ export async function acceptOutlines(
   return site.acceptOutlines(draft, numbers);
 }
 
-export async function leaveOutRest(
-  site: SiteBackend,
-  draft: DraftRef,
-  plot: number,
-) {
-  return site.leaveOutRest(draft, plot);
-}
-
 export async function joinPoints(
   site: SiteBackend,
   draft: DraftRef,

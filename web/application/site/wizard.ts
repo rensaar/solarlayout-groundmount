@@ -16,12 +16,28 @@ export interface Step {
   open: boolean;
 }
 
-/** The steps in order. Questions is one only when there are some, open or answered. */
-export function stepsOf(progress: ImportProgress): Step[] {
+/** A plot that the user cannot have yet, because its boundary has a problem. */
+const isPlotToFix = ({ mark, blockers }: DraftShape) =>
+  mark === "plot" && blockers.includes("open-defect");
+
+/**
+ * The steps in order. Questions is one only when there are some, open or
+ * answered. The backend counts a plot's problem as a question, but it is
+ * about the boundary, so it belongs to the first step.
+ */
+export function stepsOf(
+  progress: ImportProgress,
+  shapes: readonly DraftShape[] = [],
+): Step[] {
   const { areasToFix, plotsAccepted, obstaclesChecked } = progress;
-  const { questionsOpen, questionsAnswered } = progress;
+  const { questionsAnswered } = progress;
+  const plotsToFix = shapes.filter(isPlotToFix).length;
+  const questionsOpen = progress.questionsOpen - plotsToFix;
   const steps: Omit<Step, "open">[] = [
-    { id: "boundary", done: plotsAccepted > 0 && areasToFix.length === 0 },
+    {
+      id: "boundary",
+      done: plotsAccepted > 0 && areasToFix.length === 0 && plotsToFix === 0,
+    },
     { id: "obstacles", done: obstaclesChecked },
     ...(questionsOpen + questionsAnswered > 0
       ? [{ id: "questions" as const, done: questionsOpen === 0 }]
@@ -55,11 +71,7 @@ export function boundaryView(
   outlines: readonly Pick<SuggestedOutline, "place" | "accepted">[],
   areasToFix: readonly { place: number }[],
 ): BoundaryView {
-  const fix =
-    areasToFix[0] ??
-    shapes.find(
-      (it) => it.mark === "plot" && it.blockers.includes("open-defect"),
-    );
+  const fix = areasToFix[0] ?? shapes.find(isPlotToFix);
   if (fix) return { kind: "fix", place: fix.place };
   const accepted = new Set(
     outlines.filter((it) => it.accepted).map((it) => it.place),

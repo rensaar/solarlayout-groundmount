@@ -201,12 +201,6 @@ export async function acceptOutlines(request: unknown): Promise<ReviewStep> {
   return stepOf(input, await site.acceptOutlines(refOf(input), input.numbers));
 }
 
-/** Leaves out each shape inside a plot that nobody has marked. */
-export async function leaveOutRest(request: unknown): Promise<ReviewStep> {
-  const input = shapeSchema.parse(request);
-  return stepOf(input, await site.leaveOutRest(refOf(input), input.place));
-}
-
 export async function joinPoints(request: unknown): Promise<ReviewStep> {
   const input = joinSchema.parse(request);
   return stepOf(

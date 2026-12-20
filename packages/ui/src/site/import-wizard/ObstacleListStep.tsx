@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { ChevronRight, TriangleAlert } from "lucide-react";
-import { Icon } from "@rensaar/ui";
+import { Button, Icon } from "@rensaar/ui";
 import { plural } from "../../lib/words";
 import { MapSwatch, type SiteShape } from "../site-map";
 import { sizeGiven } from "../site-map/describe";
@@ -27,6 +28,9 @@ export interface ObstacleListStepProps {
   pending?: boolean;
 }
 
+/** Rows shown at a time: a file can have thousands of obstacles. */
+const PAGE = 100;
+
 /** The obstacles marked so far. Each opens to check or correct it. */
 export function ObstacleListStep({
   words,
@@ -40,6 +44,8 @@ export function ObstacleListStep({
   pending = false,
 }: ObstacleListStepProps) {
   const say = words.wizard.obstacles;
+  const [shown, setShown] = useState(PAGE);
+  const rest = Math.min(PAGE, obstacles.length - shown);
   return (
     <StepPanel
       title={title}
@@ -56,7 +62,7 @@ export function ObstacleListStep({
       pending={pending}
     >
       <ul aria-label={say.list.label} className="grid">
-        {obstacles.map(({ shape, missing }) => (
+        {obstacles.slice(0, shown).map(({ shape, missing }) => (
           <li key={shape.id}>
             <button
               type="button"
@@ -98,6 +104,16 @@ export function ObstacleListStep({
           </li>
         ))}
       </ul>
+      {rest > 0 ? (
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setShown(shown + PAGE);
+          }}
+        >
+          {plural(rest, say.list.rest)}
+        </Button>
+      ) : null}
     </StepPanel>
   );
 }

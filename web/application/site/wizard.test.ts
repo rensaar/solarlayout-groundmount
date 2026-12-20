@@ -50,6 +50,14 @@ describe("the steps of an import", () => {
     expect(at({ ...checked, areasToFix: [{ place: 4 }] })).toBe("boundary");
   });
 
+  it("ask about a plot's problem in the first step, not among the questions", () => {
+    const plot = shape(2, { mark: "plot", blockers: ["open-defect"] });
+    const left = { plotsAccepted: 1, obstaclesChecked: true, questionsOpen: 1 };
+    const steps = stepsOf(progress(left), [plot]);
+    expect(currentStep(steps)).toBe("boundary");
+    expect(steps.map((it) => it.id)).not.toContain("questions");
+  });
+
   it("stay where the user went back to, unless that step is locked now", () => {
     const steps = stepsOf(progress({ plotsAccepted: 2 }));
     expect(currentStep(steps, "boundary")).toBe("boundary");

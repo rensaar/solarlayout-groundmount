@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type {
-  Defect,
-  DraftShape,
-  Part,
-  SiteImport,
-  SuggestedOutline,
-} from "@/domain/site";
-import { fixesOf, pickTagOf, resolvedIn } from "./fixes";
+import type { Defect, DraftShape, Part } from "@/domain/site";
+import { fixesOf, pickTagOf } from "./fixes";
 
 const m = (value: number) => ({ value, unit: "m" as const });
 const m2 = (value: number) => ({ value, unit: "m2" as const });
@@ -132,31 +126,5 @@ describe("why a shape can or cannot replace a plot or obstacle", () => {
       cause: "overlap",
       overlap: 0.93,
     });
-  });
-});
-
-describe("where the count of things to resolve leads", () => {
-  const blockers = (...kinds: string[]) =>
-    ({
-      readiness: { blockers: kinds.map((kind) => ({ kind, count: 1 })) },
-    }) as unknown as SiteImport;
-  const open = { accepted: false } as SuggestedOutline;
-  const accepted = { accepted: true } as SuggestedOutline;
-
-  it("is the shapes, when a blocker is about a shape", () => {
-    expect(resolvedIn(blockers("no-plot", "open-defect"), [open])).toBe(
-      "shapes",
-    );
-  });
-
-  it("is the outlines, when no plot is marked and an outline can be accepted", () => {
-    expect(resolvedIn(blockers("no-plot"), [accepted, open])).toBe("outlines");
-  });
-
-  it("is the summary otherwise, never an empty list", () => {
-    expect(resolvedIn(blockers("no-plot"), [accepted])).toBe("summary");
-    expect(resolvedIn(blockers("out-of-date", "no-plot"), [open])).toBe(
-      "summary",
-    );
   });
 });

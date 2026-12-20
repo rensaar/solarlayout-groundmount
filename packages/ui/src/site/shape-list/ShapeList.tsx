@@ -93,8 +93,6 @@ export interface ShapeListProps extends Omit<
   readiness?: Readiness;
   /** For the "inside-plot" filter: the plot it is about, and the API's count of what is inside. */
   insidePlot?: { name: string; count: number };
-  /** A button for what a narrower filter lists, beside its count: "Leave out the rest". */
-  filterAction?: ReactNode;
   /** What the flags say: problems, or in Changes what is new. Default "use". */
   view?: SiteMapView;
   /** Choosing a shape as the answer to something, here or on the map. */
@@ -170,7 +168,6 @@ export function ShapeList({
   filteredIds,
   readiness,
   insidePlot,
-  filterAction,
   view = "use",
   pick,
   choosing,
@@ -634,7 +631,6 @@ export function ShapeList({
                   className="mr-1 focus-visible:focus-inside"
                 />
               </span>
-              {narrowCount > 0 ? filterAction : null}
               <span role="status" className="basis-full text-sm text-muted">
                 {plural(narrowCount, named.found)}
               </span>

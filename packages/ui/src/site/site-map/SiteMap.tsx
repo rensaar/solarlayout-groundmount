@@ -148,6 +148,8 @@ export interface SiteMapProps extends Omit<
   buildable?: Buildable;
   /** P, O and L mark the selection as a plot, an obstacle or left out. */
   onMark?: (use: ShapeUse) => void;
+  /** The shapes to show first, such as the one being asked about. Without them the map starts on everything. */
+  startAt?: readonly string[];
   /** Choosing a shape as the answer to something. */
   pick?: SiteMapPick;
   /** What a fix would do. */
@@ -269,6 +271,7 @@ export function SiteMap({
   buildable,
   onMark,
   pick,
+  startAt,
   preview,
   outlines,
   bar,
@@ -286,7 +289,7 @@ export function SiteMap({
   const surface = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const icons = useRef<HTMLDivElement>(null);
-  const { compact } = useCanvasSize(own);
+  const { compact, short, tight } = useCanvasSize(own);
 
   const [ownTool, setOwnTool] = useState<SiteMapTool>("pan");
   const tool = tools ? (toolProp ?? ownTool) : "pan";
@@ -485,27 +488,6 @@ export function SiteMap({
 
   // --- Moving --------------------------------------------------------------
 
-  const start = useRef<() => void>(undefined);
-  useEffect(() => {
-    start.current = () => {
-      if (!map || !own.current) return;
-      const t = readMapTokens(own.current);
-      fitTo(
-        map,
-        shapes.flatMap((s) => extentOf(s, view)),
-        {
-          padding: fitPadding(own.current, t, compact),
-          duration: 0,
-          maxZoom: startZoom(t),
-        },
-      );
-    };
-  });
-  // The controls come with the map, so only now is there something to clear.
-  useEffect(() => {
-    if (map) start.current?.();
-  }, [map]);
-
   const begin = useRef<() => void>(undefined);
   useEffect(() => {
     begin.current = () => {
@@ -514,7 +496,7 @@ export function SiteMap({
   });
 
   const flyTo = useCallback(
-    (drawn: readonly ShapeGeometry[], marked = false) => {
+    (drawn: readonly ShapeGeometry[], marked = false, duration = FLIGHT) => {
       const bounds = boundsOf(drawn);
       if (!map || !own.current || !bounds) return;
       const t = readMapTokens(own.current);
@@ -525,13 +507,13 @@ export function SiteMap({
           marked,
           (bounds[1] + bounds[3]) / 2,
         ),
-        duration: FLIGHT,
+        duration,
       });
     },
     [map, compact],
   );
   const fly = useCallback(
-    (ids?: readonly string[]) => {
+    (ids?: readonly string[], duration = FLIGHT) => {
       if (!map || !own.current) return;
       const t = readMapTokens(own.current);
       if (!ids) {
@@ -553,10 +535,35 @@ export function SiteMap({
           markerOf(s, view) !== undefined ||
           (s.use === "obstacle" && s.obstacleType !== undefined),
       );
-      flyTo(drawn, marked);
+      flyTo(drawn, marked, duration);
     },
     [map, byId, view, compact, flyTo],
   );
+  const start = useRef<() => void>(undefined);
+  useEffect(() => {
+    start.current = () => {
+      if (!map || !own.current) return;
+      if (startAt && startAt.length > 0) {
+        fly(startAt, 0);
+        return;
+      }
+      const t = readMapTokens(own.current);
+      fitTo(
+        map,
+        shapes.flatMap((s) => extentOf(s, view)),
+        {
+          padding: fitPadding(own.current, t, compact),
+          duration: 0,
+          maxZoom: startZoom(t),
+        },
+      );
+    };
+  });
+  // The controls come with the map, so only now is there something to clear.
+  useEffect(() => {
+    if (map) start.current?.();
+  }, [map]);
+
   useImperativeHandle(
     mapRef,
     () => ({
@@ -1063,7 +1070,8 @@ export function SiteMap({
         )}
       >
         <div className="pointer-events-auto grid min-w-0 justify-items-start gap-2">
-          {visible.length > MANY ? (
+          {/* A phone's map above a question has no room for it. */}
+          {visible.length > MANY && !(compact && short) ? (
             <div className="flex items-center gap-2 rounded-md px-3 py-1.5 text-sm text-strong glass-chrome">
               <Icon icon={Info} className="text-muted" />
               {zoom < DETAIL ? fill(words.inViewFar, { inView }) : inView}
@@ -1093,6 +1101,7 @@ export function SiteMap({
           <div className="pointer-events-auto flex-none">
             <MapZoom
               compact={compact}
+              fitOnly={tight}
               scale={scale}
               words={words}
               onScaleChange={(next) => {

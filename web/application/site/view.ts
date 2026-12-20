@@ -1,3 +1,7 @@
+import {
+  formatArea as areaText,
+  formatLength as lengthText,
+} from "@solarlayout/ui/site/size";
 import type { LandKind } from "./fixes";
 import type { ShapeFacts } from "@solarlayout/ui/site/shape-details";
 import type { SiteShape } from "@solarlayout/ui/site/site-map";
@@ -20,27 +24,11 @@ import type {
 // How the site screens show values: the brand book's map units, with Indian
 // grouping. Units and formats only: the backend decides every figure.
 
-const SQUARE_METRES_PER_HECTARE = 10_000;
+/** Land, such as a site or a plot: "112.4 ha", "210 m²". */
+export const formatArea = (area: Area) => areaText(area.value);
 
-const hectares = new Intl.NumberFormat("en-IN", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-const metres = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
-const shortMetres = new Intl.NumberFormat("en-IN", {
-  maximumFractionDigits: 1,
-});
-
-/** Land, such as a site or a plot: "112.4 ha". */
-export function formatArea(area: Area): string {
-  return `${hectares.format(area.value / SQUARE_METRES_PER_HECTARE)} ha`;
-}
-
-/** A length, such as an outer edge: "9,120 m". Below 1 m, such as a small gap: "0.4 m". */
-export function formatLength(length: Length): string {
-  const { value } = length;
-  return `${(value < 1 ? shortMetres : metres).format(value)} m`;
-}
+/** A length, such as an outer edge: "9,120 m". */
+export const formatLength = (length: Length) => lengthText(length.value);
 
 const BYTES_PER_MEGABYTE = 1024 * 1024;
 const megabytes = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 });
