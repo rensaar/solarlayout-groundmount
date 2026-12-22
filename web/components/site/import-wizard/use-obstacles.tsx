@@ -24,7 +24,7 @@ import {
   checkObstacles,
   describeShape,
   markShapes,
-} from "@/app/(app)/projects/site-actions";
+} from "@/components/site/actions";
 import type { SiteChange } from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { nameOf, type Stage, useChoice, type Wizard, sizeOf } from "./stage";

@@ -63,6 +63,12 @@ you use a Next.js API.
 - The backend is reached only through the generated client
   (`@solarlayout/api-client`), from `infrastructure/`, wired in `server/`. The session token
   comes from `getToken()` per request and is never cached.
+- The session token lasts about a minute, and a Server Action with an ended
+  one is lost. A component sends each action through `lib/send.ts`: import it
+  from the folder's `actions.ts` (`components/site/actions.ts`), or wrap one
+  from the `actions` prop in `sent()`, or in `read()` when it only reads.
+  ESLint enforces this. An action that could not be sent answers `undefined`,
+  and the person was told: leave the page as it is.
 
 ## Routes and screens
 

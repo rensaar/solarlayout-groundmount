@@ -11,7 +11,7 @@ import {
   markAsNew,
   markShapes,
   resolveDefect,
-} from "@/app/(app)/projects/site-actions";
+} from "@/components/site/actions";
 import { messages } from "@/lib/messages";
 import type { Change } from "../use-changes";
 import { nameOf, type Wizard } from "./stage";

@@ -17,7 +17,7 @@ import {
 } from "@/application/site/view";
 import type { SiteShape } from "@solarlayout/ui/site/site-map";
 import type { SiteImport } from "@/domain/site";
-import { rereadReview } from "@/app/(app)/projects/site-actions";
+import { rereadReview } from "@/components/site/actions";
 
 /**
  * The version each draft was last seen at in this tab. The browser's Back may
@@ -65,6 +65,7 @@ export function useReview({ now: first, geometry }: Review) {
           suggestion: steps,
         },
       });
+      if (!next) return;
       const current = changed ?? next.import;
       // A draft that closed meanwhile has no review: the page sends the person on.
       if (current?.state !== "draft") return router.refresh();

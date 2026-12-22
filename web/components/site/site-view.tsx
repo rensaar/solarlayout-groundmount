@@ -15,7 +15,7 @@ import {
   SiteRevisions,
 } from "@solarlayout/ui/site/site-revisions";
 import { SiteSummary } from "@solarlayout/ui/site/site-summary";
-import { originalFileOf } from "@/app/(app)/projects/site-actions";
+import { originalFileOf } from "@/components/site/actions";
 import { siteImagery } from "@/lib/imagery";
 import type { SiteImportOverview } from "@/domain/site";
 import { messages } from "@/lib/messages";
@@ -90,7 +90,7 @@ export function SiteView({
       siteId: site.id,
       number: revision.number,
     });
-    if (url !== null) window.location.assign(url);
+    if (url) window.location.assign(url);
   }
 
   return (

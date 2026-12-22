@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { Alert } from "@rensaar/ui";
-import type { Refused } from "@/app/(app)/projects/actions";
+import type { Refused } from "@/components/projects/actions";
 
 type Refusal = Refused["refusal"];
 

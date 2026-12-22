@@ -5,10 +5,7 @@ import { DropZone, FileItem, FileList } from "@rensaar/ui";
 import type { UploadFailure } from "@/application/site/file-problems";
 import { fill } from "@/application/projects/view";
 import { formatLimit } from "@/application/site/view";
-import {
-  startLandImport,
-  startLandUpload,
-} from "@/app/(app)/projects/site-actions";
+import { startLandImport, startLandUpload } from "@/components/site/actions";
 import { useLeaving } from "@/components/leaving";
 import { messages } from "@/lib/messages";
 import { opensPage } from "@/lib/opens-page";
@@ -71,6 +68,7 @@ export function LandUpload({
       fileName: file.name,
       sizeBytes: file.size,
     });
+    if (!target) return setStep({ state: "idle" });
     if (!target.ok)
       return setStep({ state: "failed", ...words(target.failure) });
     const sent = await fetch(target.value.url, {
@@ -93,6 +91,7 @@ export function LandUpload({
       fileName: file.name,
       idempotencyKey: key.current.value,
     });
+    if (!result) return setStep({ state: "idle" });
     if (!result.ok) setStep({ state: "failed", ...words(result.failure) });
   }
 

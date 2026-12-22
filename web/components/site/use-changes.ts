@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useEffect, useRef, useState } from "react";
-import type { ReviewStep } from "@/app/(app)/projects/site-actions";
+import type { ReviewStep } from "@/components/site/actions";
 import type { PassedOver, SiteImport } from "@/domain/site";
 import { opensPage } from "@/lib/opens-page";
 
@@ -9,7 +9,7 @@ import { opensPage } from "@/lib/opens-page";
 export type Change = (
   version: number,
   draft: SiteImport,
-) => Promise<ReviewStep | { ok: true; left: true }>;
+) => Promise<ReviewStep | { ok: true; left: true } | undefined>;
 
 /**
  * Sends a draft's changes to the backend 1 after another, each from the
@@ -41,6 +41,8 @@ export function useChanges(
   async function run(step: Change, done?: (passed: number) => void) {
     if (ended.current) return;
     const result = await step(latest.current.version, latest.current);
+    // It was not sent, and the person was told why.
+    if (!result) return;
     if (!result.ok) {
       if ("message" in result) setFailure(result.message);
       // Why it was refused may be in a draft that changed meanwhile.

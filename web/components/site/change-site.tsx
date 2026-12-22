@@ -26,7 +26,7 @@ import {
   MenuTrigger,
 } from "@rensaar/ui";
 import { ChevronDown, Ellipsis, FileUp, Pencil, Trash2 } from "lucide-react";
-import { removeSite, startSiteEdit } from "@/app/(app)/projects/site-actions";
+import { removeSite, startSiteEdit } from "@/components/site/actions";
 import { fill } from "@/application/projects/view";
 import { useLeaving } from "@/components/leaving";
 import { notify } from "@/components/notices";
@@ -49,12 +49,17 @@ export function useSiteEdit(projectId: string) {
     },
     [],
   );
-  const { askFirst } = useLeaving();
+  const { askFirst, stay } = useLeaving();
   const [, startTransition] = useTransition();
   return (target?: EditTarget) =>
     askFirst(() =>
       startTransition(() =>
-        startSiteEdit({ projectId, idempotencyKey: key.current, target }),
+        startSiteEdit({
+          projectId,
+          idempotencyKey: key.current,
+          target,
+          // An edit opens its page; the person is still here when it was not sent.
+        }).then(stay),
       ),
     );
 }
@@ -212,6 +217,7 @@ function AskToRemove({
         version: site.version,
         discards: rest.inProgress?.id,
       });
+      if (!outcome) return;
       startTransition(() => {
         if (!outcome.ok) return setRefused(outcome.message);
         show(false);

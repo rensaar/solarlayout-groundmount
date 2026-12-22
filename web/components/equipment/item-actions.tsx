@@ -18,6 +18,7 @@ import {
 import { Archive, Copy, FileUp } from "lucide-react";
 import type { EquipmentKind } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
+import { sent } from "@/lib/send";
 import type { ItemFormState } from "@/server/equipment-steps";
 import { FileImport, type FileActions } from "./file-import";
 
@@ -38,18 +39,19 @@ const d = e.detail;
 export function CopyItem({
   kind,
   source,
-  copy,
+  actions,
 }: {
   kind: EquipmentKind;
   source: string;
-  copy: FormAction;
+  actions: { copy: FormAction };
 }) {
   const key = useRef<string | null>(null);
   const [state, action, pending] = useActionState(
     async (previous: ItemFormState, form: FormData) => {
       key.current ??= crypto.randomUUID();
       form.set("idempotencyKey", key.current);
-      const next = await copy(previous, form);
+      const next = await sent(actions.copy)(previous, form);
+      if (!next) return {};
       if (next.message) key.current = null;
       return next;
     },
@@ -124,17 +126,21 @@ export function ReplaceFile({
 /** Archives the item after a confirmation that says what archiving keeps. */
 export function ArchiveItem({
   kind,
-  archive,
+  actions,
   id,
   version,
 }: {
   kind: EquipmentKind;
-  archive: FormAction;
+  actions: { archive: FormAction };
   id: string;
   version: number;
 }) {
   const k = e.kinds[kind];
-  const [state, action, pending] = useActionState(archive, {});
+  const [state, action, pending] = useActionState(
+    async (previous: ItemFormState, form: FormData) =>
+      (await sent(actions.archive)(previous, form)) ?? {},
+    {},
+  );
   return (
     <Dialog>
       <DialogTrigger asChild>

@@ -84,7 +84,7 @@ async function Item({
           />
           <ArchiveItem
             kind={kind}
-            archive={archiveItem}
+            actions={{ archive: archiveItem }}
             id={item.id}
             version={item.version}
           />

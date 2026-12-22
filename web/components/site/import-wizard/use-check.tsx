@@ -9,7 +9,7 @@ import { fill, plural } from "@/application/projects/view";
 import { fixesOf } from "@/application/site/fixes";
 import { removedIds, withChanges } from "@/application/site/shapes";
 import { formatArea, formatLength } from "@/application/site/view";
-import { undoRepair } from "@/app/(app)/projects/site-actions";
+import { undoRepair } from "@/components/site/actions";
 import { messages } from "@/lib/messages";
 import { nameOf, type Stage, type Wizard } from "./stage";
 

@@ -19,6 +19,17 @@ const STAFF = "staff_admin";
 
 export default clerkMiddleware(
   async (auth, request) => {
+    // A link click fetches its page in the background, where Clerk cannot
+    // repair an ended token: that takes a page load. This answer makes Next.js
+    // load the page in full, so the person reaches it. A person with no session
+    // is then led to sign-in, and back to the page they chose.
+    if (
+      (isAppRoute(request) || isAdminRoute(request)) &&
+      request.method === "GET" &&
+      request.headers.get("sec-fetch-dest") === "empty" &&
+      !(await auth()).userId
+    )
+      return new NextResponse(null, { status: 401 });
     if (isAppRoute(request)) await auth.protect();
     if (isAdminRoute(request)) {
       await auth.protect();
