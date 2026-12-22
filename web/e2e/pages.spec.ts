@@ -14,7 +14,7 @@ import {
   useTheme,
   valueOf,
 } from "./helpers";
-import { signInAsStaffUser, signInAsTestUser } from "./test-user";
+import { openPage, signInAsStaffUser, signInAsTestUser } from "./test-user";
 
 // Key screens: each loads in the chosen theme with its h1 and title, shows
 // the API's data, and axe passes. How Clerk's forms behave is Clerk's to test;
@@ -332,7 +332,7 @@ test("the site page's import window is closed when the person comes back", async
   await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
   // The contract's project with no change in progress, so a file can be imported.
-  await page.goto("/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w2a");
+  await openPage(page, "/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w2a");
   const site = page.getByRole("link", { name: messages.site.open });
   await site.click();
   await expect(page).toHaveURL(/\/site$/);
@@ -387,7 +387,7 @@ test("a capacity that is not a number is refused, not dropped", async ({
 }) => {
   await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
-  await page.goto("/projects/new");
+  await openPage(page, "/projects/new");
   const p = messages.projects;
   const capacity = page.getByRole("textbox", { name: p.form.capacity });
   await page.getByRole("textbox", { name: p.form.name }).fill("Bhadla");
@@ -404,7 +404,7 @@ test("Edit project opens the project with the cursor in its name, each time", as
 }) => {
   await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
-  await page.goto("/projects");
+  await openPage(page, "/projects");
   const p = messages.projects;
   const actions = page.getByRole("button", {
     name: fill(p.actionsFor, { name: "Bhadla Phase 2" }),
@@ -442,7 +442,7 @@ test("each section saves alone and keeps the other's unsaved text", async ({
   await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
   const id = ownProject();
-  await page.goto(`/projects/${id}`);
+  await openPage(page, `/projects/${id}`);
   const { form, edit } = messages.projects;
   const details = page.getByRole("region", { name: form.details.title });
   const contract = page.getByRole("region", { name: form.contract.title });
@@ -492,7 +492,7 @@ test("a project is archived, restored, and archived again to delete it", async (
   // Every archived project of the mock API has the same name.
   const inList = page.locator(`a[href="${path}"]`).filter({ visible: true });
 
-  await page.goto(path);
+  await openPage(page, path);
   await button(m.archiveProject).click();
   await inDialog(m.archiveProject).click();
   await expect(page).toHaveURL("/projects");
@@ -508,7 +508,7 @@ test("a project is archived, restored, and archived again to delete it", async (
   await button(m.archiveProject).click();
   await inDialog(m.archiveProject).click();
   await expect(page).toHaveURL("/projects");
-  await page.goto(path);
+  await openPage(page, path);
   await button(m.deleteProject).click();
   await inDialog(m.deleteProject).click();
   await expect(page).toHaveURL("/projects?state=archived");
@@ -525,7 +525,7 @@ test("a page with unsaved changes asks before the person leaves it", async ({
   await signInAsTestUser(page);
   const m = messages.projects;
   const { leave } = messages;
-  await page.goto("/projects");
+  await openPage(page, "/projects");
   await page
     .getByRole("link", { name: "Bhadla Phase 2" })
     .filter({ visible: true })
@@ -564,7 +564,7 @@ test("a removed site leaves with the import that the question names", async ({
   await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
   const { change, remove, add } = messages.site;
-  await page.goto(`/projects/${ownProject()}`);
+  await openPage(page, `/projects/${ownProject()}`);
   await page.getByRole("button", { name: change.action }).click();
   // An import is in review, so the site cannot change in another way.
   await expect(page.getByRole("menuitem")).toHaveText([change.remove]);
@@ -584,7 +584,7 @@ test("a removal asks again when a colleague started an import after the question
   const { change, remove, add } = messages.site;
   const id = ownProject();
   await discardDraft(id);
-  await page.goto(`/projects/${id}/site`);
+  await openPage(page, `/projects/${id}/site`);
   await page
     .getByRole("button", { name: change.action })
     .filter({ visible: true })
@@ -613,7 +613,7 @@ test("a project restored from the list is saved from its new version", async ({
   await signInAsTestUser(page);
   const id = ownProject();
   const m = messages.projects;
-  await page.goto(`/projects/${id}`);
+  await openPage(page, `/projects/${id}`);
   const name = page.getByRole("textbox", { name: m.form.name });
   await expect(name).toHaveValue("Bhadla Phase 2");
   await page
@@ -646,7 +646,7 @@ test("a save after someone archived the project says so, and shows it as it is",
   await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
   const id = ownProject();
-  await page.goto(`/projects/${id}`);
+  await openPage(page, `/projects/${id}`);
   const m = messages.projects;
   await page.getByRole("textbox", { name: m.form.name }).fill("Bhadla 3");
   await archive(id);

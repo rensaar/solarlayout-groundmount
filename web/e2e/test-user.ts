@@ -30,3 +30,13 @@ export async function signInAsStaffUser(page: Page) {
   await page.goto("/");
   await clerk.signIn({ page, emailAddress: STAFF_USER_EMAIL });
 }
+
+/**
+ * Opens a page of the app as the signed-in person, ready for them to act on.
+ * While Clerk loads, it writes its development cookie again. A request sent
+ * in between goes without it, and the server takes the person for signed out.
+ */
+export async function openPage(page: Page, path: string) {
+  await page.goto(path);
+  await clerk.loaded({ page });
+}
