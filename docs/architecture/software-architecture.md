@@ -317,7 +317,7 @@ Every test must fail for a reason a user or the business would care about. Tests
 **Rules:**
 
 - **No tests of trivial code:** getters, data classes, mappers without logic, framework behaviour, UI label text or snapshot tests of markup.
-- **Mutation testing** (Pitest) on domain modules only, run nightly, to prove that tests detect broken logic.
+- **Mutation testing** (Pitest) on domain modules only, run by hand, to prove that tests detect broken logic.
 - **Test data builders** per aggregate, in a test fixtures source set; no shared mutable fixtures.
 - **Flaky tests are fixed or deleted** within 1 working day; no retry-until-green in CI.
 - **Architecture tests** (next section) are part of the test suite and fail the build.
@@ -345,7 +345,7 @@ The build, not memory or goodwill, keeps the architecture intact. Each rule belo
 
 - Only changed modules and their dependents are built and tested; Gradle build cache and configuration cache on.
 - Testcontainers reused within a CI job; 1 Postgres container per job.
-- End-to-end tests and mutation testing run on main and nightly, not on every pull request.
+- End-to-end tests run on main, not on every pull request. Mutation testing is run by hand. No check runs nightly.
 - Target: a pull request build under 10 minutes.
 
 **Working agreement:** trunk-based development with short-lived branches, every change by pull request, and 1 ADR per significant decision, stored in the repository.
