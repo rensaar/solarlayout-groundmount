@@ -61,7 +61,7 @@ export function LandUpload({
   asked?: boolean;
 }) {
   const [step, setStep] = useState<Step>({ state: "idle" });
-  const { askFirst } = useLeaving();
+  const { askFirst, stay } = useLeaving();
   const key = useRef<{ file: File; value: string } | null>(null);
 
   async function send(file: File) {
@@ -115,7 +115,8 @@ export function LandUpload({
           const file = files[0];
           if (!file) return;
           if (asked) void send(file);
-          else askFirst(() => void send(file));
+          // Only a refusal comes back, and the person is still here.
+          else askFirst(() => void send(file).then(stay));
         }}
       />
       {busy ? (

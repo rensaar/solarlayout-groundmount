@@ -58,6 +58,8 @@ interface LeavingValue {
    * refused.
    */
   askFirst: (action: () => void) => void;
+  /** The person stays after all, so what is not saved can no longer go. */
+  stay: () => void;
 }
 
 const LeavingContext = createContext<LeavingValue>({
@@ -66,6 +68,7 @@ const LeavingContext = createContext<LeavingValue>({
   isHeld: () => false,
   leave: (go) => go(),
   askFirst: (action) => action(),
+  stay: () => {},
 });
 
 export const useLeaving = () => use(LeavingContext);
@@ -138,6 +141,9 @@ export function Leaving({ children }: { children: ReactNode }) {
             agreed.current = true;
             action();
           }, held.current.question);
+      },
+      stay: () => {
+        agreed.current = false;
       },
     };
   }, []);

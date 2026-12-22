@@ -73,7 +73,7 @@ export function ChangeSite({
 }) {
   const { project, inProgress } = props;
   const edit = useSiteEdit(project.id);
-  const { askFirst } = useLeaving();
+  const { askFirst, stay } = useLeaving();
   const [asking, setAsking] = useState<"replace" | "remove">();
   // Next.js keeps this page's state while it is hidden (Cache Components), and
   // an import leaves it by a redirect, mid-upload. The window closes as the
@@ -81,7 +81,10 @@ export function ChangeSite({
   useLayoutEffect(() => () => setAsking(undefined), []);
   const windowOf = (which: "replace" | "remove") => ({
     open: asking === which,
-    onOpenChange: (open: boolean) => setAsking(open ? which : undefined),
+    onOpenChange: (open: boolean) => {
+      setAsking(open ? which : undefined);
+      if (!open) stay();
+    },
   });
 
   // The bar offers only the way back to a review. The questions stay, for a

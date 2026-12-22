@@ -132,7 +132,7 @@ export function MoveSection({
   project: Moved;
 }) {
   const [asking, setAsking] = useState(false);
-  const { askFirst } = useLeaving();
+  const { askFirst, stay } = useLeaving();
   const w = m[move];
   const gone = move === "delete";
   return (
@@ -160,7 +160,10 @@ export function MoveSection({
         move={move}
         project={project}
         open={asking}
-        onOpenChange={setAsking}
+        onOpenChange={(open) => {
+          setAsking(open);
+          if (!open) stay();
+        }}
       />
     </FormSection>
   );

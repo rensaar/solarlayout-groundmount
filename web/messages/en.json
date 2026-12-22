@@ -591,7 +591,7 @@
       "one": "The project then has no site until you import a file again. The 1 revision stays in the record, but you cannot open or restore it.",
       "many": "The project then has no site until you import a file again. The {count} revisions stay in the record, but you cannot open or restore them.",
       "discards": "The import in review, {file}, is discarded.",
-      "discardsEdit": "The changes to names and facts in review are discarded.",
+      "discardsEdit": "The site change that is not saved is discarded.",
       "submitting": "Removing site…",
       "done": "Site removed",
       "failed": "Site not removed",
