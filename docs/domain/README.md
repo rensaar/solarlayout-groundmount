@@ -34,6 +34,18 @@ The platform contexts (Identity, Tenancy, Administration, Audit, Entitlements) a
 
 When a context's state changes, update its row in the same pull request.
 
+## Boards and canvases
+
+The pictures behind the models: the big picture on a whiteboard, and the screens that the domain expert agreed on a design canvas. They live on claude.ai, so this table is where to find them. If a link does not open, ask Arun Patra, who owns them, to share it with you.
+
+| Board or canvas                                                                       | Shows                                                                                                            | State                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [PV plant design, DDD context map](https://claude.ai/artifact/PLd32Lq7svhxMWyyqq9npm) | The whole business on 1 board: the contexts, how they connect and who uses them. Start here for the big picture. | A sketch, last updated on 17 Dec 2026. It is refreshed at milestones, not with each change.                                                                                            |
+| [Site import wizard](https://claude.ai/artifact/R8CC2QKccowoywrLvZRG2t)               | Each step of the import, suggested and by hand, on desktop, tablet and phone.                                    | Agreed, 20 Dec 2026, Arun Patra. Built in PRs [#84](https://github.com/rensaar/solarlayout-groundmount/pull/84) and [#85](https://github.com/rensaar/solarlayout-groundmount/pull/85). |
+| [Site page and import review](https://claude.ai/artifact/UYHQ6BmoprVsyzNgKbdhHD)      | The first design of the import review and the site page.                                                         | History. The wizard replaced its import review.                                                                                                                                        |
+
+When a new canvas is agreed, add its row in the pull request that builds it. Where a board or canvas differs from the models here, the models win.
+
 ## A context's folder
 
 ```text
