@@ -88,10 +88,11 @@ private fun <T> List<DraftShape>.measured(
     measure: MatchOverlaps.(LandId, DraftShape) -> T?,
 ): Map<Int, T> {
     val overlaps = MatchOverlaps(current)
+    val lands = current.landIds.toSet()
     return mapNotNull { shape ->
         shape.match
             ?.id
-            ?.takeIf { it in current.landIds }
+            ?.takeIf { it in lands }
             ?.let { overlaps.measure(it, shape) }
             ?.let { shape.place to it }
     }.toMap()

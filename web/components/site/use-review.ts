@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 import { draftShapes } from "@/application/site/shapes";
-import type { Review } from "@/application/site/view";
+import { comparesWithSite, type Review } from "@/application/site/view";
 import type { SiteShape } from "@solarlayout/ui/site/site-map";
 import type { SiteImport } from "@/domain/site";
 import { rereadReview } from "@/app/(app)/projects/site-actions";
@@ -30,7 +30,8 @@ export function useReview({ now: first, geometry }: Review) {
   /** What was read last. The page may not show it yet. */
   const latest = useRef(first);
   const { import: draft, facts } = now;
-  const { id, startedFrom } = draft;
+  const { id } = draft;
+  const compares = comparesWithSite(draft);
 
   /** Reads what a change may have changed. [changed] is the import that the change answered with, if it did. */
   const reread = useCallback(
@@ -39,7 +40,7 @@ export function useReview({ now: first, geometry }: Review) {
         importId: id,
         also: {
           import: changed === undefined,
-          changes: startedFrom !== undefined,
+          changes: compares,
           outlines: changed === undefined || changed.suggestedOutlines > 0,
         },
       });
@@ -51,7 +52,7 @@ export function useReview({ now: first, geometry }: Review) {
       latest.current = read;
       startTransition(() => setNow(read));
     },
-    [id, startedFrom, router],
+    [id, compares, router],
   );
 
   const firstVersion = first.import.version;

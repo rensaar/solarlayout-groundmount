@@ -182,8 +182,6 @@ function edit(method: string, path: string): unknown {
   switch (asked) {
     case "GET ":
       return editOf(draft, removed);
-    case "GET changes":
-      return { items: [] };
     case "GET facts": {
       const facts = contractExample(path) as { shapes: Shape[] };
       const revision = contractExample("/v1/sites/site_x/revisions/1") as {

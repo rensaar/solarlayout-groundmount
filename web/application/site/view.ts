@@ -227,18 +227,25 @@ export interface CurrentLand extends LandKind {
 export interface ReviewNow {
   import: SiteImport;
   facts: DraftFacts;
-  /** What confirming does to each plot and obstacle, for the map's Changes view. Empty without a site. */
+  /** What confirming does to each plot and obstacle, for the map's Changes view. Empty unless it `comparesWithSite`. */
   changes: SiteChange[];
   /** The outlines that may be the site's boundary, largest first. */
   outlines: SuggestedOutline[];
   suggestion: SiteSuggestion;
 }
 
+/**
+ * Whether a draft's review compares it with the site: a new file over a site
+ * does. An edit of the site shows what it changes by itself.
+ */
+export const comparesWithSite = (draft: SiteImport): boolean =>
+  draft.startedFrom !== undefined && draft.progress !== undefined;
+
 /** A draft under review: what never changes, and how it is now. */
 export interface Review {
   now: ReviewNow;
   geometry: ShapeGeometry[];
-  /** The plots and obstacles of the revision the draft started from, by their ID, for its matches. */
+  /** The plots and obstacles of the revision the draft started from, by their ID, for its matches. Empty unless it `comparesWithSite`. */
   land: Record<string, CurrentLand>;
   /** The revision that the draft started from, to compare with. */
   from?: { number: number; area: Area };
