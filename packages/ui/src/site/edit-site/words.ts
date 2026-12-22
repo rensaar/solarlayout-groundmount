@@ -10,6 +10,18 @@ export interface EditSiteWords {
     fromShort: string;
     back: string;
     all: string;
+    /** Adding an obstacle by hand. */
+    add: {
+      start: string;
+      another: string;
+      choose: string;
+      /** The heading over the type, once 1 was added. */
+      next: string;
+      /** The heading over what this edit added. */
+      added: string;
+      /** What an added obstacle got: "10 m high, canopy 5 m wide". */
+      facts: { height: string; canopyWidth: string; separator: string };
+    };
     removed: string;
     onSite: string;
     /** The button's name beside an obstacle: "Remove Pond". */

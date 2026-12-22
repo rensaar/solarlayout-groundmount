@@ -1,4 +1,5 @@
 import { type ComponentProps, useState } from "react";
+import { Button } from "@rensaar/ui";
 import { expect, fn, userEvent, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { fill } from "../../../src/lib/words";
@@ -61,6 +62,53 @@ function Example({
         );
         onBringBack(id);
       }}
+    />
+  );
+}
+
+/** A tree that this edit added, as the API answers. */
+const tree = (n: number): SiteShape => ({
+  ...PUMP_HOUSE,
+  id: `tree-${String(n)}`,
+  name: `Tree ${String(n)}`,
+  area: undefined,
+  obstacleType: "tree",
+  height: 10,
+  canopyWidth: 5,
+  change: "added",
+});
+
+/** Its map only stands for the drawing: 1 button places a tree and 1 stops. */
+function Drawing({ shapes: first, ...props }: ComponentProps<typeof EditSite>) {
+  const [trees, setTrees] = useState(0);
+  const [adding, setAdding] = useState(props.adding);
+  const [selectedId, setSelectedId] = useState<string>();
+  return (
+    <EditSite
+      {...props}
+      shapes={[
+        ...first,
+        ...Array.from({ length: trees }, (_, i) => tree(i + 1)),
+      ]}
+      changes={trees}
+      adding={adding}
+      onAdding={setAdding}
+      selectedId={selectedId}
+      onSelect={setSelectedId}
+      map={
+        <div className="flex h-full items-center justify-center gap-2 bg-subtle">
+          {adding?.type ? (
+            <>
+              <Button onClick={() => setTrees(trees + 1)}>
+                {edit.draw.place}
+              </Button>
+              <Button onClick={() => setAdding(undefined)}>
+                {edit.draw.stop}
+              </Button>
+            </>
+          ) : null}
+        </div>
+      }
     />
   );
 }
@@ -157,6 +205,76 @@ export const RemovingAndBringingBack = meta.story({
     await userEvent.click(bringBack(21));
     await userEvent.click(bringBack(1));
     await expect(c.getByRole("heading", { name: edit.onSite })).toHaveFocus();
+  },
+});
+
+/** The person chooses what to add, draws it, and has the way to the next one under the focus. */
+export const Adding = meta.story({
+  tags: ["in-dark"],
+  args: { types: ["tree", "other"], shapes: [...HUTS, PLOT_2] },
+  render: (args) => <Drawing {...args} />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const button = (name: string) => c.getByRole("button", { name });
+    await userEvent.click(button(edit.add.start));
+    await expect(button(words.shape.type.tree)).toHaveFocus();
+    // Back, and nothing was begun.
+    await userEvent.click(button(edit.all));
+    await expect(button(edit.add.start)).toHaveFocus();
+    await userEvent.click(button(edit.add.start));
+    await userEvent.click(button(words.shape.type.tree));
+    await expect(c.getByRole("combobox", { name: details.type })).toHaveValue(
+      "tree",
+    );
+    await userEvent.click(button(edit.draw.place));
+    // In sight of someone at the top of the list, with what the tree got.
+    await expect(
+      c.getByText("Tree 1").getBoundingClientRect().top,
+    ).toBeGreaterThan(
+      c.getByRole("combobox", { name: details.type }).getBoundingClientRect()
+        .bottom,
+    );
+    await expect(
+      c.getByText(fill(edit.add.facts.height, { value: "10" }), {
+        exact: false,
+      }),
+    ).toBeVisible();
+    await userEvent.click(button(edit.draw.stop));
+    await expect(button(edit.add.another)).toHaveFocus();
+  },
+});
+
+export const ChoosingAType = meta.story({
+  tags: ["!test"],
+  args: { types: ["tree", "other"], adding: {} },
+});
+
+/** On a phone a drawing has the list's height. The list comes back where the person was in it. */
+export const DrawingOnAPhone = meta.story({
+  globals: atMobile,
+  args: { types: ["tree", "other"], shapes: [...HUTS, PLOT_2] },
+  render: (args) => <Drawing {...args} />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const button = (name: string) => c.getByRole("button", { name });
+    const row = button(fill(edit.removeOne, { name: "Hut 20" }));
+    const save = button(fill(edit.save, { revision: "4" }));
+    row.scrollIntoView({ block: "center" });
+    // The browser says where the list is once it has drawn it.
+    await new Promise(requestAnimationFrame);
+    const was = Math.round(row.getBoundingClientRect().top);
+    await userEvent.click(button(edit.add.start));
+    await userEvent.click(button(words.shape.type.tree));
+    const map = button(edit.draw.stop).parentElement;
+    await expect(row.checkVisibility()).toBe(false);
+    await expect(map?.getBoundingClientRect().bottom).toBeGreaterThan(
+      save.getBoundingClientRect().top - 32,
+    );
+    await userEvent.click(button(edit.draw.place));
+    await userEvent.click(button(edit.draw.place));
+    await expect(save).toBeEnabled();
+    await userEvent.click(button(edit.draw.stop));
+    await expect(Math.round(row.getBoundingClientRect().top)).toBe(was);
   },
 });
 
