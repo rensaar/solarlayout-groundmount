@@ -70,6 +70,7 @@ async function Site({
       buildable={buildableShown(preview)}
       limit={limit}
       inProgress={inProgress}
+      archived={project.state === "archived"}
     />
   );
 }

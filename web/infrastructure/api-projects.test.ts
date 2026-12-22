@@ -6,6 +6,7 @@ import { apiProjects } from "./api-projects";
 const project = {
   id: "prj_01kc7v2m3n4p5q6r7s8t9v0w1z",
   name: "Bhadla Phase 2",
+  state: "active",
   version: 3,
   createdAt: "2026-12-10T06:15:00Z",
   updatedAt: "2026-12-14T09:30:00Z",
@@ -44,10 +45,12 @@ describe("apiProjects", () => {
   it("pages by the cursor of the API's next link", async () => {
     const { projects, sent } = answering(200, {
       items: [project],
-      next: "/v1/projects?limit=50&cursor=AZ0sXgnL7xqm5mSFpwVJhQ",
+      next: "/v1/projects?state=active&limit=50&cursor=AZ0sXgnL7xqm5mSFpwVJhQ",
     });
 
-    const page = await projects.page("AZ0sXgnL7xqm5mSFpwVJhR");
+    const page = await projects.page("active", {
+      cursor: "AZ0sXgnL7xqm5mSFpwVJhR",
+    });
 
     expect(page.nextCursor).toBe("AZ0sXgnL7xqm5mSFpwVJhQ");
     expect(new URL(sent[0]!.url).searchParams.get("cursor")).toBe(
@@ -73,7 +76,9 @@ describe("apiProjects", () => {
   it("sends the version read as If-Match, and a changed project is stale", async () => {
     const { projects, sent } = answering(412, problem(412));
 
-    const outcome = await projects.update(project.id, 3, { name: "Bhadla" });
+    const outcome = await projects.updateDetails(project, {
+      name: "Bhadla",
+    });
 
     expect(outcome).toEqual({ ok: false, reason: "stale" });
     expect(sent[0]?.headers.get("if-match")).toBe('"3"');
@@ -100,7 +105,7 @@ describe("apiProjects", () => {
       answering(422, problem(422)).projects.create({ name: "x" }, "key-4"),
     ).rejects.toBeInstanceOf(ApiError);
     await expect(
-      answering(500, problem(500)).projects.page(),
+      answering(500, problem(500)).projects.page("active"),
     ).rejects.toBeInstanceOf(ApiError);
   });
 });

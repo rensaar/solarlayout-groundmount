@@ -13,8 +13,8 @@ import { parse } from "yaml";
 // contract, never against data invented here. A path with a parameter, such as
 // /v1/projects/{projectId}, answers its example for any value. Where the
 // parameter's own example has the name of a response's example, that value gets
-// that response. A project can also be replaced (PUT), so that a test can save
-// twice: see `replace`. Anything else is a 404 problem. Run by Playwright
+// that response. A project can also be changed, so that a test can save twice or
+// archive it: see `change`. Anything else is a 404 problem. Run by Playwright
 // (playwright.config.ts) with node's type stripping.
 
 type Content = {
@@ -65,42 +65,70 @@ for (const file of readdirSync(CONTRACTS).filter((f) => f.endsWith(".yaml"))) {
   }
 }
 
-// The projects that a test replaced, by path. A test that saves uses an ID of
-// its own, so no other test sees its changes.
-const replaced = new Map<string, Example>();
+// The projects that a test changed, by path; null for a deleted one. A test
+// that changes a project uses an ID of its own, so no other test sees it.
+const changed = new Map<string, Example | null>();
 
-type Versioned = { version: number };
+type Project = { state: string; version: number; [field: string]: unknown };
+
+const CHANGE = /^(\/v1\/projects\/[^/]+)(?:\/(contract|archive|restore))?$/;
 
 /**
- * What the contract says of PUT /v1/projects/{projectId}: the body replaces
- * each field, a field left out is cleared, and If-Match must name the
- * project's version. undefined when it names another one.
+ * What the contract says of a project's changes: each needs its state, then
+ * its version in If-Match. A section's body replaces that section's fields.
+ * Answers the changed project, null once it is deleted, or why it did not.
  */
-function replace(
+function change(
+  method: string,
   path: string,
+  part: string | undefined,
   now: Example,
   ifMatch: string | undefined,
   input: object,
-): Example | undefined {
-  const { version } = now.body as Versioned;
-  if (ifMatch !== `"${String(version)}"`) return undefined;
-  const { id, createdAt, updatedAt } = now.body as Record<string, unknown>;
-  const body = { id, createdAt, updatedAt, ...input, version: version + 1 };
-  const next = { type: now.type, body };
-  replaced.set(path, next);
+): Example | null | "Project archived" | "Project not archived" | "Stale" {
+  const project = now.body as Project;
+  const needs =
+    method === "DELETE" || part === "restore" ? "archived" : "active";
+  if (project.state !== needs)
+    return needs === "active" ? "Project archived" : "Project not archived";
+  if (ifMatch !== `"${String(project.version)}"`) return "Stale";
+  const { id, contract, state, archivedAt, createdAt, updatedAt } = project;
+  const body = {
+    ...(method === "PUT" && part === undefined
+      ? { id, contract, state, createdAt, updatedAt, ...input }
+      : { ...project, archivedAt }),
+    ...(part === "contract" && {
+      contract: Object.keys(input).length > 0 ? input : undefined,
+    }),
+    ...(part === "archive" && {
+      state: "archived",
+      archivedAt: "2026-12-18T10:00:00Z",
+    }),
+    ...(part === "restore" && { state: "active", archivedAt: undefined }),
+    version: project.version + 1,
+  };
+  const next = method === "DELETE" ? null : { type: now.type, body };
+  changed.set(path, next);
   return next;
 }
+
+/** The archived projects are the ones that the tests archived. */
+const archivedPage = (): Example => ({
+  type: "application/json",
+  body: {
+    items: [...changed.values()]
+      .map((example) => example?.body as Project | undefined)
+      .filter((project) => project?.state === "archived"),
+  },
+});
 
 // The example of a project, under the ID that the path names.
 function projectAt(path: string, example?: Example): Example | undefined {
   const id = /^\/v1\/projects\/([^/]+)$/.exec(path)?.[1];
   if (id === undefined || example === undefined) return example;
-  return (
-    replaced.get(path) ?? {
-      ...example,
-      body: { ...(example.body as object), id },
-    }
-  );
+  const now = changed.get(path);
+  if (now !== undefined) return now ?? undefined;
+  return { ...example, body: { ...(example.body as object), id } };
 }
 
 createServer((request, response) => {
@@ -112,11 +140,10 @@ createServer((request, response) => {
 });
 
 async function answer(request: IncomingMessage, response: ServerResponse) {
-  const path = new URL(request.url ?? "/", "http://localhost").pathname;
-  const found = projectAt(
-    path,
-    [...examples].find(([route]) => route.test(path))?.[1],
-  );
+  const url = new URL(request.url ?? "/", "http://localhost");
+  const path = url.pathname;
+  const exampleAt = (at: string) =>
+    projectAt(at, [...examples].find(([route]) => route.test(at))?.[1]);
   const problem = (status: number, title: string) => {
     response.writeHead(status, { "content-type": "application/problem+json" });
     response.end(
@@ -128,21 +155,30 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
       }),
     );
   };
-  let example = request.method === "GET" ? found : undefined;
-  if (
-    request.method === "PUT" &&
-    found !== undefined &&
-    /^\/v1\/projects\/[^/]+$/.test(path)
-  ) {
+  const method = request.method ?? "GET";
+  const [, project, part] = CHANGE.exec(path) ?? [];
+  const now = project === undefined ? undefined : exampleAt(project);
+  let example: Example | undefined;
+  if (method === "GET")
+    example =
+      path === "/v1/projects" && url.searchParams.get("state") === "archived"
+        ? archivedPage()
+        : exampleAt(path);
+  else if (project !== undefined && now !== undefined) {
     let sent = "";
     for await (const chunk of request) sent += String(chunk);
-    example = replace(
-      path,
-      found,
+    const next = change(
+      method,
+      project,
+      part,
+      now,
       request.headers["if-match"],
-      JSON.parse(sent) as object,
+      JSON.parse(sent || "{}") as object,
     );
-    if (example === undefined) return problem(412, "Precondition failed");
+    if (next === "Stale") return problem(412, "Precondition failed");
+    if (typeof next === "string") return problem(409, next);
+    if (next === null) return response.writeHead(204).end();
+    example = next;
   }
   if (example === undefined) return problem(404, "Not found");
   response.writeHead(200, { "content-type": example.type });

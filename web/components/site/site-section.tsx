@@ -25,20 +25,42 @@ const s = messages.site;
  * of a land file; with one, its current revision and the way to its map.
  * While a change is in progress, the way back to it takes the upload's place.
  */
-export async function SiteSection({ projectId }: { projectId: string }) {
+export async function SiteSection({
+  projectId,
+  archived,
+}: {
+  projectId: string;
+  /** The site is read only, and its change in progress waits. */
+  archived: boolean;
+}) {
   const { current, inProgress, limit } = await getLand(projectId);
   const change = inProgress && (
     <ChangeInProgress
       draft={inProgress}
+      held={archived}
       action={
-        <Button variant="secondary" size="sm" asChild>
-          <Link href={reviewPath(projectId, inProgress.id)}>
-            {s.inReview.action}
-          </Link>
-        </Button>
+        archived ? undefined : (
+          <Button variant="secondary" size="sm" asChild>
+            <Link href={reviewPath(projectId, inProgress.id)}>
+              {s.inReview.action}
+            </Link>
+          </Button>
+        )
       }
     />
   );
+
+  if (current === null && archived)
+    return (
+      <FormSection
+        card
+        aria-labelledby="site-title"
+        title={<span id="site-title">{s.title}</span>}
+        description={s.about}
+      >
+        {change ?? <Text tone="muted">{s.none}</Text>}
+      </FormSection>
+    );
 
   if (current === null) {
     return (

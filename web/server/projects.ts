@@ -1,7 +1,13 @@
 import "server-only";
 import * as commands from "@/application/projects/commands";
 import * as queries from "@/application/projects/queries";
-import type { ProjectInput } from "@/domain/project";
+import type {
+  Contract,
+  ProjectDetails,
+  ProjectInput,
+  ProjectRef,
+  ProjectState,
+} from "@/domain/project";
 import { apiProjects } from "@/infrastructure/api-projects";
 import { signedInClient } from "./session";
 
@@ -10,8 +16,12 @@ import { signedInClient } from "./session";
 
 const projects = async () => apiProjects(await signedInClient());
 
-export async function getProjectPage(cursor?: string) {
-  return queries.projectPage(await projects(), cursor);
+export async function getProjectPage(state: ProjectState, cursor?: string) {
+  return queries.projectPage(await projects(), state, cursor);
+}
+
+export async function hasArchivedProject() {
+  return queries.hasArchived(await projects());
 }
 
 export async function getProject(id: string) {
@@ -25,10 +35,25 @@ export async function createProject(
   return commands.createProject(await projects(), input, idempotencyKey);
 }
 
-export async function updateProject(
-  id: string,
-  version: number,
-  input: ProjectInput,
+export async function updateDetails(
+  project: ProjectRef,
+  details: ProjectDetails,
 ) {
-  return commands.updateProject(await projects(), id, version, input);
+  return commands.updateDetails(await projects(), project, details);
+}
+
+export async function updateContract(project: ProjectRef, contract: Contract) {
+  return commands.updateContract(await projects(), project, contract);
+}
+
+export async function archiveProject(project: ProjectRef) {
+  return commands.archiveProject(await projects(), project);
+}
+
+export async function restoreProject(project: ProjectRef) {
+  return commands.restoreProject(await projects(), project);
+}
+
+export async function deleteProject(project: ProjectRef) {
+  return commands.deleteProject(await projects(), project);
 }

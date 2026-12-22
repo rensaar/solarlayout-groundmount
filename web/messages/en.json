@@ -186,16 +186,31 @@
     "description": "Each project is 1 solar plant, with its details, contract and site.",
     "new": "New project",
     "list": "Projects",
+    "states": {
+      "label": "Projects by state",
+      "active": "Active",
+      "archived": "Archived",
+      "archivedText": "Archived projects are read only. To change one, restore it.",
+      "noActive": "No active projects",
+      "noActiveText": "Every project is archived. To work on one again, restore it from Archived.",
+      "noArchived": "No archived projects",
+      "noArchivedText": "When you archive a project, it moves here. You can restore it at any time."
+    },
     "name": "Name",
     "capacity": "Contracted capacity (AC)",
     "updated": "Updated",
     "updatedOn": "Updated {date}",
+    "archived": "Archived",
+    "archivedOn": "Archived {date}",
     "notSet": "Not set",
     "capacityNotSet": "Capacity not set",
     "actions": "Actions",
     "actionsFor": "Actions for {name}",
     "viewProject": "View project",
     "editProject": "Edit project",
+    "archiveProject": "Archive project",
+    "restoreProject": "Restore project",
+    "deleteProject": "Delete project",
     "megawatts": "MW",
     "emptyTitle": "No projects yet",
     "emptyText": "Create a project for a solar plant, then import the land it can use.",
@@ -221,6 +236,54 @@
       "notFoundDetail": "The address may be mistyped, or the project belongs to another organisation.",
       "backToProjects": "Go to projects"
     },
+    "archive": {
+      "title": "Archive",
+      "body": "For a project that is no longer in work.",
+      "action": "Archive this project",
+      "actionText": "It leaves the list and becomes read only. You can restore it.",
+      "ask": "Archive {name}?",
+      "askText": "The project leaves the list and becomes read only for everyone in your organisation. An import in review is kept. You can restore the project from Archived.",
+      "submitting": "Archiving project…",
+      "done": "Project archived"
+    },
+    "restore": {
+      "title": "This project is archived",
+      "body": "It was archived on {date} and is read only. To change it, restore it.",
+      "submitting": "Restoring project…",
+      "done": "Project restored"
+    },
+    "delete": {
+      "title": "Delete",
+      "body": "For a project that nobody needs again.",
+      "action": "Delete this project",
+      "actionText": "Nobody in your organisation can open it or restore it afterwards.",
+      "ask": "Delete {name}?",
+      "askText": "Nobody in your organisation can open this project afterwards, and you cannot restore it.",
+      "submitting": "Deleting project…",
+      "done": "Project deleted"
+    },
+    "refusals": {
+      "stale": {
+        "title": "Project changed",
+        "text": "Someone changed this project after you opened it. Check it, then try again."
+      },
+      "archived": {
+        "title": "Project archived",
+        "text": "This project is archived, so it and its site are read only. Restore the project, then make the change."
+      },
+      "not-archived": {
+        "title": "Project not archived",
+        "text": "Only an archived project can be restored or deleted. To delete this project, archive it first."
+      },
+      "not-found": {
+        "title": "Project not found",
+        "text": "Someone deleted this project after you opened it."
+      },
+      "denied": {
+        "title": "Project not changed",
+        "text": "Your role does not allow this change. An admin of your organisation can change your role."
+      }
+    },
     "form": {
       "details": {
         "title": "Basic information",
@@ -228,9 +291,28 @@
       },
       "contract": {
         "title": "Contract",
-        "body": "The AC capacity that was agreed."
+        "body": "The kind of contract and its AC capacity."
       },
       "name": "Name",
+      "kind": "Kind",
+      "kinds": {
+        "tender": {
+          "name": "Tender",
+          "about": "Won in a tender, usually from a government body."
+        },
+        "ppa": {
+          "name": "PPA (power purchase agreement)",
+          "about": "The power is sold directly to a business, without a tender."
+        },
+        "captive": {
+          "name": "Captive",
+          "about": "The plant supplies its own owners, group captive included."
+        },
+        "notSet": {
+          "name": "Not set",
+          "about": "For a project whose contract is not known yet."
+        }
+      },
       "capacity": "Contracted capacity (AC)",
       "capacityHelp": "The AC power in the grid connection agreement, in megawatts.",
       "description": "Description",
@@ -444,6 +526,7 @@
   "site": {
     "title": "Site",
     "about": "The land this project can use: its plots and the obstacles on them.",
+    "none": "This project has no site.",
     "add": {
       "title": "Add the site",
       "body": "Import a KML or KMZ file of the land. You check it on a map before it is saved."
@@ -492,6 +575,8 @@
       "title": "Import in review",
       "body": "{file}, started {date}. The draft is kept until you confirm or discard it.",
       "bodyEdit": "Names and facts of revision {revision}, started {date}. The draft is kept until you confirm or discard it.",
+      "held": "{file}, started {date}. To continue it, restore the project.",
+      "heldEdit": "Names and facts of revision {revision}, started {date}. To continue it, restore the project.",
       "action": "Continue review"
     },
     "open": "Open site",

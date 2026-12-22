@@ -99,8 +99,9 @@ export async function startLandImport(
         : { problem: "notFound" },
     };
   }
-  // Another tab started a change first: the project page shows it.
-  if (outcome.reason === "change-in-progress")
+  // Another tab started a change first, or someone archived the project: its
+  // page shows it.
+  if (outcome.reason === "change-in-progress" || outcome.reason === "archived")
     leaveFor(projectPath(projectId), projectId);
   // A file never conflicts with the project's site: its shapes are matched
   // with it. Any other answer is the error page's.
@@ -109,8 +110,8 @@ export async function startLandImport(
 
 // The review of a draft. Each change names the version the page read; the
 // backend refuses one made from an older version, and the page then shows
-// the draft as it is now. A draft that was confirmed or discarded meanwhile
-// sends the person back to the project.
+// the draft as it is now. A draft that was confirmed or discarded meanwhile,
+// or whose project was archived, sends the person back to the project.
 
 const r = messages.site.review;
 
@@ -297,7 +298,7 @@ export async function startSiteEdit(request: unknown): Promise<void> {
   const { projectId, idempotencyKey } = editSchema.parse(request);
   const outcome = await site.startEdit(projectId, idempotencyKey);
   if (outcome.ok) leaveFor(reviewPath(projectId, outcome.import.id), projectId);
-  if (outcome.reason === "change-in-progress")
+  if (outcome.reason === "change-in-progress" || outcome.reason === "archived")
     leaveFor(projectPath(projectId), projectId);
   throw new Error(`The site of ${projectId} gave no draft to edit.`);
 }

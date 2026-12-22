@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
-import { ESRI_TEST_KEY } from "../playwright.config";
+import { API_URL, ESRI_TEST_KEY } from "../playwright.config";
 import { THEME_STORAGE_KEY } from "@rensaar/ui/theme-provider";
 
 /** WCAG 2.2 A and AA, the level the design system holds every screen to. */
@@ -37,8 +37,25 @@ export async function expectNoSidewaysScroll(page: Page) {
 export function valueOf(scope: Page | Locator, term: string): Locator {
   return scope
     .getByRole("term")
-    .filter({ hasText: new RegExp(`^${term}$`) })
+    .filter({ hasText: new RegExp(`^${RegExp.escape(term)}$`) })
     .locator("xpath=following-sibling::dd[1]");
+}
+
+/** A project of this test alone, which it can change (e2e/mock-api.ts). */
+export const ownProject = () =>
+  `prj_0${crypto.randomUUID().replaceAll("-", "").slice(0, 25)}`;
+
+/** Archives a project behind the page's back, as another person would. */
+export async function archive(projectId: string) {
+  const project = `${API_URL}/v1/projects/${projectId}`;
+  const { version } = (await (await fetch(project)).json()) as {
+    version: number;
+  };
+  const answer = await fetch(`${project}/archive`, {
+    method: "POST",
+    headers: { "If-Match": `"${String(version)}"` },
+  });
+  expect(answer.status).toBe(200);
 }
 
 const IMAGERY = "https://ibasemaps-api.arcgis.com/**";

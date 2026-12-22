@@ -65,6 +65,8 @@ export interface SiteViewProps {
   limit: number | null;
   /** The project's open draft, or null. While there is one, no other change starts here. */
   inProgress: SiteImportOverview | null;
+  /** The project is archived, so the page offers no change. */
+  archived: boolean;
 }
 
 /**
@@ -72,7 +74,8 @@ export interface SiteViewProps {
  * with its figures and its history beside the map. From here a person
  * imports a new file or edits names and facts; each opens a review, and
  * the site changes only when that review is confirmed. Until then the page
- * offers only the way back to the review.
+ * offers only the way back to the review. The site of an archived project is
+ * read only.
  */
 export function SiteView({
   projectId,
@@ -86,6 +89,7 @@ export function SiteView({
   buildable,
   limit,
   inProgress,
+  archived,
 }: SiteViewProps) {
   const router = useRouter();
   const mapRef = useRef<SiteMapHandle>(null);
@@ -123,27 +127,29 @@ export function SiteView({
             description={description}
             onBack={() => router.push(projectPath(projectId))}
             backLabel={p.back}
-            {...(inProgress
-              ? {
-                  primary: {
-                    label: messages.site.inReview.action,
-                    onClick: () =>
-                      router.push(reviewPath(projectId, inProgress.id)),
-                  },
-                }
-              : {
-                  secondary: {
-                    label: p.edit,
-                    menuLabel: p.edit,
-                    onClick: edit,
-                  },
-                  primary: {
-                    label: p.import,
-                    shortLabel: p.importShort,
-                    icon: FileUp,
-                    onClick: () => setImporting(true),
-                  },
-                })}
+            {...(archived
+              ? {}
+              : inProgress
+                ? {
+                    primary: {
+                      label: messages.site.inReview.action,
+                      onClick: () =>
+                        router.push(reviewPath(projectId, inProgress.id)),
+                    },
+                  }
+                : {
+                    secondary: {
+                      label: p.edit,
+                      menuLabel: p.edit,
+                      onClick: edit,
+                    },
+                    primary: {
+                      label: p.import,
+                      shortLabel: p.importShort,
+                      icon: FileUp,
+                      onClick: () => setImporting(true),
+                    },
+                  })}
           />
         }
         map={
@@ -170,7 +176,7 @@ export function SiteView({
               <>
                 {inProgress ? (
                   <div className="p-4">
-                    <ChangeInProgress draft={inProgress} />
+                    <ChangeInProgress draft={inProgress} held={archived} />
                   </div>
                 ) : null}
                 <SiteSummary
@@ -189,7 +195,7 @@ export function SiteView({
                   onSelect={(id) => setSelectedIds([id])}
                   onClear={() => setSelectedIds([])}
                   onShow={(id) => mapRef.current?.zoomTo([id])}
-                  onEditFacts={inProgress ? undefined : edit}
+                  onEditFacts={inProgress || archived ? undefined : edit}
                 />
               </>
             ),

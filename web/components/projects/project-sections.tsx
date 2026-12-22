@@ -1,32 +1,34 @@
 "use client";
 
+import { useRef, useState, useTransition, type ReactNode } from "react";
+import { Button, FormSection } from "@rensaar/ui";
 import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  useTransition,
-  type ReactNode,
-} from "react";
-import { Button, FormSection, Toast } from "@rensaar/ui";
-import { updateProject, type NotSaved } from "@/app/(app)/projects/actions";
+  updateContract,
+  updateDetails,
+  type NotSaved,
+} from "@/app/(app)/projects/actions";
 import {
   isChanged,
   textOf,
   withSection,
   type Section,
 } from "@/application/projects/sections";
+import { useNotify } from "@/components/notices";
 import type { Project, ProjectField } from "@/domain/project";
 import { messages } from "@/lib/messages";
 import { ContractFields, DetailsFields, NotSavedAlert } from "./project-fields";
+import { useRefuse } from "./refusal";
 import { useStartIn } from "./use-start-in";
 
 const m = messages.projects.edit;
 const f = messages.projects.form;
 
+const SAVE = { details: updateDetails, contract: updateContract };
+
 /**
  * A project's basic information and its contract, each saved on its own. A
- * save sends the other section's last saved values and leaves its unsaved
- * text in place; the next save is made from the version that this one gave.
+ * save leaves the other section's unsaved text in place, and the next save of
+ * either is made from the version that this one gave.
  */
 export function ProjectSections({
   project,
@@ -42,27 +44,25 @@ export function ProjectSections({
     {},
   );
   const [sent, setSent] = useState<Section>();
-  const [toast, setToast] = useState(false);
   const [discards, setDiscards] = useState(0);
   const [pending, startTransition] = useTransition();
   const nameField = useStartIn(startInName);
-  // Next.js keeps the page while it is hidden: without this, the message
-  // would show again when the person comes back.
-  useLayoutEffect(() => () => setToast(false), []);
+  const notify = useNotify();
+  const refuse = useRefuse();
 
   const saved = textOf(current);
 
   function save(section: Section) {
     if (pending || !isChanged(section, text, saved)) return;
     setSent(section);
-    setToast(false);
     startTransition(async () => {
-      const outcome = await updateProject({
-        id: current.id,
-        version: current.version,
-        fields: withSection(section, saved, text),
+      const outcome = await SAVE[section]({
+        project: { id: current.id, version: current.version },
+        fields: text,
       });
       startTransition(() => {
+        refuse("refusal" in outcome ? outcome.refusal : undefined);
+        if ("refusal" in outcome) return;
         setRefused((now) => ({
           ...now,
           [section]: outcome.ok ? undefined : outcome,
@@ -71,7 +71,7 @@ export function ProjectSections({
         const { project } = outcome;
         setCurrent(project);
         setText((now) => withSection(section, now, textOf(project)));
-        setToast(true);
+        notify({ title: m.saved, text: project.name });
       });
     });
   }
@@ -107,15 +107,6 @@ export function ProjectSections({
         {/* A new field after Discard: it drops text that is not a number. */}
         <ContractFields key={discards} {...fieldProps("contract")} />
       </EditSection>
-      <Toast
-        tone="success"
-        open={toast}
-        onOpenChange={setToast}
-        description={current.name}
-        dismissLabel={messages.states.close}
-      >
-        {m.saved}
-      </Toast>
     </>
   );
 }

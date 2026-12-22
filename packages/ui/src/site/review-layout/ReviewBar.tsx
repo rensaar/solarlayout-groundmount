@@ -43,8 +43,8 @@ export interface ReviewBarProps extends Omit<
     menuLabel?: string;
     onClick: () => void;
   };
-  /** The page's one main action. */
-  primary: {
+  /** The page's one main action. Without one, the page is to read only. */
+  primary?: {
     label: string;
     /** The label on phones: "Confirm". */
     shortLabel?: string;
@@ -123,17 +123,25 @@ export function ReviewBar({
           </MenuContent>
         </Menu>
       ) : null}
-      <Button variant="primary" onClick={primary.onClick} className="shrink-0">
-        {primary.icon ? <Icon icon={primary.icon} /> : null}
-        {primary.shortLabel ? (
-          <>
-            <span className="@max-tablet/review:hidden">{primary.label}</span>
-            <span className="@tablet/review:hidden">{primary.shortLabel}</span>
-          </>
-        ) : (
-          primary.label
-        )}
-      </Button>
+      {primary ? (
+        <Button
+          variant="primary"
+          onClick={primary.onClick}
+          className="shrink-0"
+        >
+          {primary.icon ? <Icon icon={primary.icon} /> : null}
+          {primary.shortLabel ? (
+            <>
+              <span className="@max-tablet/review:hidden">{primary.label}</span>
+              <span className="@tablet/review:hidden">
+                {primary.shortLabel}
+              </span>
+            </>
+          ) : (
+            primary.label
+          )}
+        </Button>
+      ) : null}
     </header>
   );
 }
