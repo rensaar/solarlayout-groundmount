@@ -55,7 +55,7 @@ export function PickStatus({
   onCancel: () => void;
 }) {
   return (
-    <MapStatus className="top-3">
+    <MapStatus className="top-3 mt-0 pointer-coarse:mt-0">
       <Icon icon={MousePointer2} className="text-muted" />
       {children}
       <Button variant="ghost" size="sm" onClick={onCancel}>

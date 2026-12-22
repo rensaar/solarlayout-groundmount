@@ -698,6 +698,17 @@
       "remove": "Remove obstacle",
       "removedMessage": "{name} removed. Save the change, or bring it back.",
       "hideMessage": "Hide this message",
+      "showMessage": "Show what to do next",
+      "draw": {
+        "label": "Drawing",
+        "area": {
+          "next": "Click the next corner.",
+          "nextOrFinish": "Click the next corner, or finish the area.",
+          "crossesItself": "This area crosses itself. Move or remove a corner.",
+          "finish": "Finish area",
+          "removeLast": "Remove last corner"
+        }
+      },
       "unsaved": {
         "none": "No changes yet",
         "one": "# change not saved",

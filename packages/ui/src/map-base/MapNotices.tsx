@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
-import { ImageOff, type LucideIcon, X } from "lucide-react";
+"use client";
+
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { ImageOff, type LucideIcon, OctagonAlert, X } from "lucide-react";
 import { Button, cn, Icon, Spinner } from "@rensaar/ui";
 import type { ImageryState } from "./use-imagery";
 import type { MapBaseWords } from "./words";
@@ -16,6 +18,10 @@ export function MapAttribution({ children }: { children: string }) {
   );
 }
 
+/** Under the map's top row, whose buttons are larger on touch. */
+const UNDER_TOOLS =
+  "pointer-events-none absolute inset-x-3 top-canvas-beside-tools z-sticky mt-2 flex justify-center pointer-coarse:mt-4";
+
 /** One line over the map: what is loading, or what to do. */
 export function MapStatus({
   className,
@@ -26,13 +32,7 @@ export function MapStatus({
 }) {
   return (
     // Always there, so a screen reader hears what appears in it.
-    <div
-      role="status"
-      className={cn(
-        "pointer-events-none absolute inset-x-3 top-canvas-beside-tools z-sticky flex justify-center",
-        className,
-      )}
-    >
+    <div role="status" className={cn(UNDER_TOOLS, className)}>
       {children ? (
         <div
           // The next fit goes under it. The map never moves because it came.
@@ -53,41 +53,148 @@ export interface MapMessageProps {
   onClose: () => void;
   /** "Hide this message". */
   closeLabel: string;
+  /**
+   * The person closed the messages, for the next ones too. Each is still read
+   * out, and a small button brings them back. Leave it out for a message that
+   * is gone once it is closed.
+   */
+  closed?: { showLabel: string; onShow: () => void };
+  /**
+   * The text says what is wrong and must be put right first. It shows also
+   * when the messages are closed, and cannot be closed.
+   */
+  problem?: boolean;
 }
 
 /**
  * What a person can do next, over the map (the design system's MapGuide card).
- * It is opaque, so that it reads on pale soil as on trees.
+ * It is opaque, so that it reads on pale soil as on trees. It rises as it
+ * comes; when its text changes, a ring says so.
  */
 export function MapMessage({
   text,
   icon,
   onClose,
   closeLabel,
+  closed,
+  problem = false,
 }: MapMessageProps) {
+  const shown = text !== undefined && (problem || !closed);
+  const [step, setStep] = useState({ text, shown, turn: 0 });
+  if (step.text !== text || step.shown !== shown)
+    setStep({ text, shown, turn: shown && step.shown ? step.turn + 1 : 0 });
+
+  // Closing takes the button that was pressed away, and so does showing.
+  const pressed = useRef(false);
+  const other = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (pressed.current) other.current?.focus({ preventScroll: true });
+    pressed.current = false;
+  }, [shown]);
+
   return (
-    <div
-      role="status"
-      className="pointer-events-none absolute inset-x-3 top-canvas-beside-tools z-sticky flex justify-center"
-    >
-      {text === undefined ? null : (
-        <div
-          key={text}
-          data-chrome="top"
-          className="pointer-events-auto flex min-h-touch animate-dialog items-center gap-2 rounded-md border border-map-casing bg-surface py-1 pr-1 pl-3 font-sans text-md font-medium text-strong shadow-lg"
+    <div className={UNDER_TOOLS}>
+      <div
+        data-chrome={shown ? "top" : undefined}
+        className={cn(
+          shown &&
+            "pointer-events-auto relative flex min-h-touch max-w-prose animate-dialog items-start gap-2 rounded-md bg-surface py-2 pr-2 pl-3 font-sans text-md font-medium text-strong @max-tablet/map:w-full @max-tablet/map:max-w-none",
+          shown && (problem ? "danger-ring" : "casing-edge"),
+        )}
+      >
+        {shown ? (
+          <Icon
+            icon={problem ? OctagonAlert : icon}
+            size="lg"
+            className={cn(
+              "mt-1 shrink-0 pointer-coarse:mt-2",
+              problem ? "text-danger" : "text-brand-text",
+            )}
+          />
+        ) : null}
+        {/* Always there, so a screen reader hears what appears in them. */}
+        <span
+          className={
+            shown
+              ? "min-w-0 flex-1 py-1 pr-2 wrap-anywhere pointer-coarse:py-2"
+              : "sr-only"
+          }
         >
-          <Icon icon={icon} size="lg" className="shrink-0 text-brand-text" />
-          <span className="min-w-0 wrap-anywhere">{text}</span>
+          <span role="status">{problem ? null : text}</span>
+          <span role="alert">{problem ? text : null}</span>
+        </span>
+        {shown && !problem ? (
           <Button
+            ref={other}
             variant="ghost"
+            size="sm"
             iconOnly
             aria-label={closeLabel}
-            onClick={onClose}
+            onClick={() => {
+              pressed.current = true;
+              onClose();
+            }}
           >
             <Icon icon={X} />
           </Button>
+        ) : null}
+        {shown && !problem ? (
+          <AttentionRing key={step.turn} first={step.turn === 0} />
+        ) : null}
+      </div>
+      {closed && !shown && text !== undefined ? (
+        <div
+          data-chrome="top"
+          className="pointer-events-auto rounded-sm glass-chrome"
+        >
+          <Button
+            ref={other}
+            variant="ghost"
+            size="sm"
+            aria-expanded={false}
+            onClick={() => {
+              pressed.current = true;
+              closed.onShow();
+            }}
+          >
+            <Icon icon={icon} />
+            {closed.showLabel}
+          </Button>
         </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** How long the ring stands where it does not pulse, in milliseconds. */
+const STILL = 2_000;
+
+/**
+ * The ring around a message that is new. It lies over the message, so that it
+ * starts again with each text and the message itself stays as it is. The
+ * first message rises, and has the ring only where nothing may move.
+ */
+function AttentionRing({ first }: { first: boolean }) {
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setOver(true), STILL);
+    return () => clearTimeout(timer);
+  }, []);
+  if (over) return null;
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "pointer-events-none absolute inset-0 rounded-md",
+        first && "hidden motion-reduce:block",
       )}
+    >
+      <div
+        className="size-full rounded-md attention-ring"
+        onAnimationEnd={(event) => {
+          if (event.animationName === "rw-pulse") setOver(true);
+        }}
+      />
     </div>
   );
 }

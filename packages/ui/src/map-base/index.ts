@@ -11,7 +11,13 @@ export {
 export { MAP_FONT, mapLetterSpacing } from "./map-fonts";
 export type { MapContent } from "./map-style";
 export { type MapTokens, readMapTokens } from "./map-tokens";
+export type { MapPoint } from "./beside-drawing";
 export { MapCompass } from "./MapCompass";
+export {
+  type MapDrawAction,
+  MapDrawActions,
+  type MapDrawActionsProps,
+} from "./MapDrawActions";
 export { MapGroundChoice } from "./MapGroundChoice";
 export {
   ImageryStatus,
