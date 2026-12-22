@@ -130,6 +130,8 @@ export function SiteEdit({
 
   const [adding, setAdding] = useState<Adding>();
   const [waiting, setWaiting] = useState<readonly Waiting[]>([]);
+  /** The point placed last in this drawing, while nothing took it away again. */
+  const last = useRef<Waiting>(undefined);
   /** The last one that was added since the person began. */
   const [addedId, setAddedId] = useState<string>();
   const [guideClosed, setGuideClosed] = useGuideClosed();
@@ -141,17 +143,27 @@ export function SiteEdit({
   }, [isDrawing]);
 
   function add(next: Adding | undefined) {
+    if (next?.type === undefined) last.current = undefined;
     setAdding(next);
     setAddedId(undefined);
     setRemovedId(undefined);
   }
 
   function select(id: string | undefined) {
-    if (id !== undefined) setAdding(undefined);
+    if (id !== undefined) {
+      setAdding(undefined);
+      last.current = undefined;
+    }
     setSelectedId(id);
   }
 
   function place(point: Waiting) {
+    // What comes after the save would be lost.
+    if (saving) return;
+    // The cross stays on what it placed until the map moves.
+    const [lng, lat] = last.current?.at ?? [];
+    if (point.at[0] === lng && point.at[1] === lat) return;
+    last.current = point;
     // At once: the next click may be on its way.
     setWaiting((all) => [...all, point]);
     const answered = () =>
@@ -166,8 +178,11 @@ export function SiteEdit({
           type,
           geometry: { type: "Point", coordinates: [at[0], at[1]] },
         });
-        if (!result?.ok) answered();
-        else added = result.place;
+        if (result?.ok) added = result.place;
+        else {
+          answered();
+          if (last.current === point) last.current = undefined;
+        }
         return result;
       },
       () => {
@@ -189,6 +204,7 @@ export function SiteEdit({
   ) {
     if (moving.current.has(id)) return;
     moving.current.add(id);
+    last.current = undefined;
     setRemovedId(undefined);
     change(
       async (version) => {
@@ -218,7 +234,12 @@ export function SiteEdit({
 
   function save() {
     setSaving(true);
-    change(async (version, draft) => {
+    change(async (version, draft, missed) => {
+      // The person was told what did not come through, and decides again.
+      if (missed) {
+        setSaving(false);
+        return undefined;
+      }
       const step = await saveSiteEdit({ ...ref, version });
       if (!step?.ok || !("revision" in step)) {
         setSaving(false);
@@ -237,6 +258,7 @@ export function SiteEdit({
   }
 
   const steps = (step: typeof undoChange) => () => {
+    last.current = undefined;
     setRemovedId(undefined);
     change((version) => step({ ...ref, version }));
   };

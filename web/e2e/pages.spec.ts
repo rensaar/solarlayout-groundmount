@@ -705,6 +705,13 @@ test("a tree is on the site once the draft has it, also when an answer is lost",
   ).toBeVisible();
   await expect(tree(1)).toBeVisible();
   await expectAccessible(page);
+  // The cross is still on the tree: until the map moves, Enter adds nothing.
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect(tree(2)).toBeVisible();
+  await expect(tree(3)).toHaveCount(0);
+  await page.keyboard.press("ArrowRight");
 
   /** The next request to change something fails, before or after it did its work. */
   const lose = (done: boolean) =>
@@ -720,8 +727,8 @@ test("a tree is on the site once the draft has it, also when an answer is lost",
     name: messages.notDone.unknown.title,
   });
   for (const [done, trees] of [
-    [true, 2],
-    [false, 2],
+    [true, 3],
+    [false, 3],
   ] as const) {
     await lose(done);
     await page.keyboard.press("Enter");
@@ -730,10 +737,64 @@ test("a tree is on the site once the draft has it, also when an answer is lost",
     await expect(tree(trees)).toBeVisible();
     await expect(tree(trees + 1)).toHaveCount(0);
     await page.getByRole("application").focus();
+    await page.keyboard.press("ArrowRight");
   }
   await expect(
     page.getByRole("button", { name: fill(edit.save, { revision: 2 }) }),
   ).toBeEnabled();
+});
+
+test("saving waits for a tree on its way, and saves nothing when that one is lost", async ({
+  page,
+}) => {
+  await signInAsTestUser(page);
+  const id = ownProject();
+  await discardDraft(id);
+  await startEdit(id);
+  await page.goto(`/projects/${id}/imports/${id.replace("prj_", "simp_")}`);
+  const { edit, shape } = messages.site;
+  const save = page.getByRole("button", {
+    name: fill(edit.save, { revision: 2 }),
+  });
+  await page.getByRole("button", { name: edit.add.start }).press("Enter");
+  await page.getByRole("button", { name: shape.type.tree }).press("Enter");
+  await page.getByRole("button", { name: edit.draw.place }).waitFor();
+  await page.keyboard.press("Enter");
+  await expect(save).toBeEnabled();
+
+  /** Places a tree and saves while its answer is held back, then lets it go on or be lost. */
+  const saveBehindATree = async (lost: boolean) => {
+    let letGo = () => {};
+    const held = new Promise<void>((resolve) => (letGo = resolve));
+    await page.route(
+      "**/imports/*",
+      async (route) => {
+        await held;
+        await (lost ? route.abort() : route.continue());
+      },
+      { times: 1 },
+    );
+    await page.getByRole("application").focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await save.click();
+    letGo();
+  };
+  await saveBehindATree(true);
+  await expect(
+    page.getByRole("heading", { name: messages.notDone.unknown.title }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: messages.notDone.stay }).click();
+  await expect(save).toBeEnabled();
+  await expect(page).toHaveURL(/\/imports\//);
+
+  await saveBehindATree(false);
+  await expect(page).toHaveURL(`/projects/${id}/site`);
+  await expect(
+    page.getByText(edit.savedChanges.added.many.replace("#", "2"), {
+      exact: true,
+    }),
+  ).toBeVisible();
 });
 
 test("Edit site fits the width @layout", async ({ page }) => {
