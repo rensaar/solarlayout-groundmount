@@ -615,11 +615,15 @@ test("an obstacle removed from the site can be brought back until it is saved", 
   await expect(save).toBeDisabled();
 
   await remove.click();
-  await save.click();
-  await expect(page).toHaveURL(`/projects/${id}/site`);
+  await expect(save).toBeEnabled();
+  // The second click of a double click saves nothing more, and does not lead
+  // away from the site and its message.
+  await save.dblclick();
   await expect(
     page.getByText(fill(edit.saved, { revision: 2 }), { exact: true }),
   ).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expect(page).toHaveURL(`/projects/${id}/site`);
 });
 
 test("Edit site fits the width @layout", async ({ page }) => {

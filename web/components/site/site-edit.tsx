@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { ToastViewport } from "@rensaar/ui";
 import { EditSite } from "@solarlayout/ui/site/edit-site";
@@ -71,7 +71,7 @@ export function SiteEdit({
   startAt?: string;
 }) {
   const { draft, shapes, byId, shapeNow, reread } = useReview(review);
-  const changes = useChanges(draft.version, reread);
+  const changes = useChanges(draft, reread);
   const { change, pending } = changes;
   const router = useRouter();
   const map = useRef<SiteMapHandle>(null);
@@ -85,6 +85,9 @@ export function SiteEdit({
     wasRemoved ? chosen.id : undefined,
   );
   const [discarding, setDiscarding] = useState(false);
+  /** From the click until the page leaves for the site. */
+  const [saving, setSaving] = useState(false);
+  useEffect(() => () => setSaving(false), []);
   /** The obstacles whose removal or return is on its way, so that a second click asks for nothing. */
   const moving = useRef(new Set<string>());
   const ref = { projectId: project.id, importId: draft.id };
@@ -124,9 +127,13 @@ export function SiteEdit({
   }
 
   function save() {
-    change(async (version) => {
+    setSaving(true);
+    change(async (version, draft) => {
       const step = await saveSiteEdit({ ...ref, version });
-      if (!step.ok || !("revision" in step)) return step;
+      if (!step.ok || !("revision" in step)) {
+        setSaving(false);
+        return step;
+      }
       notify({
         title: fill(e.saved, { revision: step.revision }),
         text: savedChanges(draft.changes, {
@@ -170,6 +177,7 @@ export function SiteEdit({
         changes={added + gone + corrected}
         nextRevision={nextRevision}
         onSave={save}
+        saving={saving}
         pending={pending}
         map={
           <SiteMap

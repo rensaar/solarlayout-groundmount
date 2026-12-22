@@ -594,7 +594,7 @@
     "open": "Open site",
     "change": {
       "action": "Change site",
-      "edit": "Edit names and facts",
+      "edit": "Edit site",
       "replace": "Replace with a new file",
       "remove": "Remove site"
     },

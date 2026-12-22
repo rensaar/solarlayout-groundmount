@@ -167,3 +167,8 @@ export const Details = meta.story({
 
 /** A plot can only get another name here. */
 export const PlotDetails = meta.story({ args: { selectedId: PLOT_2.id } });
+
+/** The save is on its way: a second click asks for nothing. */
+export const Saving = meta.story({
+  args: { shapes: without(ON_SITE, PUMP_HOUSE.id), saving: true },
+});

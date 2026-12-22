@@ -46,7 +46,7 @@ export function ImportWizard({
   const router = useRouter();
   const { reread, ...now } = useReview(review);
   const { draft, shapes, facts } = now;
-  const changes = useChanges(draft.version, reread);
+  const changes = useChanges(draft, reread);
   const { change } = changes;
   const map = useRef<SiteMapHandle>(null);
   // A new file for a site that exists starts with its land, which the user

@@ -49,6 +49,8 @@ export interface EditSiteProps
   /** The number of the revision that saving makes. */
   nextRevision: number;
   onSave: () => void;
+  /** The save is on its way. */
+  saving?: boolean;
   /** A change is on its way. */
   pending?: boolean;
   /** A `SiteMap`. Give it the whole height: `className="h-full"`. */
@@ -78,6 +80,7 @@ export function EditSite({
   changes,
   nextRevision,
   onSave,
+  saving = false,
   pending = false,
   map,
   className,
@@ -228,6 +231,7 @@ export function EditSite({
               <Button
                 variant="primary"
                 size={size === "desktop" ? "md" : "lg"}
+                loading={saving}
                 disabled={changes === 0}
                 onClick={onSave}
               >

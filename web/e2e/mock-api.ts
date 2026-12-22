@@ -148,6 +148,9 @@ function end(path: string, named: string | null): number | undefined {
 // places of the obstacles that it removed.
 const edits = new Map<string, Set<number>>();
 
+/** The drafts among them that were saved, which refuse every later change. */
+const saved = new Set<string>();
+
 type Shape = { place: number; mark: string; [field: string]: unknown };
 
 /** The contract's draft from a revision, as this one's removals leave it. */
@@ -207,6 +210,7 @@ function edit(method: string, path: string): unknown {
     case "POST confirm": {
       edits.delete(draft);
       ended.add(draft);
+      saved.add(draft);
       const site = contractExample("/v1/projects/prj_x/site") as {
         currentRevision: object;
       };
@@ -333,6 +337,8 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
     response.writeHead(200, { "content-type": "application/json" });
     return response.end(JSON.stringify(edited));
   }
+  if (method === "POST" && saved.has(path.split("/")[3] ?? ""))
+    return problem(409, "Site import closed");
   const [, project, part] = CHANGE.exec(path) ?? [];
   const now = project === undefined ? undefined : exampleAt(project);
   let example: Example | undefined;

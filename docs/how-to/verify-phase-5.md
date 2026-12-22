@@ -120,7 +120,7 @@ On the site page, open **Transmission lines** under **Obstacles** and select **T
 
 ### 1 change in progress
 
-On the site page, open **Change site** and press **Edit names and facts**, then go back with the arrow in the bar. The project page says **Site change not saved**, with the revision it started from and the date, and its 1 action is **Continue**. **Change site** offers only **Remove site** ([ADR 043](../adr/043-one-change-in-progress-per-project.md)). Press **Continue**, then **More** and **Discard changes**, and agree: the project page opens, and **Change site** offers all 3 changes again.
+On the site page, open **Change site** and press **Edit site**, then go back with the arrow in the bar. The project page says **Site change not saved**, with the revision it started from and the date, and its 1 action is **Continue**. **Change site** offers only **Remove site** ([ADR 043](../adr/043-one-change-in-progress-per-project.md)). Press **Continue**, then **More** and **Discard changes**, and agree: the project page opens, and **Change site** offers all 3 changes again.
 
 ### Remove the site
 
