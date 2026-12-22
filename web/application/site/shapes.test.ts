@@ -121,6 +121,18 @@ describe("a draft's shapes on the map", () => {
     expect(plot).toMatchObject({ id: "2", geometry: closed });
   });
 
+  it("draw an obstacle added by hand, which no file has, as it was drawn last", () => {
+    const drawn = {
+      ...feature(3, { mark: "obstacle", origin: "by-hand" }, square, {
+        drawn: closed,
+      }),
+      uploaded: undefined,
+    };
+    const [obstacle] = draftShapes([drawn], []);
+
+    expect(obstacle).toMatchObject({ id: "3", geometry: closed });
+  });
+
   it("ask to check what the API says is missing, and nothing else", () => {
     const shapes = draftShapes(
       [

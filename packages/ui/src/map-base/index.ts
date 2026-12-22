@@ -13,7 +13,13 @@ export type { MapContent } from "./map-style";
 export { type MapTokens, readMapTokens } from "./map-tokens";
 export { MapCompass } from "./MapCompass";
 export { MapGroundChoice } from "./MapGroundChoice";
-export { ImageryStatus, MapAttribution, MapStatus } from "./MapNotices";
+export {
+  ImageryStatus,
+  MapAttribution,
+  MapMessage,
+  type MapMessageProps,
+  MapStatus,
+} from "./MapNotices";
 export { MapZoom, type MapZoomProps } from "./MapZoom";
 export type { MapGeometry, MapGround, MapImagery, MapPosition } from "./types";
 export { useCanvasSize } from "./use-canvas-size";

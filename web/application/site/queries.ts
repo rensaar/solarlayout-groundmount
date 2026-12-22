@@ -1,9 +1,7 @@
 import type {
-  BlockerKind,
   BuildableAreaPreview,
   Geometry,
   Download,
-  NoticeKind,
   Site,
   SiteImport,
   SiteImportOverview,
@@ -11,8 +9,7 @@ import type {
   SiteRevisionSummary,
   ShapeKind,
 } from "@/domain/site";
-import { SHAPE_BLOCKERS } from "./fixes";
-import type { ShapeFilter, SiteBackend } from "./ports";
+import type { SiteBackend } from "./ports";
 import type { CurrentLand, Review, ReviewNow } from "./view";
 
 /** The draft, with every shape, or null when the caller's organisation has no such import. */
@@ -76,51 +73,6 @@ export async function reread(
     site.suggestion(importId),
   ]);
   return { import: found, facts, changes, outlines, suggestion };
-}
-
-/** What a list of a draft's shapes can be narrowed to: to resolve, or 1 blocker or notice that is about shapes. */
-export type ListFilter =
-  | "to-resolve"
-  | Exclude<BlockerKind, "out-of-date" | "no-plot">
-  | Exclude<NoticeKind, "unmarked" | "removed">
-  /** The notice about unmarked shapes, which leaves out the ones inside plots. */
-  | "unmarked-outside";
-
-/**
- * The places, as ids, of the shapes behind a filter, as the backend finds
- * them. To resolve is every blocker the draft has that is about a shape.
- * Inside a plot is about 1 plot, by its place.
- */
-export async function listed(
-  site: SiteBackend,
-  draft: SiteImport,
-  filter: ListFilter,
-  insidePlot?: number,
-): Promise<string[]> {
-  const filters: ShapeFilter[] =
-    insidePlot !== undefined
-      ? [{ insidePlot }]
-      : filter === "to-resolve"
-        ? draft.readiness.blockers
-            .filter((it) => SHAPE_BLOCKERS.includes(it.kind))
-            .map((it) => ({ blocker: it.kind }))
-        : SHAPE_BLOCKERS.includes(filter)
-          ? [{ blocker: filter as BlockerKind }]
-          : [
-              {
-                notice:
-                  filter === "unmarked-outside"
-                    ? "unmarked"
-                    : (filter as NoticeKind),
-              },
-            ];
-  const found = await Promise.all(
-    filters.map((it) => site.facts(draft.id, it)),
-  );
-  const places = new Set(
-    found.flatMap((facts) => facts.shapes.map((it) => it.place)),
-  );
-  return [...places].map(String);
 }
 
 /** The largest land file accepted, in bytes, or null for a role that may not upload. */

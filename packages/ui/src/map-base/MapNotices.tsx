@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ImageOff, X } from "lucide-react";
+import { ImageOff, type LucideIcon, X } from "lucide-react";
 import { Button, cn, Icon, Spinner } from "@rensaar/ui";
 import type { ImageryState } from "./use-imagery";
 import type { MapBaseWords } from "./words";
@@ -42,6 +42,52 @@ export function MapStatus({
           {children}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+export interface MapMessageProps {
+  /** Without it nothing shows, and the next one is read out as it comes. */
+  text?: string;
+  icon: LucideIcon;
+  onClose: () => void;
+  /** "Hide this message". */
+  closeLabel: string;
+}
+
+/**
+ * What a person can do next, over the map (the design system's MapGuide card).
+ * It is opaque, so that it reads on pale soil as on trees.
+ */
+export function MapMessage({
+  text,
+  icon,
+  onClose,
+  closeLabel,
+}: MapMessageProps) {
+  return (
+    <div
+      role="status"
+      className="pointer-events-none absolute inset-x-3 top-canvas-beside-tools z-sticky flex justify-center"
+    >
+      {text === undefined ? null : (
+        <div
+          key={text}
+          data-chrome="top"
+          className="pointer-events-auto flex min-h-touch animate-dialog items-center gap-2 rounded-md border border-map-casing bg-surface py-1 pr-1 pl-3 font-sans text-md font-medium text-strong shadow-lg"
+        >
+          <Icon icon={icon} size="lg" className="shrink-0 text-brand-text" />
+          <span className="min-w-0 wrap-anywhere">{text}</span>
+          <Button
+            variant="ghost"
+            iconOnly
+            aria-label={closeLabel}
+            onClick={onClose}
+          >
+            <Icon icon={X} />
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

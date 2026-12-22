@@ -44,6 +44,8 @@ import {
   MapAttribution,
   MapCompass,
   type MapImagery,
+  MapMessage,
+  type MapMessageProps,
   type MapTokens,
   MapZoom,
   readMapTokens,
@@ -148,6 +150,8 @@ export interface SiteMapProps extends Omit<
   startAt?: readonly string[];
   /** Choosing a shape as the answer to something. */
   pick?: SiteMapPick;
+  /** What the person can do next, over the map. It takes the place of what the imagery has to say. */
+  message?: MapMessageProps;
   /** What a fix would do. */
   preview?: SiteMapPreview;
   /** Outlines drawn over the shapes with their names, such as the suggested ones being chosen. Keep the same array while it is the same. */
@@ -267,6 +271,7 @@ export function SiteMap({
   buildable,
   onMark,
   pick,
+  message,
   startAt,
   preview,
   outlines,
@@ -1075,9 +1080,12 @@ export function SiteMap({
           {pick.prompt}
         </PickStatus>
       ) : null}
+      {message ? <MapMessage {...message} /> : null}
       <ImageryStatus
         words={words.imagery}
-        state={wantsImagery ? tiles.state : "quiet"}
+        state={
+          wantsImagery && message?.text === undefined ? tiles.state : "quiet"
+        }
         onRetry={() => {
           tiles.retry();
           // The notice takes its buttons with it.

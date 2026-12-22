@@ -30,7 +30,7 @@ import { removeSite, startSiteEdit } from "@/app/(app)/projects/site-actions";
 import { fill } from "@/application/projects/view";
 import { useLeaving } from "@/components/leaving";
 import { notify } from "@/components/notices";
-import type { SiteImportOverview } from "@/domain/site";
+import type { EditTarget, SiteImportOverview } from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { LandUpload } from "./land-upload";
 
@@ -38,15 +38,23 @@ const c = messages.site.change;
 const r = messages.site.remove;
 const d = messages.site.page.importDialog;
 
-/** Opens the review in which names and obstacle facts change. A retry opens the same one. */
+/** Opens Edit site, at the plot or obstacle that the person chose, if any. A retry opens the same draft. */
 export function useSiteEdit(projectId: string) {
   const key = useRef(crypto.randomUUID());
+  // Next.js keeps this page's state while it is hidden (Cache Components). A
+  // person who comes back starts another change, so it gets a key of its own.
+  useLayoutEffect(
+    () => () => {
+      key.current = crypto.randomUUID();
+    },
+    [],
+  );
   const { askFirst } = useLeaving();
   const [, startTransition] = useTransition();
-  return () =>
+  return (target?: EditTarget) =>
     askFirst(() =>
       startTransition(() =>
-        startSiteEdit({ projectId, idempotencyKey: key.current }),
+        startSiteEdit({ projectId, idempotencyKey: key.current, target }),
       ),
     );
 }
@@ -97,7 +105,7 @@ export function ChangeSite({
       <MenuContent align="end">
         {inProgress ? null : (
           <>
-            <MenuItem onSelect={edit}>
+            <MenuItem onSelect={() => edit()}>
               <Icon icon={Pencil} />
               {c.edit}
             </MenuItem>

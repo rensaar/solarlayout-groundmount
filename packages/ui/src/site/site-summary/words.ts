@@ -28,6 +28,17 @@ export interface SiteRecordWords {
   };
 }
 
+/** The part of the app's catalog that the head of a record shows. */
+export interface RecordHeadWords {
+  site: { show: { label: string } };
+  details: {
+    plot: string;
+    obstacle: string;
+    head: { separator: string };
+    kind: { area: string; line: string; point: string };
+  };
+}
+
 /** The part of the app's catalog that the site's summary shows. */
 export interface SiteSummaryWords extends SiteRecordWords {
   site: SiteRecordWords["site"] & {
@@ -44,9 +55,11 @@ export interface SiteSummaryWords extends SiteRecordWords {
       types: Record<ObstacleType, string>;
     };
     show: { text: string; label: string };
+    selectObstacle: string;
+    all: string;
     editFacts: string;
-    selected: { plot: string; obstacle: string; from: string; clear: string };
+    remove: string;
   };
-  details: SiteRecordWords["details"] & { plot: string; obstacle: string };
+  details: SiteRecordWords["details"] & RecordHeadWords["details"];
   fix: VoltageWords;
 }

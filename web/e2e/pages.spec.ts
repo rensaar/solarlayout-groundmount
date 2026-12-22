@@ -10,6 +10,7 @@ import {
   imageryRequests,
   ownProject,
   startDraft,
+  startEdit,
   useTheme,
   valueOf,
 } from "./helpers";
@@ -574,6 +575,89 @@ test("a page with unsaved changes asks before the person leaves it", async ({
 
   await page.goForward();
   await expect(name).toHaveValue("Bhadla Phase 2");
+});
+
+// The whole of a change without a file: chosen on the site, made in a draft, and
+// saved as the next revision.
+test("an obstacle removed from the site can be brought back until it is saved", async ({
+  page,
+}) => {
+  await signInAsTestUser(page);
+  const { site, edit } = messages.site;
+  const id = ownProject();
+  await discardDraft(id);
+  await page.goto(`/projects/${id}/site`);
+  // The contract's revision has 1 obstacle, the line TL.
+  await page
+    .getByRole("button", { name: site.obstacle.types["transmission-line"] })
+    .click();
+  await page.getByRole("button", { name: /^TL/ }).click();
+  await page.getByRole("button", { name: site.remove }).click();
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(edit.title);
+  await expect(page).toHaveTitle(pageTitle(edit.title));
+  await expect(
+    page.getByText(fill(edit.removedMessage, { name: "TL" })),
+  ).toBeVisible();
+  const save = page.getByRole("button", {
+    name: fill(edit.save, { revision: 2 }),
+  });
+  const remove = page.getByRole("button", {
+    name: fill(edit.removeOne, { name: "TL" }),
+  });
+  await expect(save).toBeEnabled();
+  await expectAccessible(page);
+
+  await page
+    .getByRole("button", { name: fill(edit.bringBackOne, { name: "TL" }) })
+    .click();
+  await expect(remove).toBeVisible();
+  await expect(save).toBeDisabled();
+
+  await remove.click();
+  await expect(save).toBeEnabled();
+  // The second click of a double click saves nothing more, and does not lead
+  // away from the site and its message.
+  await save.dblclick();
+  await expect(
+    page.getByText(fill(edit.saved, { revision: 2 }), { exact: true }),
+  ).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expect(page).toHaveURL(`/projects/${id}/site`);
+});
+
+test("Edit site fits the width @layout", async ({ page }) => {
+  await signInAsTestUser(page);
+  const id = ownProject();
+  await discardDraft(id);
+  await startEdit(id);
+  await page.goto(`/projects/${id}/imports/${id.replace("prj_", "simp_")}`);
+  const { edit } = messages.site;
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(edit.title);
+  await expect(page.getByRole("application")).toBeInViewport({ ratio: 1 });
+  await expect(
+    page.getByRole("button", { name: fill(edit.save, { revision: 2 }) }),
+  ).toBeInViewport({ ratio: 1 });
+  await expectNoSidewaysScroll(page);
+});
+
+test("the project says what an import made, until the site is at another revision", async ({
+  page,
+}) => {
+  await signInAsTestUser(page);
+  const { confirmed } = messages.site;
+  const project = "/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w2a";
+  await page.goto(`${project}?confirmed=1`);
+  const said = page
+    .getByRole("region", { name: messages.site.title })
+    .getByText(confirmed.first.title);
+  await expect(said).toBeVisible();
+  // The contract's site is at revision 1, so this address is from an old visit.
+  await page.goto(`${project}?confirmed=2`);
+  await expect(
+    page.getByRole("link", { name: messages.site.open }),
+  ).toBeVisible();
+  await expect(said).toHaveCount(0);
 });
 
 test("a removed site leaves with the import that the question names", async ({

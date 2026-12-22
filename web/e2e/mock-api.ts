@@ -16,7 +16,7 @@ import { parse } from "yaml";
 // parameter's own example has the name of a response's example, that value gets
 // that response. A project can also be changed, so that a test can save twice or
 // archive it: see `change`. Its site can be removed, and its draft discarded:
-// see `end`. An import's undo is refused. Anything else is a 404 problem. It
+// see `end`. A site can be edited: see `edit`. An import's undo is refused. Anything else is a 404 problem. It
 // also signs the session tokens of the run: see `signed`. Run by
 // Playwright (playwright.config.ts) with node's type stripping.
 
@@ -44,18 +44,25 @@ function exampleOf(operation?: Operation, name?: string): Example | undefined {
 }
 type Contract = {
   paths?: Record<string, { get?: Operation; parameters?: Parameter[] }>;
+  components?: { examples?: Record<string, { value: unknown }> };
 };
 
 const CONTRACTS = join(import.meta.dirname, "..", "..", "contracts");
 const port = Number(process.env.MOCK_API_PORT ?? "3299");
 
 const examples = new Map<RegExp, Example>();
+/** The contract's example for this path. */
+const contractExample = (path: string) =>
+  [...examples].find(([route]) => route.test(path))?.[1].body;
+/** The contract's draft that started from a revision. */
+let editExample: unknown;
 const pattern = (path: string) =>
   new RegExp(`^${path.replace(/\{[^}]+\}/g, "[^/]+")}$`);
 for (const file of readdirSync(CONTRACTS).filter((f) => f.endsWith(".yaml"))) {
   const contract = parse(
     readFileSync(join(CONTRACTS, file), "utf8"),
   ) as Contract;
+  editExample ??= contract.components?.examples?.ChangedSite?.value;
   for (const [path, item] of Object.entries(contract.paths ?? {})) {
     for (const { examples: values = {} } of item.parameters ?? [])
       for (const [name, { value }] of Object.entries(values)) {
@@ -135,6 +142,86 @@ function end(path: string, named: string | null): number | undefined {
   ended.add(draft);
   if (site !== undefined) ended.add(`site_${id}`);
   return 204;
+}
+
+// The drafts that a test opened from a site's current revision, by ID, with the
+// places of the obstacles that it removed.
+const edits = new Map<string, Set<number>>();
+
+/** The drafts among them that were saved, which refuse every later change. */
+const saved = new Set<string>();
+
+type Shape = { place: number; mark: string; [field: string]: unknown };
+
+/** The contract's draft from a revision, as this one's removals leave it. */
+function editOf(draft: string, removed: Set<number>) {
+  return {
+    ...(editExample as object),
+    id: draft,
+    projectId: draft.replace("simp_", "prj_"),
+    startedFrom: 1,
+    nextRevision: 2,
+    canUndo: removed.size > 0,
+    changes: { added: 0, removed: removed.size, corrected: 0, unchanged: 1 },
+  };
+}
+
+/**
+ * Edit site: the draft, its facts, and an obstacle's removal and return. Its
+ * shapes are those of the contract's import, without the problems that a saved
+ * site cannot have, and its obstacle is the one of the contract's revision.
+ */
+function edit(method: string, path: string): unknown {
+  const [draft = "", ...rest] = path
+    .replace("/v1/site-imports/", "")
+    .split("/");
+  const removed = edits.get(draft);
+  if (removed === undefined) return undefined;
+  const asked = `${method} ${rest.at(-1) ?? ""}`;
+  const place = Number(rest[1]);
+  switch (asked) {
+    case "GET ":
+      return editOf(draft, removed);
+    case "GET changes":
+      return { items: [] };
+    case "GET facts": {
+      const facts = contractExample(path) as { shapes: Shape[] };
+      const revision = contractExample("/v1/sites/site_x/revisions/1") as {
+        obstacles: { id: string }[];
+      };
+      const match = { id: revision.obstacles[0]?.id, state: "identical" };
+      return {
+        ...facts,
+        shapes: facts.shapes.map((shape) => ({
+          ...shape,
+          ...(shape.mark === "obstacle" && { match }),
+          mark: removed.has(shape.place) ? "left-out" : shape.mark,
+          blockers: [],
+          defects: [],
+        })),
+      };
+    }
+    case "POST remove":
+      removed.add(place);
+      return editOf(draft, removed);
+    case "POST bring-back":
+      removed.delete(place);
+      return editOf(draft, removed);
+    case "POST confirm": {
+      edits.delete(draft);
+      ended.add(draft);
+      saved.add(draft);
+      const site = contractExample("/v1/projects/prj_x/site") as {
+        currentRevision: object;
+      };
+      return {
+        ...site,
+        currentRevision: { ...site.currentRevision, number: 2 },
+      };
+    }
+    default:
+      return undefined;
+  }
 }
 
 /** The draft that a new import of a project opens. */
@@ -245,6 +332,13 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
     );
   };
   const method = request.method ?? "GET";
+  const edited = edit(method, path);
+  if (edited !== undefined) {
+    response.writeHead(200, { "content-type": "application/json" });
+    return response.end(JSON.stringify(edited));
+  }
+  if (method === "POST" && saved.has(path.split("/")[3] ?? ""))
+    return problem(409, "Site import closed");
   const [, project, part] = CHANGE.exec(path) ?? [];
   const now = project === undefined ? undefined : exampleAt(project);
   let example: Example | undefined;
@@ -268,8 +362,14 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
     if (next === null) return response.writeHead(204).end();
     example = next;
   } else if (method === "POST" && ended.delete(draftStartedBy(path))) {
+    const draft = draftStartedBy(path);
     // Another person's import: the test does not read the answer.
-    return response.writeHead(201).end();
+    if (!(await sentWith(request)).includes("fromCurrentRevision"))
+      return response.writeHead(201).end();
+    const removed = new Set<number>();
+    edits.set(draft, removed);
+    response.writeHead(201, { "content-type": "application/json" });
+    return response.end(JSON.stringify(editOf(draft, removed)));
   } else {
     const status = end(path, url.searchParams.get("discards"));
     if (status === 409) return problem(409, "Draft not named");

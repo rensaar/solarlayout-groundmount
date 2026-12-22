@@ -134,28 +134,13 @@ export const describeSchema = draftSchema.extend({
     .optional(),
 });
 
-/** A filter of the import summary, for the shapes behind it. */
-export const listedSchema = z.object({
-  importId: draftSchema.shape.importId,
-  filter: z.enum([
-    "to-resolve",
-    "open-defect",
-    "unanswered-match",
-    "no-type",
-    "inside-plot",
-    "unmarked-outside",
-    "split-plot",
-    "line-to-check",
-    "joined-plot",
-  ]),
-  /** For inside-plot: the plot's place. */
-  insidePlot: placeSchema.optional(),
-});
-
-/** A draft of the current revision, to change names and obstacle facts. */
+/** A draft of the current revision, and the plot or obstacle to open in it or to remove. */
 export const editSchema = z.object({
   projectId: projectIdSchema,
   idempotencyKey: idempotencyKeySchema,
+  target: z
+    .object({ land: matchSchema.shape.id, remove: z.boolean() })
+    .optional(),
 });
 
 const siteIdSchema = z.string().regex(/^site_[0-9a-z]{26}$/);

@@ -79,6 +79,16 @@ export async function startDraft(projectId: string) {
   expect(answer.status).toBe(201);
 }
 
+/** Opens a draft of a project's current site, as Edit site does. */
+export async function startEdit(projectId: string) {
+  const imports = `${API_URL}/v1/projects/${projectId}/site-imports`;
+  const answer = await fetch(imports, {
+    method: "POST",
+    body: JSON.stringify({ fromCurrentRevision: true }),
+  });
+  expect(answer.status).toBe(201);
+}
+
 const IMAGERY = "https://ibasemaps-api.arcgis.com/**";
 
 /**

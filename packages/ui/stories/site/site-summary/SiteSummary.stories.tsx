@@ -1,11 +1,10 @@
 import { type ComponentProps, useState } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { fill } from "../../../src/lib/words";
 import { SiteSummary } from "../../../src/site/site-summary";
 import { words } from "../../words";
 import {
-  PLOT_1,
   PLOT_2,
   PLOT_3,
   POWER_LINE,
@@ -68,6 +67,7 @@ const meta = preview.meta({
     onClear: fn(),
     onShow: fn(),
     onEditFacts: fn(),
+    onRemoveObstacle: fn(),
   },
   render: (args) => <Example {...args} />,
 });
@@ -84,83 +84,41 @@ export const Site = meta.story({
   },
 });
 
-/** A plot's record comes first, with its folder, its holes and its overlaps. */
+/** A plot's record takes the lists' place, with its holes and its overlaps. */
 export const PlotSelected = meta.story({
   tags: ["in-dark"],
   args: { selectedIds: [PLOT_2.id] },
 });
 
-/** Clear and Escape give the focus to the row, which the record's own button takes away. */
+/**
+ * An obstacle's record, with the ways to change it. The focus follows the
+ * person: to the way back when the list goes, and to the row they came from.
+ */
 export const ObstacleSelected = meta.story({
-  args: { selectedIds: [PUMP_HOUSE.id] },
-  play: async ({ canvasElement }) => {
+  play: async ({ args, canvasElement }) => {
     const c = within(canvasElement);
     const row = () =>
       c.getByRole("button", { name: new RegExp(`^${PUMP_HOUSE.name}`) });
-    const record = () =>
-      c.queryByRole("region", { name: site.selected.obstacle });
-    // Its group is open, so its row is there.
-    await expect(row()).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(c.getByRole("button", { name: site.selected.clear }));
-    await waitFor(() => expect(record()).toBeNull());
+    const back = () => c.getByRole("button", { name: site.all });
+    await userEvent.click(
+      c.getByRole("button", {
+        name: new RegExp(`^${words.shape.type.building}`),
+      }),
+    );
+    await userEvent.click(row());
+    await expect(back()).toHaveFocus();
+    await userEvent.click(back());
     await expect(row()).toHaveFocus();
     await userEvent.keyboard("{Enter}");
-    await expect(record()).toBeVisible();
+    await expect(back()).toHaveFocus();
     await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(record()).toBeNull());
-  },
-});
+    await expect(row()).toHaveFocus();
 
-/** Chosen on the map, the record scrolls into view. Chosen in the list, nothing moves. */
-export const ChosenOnTheMap = meta.story({
-  render: function OnTheMap(args) {
-    const [selectedIds, setSelectedIds] = useState<string[]>([]);
-    return (
-      <div className="grid max-w-full justify-start gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedIds([PLOT_1.id]);
-          }}
-        >
-          {PLOT_1.name}, {words.map.label.one}
-        </button>
-        <div
-          data-testid="panel"
-          tabIndex={0}
-          role="group"
-          aria-label={site.section.site}
-          className="h-canvas-inspector-width w-canvas-inspector-width max-w-full overflow-y-auto border"
-        >
-          <SiteSummary
-            {...args}
-            selectedIds={selectedIds}
-            onSelect={(id) => {
-              setSelectedIds([id]);
-            }}
-          />
-        </div>
-      </div>
-    );
-  },
-  play: async ({ canvasElement }) => {
-    const c = within(canvasElement);
-    const panel = c.getByTestId("panel");
-    const top = () =>
-      c
-        .getByRole("region", { name: site.selected.plot })
-        .getBoundingClientRect().top - panel.getBoundingClientRect().top;
-    const inPanel = within(panel);
-
-    const row = inPanel.getByRole("button", { name: PLOT_2.name });
-    row.scrollIntoView({ block: "center" });
-    await userEvent.click(row);
-    await waitFor(() => expect(top()).toBeLessThan(0));
-
-    await userEvent.click(
-      c.getByRole("button", { name: new RegExp(`^${PLOT_1.name},`) }),
-    );
-    await waitFor(() => expect(top()).toBeGreaterThanOrEqual(0));
+    await userEvent.keyboard("{Enter}");
+    await userEvent.click(c.getByRole("button", { name: site.remove }));
+    await expect(args.onRemoveObstacle).toHaveBeenCalledWith(PUMP_HOUSE.id);
+    await userEvent.click(c.getByRole("button", { name: site.editFacts }));
+    await expect(args.onEditFacts).toHaveBeenCalledWith(PUMP_HOUSE.id);
   },
 });
 

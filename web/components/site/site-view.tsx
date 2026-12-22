@@ -20,7 +20,7 @@ import { siteImagery } from "@/lib/imagery";
 import type { SiteImportOverview } from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { projectPath, reviewPath } from "@/lib/routes";
-import { ChangeInProgress } from "./change-in-progress";
+import { ChangeInProgress, continueLabel } from "./change-in-progress";
 import { ChangeSite, useSiteEdit } from "./change-site";
 
 const p = messages.site.page;
@@ -100,7 +100,6 @@ export function SiteView({
         className="h-full"
         bar={
           <ReviewBar
-            words={messages.site}
             title={p.title}
             description={description}
             onBack={() => router.push(projectPath(project.id))}
@@ -108,7 +107,7 @@ export function SiteView({
             {...(inProgress && !archived
               ? {
                   primary: {
-                    label: messages.site.inReview.action,
+                    label: continueLabel(inProgress),
                     onClick: () =>
                       router.push(reviewPath(project.id, inProgress.id)),
                   },
@@ -171,9 +170,13 @@ export function SiteView({
                   onSelect={(id) => setSelectedIds([id])}
                   onClear={() => setSelectedIds([])}
                   onShow={(id) => mapRef.current?.zoomTo([id])}
-                  onEditFacts={
-                    inProgress || archived || !mayChange ? undefined : edit
-                  }
+                  {...(inProgress || archived || !mayChange
+                    ? {}
+                    : {
+                        onEditFacts: (land) => edit({ land, remove: false }),
+                        onRemoveObstacle: (land) =>
+                          edit({ land, remove: true }),
+                      })}
                 />
               </>
             ),

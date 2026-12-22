@@ -2,6 +2,7 @@ import {
   formatArea as areaText,
   formatLength as lengthText,
 } from "@solarlayout/ui/site/size";
+import { plural } from "../projects/view";
 import type { LandKind } from "./fixes";
 import type { ShapeFacts } from "@solarlayout/ui/site/shape-details";
 import type { SiteShape } from "@solarlayout/ui/site/site-map";
@@ -196,6 +197,24 @@ export function buildableShown(preview: BuildableAreaPreview) {
     area: preview.area.value,
     total: formatArea(preview.area),
   };
+}
+
+/** What a saved change did to the site: "1 obstacle removed · 2 plots or obstacles changed". */
+export function savedChanges(
+  changes: SiteImport["changes"],
+  words: {
+    kinds: Record<
+      "added" | "removed" | "corrected",
+      { one: string; many: string }
+    >;
+    separator: string;
+  },
+): string {
+  return (["added", "removed", "corrected"] as const)
+    .map((kind) => [changes?.[kind] ?? 0, words.kinds[kind]] as const)
+    .filter(([count]) => count > 0)
+    .map(([count, kind]) => plural(count, kind))
+    .join(words.separator);
 }
 
 /** A plot or obstacle of the current site, as a match names and draws it. */

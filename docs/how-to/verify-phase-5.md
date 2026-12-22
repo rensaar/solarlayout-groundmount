@@ -43,7 +43,7 @@ Press **Confirm import** now. It refuses: **Resolve 1 thing before you confirm**
 
 In the list, select the parcel `31/1`, then Shift-select the parcel `30`: **8 shapes selected**. In the details, press **Plot**. The summary shows **8 plots**, **8 not marked** and **Nothing stops the confirmation**.
 
-Press **Confirm import**, then **Confirm import** in the dialog. The site page opens: **Budharmora · revision 1 · 24.4 ha**.
+Press **Confirm import**. The project page opens and says **The site is ready**, saved as revision 1. Press **Open site**: **Budharmora · revision 1 · 24.4 ha**.
 
 | Value                  | Shown                                        |
 | ---------------------- | -------------------------------------------- |
@@ -110,9 +110,17 @@ docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "sel
 
 TL has the same ID, `TRANSMISSION_LINE` and a voltage of `220000` V in both revisions. Its start moves from `75.00594353` to `75.00599306`.
 
+### Edit the site without a file
+
+On the site page, open **Transmission lines** under **Obstacles** and select **TL**. Its record takes the lists' place, with **Edit names and facts** and **Remove obstacle**. Press **Remove obstacle**. **Edit site** opens, with the message **TL removed. Save the change, or bring it back.** on the map, where TL is dotted. The panel lists TL under **Removed**, and the 2 plots under **On the site**. The foot says **1 change not saved**.
+
+- Press **Bring back**: TL is on the site again, with its type and voltage, and **Save as revision 3** is off, as nothing is changed.
+- Select **TL** in the list, give it another name and press Enter. The foot says **1 change not saved**, and **Undo** in the bar takes the name back.
+- Remove TL again and press **Save as revision 3**. The site page opens and says **Saved as revision 3**, **1 obstacle removed**. The **Revisions** tab lists revision 3, **Edited from revision 2**.
+
 ### 1 change in progress
 
-On the site page, open **Change site** and press **Edit names and facts**, then go back in the browser. The page says **Import in review**, with the revision it started from and the date, and its 1 action is **Continue review**. **Change site** is gone, and the project page offers **Continue review** too, with **Remove site** as the only change ([ADR 043](../adr/043-one-change-in-progress-per-project.md)). Press it, then **Discard** and **Discard import**: the project page opens, and **Change site** offers all 3 changes again.
+On the site page, open **Change site** and press **Edit site**, then go back with the arrow in the bar. The project page says **Site change not saved**, with the revision it started from and the date, and its 1 action is **Continue**. **Change site** offers only **Remove site** ([ADR 043](../adr/043-one-change-in-progress-per-project.md)). Press **Continue**, then **More** and **Discard changes**, and agree: the project page opens, and **Change site** offers all 3 changes again.
 
 ### Remove the site
 

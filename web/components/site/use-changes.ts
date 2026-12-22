@@ -4,36 +4,53 @@ import { startTransition, useEffect, useRef, useState } from "react";
 import type { ReviewStep } from "@/app/(app)/projects/site-actions";
 import type { PassedOver, SiteImport } from "@/domain/site";
 
-/** 1 change to a draft, from the version it is at. */
-export type Change = (version: number) => Promise<ReviewStep>;
+/** 1 change to a draft, from the version it is at, with the draft as the last answer left it. With [left], it ended the draft, and the page goes on to another. */
+export type Change = (
+  version: number,
+  draft: SiteImport,
+) => Promise<ReviewStep | { ok: true; left: true }>;
 
 /**
  * Sends a draft's changes to the backend 1 after another, each from the
  * version the last one made, then reads what they changed. A change made
- * while another is on its way waits for it.
+ * while another is on its way waits for it. One that ends the draft is the
+ * last: those that wait behind it are not sent.
  */
 export function useChanges(
-  version: number,
+  draft: SiteImport,
   reread: (changed?: SiteImport) => Promise<void>,
 ) {
-  const latest = useRef(version);
+  const latest = useRef(draft);
+  const ended = useRef(false);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const [waiting, setWaiting] = useState(0);
   const [failure, setFailure] = useState<string>();
   const [passedOver, setPassedOver] = useState<PassedOver[]>();
   useEffect(() => {
-    latest.current = version;
-  }, [version]);
+    latest.current = draft;
+  }, [draft]);
+  // The browser's Back may show this page again, which then answers clicks.
+  useEffect(
+    () => () => {
+      ended.current = false;
+    },
+    [],
+  );
 
   async function run(step: Change, done?: (passed: number) => void) {
-    const result = await step(latest.current);
+    if (ended.current) return;
+    const result = await step(latest.current.version, latest.current);
     if (!result.ok) {
       if ("message" in result) setFailure(result.message);
       // Why it was refused may be in a draft that changed meanwhile.
       await reread();
       return;
     }
-    latest.current = result.import.version;
+    if ("left" in result) {
+      ended.current = true;
+      return;
+    }
+    latest.current = result.import;
     await reread(result.import);
     const passed = result.passedOver ?? [];
     if (passed.length > 0) setPassedOver(passed);
