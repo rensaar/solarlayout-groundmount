@@ -7,7 +7,6 @@ import type {
   MapArea,
   Mark,
   MatchCandidates,
-  NoticeKind,
   ObstacleDescription,
   ObstacleType,
   PassedOver,
@@ -57,6 +56,7 @@ export const REVIEW_REFUSALS = [
   "cannot-be-that",
   "not-positive",
   "not-an-obstacle",
+  "shape-from-a-file",
   "no-such-defect",
   "no-such-match",
   "no-such-outline",
@@ -114,14 +114,6 @@ export interface DraftRef {
   version: number;
 }
 
-/** Which shapes a filtered read is about: a blocker or a notice of the draft's readiness, or 1 plot's. */
-export interface ShapeFilter {
-  blocker?: BlockerKind;
-  notice?: NoticeKind;
-  /** The place of a plot, for the shapes inside it that have no mark. */
-  insidePlot?: number;
-}
-
 /** A project's site and its imports, in the backend, as the caller's session token names them. */
 export interface SiteBackend {
   /** The largest land file accepted, in bytes, or null for a role that may not upload. */
@@ -140,7 +132,7 @@ export interface SiteBackend {
     file: { key: string; fileName: string },
     idempotencyKey: string,
   ): Promise<StartOutcome>;
-  /** Starts a draft from the site's current revision, to change names and obstacle facts. */
+  /** Starts a draft from the site's current revision, to change it without a file. */
   startEdit(projectId: string, idempotencyKey: string): Promise<StartOutcome>;
   /** The project's 1 open draft, or null (ADR 043). */
   changeInProgress(projectId: string): Promise<SiteImportOverview | null>;
@@ -148,8 +140,8 @@ export interface SiteBackend {
   findImport(importId: string): Promise<SiteImport | null>;
   /** Every shape that the draft started with, as uploaded: it never changes, so it is read once. */
   geometry(importId: string): Promise<ShapeGeometry[]>;
-  /** The facts of every shape of the draft in 1 read, or of those a filter is about. */
-  facts(importId: string, filter?: ShapeFilter): Promise<DraftFacts>;
+  /** The facts of every shape of the draft in 1 read. */
+  facts(importId: string): Promise<DraftFacts>;
   /** The places of the shapes that a map area selects. */
   shapesInMapArea(importId: string, area: MapArea): Promise<number[]>;
   /** The outlines that may be the site's boundary, largest first. */
@@ -200,6 +192,10 @@ export interface SiteBackend {
     name: string,
     obstacle?: ObstacleDescription,
   ): Promise<ReviewOutcome>;
+  /** Removes the obstacle from the draft. It can be brought back until the draft is confirmed. */
+  removeObstacle(draft: DraftRef, place: number): Promise<ReviewOutcome>;
+  /** Brings a removed obstacle back, with the name and facts it had. */
+  bringBackObstacle(draft: DraftRef, place: number): Promise<ReviewOutcome>;
   confirm(draft: DraftRef): Promise<ConfirmOutcome>;
   discard(draft: DraftRef): Promise<ReviewOutcome>;
   /** The project's site, or null while it has none. */

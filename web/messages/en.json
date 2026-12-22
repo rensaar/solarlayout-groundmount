@@ -574,10 +574,22 @@
     "inReview": {
       "title": "Import in review",
       "body": "{file}, started {date}. The draft is kept until you confirm or discard it.",
-      "bodyEdit": "Names and facts of revision {revision}, started {date}. The draft is kept until you confirm or discard it.",
+      "bodyEdit": "Started from revision {revision} on {date}. The draft is kept until you save or discard it.",
       "held": "{file}, started {date}. To continue it, restore the project.",
-      "heldEdit": "Names and facts of revision {revision}, started {date}. To continue it, restore the project.",
-      "action": "Continue review"
+      "heldEdit": "Started from revision {revision} on {date}. To continue it, restore the project.",
+      "action": "Continue review",
+      "editTitle": "Site change not saved",
+      "editAction": "Continue"
+    },
+    "confirmed": {
+      "first": {
+        "title": "The site is ready",
+        "body": "It is saved as revision {revision}, with {plots} and {obstacles}."
+      },
+      "next": {
+        "title": "The site is now at revision {revision}",
+        "body": "It comes from {file}. Revision {previous} is kept."
+      }
     },
     "open": "Open site",
     "change": {
@@ -608,26 +620,12 @@
     },
     "review": {
       "title": "Review import",
-      "fromFile": "{file} · {shapes}",
-      "fromRevision": "Names and facts of revision {revision} · {shapes}",
-      "shapesMany": "{count} shapes",
-      "shapesTab": "Shapes",
       "panels": "Panels",
-      "discard": "Discard",
-      "discardMenu": "Discard import",
-      "confirm": "Confirm import",
-      "confirmShort": "Confirm",
-      "discardDialog": {
-        "title": "Discard this import?",
-        "body": "The changes made in this review are lost. The site stays as it is.",
-        "cancel": "Cancel",
-        "action": "Discard import"
-      },
       "failed": "Change not made",
       "stale": "Someone changed this draft after you opened it. The page now shows their changes: check them, then try again.",
       "denied": "Your role cannot review imports. An admin of your organisation can give you the member role.",
       "refusal": {
-        "shapes-are-fixed": "This draft changes names and facts only, so its shapes stay as they are.",
+        "shapes-are-fixed": "This draft changes the current site, so its plots and obstacles stay what they are. To take an obstacle off the site, remove it.",
         "too-few-points": "A plot needs at least 3 points in different places. Select more points, then join them again.",
         "cannot-be-that": "The shape cannot be marked in that way. A point is never a plot, a road, a line or water, a line is never a tree, and joined points are never an obstacle. Choose another mark or type.",
         "not-positive": "A width or a voltage must be more than 0. The page shows the last saved value.",
@@ -637,7 +635,8 @@
         "no-such-outline": "This outline is no longer suggested. The page now shows the draft as it is.",
         "no-such-suggestion": "This shape is no longer among the suggested obstacles. The page now shows the draft as it is.",
         "nothing-to-undo": "No change is left to undo. The page now shows the draft as it is.",
-        "nothing-to-redo": "No undone change is left to bring back. The page now shows the draft as it is."
+        "nothing-to-redo": "No undone change is left to bring back. The page now shows the draft as it is.",
+        "shape-from-a-file": "This shape comes from the file, so it cannot be removed here. Mark it as left out instead."
       },
       "notFound": "Import not found",
       "notFoundDetail": "The address may be mistyped, or the import may belong to another project.",
@@ -658,10 +657,7 @@
         "onlyLeftOut": "{name} · can only be left out",
         "tooFar": "{name} · more than {limit} from {current}"
       },
-      "toResolve": "{count} to resolve",
       "more": "More",
-      "details": "Details",
-      "allShapes": "All shapes",
       "passedOver": {
         "title": {
           "one": "# shape could not take this mark",
@@ -685,7 +681,54 @@
             "many": "# shapes cannot be obstacles of this type."
           }
         }
-      }
+      },
+      "discardMenu": "Discard import"
+    },
+    "edit": {
+      "title": "Edit site",
+      "from": "{project} · from revision {revision}",
+      "fromShort": "From revision {revision}",
+      "back": "Back to the project. The changes are kept as a draft",
+      "all": "All changes",
+      "removed": "Removed",
+      "onSite": "On the site",
+      "removeOne": "Remove {name}",
+      "bringBack": "Bring back",
+      "bringBackOne": "Bring back {name}",
+      "remove": "Remove obstacle",
+      "removedMessage": "{name} removed. Save the change, or bring it back.",
+      "hideMessage": "Hide this message",
+      "unsaved": {
+        "none": "No changes yet",
+        "one": "# change not saved",
+        "many": "# changes not saved"
+      },
+      "save": "Save as revision {revision}",
+      "saved": "Saved as revision {revision}",
+      "savedChanges": {
+        "added": {
+          "one": "# obstacle added",
+          "many": "# obstacles added"
+        },
+        "removed": {
+          "one": "# obstacle removed",
+          "many": "# obstacles removed"
+        },
+        "corrected": {
+          "one": "# plot or obstacle changed",
+          "many": "# plots or obstacles changed"
+        }
+      },
+      "notReady": "The site changed after you started this edit. Discard these changes, then start again from the current site.",
+      "discard": "Discard changes",
+      "discardDialog": {
+        "title": "Discard these changes?",
+        "body": "The site stays at revision {revision}. The changes made since then are deleted.",
+        "keep": "Keep the changes",
+        "action": "Discard changes"
+      },
+      "removedLayer": "Removed obstacles",
+      "removedSaid": "removed"
     },
     "page": {
       "title": "Site",
@@ -704,69 +747,10 @@
     },
     "summary": {
       "blocker": {
-        "outOfDate": "The site changed after this import began",
-        "noPlot": "No plot marked yet",
-        "openDefect": {
-          "one": "# open defect",
-          "many": "# open defects"
-        },
-        "unansweredMatch": {
-          "one": "# match to answer",
-          "many": "# matches to answer"
-        },
         "noType": {
           "one": "# obstacle without a type",
           "many": "# obstacles without a type"
         }
-      },
-      "blockers": {
-        "none": "Nothing stops the confirmation"
-      },
-      "notice": {
-        "splitPlot": {
-          "one": "# piece of a split plot is not marked",
-          "many": "# pieces of split plots are not marked"
-        },
-        "lineToCheck": {
-          "one": "# transmission line to check",
-          "many": "# transmission lines to check"
-        },
-        "joinedPlot": {
-          "one": "# joined plot not accepted, so left out",
-          "many": "# joined plots not accepted, so left out"
-        },
-        "unmarked": {
-          "one": "# shape not marked, so left out",
-          "many": "# shapes not marked, so left out"
-        },
-        "removed": {
-          "one": "# plot or obstacle will be removed from the site",
-          "many": "# plots or obstacles will be removed from the site",
-          "action": "Show on the map"
-        },
-        "insidePlot": {
-          "text": "Inside {plot}: {shapes} not marked, so left out",
-          "areas": {
-            "one": "# area",
-            "many": "# areas"
-          },
-          "lines": {
-            "one": "# line",
-            "many": "# lines"
-          },
-          "points": {
-            "one": "# point",
-            "many": "# points"
-          }
-        },
-        "unmarkedOutside": {
-          "one": "# shape outside the plots not marked, so left out",
-          "many": "# shapes outside the plots not marked, so left out"
-        }
-      },
-      "head": {
-        "blockers": "Before you confirm",
-        "notices": "Good to know"
       },
       "hidden": {
         "one": "# item in the file is not shown",
@@ -788,15 +772,9 @@
             "one": "# link to another file",
             "many": "# links to other files"
           }
-        },
-        "neverFollowed": "never followed"
+        }
       },
-      "label": "Import summary",
       "count": {
-        "shapes": {
-          "one": "# shape",
-          "many": "# shapes"
-        },
         "plot": {
           "one": "# plot",
           "many": "# plots"
@@ -804,47 +782,7 @@
         "obstacle": {
           "one": "# obstacle",
           "many": "# obstacles"
-        },
-        "unmarked": {
-          "one": "# not marked",
-          "many": "# not marked"
-        },
-        "left-out": {
-          "one": "# left out",
-          "many": "# left out"
-        },
-        "repairs": {
-          "one": "# repair",
-          "many": "# repairs"
         }
-      }
-    },
-    "confirm": {
-      "blocked": {
-        "title": {
-          "one": "Resolve # thing before you confirm",
-          "many": "Resolve # things before you confirm"
-        },
-        "body": {
-          "text": "{list}. When you confirm, {unmarked} will be left out.",
-          "unmarked": {
-            "one": "# shape not marked",
-            "many": "# shapes not marked"
-          }
-        }
-      },
-      "outOfDate": {
-        "title": "This import cannot be confirmed",
-        "body": "The site changed after it began. Discard this import, then start again from the current site.",
-        "action": "Discard import"
-      },
-      "leftOut": {
-        "one": "# shape not marked will be left out.",
-        "many": "# shapes not marked will be left out."
-      },
-      "removed": {
-        "one": "# plot or obstacle of the current site will be removed.",
-        "many": "# plots or obstacles of the current site will be removed."
       }
     },
     "filter": {
@@ -976,24 +914,9 @@
       }
     },
     "details": {
-      "none": {
-        "title": "Nothing selected",
-        "body": "Select a shape on the map or in the list to see its details."
-      },
-      "use": "Use",
       "plot": "Plot",
       "obstacle": "Obstacle",
       "leaveOut": "Leave out",
-      "notMarked": "Not marked: it is left out when you confirm.",
-      "onlyLeaveOut": "Only Leave out is possible while this defect is open.",
-      "areaInFile": "Area in the file",
-      "forInformation": "for information",
-      "overlaps": "Overlaps",
-      "noStop": "does not stop confirming",
-      "lineParts": {
-        "one": "line · {length}",
-        "many": "line in # parts · {length}"
-      },
       "typeCleared": {
         "text": "Changed from {from}. The {cleared} {were} cleared.",
         "were": {
@@ -1010,24 +933,6 @@
         "area": "area",
         "line": "line",
         "point": "point"
-      },
-      "markOff": {
-        "pointNotPlot": "A point cannot be a plot.",
-        "joinedPointsPlotOnly": "Joined points can only be a plot."
-      },
-      "label": "Shape details",
-      "selected": "{count} shapes selected",
-      "zoomTo": "Zoom to {name}",
-      "zoomToSelection": "Zoom to the selection",
-      "joinedFrom": "From {count} shapes",
-      "notMarkedMany": "Not marked: they are left out when you confirm.",
-      "plots": {
-        "one": "Plot",
-        "many": "Plots"
-      },
-      "obstacles": {
-        "one": "Obstacle",
-        "many": "Obstacles"
       },
       "area": "Area",
       "perimeter": "Perimeter",
@@ -1071,15 +976,6 @@
         "title": "{name}: voltage above the highest for its current in the table.",
         "body": "The table has no setback for this line. It takes the largest AC setback in the table."
       }
-    },
-    "confirmImport": {
-      "title": "Confirm this import?",
-      "revisionNote": "A revision never changes. Importing a file, or editing names and facts, makes the next one.",
-      "cancel": "Cancel",
-      "confirm": "Confirm import",
-      "body": "Confirming makes revision {revision} of the site from {file}.",
-      "bodyNoFile": "Confirming makes revision {revision} of the site.",
-      "close": "Close"
     },
     "map": {
       "imagery": {
@@ -1241,12 +1137,6 @@
         "label": "Show {name}"
       },
       "editFacts": "Edit names and facts",
-      "selected": {
-        "plot": "Selected plot",
-        "obstacle": "Selected obstacle",
-        "from": "{kind} · from {folder}",
-        "clear": "Clear selection"
-      },
       "record": {
         "area": "Area",
         "perimeter": "Perimeter",
@@ -1261,7 +1151,10 @@
         "voltage": "Voltage",
         "notKnown": "Not known",
         "current": "Current"
-      }
+      },
+      "selectObstacle": "Select one to change or remove it.",
+      "all": "All plots and obstacles",
+      "remove": "Remove obstacle"
     },
     "revisions": {
       "label": "Site revisions",
@@ -1275,7 +1168,7 @@
       "accuracySurveyed": "Accuracy {accuracy} · surveyed {date}",
       "edited": "Edited from revision {number}",
       "noFile": "No file",
-      "note": "A revision never changes. Importing a file, or editing names and facts, makes the next one."
+      "note": "A revision never changes. Importing a file, or editing the site, makes the next one."
     },
     "shape": {
       "use": {

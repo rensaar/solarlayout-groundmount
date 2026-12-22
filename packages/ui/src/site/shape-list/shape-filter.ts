@@ -1,4 +1,4 @@
-import type { ListedKind, Readiness } from "../import-summary";
+import type { ListedKind, Readiness } from "./readiness";
 import type { SiteShape } from "../site-map";
 import type { FilterKey } from "./words";
 

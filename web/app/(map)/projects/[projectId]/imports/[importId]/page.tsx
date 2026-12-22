@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { FactsReview } from "@/components/site/facts-review";
 import { ImportWizard } from "@/components/site/import-wizard/import-wizard";
 import { ReviewSkeleton } from "@/components/site/review-skeleton";
+import { SiteEdit } from "@/components/site/site-edit";
 import { messages } from "@/lib/messages";
 import { projectPath, sitePath } from "@/lib/routes";
 import { getProject } from "@/server/projects";
@@ -15,17 +15,19 @@ const IMPORT_ID = /^simp_[0-9a-z]{26}$/;
 
 export default function ReviewPage({
   params,
+  searchParams,
 }: PageProps<"/projects/[projectId]/imports/[importId]">) {
   return (
     <Suspense fallback={<ReviewSkeleton />}>
-      <Review params={params} />
+      <Review params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
 async function Review({
   params,
-}: Pick<PageProps<"/projects/[projectId]/imports/[importId]">, "params">) {
+  searchParams,
+}: PageProps<"/projects/[projectId]/imports/[importId]">) {
   const { projectId, importId } = await params;
   if (!IMPORT_ID.test(importId)) notFound();
   const [review, project] = await Promise.all([
@@ -41,12 +43,24 @@ async function Review({
   if (review.now.import.state === "confirmed") redirect(sitePath(projectId));
   if (review.now.import.state === "discarded") redirect(projectPath(projectId));
 
-  // Only a draft from a file has steps. One from the current revision changes
-  // names and facts.
-  const { progress } = review.now.import;
-  return progress ? (
-    <ImportWizard projectId={projectId} review={review} progress={progress} />
-  ) : (
-    <FactsReview projectId={projectId} review={review} />
+  // Only a draft from a file has steps. One from the current revision opens
+  // Edit site.
+  const { progress, startedFrom, nextRevision } = review.now.import;
+  if (progress)
+    return (
+      <ImportWizard projectId={projectId} review={review} progress={progress} />
+    );
+  if (project === null || startedFrom === undefined || !nextRevision)
+    notFound();
+  // Edit site opens at what the person chose on the site (lib/routes.ts).
+  const { shape } = await searchParams;
+  return (
+    <SiteEdit
+      project={{ id: projectId, name: project.name }}
+      review={review}
+      revision={startedFrom}
+      nextRevision={nextRevision}
+      startAt={typeof shape === "string" ? shape : undefined}
+    />
   );
 }

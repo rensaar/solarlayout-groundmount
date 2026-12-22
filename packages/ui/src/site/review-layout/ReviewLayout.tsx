@@ -5,12 +5,10 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react";
-import { ChevronLeft } from "lucide-react";
-import { Button, cn, Count, Icon, Tab, TabList, Tabs } from "@rensaar/ui";
+import { cn, Count, Tab, TabList, Tabs } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
 import { useMergedRefs } from "../../lib/refs";
 import { useReviewSize } from "./use-review-size";
@@ -37,15 +35,9 @@ export interface ReviewLayoutProps extends Omit<
   map: ReactNode;
   /** What stands beside the map, or under it on phones. More than one are tabs. */
   panels: readonly [ReviewPanel, ...ReviewPanel[]];
-  /** The open tab's id, or "details" on a phone. */
+  /** The open tab's id. */
   panel?: string;
   onPanelChange?: (id: string) => void;
-  /** The details of the selection: a third column, the side panel on a tablet, a tab on a phone. */
-  details?: ReactNode;
-  /** On a tablet, the details are in the side panel's place. */
-  detailsOpen?: boolean;
-  /** "All shapes" was pressed. */
-  onDetailsClose?: () => void;
 }
 
 /** The sheet's heights, lowest first. */
@@ -60,14 +52,12 @@ const ROWS: Record<Stop, string> = {
 /** How much of the page's height the sheet takes at each, to let go at the nearest. */
 const SHARE: Record<Stop, number> = { peek: 0, half: 0.48, full: 0.75 };
 
-const DETAILS = "details";
 /** A press that moves less than this is a tap. */
 const DRAG = 8;
 
 /**
  * A map page: a bar, then the map with its panels. The page's own width sets
- * the arrangement, not the window's: three columns, two, or the map over a
- * sheet. Give it a height, such as `h-dvh`.
+ * the arrangement, not the window's: two columns, or the map over a sheet. Give it a height, such as `h-dvh`.
  */
 export function ReviewLayout({
   words,
@@ -76,9 +66,6 @@ export function ReviewLayout({
   panels,
   panel: panelProp,
   onPanelChange,
-  details,
-  detailsOpen = false,
-  onDetailsClose,
   className,
   ref,
   ...props
@@ -90,39 +77,12 @@ export function ReviewLayout({
   const [first] = panels;
   const [own, setOwn] = useState(first.id);
   const asked = panelProp ?? own;
-  const hasDetails = details !== undefined;
-  const open =
-    (asked === DETAILS && hasDetails && phone) ||
-    panels.some((p) => p.id === asked)
-      ? asked
-      : first.id;
+  const open = panels.some((p) => p.id === asked) ? asked : first.id;
   const [stop, setStop] = useState<Stop>("half");
   const body = useRef<HTMLDivElement>(null);
-  const side = useRef<HTMLDivElement>(null);
-  const back = useRef<HTMLButtonElement>(null);
   const id = useId();
 
-  const inSide = hasDetails && size !== "desktop";
-  const showsDetails = inSide && (phone ? open === DETAILS : detailsOpen);
   const tabbed = phone || panels.length > 1;
-
-  // On a tablet the list and the details take each other's place. Whoever was
-  // working in the one that goes is taken to the one that comes.
-  const swapped = size === "tablet" && showsDetails;
-  const was = useRef(swapped);
-  useLayoutEffect(() => {
-    if (was.current === swapped) return;
-    was.current = swapped;
-    const active = document.activeElement;
-    if (size !== "tablet") return;
-    const lost = active === document.body || side.current?.contains(active);
-    if (!lost) return;
-    if (swapped) back.current?.focus();
-    else
-      side.current
-        ?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')
-        ?.focus();
-  }, [swapped, size]);
 
   const choose = (next: string) => {
     if (panelProp === undefined) setOwn(next);
@@ -134,12 +94,6 @@ export function ReviewLayout({
     if (next) setStop(next);
   };
 
-  const tabs = [
-    ...panels,
-    ...(phone && hasDetails
-      ? [{ id: DETAILS, label: words.review.details, count: undefined }]
-      : []),
-  ];
   const panelProps = (panelId: string, shown: boolean) => ({
     id: `${id}-${panelId}`,
     ...(tabbed
@@ -163,15 +117,11 @@ export function ReviewLayout({
         <div
           ref={body}
           className={cn(
-            "relative grid min-h-0 flex-1 grid-cols-1 @tablet/review:grid-rows-1",
+            "relative grid min-h-0 flex-1 grid-cols-1 @tablet/review:grid-cols-review-summary @tablet/review:grid-rows-1",
             ROWS[stop],
-            hasDetails
-              ? "@tablet/review:grid-cols-review @desktop/review:grid-cols-review-details"
-              : "@tablet/review:grid-cols-review-summary",
           )}
         >
           <div
-            ref={side}
             className="row-start-2 flex min-h-0 min-w-0 flex-col border-t border-default bg-surface @tablet/review:row-start-1 @tablet/review:border-t-0 @tablet/review:border-r"
             onKeyDown={(event) => {
               if (
@@ -199,7 +149,7 @@ export function ReviewLayout({
                   aria-label={words.review.panels}
                   className="px-3 @tablet/review:px-4"
                 >
-                  {tabs.map((tab) => (
+                  {panels.map((tab) => (
                     <Tab
                       key={tab.id}
                       value={tab.id}
@@ -223,41 +173,16 @@ export function ReviewLayout({
               }}
             >
               {panels.map((item) => (
-                <div
-                  key={item.id}
-                  {...panelProps(item.id, !showsDetails && item.id === open)}
-                >
+                <div key={item.id} {...panelProps(item.id, item.id === open)}>
                   {item.content}
                 </div>
               ))}
-              {inSide ? (
-                <div {...panelProps(DETAILS, showsDetails)}>
-                  {phone ? null : (
-                    <Button
-                      ref={back}
-                      variant="ghost"
-                      size="sm"
-                      onClick={onDetailsClose}
-                      className="mt-2 ml-2 shrink-0 self-start"
-                    >
-                      <Icon icon={ChevronLeft} />
-                      {words.review.allShapes}
-                    </Button>
-                  )}
-                  {details}
-                </div>
-              ) : null}
             </div>
           </div>
           {/* The map gives up its own least height here, or it would run over the sheet. */}
           <div className="relative row-start-1 min-h-0 min-w-0 *:min-h-0 @tablet/review:col-start-2">
             {map}
           </div>
-          {hasDetails && !inSide ? (
-            <div className="row-start-1 flex min-h-0 min-w-0 flex-col border-l border-default bg-surface">
-              {details}
-            </div>
-          ) : null}
         </div>
       </div>
     </div>

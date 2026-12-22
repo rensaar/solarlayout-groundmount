@@ -1,4 +1,5 @@
 import {
+  Alert,
   Button,
   DescriptionDetails,
   DescriptionItem,
@@ -9,13 +10,14 @@ import {
   Text,
 } from "@rensaar/ui";
 import { Map } from "lucide-react";
-import { fill, formatDate } from "@/application/projects/view";
+import { fill, formatDate, plural } from "@/application/projects/view";
 import { formatArea, formatLength } from "@/application/site/view";
+import type { SiteRevision } from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { reviewPath, sitePath } from "@/lib/routes";
 import { getLand } from "@/server/site";
 import { Link } from "@/components/leaving";
-import { ChangeInProgress } from "./change-in-progress";
+import { ChangeInProgress, continueLabel } from "./change-in-progress";
 import { ChangeSite } from "./change-site";
 import { LandUpload } from "./land-upload";
 
@@ -31,6 +33,7 @@ export async function SiteSection({
   projectName,
   mayChange,
   archived,
+  confirmed,
 }: {
   projectId: string;
   projectName: string;
@@ -38,6 +41,8 @@ export async function SiteSection({
   mayChange: boolean;
   /** The site is read only, and its change in progress waits. */
   archived: boolean;
+  /** The revision that the person's import just made, to say what became of it. */
+  confirmed?: number;
 }) {
   const { current, inProgress, limit } = await getLand(projectId);
   const change = inProgress && (
@@ -48,7 +53,7 @@ export async function SiteSection({
         archived ? undefined : (
           <Button variant="secondary" size="sm" asChild>
             <Link href={reviewPath(projectId, inProgress.id)}>
-              {s.inReview.action}
+              {continueLabel(inProgress)}
             </Link>
           </Button>
         )
@@ -114,6 +119,7 @@ export async function SiteSection({
       }
     >
       {change}
+      {confirmed === revision.number ? <Confirmed revision={revision} /> : null}
       <Text tone="muted">
         {file
           ? fill(s.revision, {
@@ -133,6 +139,35 @@ export async function SiteSection({
         <Figure label={s.figures.obstacles} value={revision.obstacles.length} />
       </DescriptionList>
     </FormSection>
+  );
+}
+
+/** What an import made of the site, on the page that opens after it. */
+function Confirmed({ revision }: { revision: SiteRevision }) {
+  const { number, source, plots, obstacles } = revision;
+  const { count } = s.summary;
+  const first = number === 1;
+  return (
+    <Alert
+      tone="success"
+      role="status"
+      title={
+        first
+          ? s.confirmed.first.title
+          : fill(s.confirmed.next.title, { revision: number })
+      }
+    >
+      {first
+        ? fill(s.confirmed.first.body, {
+            revision: number,
+            plots: plural(plots.length, count.plot),
+            obstacles: plural(obstacles.length, count.obstacle),
+          })
+        : fill(s.confirmed.next.body, {
+            file: source.file?.name ?? "",
+            previous: number - 1,
+          })}
+    </Alert>
   );
 }
 

@@ -1,9 +1,9 @@
 import "server-only";
 import * as commands from "@/application/site/commands";
 import type { DraftRef, Removal } from "@/application/site/ports";
-import type { ListFilter } from "@/application/site/queries";
 import * as queries from "@/application/site/queries";
 import type {
+  EditTarget,
   MapArea,
   Mark,
   ObstacleDescription,
@@ -25,19 +25,6 @@ export async function getReview(importId: string) {
 /** The draft after a change, without the geometry it started with. */
 export async function getReviewNow(importId: string, also: queries.Reread) {
   return queries.reread(await site(), importId, also);
-}
-
-/** The ids of the shapes behind a filter, or null when there is no such import. */
-export async function getListed(
-  importId: string,
-  filter: ListFilter,
-  insidePlot?: number,
-) {
-  const backend = await site();
-  const draft = await backend.findImport(importId);
-  return draft === null
-    ? null
-    : queries.listed(backend, draft, filter, insidePlot);
 }
 
 /** The draft's shapes that may be this plot or obstacle, the likeliest first. */
@@ -85,8 +72,12 @@ export async function startImport(
   return commands.startImport(await site(), projectId, file, idempotencyKey);
 }
 
-export async function startEdit(projectId: string, idempotencyKey: string) {
-  return commands.startEdit(await site(), projectId, idempotencyKey);
+export async function startEdit(
+  projectId: string,
+  idempotencyKey: string,
+  target?: EditTarget,
+) {
+  return commands.startEdit(await site(), projectId, idempotencyKey, target);
 }
 
 export async function getSitePage(projectId: string) {
@@ -162,6 +153,14 @@ export async function describeShape(
   obstacle?: ObstacleDescription,
 ) {
   return commands.describe(await site(), draft, place, name, obstacle);
+}
+
+export async function removeObstacle(draft: DraftRef, place: number) {
+  return commands.removeObstacle(await site(), draft, place);
+}
+
+export async function bringBackObstacle(draft: DraftRef, place: number) {
+  return commands.bringBackObstacle(await site(), draft, place);
 }
 
 export async function confirmImport(draft: DraftRef) {

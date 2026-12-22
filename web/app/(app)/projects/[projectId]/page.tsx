@@ -49,7 +49,8 @@ async function ProjectEditor({
 }: PageProps<"/projects/[projectId]">) {
   const { projectId } = await params;
   // "Edit project" in the list opens the page with ?edit (lib/routes.ts).
-  const startInName = (await searchParams).edit !== undefined;
+  const { edit, confirmed } = await searchParams;
+  const startInName = edit !== undefined;
   if (!PROJECT_ID.test(projectId)) notFound();
   const [project, me] = await Promise.all([getProject(projectId), getMe()]);
   if (!project) notFound();
@@ -58,6 +59,8 @@ async function ProjectEditor({
     projectId,
     projectName: project.name,
     mayChange: mayChangeSite(me.permissions),
+    // An import that the person confirmed opens the page with ?confirmed.
+    confirmed: confirmed === undefined ? undefined : Number(confirmed),
   };
   const { archivedAt } = project;
   const archived = project.state === "archived";

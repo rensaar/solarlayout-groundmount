@@ -1,4 +1,4 @@
-import type { Readiness } from "../../../src/site/import-summary";
+import type { Readiness } from "../../../src/site/shape-list/readiness";
 import type { ShapeFilter } from "../../../src/site/shape-list";
 import type { SiteShape } from "../../../src/site/site-map";
 import { PLOT_2, PLOT_3, point, PUMP_HOUSE, SITE } from "../site-map/site-demo";

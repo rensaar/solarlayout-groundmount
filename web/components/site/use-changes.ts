@@ -4,8 +4,10 @@ import { startTransition, useEffect, useRef, useState } from "react";
 import type { ReviewStep } from "@/app/(app)/projects/site-actions";
 import type { PassedOver, SiteImport } from "@/domain/site";
 
-/** 1 change to a draft, from the version it is at. */
-export type Change = (version: number) => Promise<ReviewStep>;
+/** 1 change to a draft, from the version it is at. With [left], it ended the draft, and the page goes on to another. */
+export type Change = (
+  version: number,
+) => Promise<ReviewStep | { ok: true; left: true }>;
 
 /**
  * Sends a draft's changes to the backend 1 after another, each from the
@@ -33,6 +35,7 @@ export function useChanges(
       await reread();
       return;
     }
+    if ("left" in result) return;
     latest.current = result.import.version;
     await reread(result.import);
     const passed = result.passedOver ?? [];

@@ -3,7 +3,6 @@ import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { formatCount } from "../../../src/lib/count";
 import { fill, plural } from "../../../src/lib/words";
-import { ImportSummary } from "../../../src/site/import-summary";
 import { type ShapeFilter, ShapeList } from "../../../src/site/shape-list";
 import type { SiteShape } from "../../../src/site/site-map";
 import { words } from "../../words";
@@ -13,7 +12,7 @@ import { DRAFT, FOUND, READINESS } from "./draft-demo";
 
 const { filter: filters, list, shape: shapeWords } = words;
 const { flag, use } = shapeWords;
-const TITLE = words.review.shapesTab;
+const TITLE = words.wizard.choose.shapes;
 
 /** A row's name: the shape, its use, then its flags. */
 const rowName = (...parts: string[]) => parts.join(", ");
@@ -143,22 +142,6 @@ export const Checkboxes = meta.story({
     await user.click(folder);
     await expect(folder).not.toBeChecked();
     await expect(box("Plot 2")).not.toBeChecked();
-  },
-});
-
-/** With the import summary above it, as the review shows it. */
-export const WithTheSummary = meta.story({
-  args: {
-    summary: (
-      <ImportSummary
-        words={words}
-        compact
-        shapes={DRAFT}
-        readiness={READINESS}
-        onFilter={fn()}
-        onDiscard={fn()}
-      />
-    ),
   },
 });
 

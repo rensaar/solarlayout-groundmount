@@ -36,7 +36,7 @@ import {
 } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
 import { fill, plural } from "../../lib/words";
-import type { Readiness } from "../import-summary";
+import type { Readiness } from "./readiness";
 import {
   type MarkerKind,
   MapSwatch,

@@ -12,36 +12,11 @@ export interface VoltageWords {
   voltageAboveTable: Panel;
 }
 
-/** The part of the app's catalog that the details show. */
+/** The part of the app's catalog that an obstacle's facts show. */
 export interface ShapeDetailsWords {
   details: {
-    label: string;
-    none: { title: string; body: string };
-    selected: string;
     mixed: string;
-    zoomTo: string;
-    zoomToSelection: string;
-    head: { separator: string };
-    joinedFrom: string;
-    kind: { area: string; line: string; point: string };
-    lineParts: Plural;
-    use: string;
-    plot: string;
-    obstacle: string;
-    leaveOut: string;
-    notMarked: string;
-    notMarkedMany: string;
-    onlyLeaveOut: string;
-    markOff: { pointNotPlot: string; joinedPointsPlotOnly: string };
-    plots: Plural;
-    obstacles: Plural;
     name: string;
-    area: string;
-    areaInFile: string;
-    forInformation: string;
-    perimeter: string;
-    overlaps: string;
-    noStop: string;
     type: string;
     chooseType: string;
     height: string;

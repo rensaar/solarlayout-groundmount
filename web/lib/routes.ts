@@ -59,6 +59,17 @@ export const editProjectPath = (projectId: string) =>
 export const reviewPath = (projectId: string, importId: string) =>
   `/projects/${projectId}/imports/${importId}` as Route;
 
+/** Edit site, at 1 plot or obstacle of the draft: /projects/[projectId]/imports/[importId]?shape=3. */
+export const editShapePath = (
+  projectId: string,
+  importId: string,
+  place: number,
+) => `${reviewPath(projectId, importId)}?shape=${String(place)}` as Route;
+
+/** A project's page after an import made this revision: /projects/[projectId]?confirmed=2. */
+export const confirmedPath = (projectId: string, revision: number) =>
+  `${projectPath(projectId)}?confirmed=${String(revision)}` as Route;
+
 /** A project's site page: /projects/[projectId]/site. */
 export const sitePath = (projectId: string) =>
   `/projects/${projectId}/site` as Route;

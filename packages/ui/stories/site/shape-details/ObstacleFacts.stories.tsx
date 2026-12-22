@@ -3,20 +3,13 @@ import { Button } from "@rensaar/ui";
 import { expect, fn, mocked, userEvent, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { fill } from "../../../src/lib/words";
-import { ShapeDetails } from "../../../src/site/shape-details";
+import {
+  ObstacleFacts,
+  type ShapeFacts,
+} from "../../../src/site/shape-details";
 import type { SiteShape } from "../../../src/site/site-map";
 import { words } from "../../words";
-import {
-  at,
-  CANAL,
-  OPEN_BOUNDARY,
-  PLOT_2,
-  PLOT_3,
-  point,
-  POWER_LINE,
-  PUMP_HOUSE,
-  FACTS,
-} from "../site-map/site-demo";
+import { FACTS, point, POWER_LINE, PUMP_HOUSE } from "../site-map/site-demo";
 
 const { details, fix, shape: shapeWords } = words;
 
@@ -36,62 +29,37 @@ function Example({
   shapes,
   onChange,
   ...props
-}: ComponentProps<typeof ShapeDetails>) {
-  const [own, setOwn] = useState(shapes);
+}: ComponentProps<typeof ObstacleFacts>) {
+  const [facts, setFacts] = useState<ShapeFacts>({});
+  const [first, ...rest] = shapes;
   return (
-    <ShapeDetails
-      {...props}
-      shapes={own}
-      onChange={(facts) => {
-        setOwn(own.map((shape) => ({ ...shape, ...facts })));
-        onChange(facts);
-      }}
-      className="w-canvas-inspector-width max-w-full rounded-lg border"
-    />
+    <div className="grid w-canvas-inspector-width max-w-full gap-4 rounded-lg border p-4">
+      <ObstacleFacts
+        {...props}
+        shapes={[
+          { ...first, ...facts },
+          ...rest.map((shape) => ({ ...shape, ...facts })),
+        ]}
+        onChange={(next) => {
+          setFacts({ ...facts, ...next });
+          onChange(next);
+        }}
+      />
+    </div>
   );
 }
 
 const meta = preview.meta({
-  title: "Site/Shape details",
-  component: ShapeDetails,
+  title: "Site/Obstacle facts",
+  component: ObstacleFacts,
   subcomponents: {},
-  args: { words, shapes: [PLOT_2], onChange: fn(), onShow: fn() },
+  args: { words, shapes: [POWER_LINE], onChange: fn() },
   render: (args) => <Example {...args} />,
-});
-
-/** A plot that may be one the site has already. A new name is kept once it is finished. */
-export const Plot = meta.story({
-  tags: ["in-dark"],
-  args: {
-    shapes: [
-      {
-        ...PLOT_2,
-        areaInFile: "1.74 ha",
-        overlaps: [{ id: PLOT_3.id, name: PLOT_3.name, area: 4_000 }],
-      },
-    ],
-  },
-  play: async ({ args, canvasElement }) => {
-    const name = within(canvasElement).getByRole("textbox", {
-      name: details.name,
-    });
-    await userEvent.clear(name);
-    await userEvent.type(name, "North field");
-    await expect(args.onChange).not.toHaveBeenCalled();
-    await userEvent.tab();
-    await expect(args.onChange).toHaveBeenLastCalledWith({
-      name: "North field",
-    });
-    // An empty name is no name: the old one comes back.
-    await userEvent.clear(name);
-    await userEvent.tab();
-    await expect(name).toHaveValue("North field");
-    await expect(args.onChange).toHaveBeenCalledTimes(1);
-  },
 });
 
 /** A change of type clears what no longer applies, says so, and can be undone. */
 export const ChangingTheType = meta.story({
+  tags: ["in-dark"],
   args: {
     shapes: [
       { ...POWER_LINE, voltage: 132, current: "DC", voltageToCheck: undefined },
@@ -138,7 +106,7 @@ export const TypeUndoneByThePage = meta.story({
     return (
       <>
         <Button onClick={() => setType(line.obstacleType)}>{undoInBar}</Button>
-        <ShapeDetails
+        <ObstacleFacts
           {...args}
           shapes={[{ ...line, obstacleType: type }]}
           onChange={(facts) => setType(facts.obstacleType)}
@@ -203,84 +171,7 @@ export const VoltageAboveTable = meta.story({
   },
 });
 
-/** A plot with an open boundary has no measured area: only its file's, which says so. */
-export const AreaInTheFileOnly = meta.story({
-  args: {
-    shapes: [
-      {
-        ...OPEN_BOUNDARY,
-        use: "plot",
-        length: undefined,
-        areaInFile: "0.31 ha",
-      },
-    ],
-  },
-  play: async ({ canvasElement }) => {
-    const c = within(canvasElement);
-    await expect(
-      c.getAllByRole("term").map((term) => term.textContent),
-    ).toEqual([details.areaInFile]);
-  },
-});
-
-/** A line the file draws in parts is 1 line, with 1 length. */
-export const LineInParts = meta.story({
-  args: {
-    shapes: [
-      {
-        ...CANAL,
-        width: 6,
-        length: 132,
-        geometry: {
-          type: "MultiLineString",
-          coordinates: [
-            [at(0, 0), at(100, 0)],
-            [at(200, 0), at(300, 0)],
-          ],
-        },
-      },
-    ],
-  },
-  play: async ({ canvasElement }) => {
-    const said = fill(details.lineParts.many.replace("#", "2"), {
-      length: "132 m",
-    });
-    await expect(
-      within(canvasElement).getByText(new RegExp(said)),
-    ).toBeVisible();
-  },
-});
-
-/** An open boundary, with the edge that closes it previewed on the map, and a repair that can be undone. */
-/** Each repair was undone: the words say so, and the fix is offered again. */
-/** The closing edge is previewed while its button is pointed at or focused. */
-/** A boundary that crosses itself: the larger part is chosen first. */
-/** A plot joined from points, until someone accepts it. */
-/** A defect that cannot be repaired here: the reason, and Leave out as the only way on. */
-/** A hole whose edge encloses no area: the API sends no limit, so none is named. */
-/** A point cannot be a plot: Plot stays shown, turned off, with the API's reason. */
-export const MarkOff = meta.story({
-  args: {
-    shapes: [{ ...NEEM, use: "unmarked" }],
-    marks: ["obstacle"],
-    markOff: "pointNotPlot",
-  },
-  play: async ({ canvasElement }) => {
-    const c = within(canvasElement);
-    const plot = c.getByRole("radio", { name: details.plot });
-    await expect(plot).toBeDisabled();
-    await expect(plot).toHaveAccessibleDescription(
-      details.markOff.pointNotPlot,
-    );
-    const obstacle = c.getByRole("radio", { name: details.obstacle });
-    await expect(obstacle).toBeEnabled();
-    await expect(obstacle).not.toHaveAccessibleDescription();
-  },
-});
-
-/** A line or a point is matched by its distance, with 1 decimal. */
-/** Another shape is being chosen for the match. */
-/** Several selected: what they share, "Mixed" where they differ, and 1 change for them all. */
+/** Several at once: what they share, "Mixed" where they differ, and 1 change for them all. */
 export const Several = meta.story({
   args: { shapes: [{ ...PUMP_HOUSE, height: 4 }, NEEM] },
   play: async ({ args, canvasElement }) => {
@@ -293,6 +184,3 @@ export const Several = meta.story({
     await expect(height).toHaveValue("10");
   },
 });
-
-/** Nothing selected. */
-export const Nothing = meta.story({ args: { shapes: [] } });

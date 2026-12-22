@@ -13,7 +13,7 @@ const VOLTS_IN_A_KILOVOLT = 1000;
 
 /**
  * A draft's shapes as the map and the list show them: each with its facts,
- * drawn as uploaded, or as the draft repaired or joined it. A shape's place in
+ * drawn as uploaded, or as the draft repaired or joined it, or the user drew it. A shape's place in
  * the file is its id on the map. Nothing here decides a rule: the API measures
  * each shape, and says what it lacks and what it takes.
  */
@@ -23,8 +23,8 @@ export function draftShapes(
   overlaps: readonly { places: number[]; area: Area }[],
 ): SiteShape[] {
   const drawn = new Map(geometry.map((it) => [it.place, it.geometry]));
-  for (const { place, joined, repaired } of facts.madeGeometry) {
-    const made = repaired ?? joined;
+  for (const { place, joined, repaired, drawn: byHand } of facts.madeGeometry) {
+    const made = byHand ?? repaired ?? joined;
     if (made) drawn.set(place, made);
   }
   const names = new Map(facts.shapes.map((it) => [it.place, it.name ?? ""]));

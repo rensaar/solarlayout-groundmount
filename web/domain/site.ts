@@ -256,7 +256,7 @@ export interface SiteImport {
       mark?: "plot" | "obstacle" | "left-out";
     }[];
   }[];
-  /** Absent for a draft from the current revision, which changes names and facts only. */
+  /** Absent for a draft from the current revision, which has no steps. */
   progress?: ImportProgress;
   /** The plots' total area. Absent while there is no plot, or while a plot has an open defect. */
   areaOfPlots?: Area;
@@ -296,6 +296,8 @@ export interface DraftShape {
   folder: string[];
   kind: ShapeKind;
   mark?: Mark;
+  /** For an obstacle: where it came from. */
+  origin?: "file" | "by-hand";
   joinedFrom: number[];
   /** The area the file states, as the file writes it. */
   areaInFile?: string;
@@ -337,6 +339,8 @@ export interface MadeGeometry {
   repaired?: Geometry;
   /** The parts of a boundary that crosses itself, largest first. */
   parts?: Part[];
+  /** For an obstacle added by hand, its shape as it was drawn last. */
+  drawn?: Geometry;
 }
 
 /** The facts of a draft's shapes, at 1 version of it, which a change may change. */
@@ -488,4 +492,10 @@ export interface Download {
   url: string;
   fileName: string;
   expiresAt: string;
+}
+
+/** The plot or obstacle that a person chose on the site to change or remove, by its ID. */
+export interface EditTarget {
+  land: string;
+  remove: boolean;
 }

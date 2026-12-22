@@ -1,13 +1,11 @@
-import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
-import { formatCount } from "../../../src/lib/count";
-import { fill } from "../../../src/lib/words";
 import { ReviewBar, ReviewLayout } from "../../../src/site/review-layout";
 import { atMobile } from "../../viewports";
 import { words } from "../../words";
 
-const { review, sheet } = words;
+const { page, sheet } = words;
+const DESCRIPTION = "Bhadla · revision 4 · 112.4 ha";
 const MAP = "The map";
 
 const Filler = ({ children }: { children: string }) => (
@@ -22,26 +20,11 @@ const meta = preview.meta({
     words,
     bar: (
       <ReviewBar
-        words={words}
-        title={review.title}
-        description={fill(review.fromFile, {
-          file: "Solapur.kmz",
-          shapes: fill(review.shapesMany, { count: formatCount(1_284) }),
-        })}
-        backLabel={review.back}
+        title={page.title}
+        description={DESCRIPTION}
+        backLabel={page.back}
         onBack={fn()}
-        toResolve={3}
-        onToResolve={fn()}
-        secondary={{
-          label: review.discard,
-          menuLabel: review.discardMenu,
-          onClick: fn(),
-        }}
-        primary={{
-          label: review.confirm,
-          shortLabel: review.confirmShort,
-          onClick: fn(),
-        }}
+        primary={{ label: words.inReview.action, onClick: fn() }}
       />
     ),
     map: (
@@ -56,61 +39,34 @@ const meta = preview.meta({
     ),
     panels: [
       {
-        id: "shapes",
-        label: review.shapesTab,
-        count: 1_284,
-        content: <Filler>The list of shapes</Filler>,
+        id: "site",
+        label: page.panels.site,
+        content: <Filler>The summary</Filler>,
+      },
+      {
+        id: "revisions",
+        label: page.panels.revisions,
+        count: 3,
+        content: <Filler>The revisions</Filler>,
       },
     ],
-    details: <Filler>The details of the selection</Filler>,
     className: "h-dvh",
   },
-  render: function Page(args) {
-    const [open, setOpen] = useState(args.detailsOpen);
-    return (
-      <ReviewLayout
-        {...args}
-        detailsOpen={open}
-        onDetailsClose={() => {
-          setOpen(false);
-        }}
-      />
-    );
-  },
 });
 
-/** 3 columns, 2, or a map over a sheet, by the page's own width. */
+/** 2 columns, or a map over a sheet, by the page's own width. */
 export const Card = meta.story({ tags: ["in-dark"] });
 
-/** On a tablet the details take the list's place, and the button goes back to it. */
-export const DetailsOnATablet = meta.story({
-  args: { detailsOpen: true },
-  globals: { viewport: { value: "tablet", isRotated: false } },
+/** The other panel is a tab away, and keeps its place out of sight. */
+export const AnotherPanel = meta.story({
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
-    const list = c.getByText("The list of shapes");
-    await expect(list).not.toBeVisible();
-    await userEvent.click(c.getByRole("button", { name: review.allShapes }));
-    await expect(list).toBeVisible();
-  },
-});
-
-/** Beside an open sidebar the page is narrow, however wide the window is. */
-export const InANarrowColumn = meta.story({
-  render: (args) => (
-    <div className="h-dvh max-w-dialog-width-sm">
-      <ReviewLayout {...args} className="h-full" />
-    </div>
-  ),
-  play: async ({ canvasElement }) => {
-    const c = within(canvasElement);
-    await expect(
-      await c.findByRole("tab", { name: review.details }),
-    ).toBeVisible();
-    await expect(c.getByRole("button", { name: review.more })).toBeVisible();
-    await expect(
-      c.queryByRole("button", { name: review.discard }),
-    ).not.toBeInTheDocument();
+    const summary = c.getByText("The summary");
+    await userEvent.click(
+      c.getByRole("tab", { name: new RegExp(page.panels.revisions) }),
+    );
+    await expect(summary).not.toBeVisible();
+    await expect(c.getByText("The revisions")).toBeVisible();
   },
 });
 

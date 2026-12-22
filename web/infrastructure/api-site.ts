@@ -119,10 +119,10 @@ export function apiSite(client: ApiClient): SiteBackend {
       return data.shapes as ShapeGeometry[];
     },
 
-    async facts(importId, filter = {}) {
+    async facts(importId) {
       const { data, error, response } = await api.GET(
         "/v1/site-imports/{importId}/facts",
-        { params: { path: { importId }, query: filter } },
+        { params: { path: { importId } } },
       );
       if (data === undefined) throw new ApiError(response.status, error);
       return data as DraftFacts;
@@ -281,6 +281,22 @@ export function apiSite(client: ApiClient): SiteBackend {
       const answer = await api.POST(
         "/v1/site-imports/{importId}/shapes/{place}/describe",
         { params: atPlace(draft, place), body: { name, obstacle } },
+      );
+      return reviewOutcome(answer);
+    },
+
+    async removeObstacle(draft, place) {
+      const answer = await api.POST(
+        "/v1/site-imports/{importId}/shapes/{place}/remove",
+        { params: atPlace(draft, place) },
+      );
+      return reviewOutcome(answer);
+    },
+
+    async bringBackObstacle(draft, place) {
+      const answer = await api.POST(
+        "/v1/site-imports/{importId}/shapes/{place}/bring-back",
+        { params: atPlace(draft, place) },
       );
       return reviewOutcome(answer);
     },

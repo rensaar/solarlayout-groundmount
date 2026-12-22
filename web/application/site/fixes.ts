@@ -1,5 +1,4 @@
 import type {
-  BlockerKind,
   Defect,
   DraftShape,
   Length,
@@ -205,10 +204,3 @@ export function pickTagOf(
   const not = choices.notCandidates.find((it) => it.place === shape.place);
   return not && { cause: not.cause, ...(not.limit && { limit: not.limit }) };
 }
-
-/** The blockers that are about a shape. The others are about the draft. */
-export const SHAPE_BLOCKERS: readonly string[] = [
-  "open-defect",
-  "unanswered-match",
-  "no-type",
-] satisfies BlockerKind[];

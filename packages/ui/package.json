@@ -7,7 +7,7 @@
   "type": "module",
   "exports": {
     "./map-base": "./src/map-base/index.ts",
-    "./site/import-summary": "./src/site/import-summary/index.ts",
+    "./site/edit-site": "./src/site/edit-site/index.ts",
     "./site/import-wizard": "./src/site/import-wizard/index.ts",
     "./site/review-layout": "./src/site/review-layout/index.ts",
     "./site/shape-details": "./src/site/shape-details/index.ts",

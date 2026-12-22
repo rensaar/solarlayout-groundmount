@@ -16,7 +16,13 @@ import type {
   SiteImport,
 } from "@/domain/site";
 import { messages } from "@/lib/messages";
-import { projectPath, reviewPath, sitePath } from "@/lib/routes";
+import {
+  confirmedPath,
+  editShapePath,
+  projectPath,
+  reviewPath,
+  sitePath,
+} from "@/lib/routes";
 import {
   acceptObstaclesSchema,
   acceptSchema,
@@ -28,7 +34,6 @@ import {
   joinSchema,
   landImportSchema,
   landUploadSchema,
-  listedSchema,
   markSchema,
   matchSchema,
   originalFileSchema,
@@ -267,20 +272,49 @@ export async function discardImport(request: unknown): Promise<ReviewStep> {
   return step;
 }
 
-/** Confirms the draft as the site's next revision, then opens the site. */
+/** Removes an obstacle from the draft. */
+export async function removeObstacle(request: unknown): Promise<ReviewStep> {
+  const input = shapeSchema.parse(request);
+  return stepOf(input, await site.removeObstacle(refOf(input), input.place));
+}
+
+/** Brings a removed obstacle back. */
+export async function bringBackObstacle(request: unknown): Promise<ReviewStep> {
+  const input = shapeSchema.parse(request);
+  return stepOf(input, await site.bringBackObstacle(refOf(input), input.place));
+}
+
+/** Confirms the import as the site's next revision, then says so on the project's page. */
 export async function confirmImport(request: unknown): Promise<ReviewStep> {
   const input = draftSchema.parse(request);
+  const { projectId } = input;
   const outcome = await site.confirmImport(refOf(input));
-  if (outcome.ok) leaveFor(sitePath(input.projectId), input.projectId);
+  if (outcome.ok)
+    leaveFor(
+      confirmedPath(projectId, outcome.site.currentRevision.number),
+      projectId,
+    );
   if (outcome.reason === "not-ready")
     return { ok: false, blockers: outcome.blockers };
   return stepOf(input, outcome);
 }
 
-/** The ids of the shapes behind a filter of the import summary. */
-export async function listedShapes(request: unknown): Promise<string[]> {
-  const { importId, filter, insidePlot } = listedSchema.parse(request);
-  return (await site.getListed(importId, filter, insidePlot)) ?? [];
+/**
+ * Saves the changes made without a file as the site's next revision. The page
+ * then opens the site, and says there what was saved.
+ */
+export async function saveSiteEdit(
+  request: unknown,
+): Promise<ReviewStep | { ok: true; revision: number }> {
+  const input = draftSchema.parse(request);
+  const outcome = await site.confirmImport(refOf(input));
+  if (!outcome.ok)
+    return outcome.reason === "not-ready"
+      ? { ok: false, message: messages.site.edit.notReady }
+      : stepOf(input, outcome);
+  revalidatePath(projectPath(input.projectId));
+  revalidatePath(sitePath(input.projectId));
+  return { ok: true, revision: outcome.site.currentRevision.number };
 }
 
 /** The shapes that may be a plot or obstacle of the current site, the likeliest first, and why each other shape may not. */
@@ -292,13 +326,21 @@ export async function matchCandidates(
 }
 
 /**
- * Opens a draft of the site's current revision, in which only names and
- * obstacle facts change. A retry with the same key opens the same draft.
+ * Opens a draft of the site's current revision, at the plot or obstacle that
+ * the person chose, if any. A retry with the same key opens the same draft.
  */
 export async function startSiteEdit(request: unknown): Promise<void> {
-  const { projectId, idempotencyKey } = editSchema.parse(request);
-  const outcome = await site.startEdit(projectId, idempotencyKey);
-  if (outcome.ok) leaveFor(reviewPath(projectId, outcome.import.id), projectId);
+  const { projectId, idempotencyKey, target } = editSchema.parse(request);
+  const outcome = await site.startEdit(projectId, idempotencyKey, target);
+  if (outcome.ok) {
+    const { id } = outcome.import;
+    leaveFor(
+      outcome.place === undefined
+        ? reviewPath(projectId, id)
+        : editShapePath(projectId, id, outcome.place),
+      projectId,
+    );
+  }
   if (outcome.reason === "change-in-progress" || outcome.reason === "archived")
     leaveFor(projectPath(projectId), projectId);
   throw new Error(`The site of ${projectId} gave no draft to edit.`);

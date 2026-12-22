@@ -1,10 +1,11 @@
 import type {
+  EditTarget,
   Mark,
   ObstacleDescription,
   ObstacleType,
   Selection,
 } from "@/domain/site";
-import type { DraftRef, Removal, SiteBackend } from "./ports";
+import type { DraftRef, Removal, SiteBackend, StartOutcome } from "./ports";
 
 // Each change is the backend's: these only pass on what the person did,
 // with the version of the draft they saw.
@@ -27,12 +28,27 @@ export async function startImport(
   return site.startImport(projectId, file, idempotencyKey);
 }
 
+/**
+ * Starts a draft from the site's current revision. With a [target], it also
+ * says at which place of the draft that is, and removes it when asked. A
+ * removal that is refused leaves it on the site, where the person finds it.
+ */
 export async function startEdit(
   site: SiteBackend,
   projectId: string,
   idempotencyKey: string,
-) {
-  return site.startEdit(projectId, idempotencyKey);
+  target?: EditTarget,
+): Promise<StartOutcome & { place?: number }> {
+  const outcome = await site.startEdit(projectId, idempotencyKey);
+  if (!outcome.ok || target === undefined) return outcome;
+  const { id: importId, version } = outcome.import;
+  const { shapes } = await site.facts(importId);
+  const shape = shapes.find((it) => it.match?.id === target.land);
+  if (shape === undefined) return outcome;
+  // A retry opens the same draft, in which it may be removed already.
+  if (target.remove && shape.mark === "obstacle")
+    await site.removeObstacle({ importId, version }, shape.place);
+  return { ...outcome, place: shape.place };
 }
 
 export async function mark(
@@ -124,6 +140,22 @@ export async function describe(
   obstacle?: ObstacleDescription,
 ) {
   return site.describe(draft, place, name, obstacle);
+}
+
+export async function removeObstacle(
+  site: SiteBackend,
+  draft: DraftRef,
+  place: number,
+) {
+  return site.removeObstacle(draft, place);
+}
+
+export async function bringBackObstacle(
+  site: SiteBackend,
+  draft: DraftRef,
+  place: number,
+) {
+  return site.bringBackObstacle(draft, place);
 }
 
 export async function confirm(site: SiteBackend, draft: DraftRef) {
