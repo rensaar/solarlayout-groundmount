@@ -6,7 +6,9 @@ It is a Kotlin and Spring Boot modular monolith with a Next.js web app, on
 Postgres with PostGIS, with Clerk as the identity provider.
 
 The architecture is [`docs/architecture/software-architecture.md`](docs/architecture/software-architecture.md).
-The build plan is [`CLAUDE_CODE_PROMPT.md`](CLAUDE_CODE_PROMPT.md). Tooling and
+The build plan is [`CLAUDE_CODE_PROMPT.md`](CLAUDE_CODE_PROMPT.md). What comes
+next, in order, is the roadmap,
+[issue 122](https://github.com/rensaar/solarlayout-groundmount/issues/122). Tooling and
 every local procedure are in [`DEVELOPMENT.md`](DEVELOPMENT.md) (written in
 phase 0). A new context, endpoint, field, migration or string follows its
 guide in [`docs/how-to/`](DEVELOPMENT.md#repository-layout). Each bounded

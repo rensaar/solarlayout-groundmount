@@ -24,6 +24,7 @@ import jakarta.persistence.Column
 import jakarta.persistence.Embeddable
 import jakarta.persistence.Embedded
 import jakarta.persistence.Entity
+import jakarta.persistence.EntityManager
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Id
@@ -239,7 +240,7 @@ interface SiteRevisionRows : JpaRepository<SiteRevisionEntity, SiteRevisionKey> 
 @Repository
 class JpaSiteRepository(
     private val rows: SiteRows,
-    private val revisions: SiteRevisionRows,
+    private val entities: EntityManager,
 ) : SiteRepository {
     override fun find(id: SiteId) = rows.findByIdAndState(id.uuid, SiteState.ACTIVE)?.toDomain()
 
@@ -255,7 +256,7 @@ class JpaSiteRepository(
         rows.saveAndFlush(
             SiteEntity(site.id.uuid, site.tenantId.uuid, site.projectId.uuid, site.currentRevision, null, stamp),
         )
-        revisions.save(rowOf(revised, by))
+        insert(rowOf(revised, by))
     }
 
     override fun revise(
@@ -263,7 +264,7 @@ class JpaSiteRepository(
         by: UserId,
     ): Site {
         val stored = store(revised.site, by)
-        revisions.save(rowOf(revised, by))
+        insert(rowOf(revised, by))
         return stored
     }
 
@@ -273,6 +274,12 @@ class JpaSiteRepository(
     ) {
         store(removed, by)
     }
+
+    /**
+     * Adds a revision's row with its land. A revision is always new: `save`
+     * would first read each plot and obstacle, to see whether it is stored.
+     */
+    private fun insert(row: SiteRevisionEntity) = entities.persist(row)
 
     private fun store(
         site: Site,

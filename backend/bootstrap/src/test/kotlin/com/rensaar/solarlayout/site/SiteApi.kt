@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.annotation.Import
-import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
@@ -61,7 +60,7 @@ abstract class SiteApi {
                 .apply { JsonPath.read<Map<String, String>>(target, "$.headers").forEach { (k, v) -> header(k, v) } }
                 .PUT(HttpRequest.BodyPublishers.ofByteArray(bytes))
                 .build()
-        http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode() shouldBe HttpStatus.OK.value()
+        http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode() shouldBe OK
         return JsonPath.read(target, "$.key")
     }
 
@@ -115,6 +114,14 @@ abstract class SiteApi {
     protected fun fixture(name: String) = File(checkNotNull(System.getProperty("fixtures.dir")), "kml/$name")
 
     companion object {
+        const val OK = 200
+
+        /** Starts an edit of the project's site. */
+        const val EDIT = """{"fromCurrentRevision": true}"""
+
+        /** An obstacle to add by hand. */
+        const val TREE = """{"type": "tree", "geometry": {"type": "Point", "coordinates": [75.0, 25.0]}}"""
+
         @JvmStatic
         @DynamicPropertySource
         fun storage(registry: DynamicPropertyRegistry) {
