@@ -147,6 +147,7 @@ export function ObstacleFacts({
             label={details.voltage}
             help={brief ? details.voltageHelp : undefined}
             className={brief ? "col-span-full" : undefined}
+            data-part="voltage"
           >
             <NumberInput
               {...steps}

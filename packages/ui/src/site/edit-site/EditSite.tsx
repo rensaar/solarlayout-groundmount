@@ -180,10 +180,15 @@ export function EditSite({
     else if (step === "choose") firstType.current?.focus();
   }, [step]);
 
-  // The button that finished the drawing went with it.
+  // The button that finished the drawing went with it. What is asked is in
+  // sight, also where the panel is short.
   useEffect(() => {
-    if (asks && document.activeElement === document.body) back.current?.focus();
-  }, [asks]);
+    if (!asks) return;
+    if (document.activeElement === document.body) back.current?.focus();
+    panel.current
+      ?.querySelector("[data-part=voltage]")
+      ?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [asks, panel]);
 
   const open = (id: string) => {
     next.current = { id, part: "back" };
@@ -478,7 +483,8 @@ function useSteadyList(added: number) {
       panel.current.scrollBy({ top: top - was, behavior: "instant" });
   });
   const onScroll = () => {
-    if (panel.current && !away.current) place.current = panel.current.scrollTop;
+    if (panel.current && list.current && !away.current)
+      place.current = panel.current.scrollTop;
   };
   return { panel, list, onScroll };
 }

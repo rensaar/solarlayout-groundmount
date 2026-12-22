@@ -96,17 +96,21 @@ const NEW_LINE: SiteShape = {
 function Drawing({ shapes: first, ...props }: ComponentProps<typeof EditSite>) {
   const [trees, setTrees] = useState(0);
   const [adding, setAdding] = useState(props.adding);
-  const [selectedId, setSelectedId] = useState<string>();
+  const [selectedId, setSelectedId] = useState(props.selectedId);
   return (
     <EditSite
       {...props}
+      asks={props.asks && selectedId === props.selectedId}
       shapes={[
         ...first,
         ...Array.from({ length: trees }, (_, i) => tree(i + 1)),
       ]}
       changes={trees}
       adding={adding}
-      onAdding={setAdding}
+      onAdding={(next) => {
+        setAdding(next);
+        setSelectedId(undefined);
+      }}
       selectedId={selectedId}
       onSelect={setSelectedId}
       map={
@@ -268,25 +272,47 @@ export const ChoosingAType = meta.story({
   args: { types: TYPES, adding: {} },
 });
 
-/** A line was just drawn: its voltage is asked, and what the voltage brings with it. */
+/** A line was just drawn: its voltage is asked, in sight on a phone too, and the way on is to the next one. */
 export const AskingForTheVoltage = meta.story({
+  globals: atMobile,
   args: {
     types: TYPES,
     selectedId: NEW_LINE.id,
     asks: true,
     shapes: [...ON_SITE, NEW_LINE],
-    onAdding: fn(),
   },
+  // The browser's own bars leave less than the whole height.
+  render: (args) => (
+    <div className="grid h-dvh grid-rows-6">
+      <div className="row-span-5 min-h-0">
+        <Drawing {...args} className="h-full" />
+      </div>
+    </div>
+  ),
   play: async ({ args, canvasElement }) => {
     const c = within(canvasElement);
     await expect(c.getByRole("button", { name: edit.all })).toHaveFocus();
+    const save = c.getByRole("button", {
+      name: fill(edit.save, { revision: "4" }),
+    });
+    await expect(
+      c.getByText(details.voltageHelp).getBoundingClientRect().bottom,
+    ).toBeLessThan(save.getBoundingClientRect().top);
     await userEvent.type(
       c.getByRole("textbox", { name: details.voltage }),
       "132{Enter}",
     );
     await expect(args.onChange).toHaveBeenLastCalledWith({ voltage: 132 });
     await userEvent.click(c.getByRole("button", { name: edit.add.another }));
-    await expect(args.onAdding).toHaveBeenLastCalledWith({});
+    await userEvent.click(c.getByRole("button", { name: edit.all }));
+    // The list is at its top, however far the details were scrolled.
+    await expect(
+      c.getByRole("heading", { name: edit.add.added }).getBoundingClientRect()
+        .top,
+    ).toBeGreaterThan(
+      c.getByRole("button", { name: edit.add.another }).getBoundingClientRect()
+        .bottom,
+    );
   },
 });
 
