@@ -1,6 +1,5 @@
 package com.rensaar.solarlayout.site.application
 
-import com.rensaar.solarlayout.application.Access
 import com.rensaar.solarlayout.application.Actor
 import com.rensaar.solarlayout.application.CommonPorts
 import com.rensaar.solarlayout.application.DuplicateKey
@@ -8,9 +7,7 @@ import com.rensaar.solarlayout.application.NotFound
 import com.rensaar.solarlayout.application.Page
 import com.rensaar.solarlayout.application.PageRequest
 import com.rensaar.solarlayout.application.StorageKey
-import com.rensaar.solarlayout.application.UseCase
 import com.rensaar.solarlayout.sharedkernel.Length
-import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.sharedkernel.ViolationCode
 import com.rensaar.solarlayout.sharedkernel.Violations
 import com.rensaar.solarlayout.site.domain.Area
@@ -133,12 +130,14 @@ private fun SiteStores.starting(
 
 /** Starts a draft from an uploaded land file, for a project with or without a site. */
 class StartImportFromFile(
+    gate: ProjectGate,
     private val stores: SiteStores,
     private val files: LandFiles,
-    private val projects: Projects,
     private val rules: SiteRules,
     private val ports: CommonPorts,
-) : UseCase<StartImportFromFile.Command, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
+) : SiteOperation<StartImportFromFile.Command, ImportReview>(gate, Effect.CHANGES, {
+        Subject.OfProject(it.projectId)
+    }) {
     /** The upload at [key], which the person calls [fileName], with what they know of its survey. */
     data class Command(
         val projectId: ProjectId,
@@ -148,12 +147,11 @@ class StartImportFromFile(
         val surveyDate: LocalDate? = null,
     )
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Command,
     ): ImportReview {
         val (key, name) = checked(command)
-        if (!projects.exists(actor, command.projectId)) throw NotFound("project ${command.projectId}")
         val uploaded = files.read(actor, key, name)
         return stores.starting(actor, command.projectId, ports) { project ->
             val now = ports.clock.now()
@@ -194,11 +192,12 @@ private fun SiteStores.currentRevisionOf(projectId: ProjectId) =
  * file, to change names and facts. A project without a site is not found.
  */
 class StartImportFromCurrentRevision(
+    gate: ProjectGate,
     private val stores: SiteStores,
     private val rules: SiteRules,
     private val ports: CommonPorts,
-) : UseCase<ProjectId, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
-    override fun execute(
+) : SiteOperation<ProjectId, ImportReview>(gate, Effect.CHANGES, Subject::OfProject) {
+    override fun run(
         actor: Actor,
         command: ProjectId,
     ): ImportReview =
@@ -215,31 +214,34 @@ class StartImportFromCurrentRevision(
 
 /** 1 page of a project's draft and its confirmed and discarded imports, or only those in 1 state, newest first. */
 class ListSiteImports(
+    gate: ProjectGate,
     private val stores: SiteStores,
-    private val projects: Projects,
     private val ports: CommonPorts,
-) : UseCase<ListSiteImports.Query, Page<SiteImportOverview>>(Access.Requires(Permission.SITE_READ)) {
+) : SiteOperation<ListSiteImports.Query, Page<SiteImportOverview>>(gate, Effect.READS, {
+        Subject.OfProject(it.projectId)
+    }) {
     data class Query(
         val projectId: ProjectId,
         val page: PageRequest,
         val state: ImportState? = null,
     )
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Query,
-    ): Page<SiteImportOverview> {
-        if (!projects.exists(actor, command.projectId)) throw NotFound("project ${command.projectId}")
-        return ports.transactions.read { stores.imports.page(command.projectId, command.state, command.page) }
-    }
+    ): Page<SiteImportOverview> =
+        ports.transactions.read {
+            stores.imports.page(command.projectId, command.state, command.page)
+        }
 }
 
 /** 1 import, with what its review shows. */
 class GetSiteImport(
+    gate: ProjectGate,
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : UseCase<SiteImportId, ImportReview>(Access.Requires(Permission.SITE_READ)) {
-    override fun execute(
+) : SiteOperation<SiteImportId, ImportReview>(gate, Effect.READS, Subject::OfImport) {
+    override fun run(
         actor: Actor,
         command: SiteImportId,
     ): ImportReview =
@@ -251,9 +253,12 @@ class GetSiteImport(
 
 /** 1 page of an import's shapes, in the file's order. */
 class ListDraftShapes(
+    gate: ProjectGate,
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : UseCase<ListDraftShapes.Query, ListDraftShapes.Result>(Access.Requires(Permission.SITE_READ)) {
+) : SiteOperation<ListDraftShapes.Query, ListDraftShapes.Result>(gate, Effect.READS, {
+        Subject.OfImport(it.importId)
+    }) {
     /** The page after the shape at [after], or the first. */
     data class Query(
         val importId: SiteImportId,
@@ -269,7 +274,7 @@ class ListDraftShapes(
     )
 
     /** Reads the whole import, as the readiness that gives each shape its blockers and notices needs every shape. */
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Query,
     ): Result =
@@ -293,9 +298,10 @@ class ListDraftShapes(
  * those of the revision it started from, then the added ones.
  */
 class ListSiteChanges(
+    gate: ProjectGate,
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : UseCase<ListSiteChanges.Query, Page<Change>>(Access.Requires(Permission.SITE_READ)) {
+) : SiteOperation<ListSiteChanges.Query, Page<Change>>(gate, Effect.READS, { Subject.OfImport(it.importId) }) {
     /** The page after the first [after] changes, of the [kind] only when it is given. */
     data class Query(
         val importId: SiteImportId,
@@ -304,7 +310,7 @@ class ListSiteChanges(
         val kind: ChangeKind? = null,
     )
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Query,
     ): Page<Change> {
@@ -324,10 +330,11 @@ class ListSiteChanges(
  * the facts ([GetDraftFacts]).
  */
 class GetDraftGeometry(
+    gate: ProjectGate,
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : UseCase<SiteImportId, List<DraftShape>>(Access.Requires(Permission.SITE_READ)) {
-    override fun execute(
+) : SiteOperation<SiteImportId, List<DraftShape>>(gate, Effect.READS, Subject::OfImport) {
+    override fun run(
         actor: Actor,
         command: SiteImportId,
     ): List<DraftShape> {
@@ -338,9 +345,10 @@ class GetDraftGeometry(
 
 /** The facts of every shape of an import at once, which a change to the import may change. */
 class GetDraftFacts(
+    gate: ProjectGate,
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : UseCase<GetDraftFacts.Query, GetDraftFacts.Result>(Access.Requires(Permission.SITE_READ)) {
+) : SiteOperation<GetDraftFacts.Query, GetDraftFacts.Result>(gate, Effect.READS, { Subject.OfImport(it.importId) }) {
     data class Query(
         val importId: SiteImportId,
         val filter: ShapeFilter = ShapeFilter(),
@@ -353,7 +361,7 @@ class GetDraftFacts(
         val facts: ShapeFacts,
     )
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Query,
     ): Result =
@@ -374,15 +382,16 @@ class GetDraftFacts(
  * or obstacle that the revision does not have is not found.
  */
 class ListMatchCandidates(
+    gate: ProjectGate,
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : UseCase<ListMatchCandidates.Query, MatchCandidates>(Access.Requires(Permission.SITE_READ)) {
+) : SiteOperation<ListMatchCandidates.Query, MatchCandidates>(gate, Effect.READS, { Subject.OfImport(it.importId) }) {
     data class Query(
         val importId: SiteImportId,
         val id: LandId,
     )
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Query,
     ): MatchCandidates =

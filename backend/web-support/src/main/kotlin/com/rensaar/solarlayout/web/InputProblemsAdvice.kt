@@ -20,7 +20,7 @@ import org.springframework.web.context.request.ServletWebRequest
 import org.springframework.web.context.request.WebRequest
 import org.springframework.web.method.annotation.HandlerMethodValidationException
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
-import tools.jackson.databind.exc.MismatchedInputException
+import tools.jackson.databind.DatabindException
 
 /**
  * The problems of a request's input (ADR 031), ahead of [ProblemDetailsAdvice]:
@@ -56,8 +56,8 @@ class InputProblemsAdvice(
 
     /**
      * A body that is JSON but leaves out a required property, or holds a
-     * value of the wrong type, is a 422 on that property. Any other
-     * unreadable body is a 400.
+     * value of the wrong type or 1 that its list does not have, is a 422 on
+     * that property. Any other unreadable body is a 400.
      */
     @ExceptionHandler(HttpMessageNotReadableException::class)
     fun handleUnreadableBody(
@@ -67,7 +67,7 @@ class InputProblemsAdvice(
         val mismatch =
             generateSequence<Throwable>(
                 ex,
-            ) { it.cause }.filterIsInstance<MismatchedInputException>().firstOrNull()
+            ) { it.cause }.filterIsInstance<DatabindException>().firstOrNull()
         val field =
             mismatch
                 ?.path

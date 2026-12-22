@@ -3,12 +3,14 @@ package com.rensaar.solarlayout.site
 import com.rensaar.solarlayout.application.CommonPorts
 import com.rensaar.solarlayout.application.NotFound
 import com.rensaar.solarlayout.application.ObjectStorage
-import com.rensaar.solarlayout.project.application.GetProject
+import com.rensaar.solarlayout.project.application.ProjectUseCases
+import com.rensaar.solarlayout.project.domain.ProjectState
 import com.rensaar.solarlayout.site.application.DefaultSetbacks
 import com.rensaar.solarlayout.site.application.GetLandFileLimits
 import com.rensaar.solarlayout.site.application.LandFileLimit
 import com.rensaar.solarlayout.site.application.LandFileReader
 import com.rensaar.solarlayout.site.application.LandFiles
+import com.rensaar.solarlayout.site.application.ProjectStanding
 import com.rensaar.solarlayout.site.application.Projects
 import com.rensaar.solarlayout.site.application.SiteImportRepository
 import com.rensaar.solarlayout.site.application.SiteRepository
@@ -53,13 +55,16 @@ class SiteWiring(
 
     /** A site asks for a project through the project context's own use case, so its access rules hold. */
     @Bean
-    fun siteProjects(getProject: GetProject) =
+    fun siteProjects(projects: ProjectUseCases) =
         Projects { actor, id ->
             try {
-                getProject(actor, ProjectContextId(id.uuid))
-                true
+                when (projects.get(actor, ProjectContextId(id.uuid)).state) {
+                    ProjectState.Active -> ProjectStanding.CHANGEABLE
+                    is ProjectState.Archived -> ProjectStanding.READ_ONLY
+                    is ProjectState.Deleted -> ProjectStanding.NOT_FOUND
+                }
             } catch (_: NotFound) {
-                false
+                ProjectStanding.NOT_FOUND
             }
         }
 

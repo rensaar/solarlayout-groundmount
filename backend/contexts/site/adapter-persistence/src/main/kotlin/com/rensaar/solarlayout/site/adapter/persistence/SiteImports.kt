@@ -122,6 +122,7 @@ class SiteImportEntity(
     fun toOverview() =
         SiteImportOverview(
             id = SiteImportId(id),
+            projectId = ProjectId(start.projectId),
             siteId = start.siteId?.let(::SiteId),
             startedFrom = start.startedFrom,
             state = state,

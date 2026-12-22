@@ -80,6 +80,21 @@ class Violations {
         return text
     }
 
+    /**
+     * What [make] returns, or null when it fails: its violations join these,
+     * each named as a field of [part] when it is given.
+     */
+    fun <T> of(
+        part: String? = null,
+        make: () -> T,
+    ): T? =
+        try {
+            make()
+        } catch (e: InvalidInput) {
+            found += e.violations.map { if (part == null) it else it.copy(field = "$part.${it.field}") }
+            null
+        }
+
     /** Fails with every violation found, if there is 1. */
     fun throwIfAny() {
         if (found.isNotEmpty()) throw InvalidInput(found.toList())

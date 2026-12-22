@@ -158,6 +158,7 @@ class ProjectApiTest {
         )
 
     private companion object {
-        const val BHADLA = """{"name": "Bhadla Phase 2", "contractedCapacityAc": {"value": 50000000, "unit": "W"}}"""
+        const val BHADLA =
+            """{"name": "Bhadla Phase 2", "contract": {"capacityAc": {"value": 50000000, "unit": "W"}}}"""
     }
 }
