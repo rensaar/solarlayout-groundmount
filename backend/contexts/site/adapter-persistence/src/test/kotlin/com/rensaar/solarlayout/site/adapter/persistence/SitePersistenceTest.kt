@@ -37,6 +37,7 @@ import com.rensaar.solarlayout.site.domain.RevisedSite
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.SetbackRules
 import com.rensaar.solarlayout.site.domain.Setbacks
+import com.rensaar.solarlayout.site.domain.Site
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.SiteSuggestions
@@ -72,6 +73,7 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import javax.sql.DataSource
 
 /**
@@ -377,6 +379,71 @@ class SitePersistenceTest {
 
         shouldThrow<DuplicateKey> { inTenant(tenant) { sites.add(newSite(tenant, project), user) } }
         read(tenant) { sites.ofProject(project) } shouldBe first.site
+    }
+
+    @Test
+    fun `a removed site is kept and not found, and its project can get a new 1`() {
+        val tenant = TenantId.next(ids)
+        val project = ProjectId.next(ids)
+        val (site, revision) = newSite(tenant, project)
+        inTenant(tenant) { sites.add(RevisedSite(site, revision), user) }
+
+        inTenant(tenant) { sites.remove(site.remove(openDraft = null, toldOf = null, now()), user) }
+
+        read(tenant) { sites.find(site.id) }.shouldBeNull()
+        read(tenant) { sites.ofProject(project) }.shouldBeNull()
+        read(tenant) { revisions.find(site.id, 1) } shouldBe revision
+        val next = newSite(tenant, project)
+        inTenant(tenant) { sites.add(next, user) }
+        read(tenant) { sites.ofProject(project) } shouldBe next.site
+    }
+
+    @Test
+    fun `of a removal and a confirmation at the same moment, only the first is stored`() {
+        fun confirm(
+            draft: SiteImport,
+            site: Site,
+        ) {
+            val (confirmed, land) = draft.confirm(site.currentRevision, now())
+            imports.replace(confirmed, user)
+            sites.revise(site.revise(land, ids, Drawn.timeZones, now()), user)
+        }
+
+        fun remove(
+            draft: SiteImport,
+            site: Site,
+        ) {
+            imports.replace(draft.discard(now()), user)
+            sites.remove(site.remove(draft.id, toldOf = draft.id, now()), user)
+        }
+
+        for ((first, second) in listOf(::remove to ::confirm, ::confirm to ::remove)) {
+            val tenant = TenantId.next(ids)
+            val project = ProjectId.next(ids)
+            val revised = newSite(tenant, project)
+            val draft =
+                draft(tenant, project, listOf(shape("A")), revised.revision)
+                    .mark(Selection.Places(1), Mark.PLOT, Drawn.names, now())
+            inTenant(tenant) {
+                sites.add(revised, user)
+                imports.add(draft, key, user)
+            }
+
+            // The second reads the draft and the site before the first stores them.
+            shouldThrow<StaleVersion> {
+                inTenant(tenant) {
+                    val read = checkNotNull(imports.find(draft.id))
+                    val site = checkNotNull(sites.ofProject(project))
+                    CompletableFuture.runAsync { inTenant(tenant) { first(draft, site) } }.join()
+                    second(read, site)
+                }
+            }
+
+            val state = read(tenant) { imports.find(draft.id) }?.state
+            val site = read(tenant) { sites.ofProject(project) }
+            (state to site?.currentRevision) shouldBe
+                if (site == null) ImportState.DISCARDED to null else ImportState.CONFIRMED to 2
+        }
     }
 
     @Test

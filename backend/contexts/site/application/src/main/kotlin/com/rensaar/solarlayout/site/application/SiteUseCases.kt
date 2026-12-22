@@ -85,6 +85,7 @@ class SiteUseCases(
     val getSite = GetProjectSite(gate, stores, ports)
     val listRevisions = ListSiteRevisions(gate, stores, ports)
     val getRevision = GetSiteRevision(gate, stores, ports)
+    val remove = RemoveSite(gate, stores, ports)
     val getPreview = GetBuildableAreaPreview(gate, stores, ports)
     val getOriginalFile = GetOriginalFile(gate, stores, files, ports)
 }

@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
+import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 
@@ -541,6 +542,28 @@ class SiteControllersTest : SiteWebTest() {
             match(contract.matches())
             jsonPath("$.type") { value("urn:solarlayout:problem:land-file-too-large") }
             jsonPath("$.limit") { value(FakeLandFileReader.TOO_LARGE_LIMIT.bytes) }
+        }
+    }
+
+    @Test
+    fun `a removal names the draft that ends with the site, or is a problem (A105)`() {
+        confirmedPlot()
+        val site = JsonPath.read<String>(body(read("/v1/projects/$project/site")), "$.id")
+        val draft = start(CORRECTED_SQUARE)
+
+        mvc.delete("/v1/sites/$site") { change(null, 0) }.andExpect {
+            status { isConflict() }
+            match(contract.matches())
+            jsonPath("$.type") { value("urn:solarlayout:problem:draft-not-named") }
+        }
+        mvc.delete("/v1/sites/$site?discards=$draft") { change(null, 0) }.andExpect {
+            status { isNoContent() }
+            match(contract.matches())
+        }
+        read("/v1/site-imports/$draft").andExpect { jsonPath("$.state") { value("discarded") } }
+        mvc.get("/v1/projects/$project/site") { with(signedIn(reader)) }.andExpect {
+            status { isNotFound() }
+            match(contract.matches())
         }
     }
 

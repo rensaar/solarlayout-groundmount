@@ -56,7 +56,10 @@ fun interface WordList {
     fun all(): List<ObstacleWord>
 }
 
-/** The sites of the actor's tenant. A site and its new revision are stored together. */
+/**
+ * The sites of the actor's tenant that are not removed: a removed one is not
+ * found (ADR 049). A site and its new revision are stored together.
+ */
 interface SiteRepository {
     fun find(id: SiteId): Site?
 
@@ -73,6 +76,12 @@ interface SiteRepository {
         revised: RevisedSite,
         by: UserId,
     ): Site
+
+    /** Stores a [removed] site. Fails with `StaleVersion` when the site changed since it was read. */
+    fun remove(
+        removed: Site,
+        by: UserId,
+    )
 }
 
 /** The site revisions of the actor's tenant, which never change (ADR 039). */

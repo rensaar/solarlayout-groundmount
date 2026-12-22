@@ -16,6 +16,7 @@ import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 
 class SiteTest {
@@ -49,6 +50,30 @@ class SiteTest {
             NewSites(Drawn.ids, Drawn.timeZones)
                 .add(Drawn.tenant, Drawn.project, site, land(rectangle(0, 0, 100, 100)), Drawn.now)
         }
+    }
+
+    @Test
+    fun `a removed site takes no change, and its project can get a new 1 (ADR 049)`() {
+        val land = land(rectangle(0, 0, 100, 100))
+        val removed = newSite(land).site.remove(openDraft = null, toldOf = null, Drawn.now)
+
+        shouldThrow<SiteRemoved> { revise(removed, land) }
+        shouldThrow<SiteRemoved> { removed.remove(openDraft = null, toldOf = null, Drawn.now) }
+        val next = NewSites(Drawn.ids, Drawn.timeZones).add(Drawn.tenant, Drawn.project, removed, land, Drawn.now).site
+        next.id shouldNotBe removed.id
+        next.currentRevision shouldBe 1
+    }
+
+    @Test
+    fun `a removal is refused when a draft is open that the person was not told of (A105)`() {
+        val site = newSite(land(rectangle(0, 0, 100, 100))).site
+        val (open, other) = List(2) { SiteImportId.next(Drawn.ids) }
+
+        shouldThrow<DraftNotNamed> { site.remove(open, toldOf = null, Drawn.now) }.importId shouldBe open
+        shouldThrow<DraftNotNamed> { site.remove(open, toldOf = other, Drawn.now) }
+        site.remove(open, toldOf = open, Drawn.now).state shouldBe SiteState.REMOVED
+        // The draft that the person was told of can have ended since then.
+        site.remove(openDraft = null, toldOf = other, Drawn.now).state shouldBe SiteState.REMOVED
     }
 
     @Test

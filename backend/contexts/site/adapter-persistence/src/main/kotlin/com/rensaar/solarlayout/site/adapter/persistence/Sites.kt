@@ -18,6 +18,7 @@ import com.rensaar.solarlayout.site.domain.RevisedSite
 import com.rensaar.solarlayout.site.domain.Site
 import com.rensaar.solarlayout.site.domain.SiteId
 import com.rensaar.solarlayout.site.domain.SiteRevision
+import com.rensaar.solarlayout.site.domain.SiteState
 import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
 import jakarta.persistence.Embeddable
@@ -46,7 +47,7 @@ import java.time.ZoneId
 import java.util.UUID
 import com.rensaar.solarlayout.sharedkernel.TenantId as OwnerId
 
-/** The site of a project. */
+/** The site of a project, or one that was removed from it. */
 @Entity
 @Table(name = "site")
 class SiteEntity(
@@ -58,11 +59,15 @@ class SiteEntity(
     @Version var version: Long?,
     @Embedded var stamp: Stamp,
 ) {
+    @Enumerated(EnumType.STRING)
+    var state: SiteState = SiteState.ACTIVE
+
     fun toDomain() =
         Site(
             id = SiteId(id),
             tenantId = OwnerId(tenantId),
             projectId = ProjectId(projectId),
+            state = state,
             currentRevision = currentRevision,
             version = checkNotNull(version) { "A stored site has no version" },
             createdAt = stamp.createdAt,
@@ -210,7 +215,15 @@ class ObstacleEntity(
 }
 
 interface SiteRows : JpaRepository<SiteEntity, UUID> {
-    fun findByProjectId(projectId: UUID): SiteEntity?
+    fun findByIdAndState(
+        id: UUID,
+        state: SiteState,
+    ): SiteEntity?
+
+    fun findByProjectIdAndState(
+        projectId: UUID,
+        state: SiteState,
+    ): SiteEntity?
 }
 
 interface SiteRevisionRows : JpaRepository<SiteRevisionEntity, SiteRevisionKey> {
@@ -232,9 +245,10 @@ class JpaSiteRepository(
     private val rows: SiteRows,
     private val revisions: SiteRevisionRows,
 ) : SiteRepository {
-    override fun find(id: SiteId) = rows.findById(id.uuid).orElse(null)?.toDomain()
+    override fun find(id: SiteId) = rows.findByIdAndState(id.uuid, SiteState.ACTIVE)?.toDomain()
 
-    override fun ofProject(projectId: ProjectId) = rows.findByProjectId(projectId.uuid)?.toDomain()
+    override fun ofProject(projectId: ProjectId) =
+        rows.findByProjectIdAndState(projectId.uuid, SiteState.ACTIVE)?.toDomain()
 
     override fun add(
         revised: RevisedSite,
@@ -252,15 +266,29 @@ class JpaSiteRepository(
         revised: RevisedSite,
         by: UserId,
     ): Site {
-        val site = revised.site
+        val stored = store(revised.site, by)
+        revisions.save(rowOf(revised, by))
+        return stored
+    }
+
+    override fun remove(
+        removed: Site,
+        by: UserId,
+    ) {
+        store(removed, by)
+    }
+
+    private fun store(
+        site: Site,
+        by: UserId,
+    ): Site {
         val row = rows.findById(site.id.uuid).orElseThrow { StaleVersion("${site.id} is gone") }
         if (row.version != site.version) throw StaleVersion("${site.id} is at ${row.version}")
+        row.state = site.state
         row.currentRevision = site.currentRevision
         row.stamp.updatedAt = site.updatedAt
         row.stamp.updatedBy = by.uuid
-        val stored = rows.saveAndFlush(row).toDomain()
-        revisions.save(rowOf(revised, by))
-        return stored
+        return rows.saveAndFlush(row).toDomain()
     }
 
     private fun rowOf(

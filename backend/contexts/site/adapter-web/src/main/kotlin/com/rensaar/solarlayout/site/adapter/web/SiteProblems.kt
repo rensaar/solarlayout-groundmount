@@ -6,6 +6,7 @@ import com.rensaar.solarlayout.site.application.UnreadableLandFile
 import com.rensaar.solarlayout.site.domain.ChangeInProgress
 import com.rensaar.solarlayout.site.domain.ChangeRefused
 import com.rensaar.solarlayout.site.domain.ConfirmationRefused
+import com.rensaar.solarlayout.site.domain.DraftNotNamed
 import com.rensaar.solarlayout.site.domain.ImportClosed
 import com.rensaar.solarlayout.site.domain.NoUsableShape
 import com.rensaar.solarlayout.site.domain.ProjectHasSite
@@ -68,7 +69,7 @@ class SiteProblemsAdvice(
     }
 
     /** What the import, the project or its site is now refuses the change. */
-    @ExceptionHandler(ImportClosed::class, ProjectReadOnly::class, ProjectHasSite::class)
+    @ExceptionHandler(ImportClosed::class, ProjectReadOnly::class, ProjectHasSite::class, DraftNotNamed::class)
     fun handleState(
         ex: RuntimeException,
         request: WebRequest,
@@ -77,6 +78,7 @@ class SiteProblemsAdvice(
             when (ex) {
                 is ProjectReadOnly -> "project-archived"
                 is ProjectHasSite -> "project-has-site"
+                is DraftNotNamed -> "draft-not-named"
                 else -> "site-import-closed"
             }
         return respond(code, HttpStatus.CONFLICT, request)

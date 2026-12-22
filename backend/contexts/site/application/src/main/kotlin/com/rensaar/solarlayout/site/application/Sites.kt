@@ -3,9 +3,12 @@ package com.rensaar.solarlayout.site.application
 import com.rensaar.solarlayout.application.Actor
 import com.rensaar.solarlayout.application.CommonPorts
 import com.rensaar.solarlayout.application.DuplicateKey
+import com.rensaar.solarlayout.application.EventTarget
 import com.rensaar.solarlayout.application.NotFound
 import com.rensaar.solarlayout.application.Page
 import com.rensaar.solarlayout.application.PresignedDownload
+import com.rensaar.solarlayout.application.RecordedEvent
+import com.rensaar.solarlayout.application.StaleVersion
 import com.rensaar.solarlayout.site.domain.BuildableAreaPreview
 import com.rensaar.solarlayout.site.domain.NewSites
 import com.rensaar.solarlayout.site.domain.ObstacleId
@@ -14,6 +17,7 @@ import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.SetbackRules
 import com.rensaar.solarlayout.site.domain.Site
 import com.rensaar.solarlayout.site.domain.SiteId
+import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.VoltageToCheck
 import com.rensaar.solarlayout.site.domain.voltagesToCheck
@@ -89,6 +93,50 @@ class GetProjectSite(
             val site = stores.sites.ofProject(command) ?: throw NotFound("site of project $command")
             SiteOverview(site, checkNotNull(stores.revisions.summary(site.id, site.currentRevision)))
         }
+}
+
+/**
+ * Removes a site and discards its project's open draft, together or not at
+ * all (ADR 049). Its revisions are kept. The project then has no site.
+ */
+class RemoveSite(
+    gate: ProjectGate,
+    private val stores: SiteStores,
+    private val ports: CommonPorts,
+) : SiteOperation<RemoveSite.Command, Unit>(gate, Effect.CHANGES, { Subject.OfSite(it.siteId) }) {
+    /** The site at the [version] that the person saw, and the draft that they were [toldOf], if any. */
+    data class Command(
+        val siteId: SiteId,
+        val version: Long,
+        val toldOf: SiteImportId?,
+    )
+
+    override fun run(
+        actor: Actor,
+        command: Command,
+    ) = ports.transactions.write {
+        val now = ports.clock.now()
+        val site = stores.sites.find(command.siteId) ?: throw NotFound("${command.siteId}")
+        if (site.version != command.version) throw StaleVersion("${site.id} is at ${site.version}")
+        val draft = stores.imports.inProgress(site.projectId)?.let(stores.imports::find)
+        val removed = site.remove(draft?.id, command.toldOf, now)
+        // The draft first, as in a confirmation: of 2 at the same moment, the second waits here and is then refused.
+        if (draft != null) {
+            val discarded = stores.imports.replace(draft.discard(now), actor.userId)
+            ports.events.record(importEvent("discarded", actor, discarded))
+        }
+        stores.sites.remove(removed, actor.userId)
+        ports.events.record(
+            RecordedEvent(
+                action = "site.removed",
+                tenantId = removed.tenantId,
+                actorId = actor.userId,
+                target = EventTarget("site", "${removed.id}"),
+                occurredAt = now,
+                details = mapOf("projectId" to "${removed.projectId}", "revision" to "${removed.currentRevision}"),
+            ),
+        )
+    }
 }
 
 /** 1 page of a site's revisions, newest first. */
