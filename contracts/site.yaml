@@ -2302,7 +2302,7 @@ paths:
         - site-review
       summary: Describe a shape
       description: >-
-        Replaces a shape's name and, for an obstacle, its facts. With a new type, each fact that is left out starts at its start. Otherwise, a voltage or width that is left out is not known. A fact that the obstacle's type does not take, such as the voltage of a road, is dropped. The response is the import's new summary. Needs site:manage.
+        Replaces a shape's name and, for an obstacle, its facts. With a new type, each fact that is left out starts at its start. With the same type, a height or a canopy width that is left out is refused with validation-failed, because both always have a value, and a voltage or width that is left out is not known. A fact that the obstacle's type does not take, such as the voltage of a road, is dropped. The response is the import's new summary. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IfMatch"
       requestBody:
@@ -3450,6 +3450,10 @@ paths:
       summary: Check a shape while it is drawn
       description: >-
         Says whether a shape, as drawn so far, can be used for an obstacle of this type. It changes nothing. Adding or redrawing an obstacle checks the same. Needs site:manage.
+
+        An unfinished shape is sent as it is. A line has its points so far, also when there is only 1. An area is a Polygon with 1 ring: its corners in the order drawn, then the first corner again, also when there are only 1 or 2 corners. The last line of the ring is always the one that closes it. Both answer 200 with too-few-points or too-few-corners, not 422.
+
+        An answer is for the shape in its own request. A screen that checks after each corner uses only the answer to its last request, and keeps Finish off until it has that answer.
       requestBody:
         required: true
         content:
@@ -3480,6 +3484,14 @@ paths:
                   summary: The area crosses itself
                   value:
                     problem: crosses-itself
+                closingLineCrosses:
+                  summary: Only the line that closes the area crosses another
+                  value:
+                    problem: closing-line-crosses
+                tooFewCorners:
+                  summary: An area with 2 corners so far
+                  value:
+                    problem: too-few-corners
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"
         "403":
@@ -3503,9 +3515,14 @@ paths:
         - sites
       summary: Remove a site
       description: >-
-        Removes a project's site, from the version in If-Match. A draft of the project is discarded with it. The project then has no site, the next import makes a new one at revision 1, and nobody in the tenant can find, open or bring back the removed one. Its revisions are kept. If-Match makes a retry safe, so it takes no Idempotency-Key. Needs site:manage.
+        Removes a project's site, from the version in If-Match. An open draft of the project is discarded with it, so the request names that draft in discards. When a draft is open that it does not name, such as 1 that a colleague started after the question was shown, the removal is refused, and the question can be asked again. The project then has no site, the next import makes a new one at revision 1, and nobody in the tenant can find, open or bring back the removed one. Its revisions are kept. If-Match makes a retry safe, so it takes no Idempotency-Key. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IfMatch"
+        - name: discards
+          in: query
+          description: The draft that the person was told is discarded with the site. Absent when none was open.
+          schema:
+            $ref: "#/components/schemas/SiteImportId"
       responses:
         "204":
           description: The site is removed.
@@ -3517,7 +3534,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
           description: >-
-            The project is archived (project-archived), or a design uses a revision of the site (site-in-use).
+            The project is archived (project-archived), a design uses a revision of the site (site-in-use), or a draft is open that discards does not name (draft-not-named).
           content:
             application/problem+json:
               schema:
@@ -4122,12 +4139,13 @@ components:
     DrawnShapeProblem:
       type: string
       description: >-
-        Why a drawn shape cannot be used. not-drawn-so: the type is not drawn in this form. too-few-points: a line needs 2 different points. too-few-corners: an area needs 3 different corners. crosses-itself: the edge of the area crosses itself.
+        Why a drawn shape cannot be used. not-drawn-so: the type is not drawn in this form. too-few-points: a line needs 2 different points. too-few-corners: an area needs 3 different corners. crosses-itself: 2 lines that the person drew cross. closing-line-crosses: only the line that closes the area crosses another, which the next corner can put right, so it is not a mistake.
       enum:
         - not-drawn-so
         - too-few-points
         - too-few-corners
         - crosses-itself
+        - closing-line-crosses
     AddedObstacle:
       type: object
       description: >-
