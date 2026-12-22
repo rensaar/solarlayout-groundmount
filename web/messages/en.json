@@ -701,9 +701,13 @@
       "showMessage": "Show what to do next",
       "draw": {
         "label": "Drawing",
+        "place": "Place here",
+        "stop": "Stop drawing",
+        "point": { "next": "Click the map where the tree stands." },
         "area": {
           "next": "Click the next corner.",
           "nextOrFinish": "Click the next corner, or finish the area.",
+          "placeOrFinish": "Place the next corner, or finish the area.",
           "crossesItself": "This area crosses itself. Move or remove a corner.",
           "finish": "Finish area",
           "removeLast": "Remove last corner"

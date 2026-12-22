@@ -64,7 +64,16 @@ export interface MapMessageProps {
    * when the messages are closed, and cannot be closed.
    */
   problem?: boolean;
+  /** The map is too short for the message above the zoom: it goes beside it. */
+  aside?: boolean;
 }
+
+/** Whether a message is over the map now, and not only the button for it. */
+export const messageShows = (
+  message: Pick<MapMessageProps, "text" | "problem" | "closed"> | undefined,
+): boolean =>
+  message?.text !== undefined &&
+  (message.problem === true || message.closed === undefined);
 
 /**
  * What a person can do next, over the map (the design system's MapGuide card).
@@ -78,8 +87,9 @@ export function MapMessage({
   closeLabel,
   closed,
   problem = false,
+  aside = false,
 }: MapMessageProps) {
-  const shown = text !== undefined && (problem || !closed);
+  const shown = messageShows({ text, problem, closed });
   const [step, setStep] = useState({ text, shown, turn: 0 });
   if (step.text !== text || step.shown !== shown)
     setStep({ text, shown, turn: shown && step.shown ? step.turn + 1 : 0 });
@@ -93,7 +103,13 @@ export function MapMessage({
   }, [shown]);
 
   return (
-    <div className={UNDER_TOOLS}>
+    <div
+      className={
+        aside
+          ? "pointer-events-none absolute top-3 right-16 left-3 z-sticky flex justify-center"
+          : UNDER_TOOLS
+      }
+    >
       <div
         data-chrome={shown ? "top" : undefined}
         className={cn(

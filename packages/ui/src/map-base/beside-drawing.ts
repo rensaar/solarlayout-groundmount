@@ -67,5 +67,6 @@ export function besideDrawing({
       top - corner.y,
       corner.y - top - buttons.height,
     );
-  return places.find((place) => distance(place) >= gap) ?? places[0]!;
+  // A corner is rarely on a whole pixel, and decimals don't add up exactly.
+  return places.find((place) => distance(place) > gap - 0.5) ?? places[0]!;
 }
