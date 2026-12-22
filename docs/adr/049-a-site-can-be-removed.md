@@ -1,6 +1,6 @@
 # 049. A site can be removed, and its record is kept
 
-- Status: Proposed
+- Status: Accepted
 - Date: 22 Dec 2026
 - Deciders: Arun Patra (that a site can be removed, that its revisions are kept, and that a removal is refused when a design uses the site); the DDD session (the technical parts)
 - Supersedes: none

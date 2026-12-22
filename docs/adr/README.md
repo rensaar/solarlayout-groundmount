@@ -52,4 +52,4 @@ An architecture decision record (ADR) states 1 settled decision: its context, th
 | 046 | [A project is archived first, then deleted, and its record is kept](046-archive-then-delete-a-project.md)                                 | Accepted |
 | 047 | [A project has at most 1 contract, with a kind and the AC capacity](047-a-project-has-a-contract.md)                                      | Accepted |
 | 048 | [/v1 may take a breaking change until the first deployment or outside client](048-v1-may-break-until-first-client.md)                     | Accepted |
-| 049 | [A site can be removed, and its record is kept](049-a-site-can-be-removed.md)                                                             | Proposed |
+| 049 | [A site can be removed, and its record is kept](049-a-site-can-be-removed.md)                                                             | Accepted |

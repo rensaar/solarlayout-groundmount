@@ -88,7 +88,7 @@ sequenceDiagram
 
 ## Import again while a design uses the site
 
-Status: Proposed
+Status: Agreed, 22 Dec 2026, Arun Patra
 
 - **Trigger:** an engineer uploads a corrected file for a project that has a site.
 - **Outcome:** the site has a new revision, in which a corrected plot keeps its ID. A design that pins the earlier revision does not change.
@@ -201,7 +201,7 @@ sequenceDiagram
 
 ## Add and remove obstacles without a file
 
-Status: Proposed
+Status: Agreed, 22 Dec 2026, Arun Patra
 
 - **Trigger:** a site visit finds trees that the land file does not show, and a pump house that is no longer there.
 - **Outcome:** the site has 1 new revision, with the trees added and the pump house removed. Each other obstacle and each plot keeps its shape and its ID.
@@ -255,7 +255,7 @@ sequenceDiagram
 
 ## Remove a site
 
-Status: Proposed
+Status: Agreed, 22 Dec 2026, Arun Patra
 
 - **Trigger:** the land of a project is given up, and another land is not known yet. Or the wrong file was imported.
 - **Outcome:** the project has no current site. The removed site and its revisions stay in our records.

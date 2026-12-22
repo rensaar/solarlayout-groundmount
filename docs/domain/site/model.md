@@ -4,7 +4,7 @@ The aggregates of the Site context, what they hold and the rules they keep. The 
 
 ## Site
 
-Status: Proposed
+Status: Agreed, 22 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram
@@ -109,7 +109,7 @@ classDiagram
 | An obstacle has exactly 1 type: tree, building, water body, stream, canal, road, transmission line or other.                                                                                  | Domain expert (Q8, Q16)                                                                           |
 | A transmission line has a voltage, or its voltage is "not known". No other type has either.                                                                                                   | Domain expert (Q8, Q35)                                                                           |
 | Which facts an obstacle takes depends on its type and on its form: a point, a line or an area. The domain says which, and gives the start of each. No screen holds them.                      | DDD review; Assumption (A94, A96)                                                                 |
-| A tree takes a height above the ground, in any form. It starts at 10 m, from a file or by hand.                                                                                               | Domain expert (Q93); Assumption (A94, A100)                                                       |
+| A tree is a point or an area, never a line. It takes a height above the ground, which starts at 10 m, from a file or by hand.                                                                 | Domain expert (Q93, Q97); Assumption (A94, A102)                                                  |
 | Only a tree that is a point takes a canopy width. It is above 0 and starts at 5 m. For a tree with an area, the area is the canopy.                                                           | Domain expert (Q93, Q95); Assumption (A94)                                                        |
 | A building or another obstacle with an area takes a height, which starts at 0. As a point or a line it takes none.                                                                            | Domain expert (Q79); Assumption (A96)                                                             |
 | A water body, stream, canal, road or transmission line takes no height.                                                                                                                       | Domain expert (Q80, Q81)                                                                          |
@@ -140,7 +140,7 @@ classDiagram
 
 ## Site import
 
-Status: Proposed
+Status: Agreed, 22 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram
@@ -305,7 +305,7 @@ classDiagram
 | The shape of an obstacle added by hand can be changed. The shape of one from a file cannot.                                                                                                                                                                                                                                                                       | Assumption (A85)                                                       |
 | An obstacle is drawn by hand only as its type allows: as a point, a line or an area. A building is drawn as an area only. The domain says which, and refuses the others.                                                                                                                                                                                          | Assumption (A86, A95, A71)                                             |
 | A shape drawn by hand is valid from the start: a line has at least 2 different points, and an area has at least 3 different corners and does not cross itself. Otherwise it is refused, and nothing is repaired.                                                                                                                                                  | Assumption (A87)                                                       |
-| A new type that cannot be drawn as the obstacle's shape is refused, when the shape was drawn by hand.                                                                                                                                                                                                                                                             | Follows from A86 and A95                                               |
+| A type that the shape cannot be is refused, from a file or by hand: a point is never a road, stream, canal, transmission line or water body, and a line is never a tree. A shape drawn by hand also follows the rule for drawing above.                                                                                                                           | Assumption (A71, A102); follows from A86 and A95                       |
 | An obstacle added by hand gets a name from its type and the next free number, and then takes the facts that its type and form take, each at its start. A tree starts 10 m high, a tree that is a point with a canopy 5 m wide, and a transmission line as "not known" and AC.                                                                                     | Assumption (A89); domain expert (Q35, Q93, Q95)                        |
 | Adding, changing or removing an obstacle is 1 draft change each, so Undo and Redo work on it.                                                                                                                                                                                                                                                                     | Domain expert (Q78); Assumption (A84)                                  |
 | The width of an obstacle drawn as a line can be changed there too.                                                                                                                                                                                                                                                                                                | DDD review (A23)                                                       |
@@ -361,7 +361,7 @@ classDiagram
 | Auto mode leaves out an outline whose name stands for an obstacle, and one smaller than 1% of the largest.                                                                                                                                                                                                                                                        | Assumption (A72, A74)                                                  |
 | An obstacle is suggested by its name, from a published word list, on a best-effort basis. Case does not matter, and a number may follow the word.                                                                                                                                                                                                                 | Domain expert (Q83); Assumption (A67)                                  |
 | A number from 11 up after a transmission line word is its voltage in kV. Otherwise the voltage is not known.                                                                                                                                                                                                                                                      | Domain expert (Q85); Assumption (A68)                                  |
-| An area named as a stream is suggested as a water body. A point is suggested only as a tree, a building or another obstacle, and never when a suggested boundary is joined from it.                                                                                                                                                                               | Assumption (A69, A70, A71)                                             |
+| An area named as a stream is suggested as a water body. A line is never suggested as a tree. A point is suggested only as a tree, a building or another obstacle, and never when a suggested boundary is joined from it.                                                                                                                                          | Assumption (A69, A70, A71, A102)                                       |
 | An obstacle is suggested only inside a plot of the import, across its edge, or within the largest default setback of it. While the import has no plot, none is suggested.                                                                                                                                                                                         | Assumption (A73)                                                       |
 | A shape that has a mark or a match, or that can only be left out, is not suggested as an obstacle. A proposed match still needs the user's answer.                                                                                                                                                                                                                | DDD review; domain expert (Q24)                                        |
 | Accepting the suggested obstacles marks each chosen one with its type and voltage, leaves each other suggested one out, and says that the obstacles are checked. Choosing none is allowed.                                                                                                                                                                        | Domain expert (Q82, Q84); Assumption (A75)                             |
@@ -559,12 +559,14 @@ classDiagram
 | So does a line above the highest voltage of its kind.                                                                                                                                | DDD review (A22)                          |
 | The boundary setback applies along the outer edge of the plots and along the edge of each hole. It does not apply between plots that touch, overlap or lie within 1 m of each other. | Domain expert (Q27, Q30)                  |
 | For a road, stream or canal drawn as a line, the setback is measured from the line. A width that the user gives is added first, half on each side.                                   | Domain expert (Q23); half is A14          |
+| For a tree that is a point, half the canopy width is added first, around the point. So the ground under the canopy is left out.                                                      | Domain expert (Q98); half is A103         |
 | The default distances are seed data, not constants.                                                                                                                                  | Domain expert (Q15)                       |
 | The preview uses default setbacks only. It is not stored, and it is not a design.                                                                                                    | Domain expert (Q5)                        |
 | The preview is the land inside the plots, with shared land counted once, less the boundary setback, and less each obstacle with its setback.                                         | DDD review; domain expert (Q27, Q28, Q30) |
 
 - **The distances** are in [interview.md](interview.md#default-setbacks-q15-q22), with their sources.
 - **Where they live:** Detailed Design needs these defaults too, so they may move in phase 7.
+- **The final buildable area** belongs to the design. It is known only after the shadow analysis, which leaves out the ground that is shaded by what has a height (Q94, Q99). A transmission line's shadow does not count (Q81). It is not modelled here.
 - **Changed defaults:** the preview is not stored, so it follows the table as soon as the table changes.
 - **Between plots within 1 m:** the gap itself belongs to no plot, so it is not part of the preview.
 - **Flagged lines:** the flag follows from the voltage and the table, so it is not stored. It says why: the voltage is not known, or is above the highest of its kind in the table. It shows in the review, in the obstacle list and with the preview.
@@ -608,7 +610,7 @@ classDiagram
 | A new contour survey does not make a new site revision.                  | Domain expert (Q2)      |
 | A design also keeps the contour version it used.                         | Proposed (A1)           |
 
-- **What a design takes:** 1 pinned site revision, held as its `SiteId` and number, with its plots and its obstacles with their type and the facts that it takes, such as a height, a canopy width or a line voltage. The shadow is worked out in the design (Q94, A98). Setbacks, crossings, plot choice and the final buildable area are decided in the design (O1).
+- **What a design takes:** 1 pinned site revision, held as its `SiteId` and number, with its plots and its obstacles with their type and the facts that it takes, such as a height, a canopy width or a line voltage. The shadow is worked out in the design (Q94, A98). Setbacks, crossings, plot choice and the final buildable area are decided in the design (O1, Q99).
 - **Moving a design to a newer revision:** Detailed Design owns the move and its impact report (Q25, O1). Site makes the report possible, because a plot's ID means the same land in both revisions.
 - **DesignContext:** Detailed Design, the first design consumer (Q3), modelled in phase 7. This model does not define it.
 - **`OwnerOpen_O2` is not a context.** It marks that the owner of Contour, Site or Terrain, is open (O2).

@@ -10,7 +10,7 @@ How a site import and a site move from state to state, what moves them, and what
 
 ## Site import
 
-Status: Proposed
+Status: Agreed, 22 Dec 2026, Arun Patra
 
 ```mermaid
 stateDiagram-v2
@@ -50,7 +50,7 @@ Shapes that are not marked do not stop the confirmation. They are left out, and 
 
 ## Site
 
-Status: Proposed
+Status: Agreed, 22 Dec 2026, Arun Patra
 
 ```mermaid
 stateDiagram-v2
