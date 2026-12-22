@@ -1,5 +1,6 @@
 import { setupClerkTestingToken } from "@clerk/testing/playwright";
 import { expect, test } from "@playwright/test";
+import { fill } from "../application/projects/view";
 import { messages, pageTitle } from "../lib/messages";
 import {
   expectAccessible,
@@ -361,6 +362,27 @@ test("a capacity that is not a number is refused, not dropped", async ({
   await page.getByRole("button", { name: p.create.submit }).click();
   await expect(page.getByText(p.form.errors.invalid)).toBeVisible();
   await expect(capacity).toHaveValue("fifty");
+});
+
+// Next.js keeps a page while it is hidden, so the second visit is one that
+// the page is shown for again, not made for.
+test("Edit project opens the project with the cursor in its name, each time", async ({
+  page,
+}) => {
+  await setupClerkTestingToken({ page });
+  await signInAsTestUser(page);
+  await page.goto("/projects");
+  const p = messages.projects;
+  const actions = page.getByRole("button", {
+    name: fill(p.actionsFor, { name: "Bhadla Phase 2" }),
+  });
+  const name = page.getByRole("textbox", { name: p.form.name });
+  for (const visit of ["first", "second"]) {
+    await actions.click();
+    await page.getByRole("menuitem", { name: p.editProject }).click();
+    await expect(name, `${visit} visit`).toBeFocused();
+    await page.goBack();
+  }
 });
 
 test("a mistyped project ID is not found", async ({ page }) => {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useRef } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import {
   Alert,
   Button,
@@ -33,7 +33,14 @@ function capacity(sent: string | undefined, current: number | undefined) {
   return sent.trim() === "" || Number.isNaN(figure) ? null : figure;
 }
 
-type Mode = { kind: "create" } | { kind: "edit"; project: Project };
+type Mode =
+  | { kind: "create" }
+  | {
+      kind: "edit";
+      project: Project;
+      /** Whether the page opens with the cursor in the name. */
+      startInName: boolean;
+    };
 
 /**
  * A project's fields, posted to a Server Action. The backend checks every
@@ -43,6 +50,13 @@ type Mode = { kind: "create" } | { kind: "edit"; project: Project };
  */
 export function ProjectForm({ mode }: { mode: Mode }) {
   const editing = mode.kind === "edit" ? mode.project : undefined;
+  const startInName = mode.kind === "edit" && mode.startInName;
+  const nameField = useRef<HTMLInputElement>(null);
+  // An effect, not autoFocus: Next.js keeps the page while it is hidden, and
+  // only effects run again when the person comes back to it.
+  useEffect(() => {
+    if (startInName) nameField.current?.focus();
+  }, [startInName]);
   const key = useRef<string | null>(null);
   const [state, formAction, pending] = useActionState(
     async (previous: ProjectFormState, form: FormData) => {
@@ -100,6 +114,7 @@ export function ProjectForm({ mode }: { mode: Mode }) {
         <CardBody className="grid gap-4">
           <Field label={f.name} required error={errors.name}>
             <Input
+              ref={nameField}
               name="name"
               autoComplete="off"
               defaultValue={value("name", editing?.name)}

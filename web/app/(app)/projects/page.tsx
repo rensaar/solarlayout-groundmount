@@ -40,7 +40,11 @@ async function Projects({
   const page = await getProjectPage(after);
   const empty = page.items.length === 0 && after === undefined;
   return (
-    <Page title={m.title} actions={empty ? undefined : <NewProjectButton />}>
+    <Page
+      title={m.title}
+      description={m.description}
+      actions={empty ? undefined : <NewProjectButton />}
+    >
       <ProjectList page={page} paged={after !== undefined} />
     </Page>
   );
@@ -49,7 +53,7 @@ async function Projects({
 /** The page while its projects load: the same frame, so nothing jumps. */
 function ProjectsFrame() {
   return (
-    <Page title={m.title}>
+    <Page title={m.title} description={m.description}>
       <ListSkeleton />
     </Page>
   );
