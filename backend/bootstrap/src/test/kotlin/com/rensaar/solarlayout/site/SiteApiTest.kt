@@ -247,12 +247,9 @@ class SiteApiTest : SiteApi() {
         .response.status
 
     private companion object {
-        const val OK = 200
         const val CREATED = 201
         const val NOT_FOUND = 404
         const val CONFLICT = 409
-        const val EDIT = """{"fromCurrentRevision": true}"""
-        const val TREE = """{"type": "tree", "geometry": {"type": "Point", "coordinates": [75.0, 25.0]}}"""
         const val ANY_PLOT = "plot_01kc7v2m3n4p5q6r7s8t9v0w1z"
     }
 }

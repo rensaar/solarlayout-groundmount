@@ -17,23 +17,35 @@ class SiteDatabaseCallsTest : SiteApi() {
     @TempDir private lateinit var folder: File
 
     @Test
-    fun `opening a draft and changing 1 shape take as many database calls for 100 shapes as for 10`() {
+    fun `each request about a site takes as many database calls for 100 shapes as for 10`() {
         val few = callsFor(shapes = 10)
 
         few.values.forEach { it shouldBeGreaterThan 0 }
         callsFor(shapes = 100) shouldBe few
     }
 
-    /** The database calls of each request, for a draft with this many [shapes]. */
+    /** The database calls of each request, for a file with this many [shapes], all of them plots of the site. */
     private fun callsFor(shapes: Int): Map<String, Int> {
         val member = Caller.new("member")
-        val import = start(member, project(member), land(shapes))
-        val opening =
-            listOf("", "/geometry", "/facts", "/changes", "/suggested-outlines").associateWith {
-                callsOf { get(member, "/v1/site-imports/$import$it") }
-            }
-        val mark = """{"selection": {"places": [1]}, "mark": "obstacle"}"""
-        return opening + ("/mark" to callsOf { change(member, import, 0, "mark", mark).first shouldBe 200 })
+        val project = project(member)
+        val file = land(shapes)
+        val imports = "/v1/projects/$project/site-imports"
+        val key = upload(member, file)
+        var import = ""
+        val calls = mutableMapOf<String, Int>()
+        calls["start an import"] = callsOf { import = id(post(member, imports, startBody(key, file.name))) }
+        listOf("", "/geometry", "/facts", "/changes", "/suggested-outlines").forEach {
+            calls["read the draft$it"] = callsOf { get(member, "/v1/site-imports/$import$it") }
+        }
+        val all = """{"selection": {"places": ${(1..shapes).toList()}}, "mark": "plot"}"""
+        change(member, import, 0, "mark", all).first shouldBe OK
+        val first = """{"selection": {"places": [1]}, "mark": "left-out"}"""
+        calls["mark 1 shape"] = callsOf { change(member, import, 1, "mark", first).first shouldBe OK }
+        calls["save the site"] = callsOf { change(member, import, 2, "confirm").first shouldBe OK }
+        calls["start an edit"] = callsOf { import = id(post(member, imports, EDIT)) }
+        change(member, import, 0, "obstacles", TREE).first shouldBe OK
+        calls["save the edit"] = callsOf { change(member, import, 1, "confirm").first shouldBe OK }
+        return calls
     }
 
     private fun callsOf(request: () -> Unit): Int {
