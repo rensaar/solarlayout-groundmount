@@ -31,7 +31,7 @@ With no projects in your organisation, `/projects` shows an empty state: the tit
 
 ## 4. Create a project
 
-Press **New project**. The page at `/projects/new` has 2 sections: **Basic information**, with Name, Description and Notes, and **Contract**, with Contracted capacity (AC) in MW. The cursor is in Name. 1 **Create project** button saves both.
+Press **New project**. The page at `/projects/new` has 2 sections: **Basic information**, with Name, Description and Notes, and **Contract**, with Kind and Contracted capacity (AC) in MW. The cursor is in Name. 1 **Create project** button saves both.
 
 - Press **Create project** with the name empty: the backend refuses it, and the error shows under Name. A name over 120 characters gets an error that names the bound, 120.
 - Enter `Bhadla Phase 2` and `50`, and press **Create project**. The app opens the new project. Select **Projects**: the list shows `Bhadla Phase 2`, `50 MW`, `14 Dec 2026`. The header now shows **New project**.
@@ -96,4 +96,4 @@ It passes. Phase 3 added:
 ## What is not here yet
 
 - A project holds no site, layout or revision yet; later phases add them.
-- No delete or archive for a project.
+- No delete or archive for a project. Issue 89 added both, and moved the contracted capacity into the contract, with its kind ([Project's model](../domain/project/README.md)).
