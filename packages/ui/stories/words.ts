@@ -3,3 +3,6 @@
 import en from "../../../web/messages/en.json" with { type: "json" };
 
 export const words = en.site;
+
+/** The words of the projects list. */
+export const projectWords = en.projects;
