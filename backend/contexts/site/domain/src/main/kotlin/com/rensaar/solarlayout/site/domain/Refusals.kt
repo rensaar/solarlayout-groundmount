@@ -27,7 +27,8 @@ enum class Refusal {
 
     /**
      * A point cannot be a plot, a joined plot cannot be an obstacle, and a
-     * shape that can only be left out takes no other mark (Q56).
+     * shape that can only be left out takes no other mark (Q56). A form also
+     * limits the obstacle types, and the obstacles that a shape can replace.
      */
     CANNOT_BE_THAT,
 

@@ -33,6 +33,7 @@ data class ObstacleDescription(
     val lineCurrent: LineCurrent? = null,
     val height: Length? = null,
     val width: Length? = null,
+    val canopyWidth: Length? = null,
 ) {
     internal fun check(violations: Violations) {
         if (lineVoltage != null &&
@@ -42,6 +43,20 @@ data class ObstacleDescription(
         }
         if (height != null && height.metres < 0) violations.add("obstacle.height", ViolationCode.INVALID)
         if (width != null && width.metres <= 0) violations.add("obstacle.width", ViolationCode.NOT_POSITIVE)
+        if (canopyWidth != null && canopyWidth.metres <= 0) {
+            violations.add("obstacle.canopyWidth", ViolationCode.NOT_POSITIVE)
+        }
+    }
+
+    /** A height and a canopy width always have a value, so with the type they had, neither may be left out. */
+    internal fun checkComplete(
+        starts: DraftFacts,
+        violations: Violations,
+    ) {
+        if (starts.height != null && height == null) violations.add("obstacle.height", ViolationCode.REQUIRED)
+        if (starts.canopyWidth != null && canopyWidth == null) {
+            violations.add("obstacle.canopyWidth", ViolationCode.REQUIRED)
+        }
     }
 }
 
@@ -74,6 +89,7 @@ data class DraftShape(
     val type: ObstacleType? = null,
     val height: Length? = null,
     val width: Length? = null,
+    val canopyWidth: Length? = null,
     val match: Match? = null,
 ) {
     val shape: Shape get() = repaired ?: uploaded
@@ -120,15 +136,15 @@ data class DraftShape(
         }
 
     /**
-     * The facts that each obstacle type takes for this shape. Only the
-     * types that take one, and none for a shape that cannot be an obstacle.
+     * Each obstacle type that this shape can be, with the facts it then
+     * takes. None for a shape that cannot be an obstacle.
      */
     val factsTaken: List<FactsTaken>
         get() {
             if (cannotBe(Mark.OBSTACLE) != null) return emptyList()
             return ObstacleKind.entries
-                .map { FactsTaken(it, it.factsDrawnAs(uploaded)) }
-                .filter { it.facts.isNotEmpty() }
+                .filter { it.canBe(uploaded.form) }
+                .map { FactsTaken(it, it.factsTakenAs(uploaded.form)) }
         }
 
     /** The marks it can take (Q56). */
@@ -237,17 +253,23 @@ data class DraftShape(
         obstacle: ObstacleDescription?,
     ): DraftShape {
         refuseUnless(obstacle == null || mark == Mark.OBSTACLE, Refusal.NOT_AN_OBSTACLE)
+        val kind = obstacle?.kind
+        refuseUnless(kind == null || kind.canBe(uploaded.form), Refusal.CANNOT_BE_THAT)
+        val starts = kind?.startsAs(uploaded.form)
         val violations = Violations()
         val named = copy(name = violations.requiredText("name", name, NAME_MAX))
         obstacle?.check(violations)
+        if (kind != null && kind == type?.kind) obstacle.checkComplete(checkNotNull(starts), violations)
         violations.throwIfAny()
         if (obstacle == null) return named
-        val type = obstacle.kind?.let { ObstacleType.of(it, obstacle.lineVoltage, obstacle.lineCurrent) }
-        val hasWidth = type != null && ObstacleFact.WIDTH in type.kind.factsDrawnAs(uploaded)
-        return named.copy(
-            type = type,
-            height = type?.kind?.heightFrom(obstacle.height),
-            width = obstacle.width.takeIf { hasWidth },
+        val hasWidth = kind != null && ObstacleFact.WIDTH in kind.factsTakenAs(uploaded.form)
+        return named.withFacts(
+            DraftFacts(
+                type = kind?.let { ObstacleType.of(it, obstacle.lineVoltage, obstacle.lineCurrent) },
+                height = starts?.height?.let { obstacle.height ?: it },
+                width = obstacle.width.takeIf { hasWidth },
+                canopyWidth = starts?.canopyWidth?.let { obstacle.canopyWidth ?: it },
+            ),
         )
     }
 
@@ -256,15 +278,22 @@ data class DraftShape(
     }
 }
 
+/** Why it may not be marked as [mark] and, for an obstacle, be of this [kind], or null when it may (A71, A102). */
+internal fun DraftShape.cannotBe(
+    mark: Mark,
+    kind: ObstacleKind?,
+): NotCandidateCause? =
+    cannotBe(mark) ?: NotCandidateCause.NOT_THAT_TYPE.takeIf { kind != null && !kind.canBe(uploaded.form) }
+
+fun DraftShape.withFacts(facts: DraftFacts) =
+    copy(type = facts.type, height = facts.height, width = facts.width, canopyWidth = facts.canopyWidth)
+
 /**
- * The shape as an obstacle of this [kind], or as it is without 1. A fact
- * that the new type does not take is cleared (A65).
+ * The shape as an obstacle of this [kind], or as it is without 1. A new type
+ * starts with its own facts (A99).
  */
-internal fun DraftShape.ofKind(kind: ObstacleKind?): DraftShape {
-    if (kind == null || kind == type?.kind) return this
-    val hasWidth = ObstacleFact.WIDTH in kind.factsDrawnAs(uploaded)
-    return copy(type = ObstacleType.of(kind), height = kind.heightFrom(height), width = width.takeIf { hasWidth })
-}
+internal fun DraftShape.ofKind(kind: ObstacleKind?): DraftShape =
+    if (kind == null || kind == type?.kind) this else withFacts(kind.startsAs(uploaded.form))
 
 private fun Defect.undoneIf(undone: Boolean) = if (undone) copy(state = DefectState.UNDONE) else this
 

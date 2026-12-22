@@ -183,13 +183,13 @@ class SitePersistenceTest {
         val tower = UploadedShape("T", emptyList(), Drawn.point(10, 10))
         val uploaded = parts.map { UploadedShape(null, listOf("North"), it) } + tower
         val draft = draft(tenant, site.site.projectId, uploaded, site.revision)
-        val line = ObstacleDescription(ObstacleKind.OTHER, height = Length(25.0))
+        val tree = ObstacleDescription(ObstacleKind.TREE, height = Length(25.0))
         val reviewed =
             draft
                 .undoRepair(OPEN, DefectKind.GAP, site.revision, now())
                 .acceptOutlines(setOf(1), ObstacleWords(ObstacleWordList.words), Drawn.names, site.revision, now())
                 .mark(Selection.Places(TOWER), Mark.OBSTACLE, Drawn.names, now())
-                .describe(TOWER, "Tower", line, now())
+                .describe(TOWER, "Tree", tree, now())
                 .checkObstacles(now())
                 .confirmMatch(JOINED, site.revision.plots[0].id, site.revision, now())
         inTenant(tenant) { sites.add(site, user) }

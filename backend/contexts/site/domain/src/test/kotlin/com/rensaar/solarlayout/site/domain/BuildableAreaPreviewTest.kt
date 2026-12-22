@@ -24,7 +24,7 @@ class BuildableAreaPreviewTest {
         shape: Shape,
         kind: ObstacleKind,
         width: Double? = null,
-    ) = ConfirmedObstacle(null, "Obstacle", shape, Drawn.facts(kind, width = width))
+    ) = ConfirmedObstacle(null, "Obstacle", shape, Drawn.facts(kind, shape, width))
 
     private infix fun BuildableAreaPreview.shouldBeAbout(squareMetres: Double) =
         area.squareMetres shouldBe (squareMetres plusOrMinus 1.0)
@@ -71,8 +71,13 @@ class BuildableAreaPreviewTest {
     }
 
     @Test
-    fun `a tree drawn as a point has no setback, so it takes nothing out`() {
-        preview(land(field, obstacles = listOf(obstacle(point(50, 50), ObstacleKind.TREE)))) shouldBeAbout 8_100.0
+    fun `the ground under the canopy of a tree drawn as a point is taken out, half its width on each side (Q98)`() {
+        val tree = obstacle(point(50, 50), ObstacleKind.TREE)
+        val wide = tree.copy(facts = tree.facts.copy(canopyWidth = Length(20.0)))
+
+        // The circle is drawn with 32 sides.
+        preview(land(field, obstacles = listOf(tree))) shouldBeAbout 8_100 - PI * 2.5 * 2.5
+        preview(land(field, obstacles = listOf(wide))).area.squareMetres shouldBe (8_100 - PI * 100 plusOrMinus 3.0)
     }
 
     @Test

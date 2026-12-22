@@ -14,6 +14,7 @@ export interface SiteRecordWords {
       type: string;
       length: string;
       height: string;
+      canopyWidth: string;
       width: string;
       voltage: string;
       notKnown: string;

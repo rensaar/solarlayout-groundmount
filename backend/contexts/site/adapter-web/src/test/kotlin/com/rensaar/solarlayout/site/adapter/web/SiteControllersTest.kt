@@ -408,6 +408,7 @@ class SiteControllersTest : SiteWebTest() {
         "shapes/1/describe | {\"name\": \"A\", \"obstacle\": {\"type\": \"tree\"}} | 422 | not-an-obstacle",
         "accept-outlines | {\"numbers\": [9]} | 422 | no-such-outline",
         "accept-obstacles | {\"places\": [2]} | 422 | no-such-suggestion",
+        "mark | {\"selection\": {\"places\": [3]}, \"mark\": \"obstacle\", \"type\": \"road\"} | 422 | cannot-be-that",
         "shapes/9/describe | {\"name\": \"A\"} | 404 | not-found",
         delimiter = '|',
     )

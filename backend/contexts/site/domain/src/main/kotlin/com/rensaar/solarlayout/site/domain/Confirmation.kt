@@ -28,7 +28,7 @@ internal fun DraftShape.matchedAsIfConfirmed(current: SiteRevision): DraftShape 
 
 /** The facts of the obstacle; null while its type is missing. */
 internal val DraftShape.facts: ObstacleFacts?
-    get() = type?.let { ObstacleFacts(it, height, width) }
+    get() = type?.let { ObstacleFacts(it, height, width, canopyWidth) }
 
 /** Why this shape stops a confirmation. */
 internal fun DraftShape.problems(): List<Problem> =

@@ -22,8 +22,9 @@ export type ObstacleType =
  */
 export type VoltageToCheck = "not-known" | "above-table";
 
-/** A fact that only some obstacle types take. */
-export type ObstacleFact = "height" | "line-voltage" | "line-current" | "width";
+/** A fact that only some obstacle types take, in some forms. */
+export type ObstacleFact =
+  "height" | "canopy-width" | "line-voltage" | "line-current" | "width";
 
 /** What needs attention. The map marks the first a shape has, in this order. */
 export type ShapeStatus = "defect" | "to-check" | "repair";
@@ -61,6 +62,8 @@ export interface SiteShape {
   obstacleType?: ObstacleType;
   /** An obstacle's height in metres, when its type takes one. */
   height?: number;
+  /** In metres, for a tree that is a point. */
+  canopyWidth?: number;
   /** In metres, for a road, stream or canal drawn as a line. */
   width?: number;
   /** A transmission line's, in kV. Without one it isn't known. */
@@ -69,7 +72,7 @@ export interface SiteShape {
   current?: "AC" | "DC";
   /** Why its voltage is to check. Without one, there is nothing to check. */
   voltageToCheck?: VoltageToCheck;
-  /** The facts that each obstacle type takes on this shape. A type that is not listed takes none. */
+  /** The obstacle types it can be, each with the facts it then takes. */
   factsTaken?: readonly {
     type: ObstacleType;
     facts: readonly ObstacleFact[];

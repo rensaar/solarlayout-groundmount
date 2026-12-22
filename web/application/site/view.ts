@@ -51,14 +51,20 @@ export const formatVoltage = ({ value }: { value: number }) =>
 /**
  * A shape's name and facts after a change in its details, as the API takes
  * them: the API replaces them all, so a fact the change leaves alone is sent
- * as it is, and one it sets to nothing is left out. The backend drops a fact
+ * as it is, and one it sets to nothing is left out. With a new type, only the
+ * facts of the change are sent: the backend starts the others. It drops a fact
  * that the obstacle's type does not take.
  */
 export function descriptionOf(
   shape: SiteShape,
   change: ShapeFacts,
 ): { name: string; obstacle?: ObstacleDescription } {
-  const now = { ...shape, ...change };
+  const isNewType =
+    change.obstacleType !== undefined &&
+    change.obstacleType !== shape.obstacleType;
+  const now: ShapeFacts & { name: string } = isNewType
+    ? { use: shape.use, name: shape.name, ...change }
+    : { ...shape, ...change };
   const name = now.name;
   if (now.use !== "obstacle") return { name };
   const metres = (value: number | undefined) =>
@@ -66,6 +72,7 @@ export function descriptionOf(
   const obstacle: ObstacleDescription = {
     type: now.obstacleType,
     height: metres(now.height),
+    canopyWidth: metres(now.canopyWidth),
     width: metres(now.width),
     lineVoltage:
       now.voltage === undefined
@@ -111,6 +118,7 @@ export function siteShapes(
     length: obstacle.length?.value,
     obstacleType: obstacle.type,
     height: obstacle.height?.value,
+    canopyWidth: obstacle.canopyWidth?.value,
     width: obstacle.width?.value,
     voltage:
       obstacle.lineVoltage === undefined

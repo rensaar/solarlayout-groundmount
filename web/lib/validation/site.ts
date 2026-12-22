@@ -124,6 +124,7 @@ export const describeSchema = draftSchema.extend({
     .object({
       type: obstacleTypeSchema.optional(),
       height: length.optional(),
+      canopyWidth: length.optional(),
       width: length.optional(),
       lineVoltage: z
         .object({ value: z.number().positive(), unit: z.literal("V") })

@@ -31,8 +31,9 @@ data class CheckedBoundary(
 /** The facts of an obstacle in a draft, where each may be missing. */
 data class DraftFacts(
     val type: ObstacleType?,
-    val height: Length?,
-    val width: Length?,
+    val height: Length? = null,
+    val width: Length? = null,
+    val canopyWidth: Length? = null,
 )
 
 /** What a change did to the shape at [place]. What it did not touch is null. */
@@ -72,19 +73,16 @@ data class ShapeChange(
     }
 }
 
-private val DraftShape.draftFacts get() = DraftFacts(type, height, width)
+/** What is known of it as an obstacle. */
+val DraftShape.draftFacts get() = DraftFacts(type, height, width, canopyWidth)
 
 private val DraftShape.checkedBoundary get() = CheckedBoundary(repaired, defects)
 
 private fun DraftShape.after(change: ShapeChange): DraftShape {
-    val facts = change.facts.afterOr(draftFacts)
     val boundary = change.boundary.afterOr(checkedBoundary)
-    return copy(
+    return withFacts(change.facts.afterOr(draftFacts)).copy(
         name = change.name.afterOr(name),
         mark = change.mark.afterOr(mark),
-        type = facts.type,
-        height = facts.height,
-        width = facts.width,
         repaired = boundary.repaired,
         defects = boundary.defects,
         match = change.match.afterOr(match),

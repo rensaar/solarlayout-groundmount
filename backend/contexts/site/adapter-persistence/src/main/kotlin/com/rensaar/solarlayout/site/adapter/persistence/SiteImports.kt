@@ -8,6 +8,7 @@ import com.rensaar.solarlayout.persistence.Stamp
 import com.rensaar.solarlayout.sharedkernel.UserId
 import com.rensaar.solarlayout.site.application.SiteImportOverview
 import com.rensaar.solarlayout.site.application.SiteImportRepository
+import com.rensaar.solarlayout.site.domain.DraftFacts
 import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.ImportState
 import com.rensaar.solarlayout.site.domain.Mark
@@ -15,6 +16,7 @@ import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.SiteId
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
+import com.rensaar.solarlayout.site.domain.withFacts
 import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
 import jakarta.persistence.Embeddable
@@ -191,7 +193,7 @@ class DraftShapeEntity(
         repaired = shape.repaired?.toGeometry()
         defects = shape.defects.map(DefectJson::of)
         mark = shape.mark
-        facts = FactColumns.of(shape.type, shape.height, shape.width)
+        facts = FactColumns.of(shape)
         match = shape.match?.let(MatchColumns::of)
     }
 
@@ -206,11 +208,8 @@ class DraftShapeEntity(
             repaired = repaired?.toArea(),
             defects = defects.map { it.toDomain() },
             mark = mark,
-            type = facts?.type,
-            height = facts?.height,
-            width = facts?.width,
             match = match?.toDomain(),
-        )
+        ).withFacts(facts?.toDraftFacts() ?: DraftFacts(type = null))
 
     companion object {
         fun of(

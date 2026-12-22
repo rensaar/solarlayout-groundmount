@@ -6,6 +6,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.DraftShapeClosingLength
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShapeMeasuredArea
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShapeMeasuredLength
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShapeMeasuredPerimeter
+import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionCanopyWidth
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionHeight
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionLineVoltage
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescriptionWidth
@@ -79,6 +80,8 @@ private fun DraftShape.obstacleFacts() =
         lineCurrent = type?.lineCurrent?.let { ApiLineCurrent.valueOf(it.name) },
         height = height?.let { ObstacleDescriptionHeight(it.metres, ObstacleDescriptionHeight.Unit.M) },
         width = width?.let { ObstacleDescriptionWidth(it.metres, ObstacleDescriptionWidth.Unit.M) },
+        canopyWidth =
+            canopyWidth?.let { ObstacleDescriptionCanopyWidth(it.metres, ObstacleDescriptionCanopyWidth.Unit.M) },
     )
 
 internal fun Voltage.toResponse() = ObstacleDescriptionLineVoltage(volts, ObstacleDescriptionLineVoltage.Unit.V)

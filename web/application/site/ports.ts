@@ -55,6 +55,7 @@ export const REVIEW_REFUSALS = [
   "shapes-are-fixed",
   "too-few-points",
   "cannot-be-that",
+  "not-positive",
   "not-an-obstacle",
   "no-such-defect",
   "no-such-match",

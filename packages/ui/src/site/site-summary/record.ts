@@ -63,6 +63,11 @@ export function recordOf(shape: SiteShape, words: SiteRecordWords): Fact[] {
             numeric: true,
           },
           { term: record.height, values: metres(shape.height), numeric: true },
+          {
+            term: record.canopyWidth,
+            values: metres(shape.canopyWidth),
+            numeric: true,
+          },
           { term: record.width, values: metres(shape.width), numeric: true },
           {
             term: record.voltage,

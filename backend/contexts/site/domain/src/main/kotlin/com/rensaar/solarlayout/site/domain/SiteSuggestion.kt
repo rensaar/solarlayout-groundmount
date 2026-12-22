@@ -57,19 +57,14 @@ class SiteSuggestions(
     /** What the name and the drawing say together. A stream with an area is a water body. */
     private fun typeOf(shape: DraftShape): ObstacleType? {
         val type = shape.name?.let(words::typeOf)
-        return when {
-            shape.uploaded is PointShape -> type?.takeIf { it.kind in ON_A_POINT }
-            shape.uploaded is AreaShape && type?.kind == ObstacleKind.STREAM -> ObstacleType.of(ObstacleKind.WATER_BODY)
-            else -> type
-        }
+        val form = shape.uploaded.form
+        if (form == Form.AREA && type?.kind == ObstacleKind.STREAM) return ObstacleType.of(ObstacleKind.WATER_BODY)
+        return type?.takeIf { it.kind.canBe(form) }
     }
 
     private companion object {
         /** The smallest outline that is suggested, as a part of the largest. */
         const val SMALLEST_PART = 0.01
-
-        /** What a single point can stand for. Anything else has a length or an area that a point does not show. */
-        val ON_A_POINT = setOf(ObstacleKind.TREE, ObstacleKind.BUILDING, ObstacleKind.OTHER)
     }
 }
 

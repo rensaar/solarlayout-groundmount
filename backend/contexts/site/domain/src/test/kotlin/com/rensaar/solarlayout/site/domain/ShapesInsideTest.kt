@@ -72,7 +72,13 @@ class ShapesInsideTest {
 
     @Test
     fun `a draft from the current revision has nothing inside its plots to mark`() {
-        val pond = ConfirmedObstacle(null, "Pond", rectangle(10, 10, 5, 5), Drawn.facts(ObstacleKind.WATER_BODY))
+        val pond =
+            rectangle(
+                10,
+                10,
+                5,
+                5,
+            ).let { ConfirmedObstacle(null, "Pond", it, Drawn.facts(ObstacleKind.WATER_BODY, it)) }
         val current = Drawn.newSite(Drawn.land(field, obstacles = listOf(pond))).revision
         val project = ProjectToChange(Drawn.tenant, Drawn.project, null)
 

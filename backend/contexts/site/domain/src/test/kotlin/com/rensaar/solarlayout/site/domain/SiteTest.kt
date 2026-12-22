@@ -152,7 +152,7 @@ class SiteTest {
 
     @Test
     fun `an obstacle has an area or a length, as it is drawn, and a point has neither (Q64)`() {
-        fun obstacle(shape: Shape) = ConfirmedObstacle(null, "Road", shape, facts(ObstacleKind.ROAD))
+        fun obstacle(shape: Shape) = ConfirmedObstacle(null, "Thing", shape, facts(ObstacleKind.OTHER, shape))
         val pond = obstacle(rectangle(20, 20, 30, 10, corners(25, 22, 5, 2)))
         val road = obstacle(line(500 to 0, 500 to 300, 900 to 300))
         val tree = obstacle(point(5, 5))
@@ -222,7 +222,8 @@ class SiteTest {
 
     @Test
     fun `an obstacle outside the plots is kept as drawn`() {
-        val road = ConfirmedObstacle(null, "Road", line(500 to 0, 500 to 900), facts(ObstacleKind.ROAD, width = 6.0))
+        val drawn = line(500 to 0, 500 to 900)
+        val road = ConfirmedObstacle(null, "Road", drawn, facts(ObstacleKind.ROAD, drawn, width = 6.0))
 
         val (_, revision) = newSite(land(rectangle(0, 0, 100, 100), obstacles = listOf(road)))
 
@@ -241,13 +242,21 @@ class SiteTest {
     }
 
     @Test
-    fun `a height of 0 or more is for a tree, building or other, and a width for a road, stream or canal line`() {
-        shouldThrow<IllegalArgumentException> { facts(ObstacleKind.TREE, height = -1.0) }
-        shouldThrow<IllegalArgumentException> { facts(ObstacleKind.TREE, height = null) }
-        shouldThrow<IllegalArgumentException> { facts(ObstacleKind.TRANSMISSION_LINE, height = 30.0) }
-        shouldThrow<IllegalArgumentException> { facts(ObstacleKind.TREE, width = 3.0) }
-        shouldThrow<IllegalArgumentException> {
-            Obstacle(ObstacleId.next(Drawn.ids), "Road", point(0, 0), facts(ObstacleKind.ROAD, width = 3.0))
+    fun `an obstacle has a type that its shape can be, with the facts it then takes and no other`() {
+        val tree = facts(ObstacleKind.TREE, point(0, 0))
+
+        fun obstacle(
+            shape: Shape,
+            facts: ObstacleFacts,
+        ) = Obstacle(ObstacleId.next(Drawn.ids), "Obstacle", shape, facts)
+
+        obstacle(point(0, 0), tree)
+        for (wrong in listOf(tree.copy(height = null), tree.copy(canopyWidth = null), tree.copy(width = Length(3.0)))) {
+            shouldThrow<IllegalArgumentException> { obstacle(point(0, 0), wrong) }
         }
+        shouldThrow<IllegalArgumentException> { obstacle(rectangle(0, 0, 9, 9), tree) }
+        shouldThrow<IllegalArgumentException> { obstacle(line(0 to 0, 9 to 0), tree) }
+        shouldThrow<IllegalArgumentException> { tree.copy(height = Length(-1.0)) }
+        shouldThrow<IllegalArgumentException> { tree.copy(canopyWidth = Length(0.0)) }
     }
 }

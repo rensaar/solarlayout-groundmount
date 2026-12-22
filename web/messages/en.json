@@ -629,7 +629,8 @@
       "refusal": {
         "shapes-are-fixed": "This draft changes names and facts only, so its shapes stay as they are.",
         "too-few-points": "A plot needs at least 3 points in different places. Select more points, then join them again.",
-        "cannot-be-that": "A point cannot be a plot, and joined points cannot be an obstacle. Some shapes with a problem can only be left out. Mark these shapes as something else, or join points into a plot.",
+        "cannot-be-that": "The shape cannot be marked in that way. A point is never a plot, a road, a line or water, a line is never a tree, and joined points are never an obstacle. Choose another mark or type.",
+        "not-positive": "A width or a voltage must be more than 0. The page shows the last saved value.",
         "not-an-obstacle": "Only an obstacle has a type and facts such as a height or a width. Mark the shape as an obstacle first.",
         "no-such-defect": "This problem was already dealt with. The page now shows the shape as it is.",
         "no-such-match": "This match is no longer offered. The page now shows the shape as it is.",
@@ -678,6 +679,10 @@
           "only-left-out": {
             "one": "# shape with a defect can only be left out.",
             "many": "# shapes with a defect can only be left out."
+          },
+          "not-that-type": {
+            "one": "# shape cannot be an obstacle of this type.",
+            "many": "# shapes cannot be obstacles of this type."
           }
         }
       }
@@ -990,14 +995,10 @@
         "many": "line in # parts · {length}"
       },
       "typeCleared": {
-        "text": "Changed from {from}. {cleared} no longer {apply}, so {were} cleared.",
-        "apply": {
-          "one": "applies",
-          "many": "apply"
-        },
+        "text": "Changed from {from}. The {cleared} {were} cleared.",
         "were": {
-          "one": "it was",
-          "many": "they were"
+          "one": "was",
+          "many": "were"
         }
       },
       "name": "Name",
@@ -1033,6 +1034,7 @@
       "type": "Type",
       "chooseType": "Choose a type",
       "height": "Height",
+      "canopyWidth": "Canopy width",
       "width": "Width",
       "optional": "Optional",
       "widthHelp": "The width is added before the setback, half on each side of the line.",
@@ -1050,6 +1052,7 @@
         "voltageNotKnown": "voltage (not known)",
         "current": "current ({value})",
         "height": "height ({value} m)",
+        "canopyWidth": "canopy width ({value} m)",
         "width": "width ({value} m)"
       },
       "undo": "Undo",
@@ -1253,6 +1256,7 @@
         "type": "Type",
         "length": "Length",
         "height": "Height",
+        "canopyWidth": "Canopy width",
         "width": "Width",
         "voltage": "Voltage",
         "notKnown": "Not known",

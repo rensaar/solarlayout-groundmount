@@ -170,6 +170,21 @@ describe("apiSite", () => {
     });
   });
 
+  it("says which rule a refused fact breaks", async () => {
+    const { site } = answering({
+      status: 422,
+      body: problem(422, "validation-failed", {
+        errors: [{ field: "obstacle.canopyWidth", code: "not-positive" }],
+      }),
+    });
+
+    await expect(site.describe(draft, 3, "Tree")).resolves.toEqual({
+      ok: false,
+      reason: "refused",
+      problem: "not-positive",
+    });
+  });
+
   it("names what stops a confirmation, as the backend counts it", async () => {
     const blockers = [{ kind: "open-defect", count: 1 }];
     const { site } = answering({

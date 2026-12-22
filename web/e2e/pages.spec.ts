@@ -353,6 +353,37 @@ test("the site page's import window is closed when the person comes back", async
   await expect(window).toHaveCount(0);
 });
 
+// A message about a change that the person has since put right says nothing true
+// (hand test of #103).
+test("a refused change's message goes when the person makes the next change", async ({
+  page,
+}) => {
+  await setupClerkTestingToken({ page });
+  await signInAsTestUser(page);
+  await page.goto(
+    "/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w1z/imports/simp_01kc7v2m3n4p5q6r7s8t9v0w1z",
+  );
+  const undo = page.getByRole("button", {
+    name: messages.site.wizard.undo,
+    exact: true,
+  });
+  const refused = page.getByText(messages.site.review.stale, { exact: true });
+  await undo.click();
+  await expect(refused).toBeVisible();
+
+  // The next change is still on its way: no answer has come to replace the message.
+  let send = () => {};
+  const sent = new Promise<void>((resolve) => (send = resolve));
+  await page.route("**/imports/*", async (route) => {
+    if (route.request().method() === "POST") await sent;
+    await route.continue();
+  });
+  await undo.click();
+  await expect(refused).toHaveCount(0);
+  send();
+  await expect(refused).toBeVisible();
+});
+
 // The public pages share the full site bar, which folds into a menu on phones.
 for (const path of ["/", "/build"]) {
   test(`${path} fits the width @layout`, async ({ page }) => {

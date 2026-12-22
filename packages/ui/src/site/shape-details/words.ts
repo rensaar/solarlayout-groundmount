@@ -45,6 +45,7 @@ export interface ShapeDetailsWords {
     type: string;
     chooseType: string;
     height: string;
+    canopyWidth: string;
     width: string;
     optional: string;
     /** The steps of a number. */
@@ -57,12 +58,13 @@ export interface ShapeDetailsWords {
     voltageHelp: string;
     current: string;
     currents: { AC: string; DC: string };
-    typeCleared: { text: string; apply: Plural; were: Plural };
+    typeCleared: { text: string; were: Plural };
     cleared: {
       voltage: string;
       voltageNotKnown: string;
       current: string;
       height: string;
+      canopyWidth: string;
       width: string;
     };
     undo: string;

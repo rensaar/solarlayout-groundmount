@@ -42,6 +42,9 @@ enum class NotCandidateCause {
 
     /** It can only be left out (Q56). */
     ONLY_LEFT_OUT,
+
+    /** It can be an obstacle, but not of the type asked for, such as a point as a road (A71, A102). */
+    NOT_THAT_TYPE,
 }
 
 /**

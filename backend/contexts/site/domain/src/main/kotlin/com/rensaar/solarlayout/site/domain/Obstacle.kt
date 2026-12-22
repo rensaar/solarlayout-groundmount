@@ -3,46 +3,70 @@ package com.rensaar.solarlayout.site.domain
 import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.sharedkernel.Voltage
 
-/**
- * What an obstacle is. [hasHeight] is true for a kind that can cast a shadow
- * on the tables (Q79). [drawnAsCentreline] is true for a kind whose line in a
- * file is its middle, so that it may have a width.
- */
-enum class ObstacleKind(
-    val hasHeight: Boolean = false,
-    val drawnAsCentreline: Boolean = false,
-) {
-    TREE(hasHeight = true),
-    BUILDING(hasHeight = true),
+/** What an obstacle is. Not every kind can have every [Form] (A71, A102). */
+enum class ObstacleKind {
+    TREE,
+    BUILDING,
     WATER_BODY,
-    STREAM(drawnAsCentreline = true),
-    CANAL(drawnAsCentreline = true),
-    ROAD(drawnAsCentreline = true),
+    STREAM,
+    CANAL,
+    ROAD,
     TRANSMISSION_LINE,
-    OTHER(hasHeight = true),
+    OTHER,
     ;
 
-    /** The height that an obstacle of this kind has when the user gave this [height], or none: 0 until then (Q79). */
-    internal fun heightFrom(height: Length?): Length? = if (hasHeight) height ?: Length(0.0) else null
+    /**
+     * Whether an obstacle of this kind can be drawn as [form]. A point shows
+     * no length and no area, so it is never a road or water, and a line shows
+     * no canopy, so it is never a tree (A71, A102).
+     */
+    fun canBe(form: Form): Boolean =
+        when (this) {
+            TREE -> form != Form.LINE
+            BUILDING, OTHER -> true
+            WATER_BODY, STREAM, CANAL, ROAD, TRANSMISSION_LINE -> form != Form.POINT
+        }
+
+    /** The facts that an obstacle of this kind takes when it is drawn as [form] (Q23, Q34, Q35, Q79, Q93, A94, A96). */
+    fun factsTakenAs(form: Form): List<ObstacleFact> =
+        when (this) {
+            TREE -> listOfNotNull(ObstacleFact.HEIGHT, ObstacleFact.CANOPY_WIDTH.takeIf { form == Form.POINT })
+            BUILDING, OTHER -> listOfNotNull(ObstacleFact.HEIGHT.takeIf { form == Form.AREA })
+            STREAM, CANAL, ROAD -> listOfNotNull(ObstacleFact.WIDTH.takeIf { form == Form.LINE })
+            TRANSMISSION_LINE -> listOf(ObstacleFact.LINE_VOLTAGE, ObstacleFact.LINE_CURRENT)
+            WATER_BODY -> emptyList()
+        }
+
+    /**
+     * The facts of a new obstacle of this kind drawn as [form], each at its
+     * start: 10 m high for a tree, with a canopy 5 m wide when it is a point,
+     * and 0 m high for a building or another obstacle (Q79, Q93, Q95). A
+     * line's voltage starts as "not known", and a width is optional.
+     */
+    fun startsAs(form: Form): DraftFacts {
+        val taken = factsTakenAs(form)
+        val height = if (this == TREE) TREE_HEIGHT else Length(0.0)
+        return DraftFacts(
+            type = ObstacleType.of(this),
+            height = height.takeIf { ObstacleFact.HEIGHT in taken },
+            canopyWidth = CANOPY_WIDTH.takeIf { ObstacleFact.CANOPY_WIDTH in taken },
+        )
+    }
+
+    private companion object {
+        val TREE_HEIGHT = Length(10.0)
+        val CANOPY_WIDTH = Length(5.0)
+    }
 }
 
-/** A fact that only some obstacle types take. */
-enum class ObstacleFact { HEIGHT, LINE_VOLTAGE, LINE_CURRENT, WIDTH }
+/** A fact that only some obstacle types take, in some forms. */
+enum class ObstacleFact { HEIGHT, CANOPY_WIDTH, LINE_VOLTAGE, LINE_CURRENT, WIDTH }
 
-/** The [facts] that an obstacle of this [kind] takes; never none. */
+/** The [facts] that a shape takes as an obstacle of this [kind], which it can be. A water body takes none. */
 data class FactsTaken(
     val kind: ObstacleKind,
     val facts: List<ObstacleFact>,
 )
-
-/** The facts that an obstacle of this kind takes when it is drawn as [shape] (Q23, Q34, Q35, Q79). */
-internal fun ObstacleKind.factsDrawnAs(shape: Shape): List<ObstacleFact> =
-    when {
-        hasHeight -> listOf(ObstacleFact.HEIGHT)
-        this == ObstacleKind.TRANSMISSION_LINE -> listOf(ObstacleFact.LINE_VOLTAGE, ObstacleFact.LINE_CURRENT)
-        drawnAsCentreline && shape is LineShape -> listOf(ObstacleFact.WIDTH)
-        else -> emptyList()
-    }
 
 /** The kind of current a transmission line carries. */
 enum class LineCurrent { AC, DC }
@@ -78,20 +102,20 @@ data class ObstacleType private constructor(
 }
 
 /**
- * What a design must know of an obstacle besides its shape. The [height] is
- * that of a tree, a building or another obstacle; above 0 it casts a shadow.
- * The [width] is that of a road, stream or canal drawn as a line.
+ * What a design must know of an obstacle besides its shape. Above 0, the
+ * [height] casts a shadow. The [canopyWidth] is that of a tree drawn as a
+ * point, and the [width] that of a road, stream or canal drawn as a line.
  */
 data class ObstacleFacts(
     val type: ObstacleType,
     val height: Length?,
     val width: Length? = null,
+    val canopyWidth: Length? = null,
 ) {
     init {
-        require((height != null) == type.kind.hasHeight) { "Only a tree, a building or another obstacle has a height" }
         require(height == null || height.metres >= 0) { "An obstacle's height is 0 or more, not $height" }
-        require(width == null || type.kind.drawnAsCentreline) { "Only a road, stream or canal has a width" }
         require(width == null || width.metres > 0) { "A width is more than 0, not $width" }
+        require(canopyWidth == null || canopyWidth.metres > 0) { "A canopy width is more than 0, not $canopyWidth" }
     }
 }
 
@@ -103,6 +127,17 @@ data class Obstacle(
     val facts: ObstacleFacts,
 ) {
     init {
-        require(facts.width == null || shape is LineShape) { "Only an obstacle drawn as a line has a width" }
+        val kind = facts.type.kind
+        require(kind.canBe(shape.form)) { "A ${shape.form} is no $kind" }
+        val taken = kind.factsTakenAs(shape.form)
+        require(
+            (facts.height != null) == (ObstacleFact.HEIGHT in taken),
+        ) {
+            "A $kind that is a ${shape.form} has the height ${facts.height}"
+        }
+        require((facts.canopyWidth != null) == (ObstacleFact.CANOPY_WIDTH in taken)) {
+            "Only a tree that is a point has a canopy width"
+        }
+        require(facts.width == null || ObstacleFact.WIDTH in taken) { "Only a road, stream or canal line has a width" }
     }
 }
