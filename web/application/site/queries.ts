@@ -7,12 +7,14 @@ import type {
   SiteImportOverview,
   SiteRevision,
   SiteRevisionSummary,
+  SiteSuggestion,
   ShapeKind,
 } from "@/domain/site";
 import type { SiteBackend } from "./ports";
 import {
   comparesWithSite,
   type CurrentLand,
+  hasSteps,
   type Review,
   type ReviewNow,
 } from "./view";
@@ -35,6 +37,7 @@ export async function review(
       import: false,
       changes: compares,
       outlines: found.suggestedOutlines > 0,
+      suggestion: hasSteps(found),
     }),
   ]);
   return {
@@ -59,11 +62,14 @@ export async function review(
   };
 }
 
+const NO_SUGGESTION: SiteSuggestion = { outlines: [], obstacles: [] };
+
 /** What to read again beside the facts. A change answers with its import, so that is read only after a refusal. */
 export interface Reread {
   import: boolean;
   changes: boolean;
   outlines: boolean;
+  suggestion: boolean;
 }
 
 /** The draft after a change, without the geometry it started with. The import is null when it was not asked for, or is gone. */
@@ -77,7 +83,7 @@ export async function reread(
     site.facts(importId),
     also.changes ? site.changes(importId) : [],
     also.outlines ? site.suggestedOutlines(importId) : [],
-    site.suggestion(importId),
+    also.suggestion ? site.suggestion(importId) : NO_SUGGESTION,
   ]);
   return { import: found, facts, changes, outlines, suggestion };
 }

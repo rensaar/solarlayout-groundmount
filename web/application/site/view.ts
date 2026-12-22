@@ -231,15 +231,20 @@ export interface ReviewNow {
   changes: SiteChange[];
   /** The outlines that may be the site's boundary, largest first. */
   outlines: SuggestedOutline[];
+  /** Empty unless the draft `hasSteps`. */
   suggestion: SiteSuggestion;
 }
+
+/** Whether a draft has the steps of an import from a file. An edit of the site has none, and suggests nothing. */
+export const hasSteps = (draft: SiteImport): boolean =>
+  draft.progress !== undefined;
 
 /**
  * Whether a draft's review compares it with the site: a new file over a site
  * does. An edit of the site shows what it changes by itself.
  */
 export const comparesWithSite = (draft: SiteImport): boolean =>
-  draft.startedFrom !== undefined && draft.progress !== undefined;
+  draft.startedFrom !== undefined && hasSteps(draft);
 
 /** A draft under review: what never changes, and how it is now. */
 export interface Review {

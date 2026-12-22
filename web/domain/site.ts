@@ -270,6 +270,8 @@ export interface SiteImport {
   linesToCheck: number[];
   /** The fewest points that can be joined into a plot. */
   fewestPointsToJoin: number;
+  /** Only on the answer to a change of a draft from the current revision. */
+  changed?: ChangedFacts;
   /** The number of the site's next revision, which confirming makes. Only a draft has it. */
   nextRevision?: number;
   readiness: Readiness;
@@ -348,6 +350,17 @@ export interface DraftFacts {
   version: number;
   shapes: DraftShape[];
   madeGeometry: MadeGeometry[];
+}
+
+/** What 1 change made different in a draft's facts at `fromVersion`. */
+export interface ChangedFacts {
+  fromVersion: number;
+  /** Each shape whose facts are not as they were, and each that the change added. */
+  shapes: DraftShape[];
+  /** For these shapes only. One without any here has none now. */
+  madeGeometry: MadeGeometry[];
+  /** The places of the shapes that the draft no longer holds. */
+  takenAway: number[];
 }
 
 /** A rectangle on the map, by its edges in degrees, and whether the map shows the shapes left out. */

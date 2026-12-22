@@ -153,10 +153,47 @@ const saved = new Set<string>();
 
 type Shape = { place: number; mark: string; [field: string]: unknown };
 
-/** The contract's draft from a revision, as this one's removals leave it. */
-function editOf(draft: string, removed: Set<number>) {
+/**
+ * The facts of a draft from a revision. Its shapes are those of the contract's
+ * import, without the problems that a saved site cannot have, and its obstacle
+ * is the one of the contract's revision. Its version stays the same.
+ */
+function editFacts(removed: Set<number>) {
+  const facts = contractExample("/v1/site-imports/simp_x/facts") as {
+    version: number;
+    shapes: Shape[];
+  };
+  const revision = contractExample("/v1/sites/site_x/revisions/1") as {
+    obstacles: { id: string }[];
+  };
+  const match = { id: revision.obstacles[0]?.id, state: "identical" };
+  return {
+    ...facts,
+    shapes: facts.shapes.map((shape) => ({
+      ...shape,
+      ...(shape.mark === "obstacle" && { match }),
+      mark: removed.has(shape.place) ? "left-out" : shape.mark,
+      blockers: [],
+      defects: [],
+    })),
+  };
+}
+
+/** The contract's draft from a revision, as this one's removals leave it, and what a change to the shape at [changed] made different. */
+function editOf(draft: string, removed: Set<number>, changed?: number) {
+  const { version, shapes } = editFacts(removed);
   return {
     ...(editExample as object),
+    version,
+    changed:
+      changed === undefined
+        ? undefined
+        : {
+            fromVersion: version,
+            shapes: shapes.filter(({ place }) => place === changed),
+            madeGeometry: [],
+            takenAway: [],
+          },
     id: draft,
     projectId: draft.replace("simp_", "prj_"),
     startedFrom: 1,
@@ -166,11 +203,7 @@ function editOf(draft: string, removed: Set<number>) {
   };
 }
 
-/**
- * Edit site: the draft, its facts, and an obstacle's removal and return. Its
- * shapes are those of the contract's import, without the problems that a saved
- * site cannot have, and its obstacle is the one of the contract's revision.
- */
+/** Edit site: the draft, its facts, and an obstacle's removal and return. */
 function edit(method: string, path: string): unknown {
   const [draft = "", ...rest] = path
     .replace("/v1/site-imports/", "")
@@ -182,29 +215,14 @@ function edit(method: string, path: string): unknown {
   switch (asked) {
     case "GET ":
       return editOf(draft, removed);
-    case "GET facts": {
-      const facts = contractExample(path) as { shapes: Shape[] };
-      const revision = contractExample("/v1/sites/site_x/revisions/1") as {
-        obstacles: { id: string }[];
-      };
-      const match = { id: revision.obstacles[0]?.id, state: "identical" };
-      return {
-        ...facts,
-        shapes: facts.shapes.map((shape) => ({
-          ...shape,
-          ...(shape.mark === "obstacle" && { match }),
-          mark: removed.has(shape.place) ? "left-out" : shape.mark,
-          blockers: [],
-          defects: [],
-        })),
-      };
-    }
+    case "GET facts":
+      return editFacts(removed);
     case "POST remove":
       removed.add(place);
-      return editOf(draft, removed);
+      return editOf(draft, removed, place);
     case "POST bring-back":
       removed.delete(place);
-      return editOf(draft, removed);
+      return editOf(draft, removed, place);
     case "POST confirm": {
       edits.delete(draft);
       ended.add(draft);
