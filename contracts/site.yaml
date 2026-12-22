@@ -4,7 +4,9 @@ info:
   version: 1.0.0
   description: >-
     The land available to a tenant's project: its plots and obstacles, in
-    numbered revisions, and the imports they come from. Every request carries
+    numbered revisions, and the imports they come from. A site follows its
+    project: while the project is archived it can be read and not changed,
+    and once the project is deleted it is not found. Every request carries
     a Clerk session token for a session with an active organisation.
   license:
     name: Proprietary
@@ -278,7 +280,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
           description: >-
-            The project has a change in progress (change-in-progress, with the draft's ID in importId), or a request with the same Idempotency-Key is still running.
+            The project is archived (project-archived). The project has a change in progress (change-in-progress, with the draft's ID in importId), or a request with the same Idempotency-Key is still running.
           content:
             application/problem+json:
               schema:
@@ -1183,7 +1185,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
           description: >-
-            The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
           content:
             application/problem+json:
               schema:
@@ -1377,7 +1379,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
           description: >-
-            The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
           content:
             application/problem+json:
               schema:
@@ -1523,7 +1525,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
           description: >-
-            The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
           content:
             application/problem+json:
               schema:
@@ -1666,7 +1668,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
           description: >-
-            The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
           content:
             application/problem+json:
               schema:
@@ -1816,7 +1818,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
           description: >-
-            The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
           content:
             application/problem+json:
               schema:
@@ -1966,7 +1968,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
           description: >-
-            The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
           content:
             application/problem+json:
               schema:
@@ -2116,7 +2118,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
           description: >-
-            The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
           content:
             application/problem+json:
               schema:
@@ -2258,7 +2260,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
           description: >-
-            The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
           content:
             application/problem+json:
               schema:
@@ -2411,7 +2413,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
           description: >-
-            The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed).
           content:
             application/problem+json:
               schema:
@@ -2492,7 +2494,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
           description: >-
-            The draft is not ready (site-import-not-ready, with each kind of reason and its count in problems), the import is confirmed or discarded (site-import-closed), or the project got a site at the same moment (project-has-site).
+            The project is archived (project-archived). The draft is not ready (site-import-not-ready, with each kind of reason and its count in problems), the import is confirmed or discarded (site-import-closed), or the project got a site at the same moment (project-has-site).
           content:
             application/problem+json:
               schema:
@@ -2621,7 +2623,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
           description: >-
-            The import is confirmed or discarded (site-import-closed), or no change is left to undo (nothing-to-undo).
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed), or no change is left to undo (nothing-to-undo).
           content:
             application/problem+json:
               schema:
@@ -2750,7 +2752,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
           description: >-
-            The import is confirmed or discarded (site-import-closed), or nothing is undone (nothing-to-redo).
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed), or nothing is undone (nothing-to-redo).
           content:
             application/problem+json:
               schema:
@@ -2879,7 +2881,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
           description: >-
-            The import is confirmed or discarded (site-import-closed), or it started from the current revision (shapes-are-fixed).
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed), or it started from the current revision (shapes-are-fixed).
           content:
             application/problem+json:
               schema:
@@ -3007,7 +3009,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
           description: >-
-            The import is confirmed or discarded (site-import-closed).
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed).
           content:
             application/problem+json:
               schema:

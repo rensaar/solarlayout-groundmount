@@ -24,9 +24,7 @@ import type {
   SiteSuggestion,
   SuggestedOutline,
 } from "@/domain/site";
-import { ApiError } from "./api-error";
-
-const TYPE_PREFIX = "urn:solarlayout:problem:";
+import { ApiError, problemCode } from "./api-error";
 
 /** The largest page the API serves (ADR 031): the fewest requests for a long list. */
 const PAGE = 200;
@@ -377,11 +375,16 @@ function startOutcome(
     };
   if (response.status === 409 && code === "project-has-site")
     return { ok: false, reason: "has-site" };
+  if (response.status === 409 && code === "project-archived")
+    return { ok: false, reason: "archived" };
   if (response.status === 409 && code === "change-in-progress")
     return { ok: false, reason: "change-in-progress" };
   if (response.status === 403) return { ok: false, reason: "denied" };
   throw new ApiError(response.status, error);
 }
+
+/** The draft takes no change now: it has ended, or its project is archived. */
+const CLOSED = ["site-import-closed", "project-archived"] as const;
 
 function reviewOutcome(answer: {
   data?: unknown;
@@ -392,7 +395,7 @@ function reviewOutcome(answer: {
   if (data !== undefined) return { ok: true, import: data as SiteImport };
   const code = problemCode(error);
   if (response.status === 412) return { ok: false, reason: "stale" };
-  if (response.status === 409 && code === "site-import-closed")
+  if (response.status === 409 && isOneOf(CLOSED, code))
     return { ok: false, reason: "closed" };
   if (
     (response.status === 409 || response.status === 422) &&
@@ -407,20 +410,11 @@ function confirmOutcome(error: unknown, response: Response): ConfirmOutcome {
   const code = problemCode(error);
   if (response.status === 409 && code === "site-import-not-ready")
     return { ok: false, reason: "not-ready", blockers: blockersOf(error) };
-  if (response.status === 409 && code === "site-import-closed")
+  if (response.status === 409 && isOneOf(CLOSED, code))
     return { ok: false, reason: "closed" };
   if (response.status === 412) return { ok: false, reason: "stale" };
   if (response.status === 403) return { ok: false, reason: "denied" };
   throw new ApiError(response.status, error);
-}
-
-function problemCode(error: unknown): string | undefined {
-  if (typeof error !== "object" || error === null || !("type" in error))
-    return undefined;
-  const type = (error as { type?: unknown }).type;
-  return typeof type === "string" && type.startsWith(TYPE_PREFIX)
-    ? type.slice(TYPE_PREFIX.length)
-    : undefined;
 }
 
 /** Whether a code is 1 of these: a code the app has no words for is an error. */

@@ -6,7 +6,9 @@ import {
   expectAccessible,
   expectImagery,
   expectNoSidewaysScroll,
+  archive,
   imageryRequests,
+  ownProject,
   useTheme,
   valueOf,
 } from "./helpers";
@@ -82,14 +84,17 @@ for (const theme of ["light", "dark"] as const) {
       // The example's role may create projects.
       await expect(page.getByRole("link", { name: p.new })).toBeVisible();
       // The example has a next page: on the first page, only "next" leads on,
-      // carrying the API's cursor.
+      // carrying the list's state and the API's cursor.
       const pager = page.getByRole("navigation", { name: p.pages });
       await expect(
         pager.getByRole("link", { name: p.firstPage }),
       ).toHaveAttribute("aria-disabled", "true");
       await expect(
         pager.getByRole("link", { name: p.nextPage }),
-      ).toHaveAttribute("href", "/projects?cursor=AZ0sXgnL7xqm5mSFpwVJhQ");
+      ).toHaveAttribute(
+        "href",
+        "/projects?state=active&cursor=AZ0sXgnL7xqm5mSFpwVJhQ",
+      );
       await expectAccessible(page);
     });
 
@@ -107,6 +112,27 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByRole("textbox", { name: f.notes })).toHaveValue(
         "Land survey due in January.",
       );
+      await expectAccessible(page);
+    });
+
+    test("/projects/{id} shows an archived project to read", async ({
+      page,
+    }) => {
+      const id = ownProject();
+      await archive(id);
+      await signInAsTestUser(page);
+      await page.goto(`/projects/${id}`);
+      const m = messages.projects;
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        "Bhadla Phase 2",
+      );
+      const contract = page.getByRole("region", {
+        name: m.form.contract.title,
+      });
+      await expect(valueOf(contract, m.form.kind)).toHaveText(
+        m.form.kinds.tender.name,
+      );
+      await expect(valueOf(contract, m.form.capacity)).toHaveText("50 MW");
       await expectAccessible(page);
     });
 
@@ -401,14 +427,14 @@ test("a project opened to edit shows its name at each width @layout", async ({
   await expect(name).toBeInViewport({ ratio: 1 });
 });
 
-// The API replaces the whole project, so each save must carry the other
-// section's saved values, and the second must name the first one's version.
+// Each section sends only its own fields, and the second save must name the
+// first one's version.
 test("each section saves alone and keeps the other's unsaved text", async ({
   page,
 }) => {
   await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
-  const id = `prj_0${crypto.randomUUID().replaceAll("-", "").slice(0, 25)}`;
+  const id = ownProject();
   await page.goto(`/projects/${id}`);
   const { form, edit } = messages.projects;
   const details = page.getByRole("region", { name: form.details.title });
@@ -443,6 +469,111 @@ test("each section saves alone and keeps the other's unsaved text", async ({
   await expect(name).toHaveValue("Bhadla Phase 3");
   await expect(notes).toHaveValue("Land survey due in January.");
   await expect(capacity).toHaveValue("75");
+});
+
+test("a project is archived, restored, and archived again to delete it", async ({
+  page,
+}) => {
+  await setupClerkTestingToken({ page });
+  await signInAsTestUser(page);
+  const path = `/projects/${ownProject()}`;
+  const m = messages.projects;
+  const button = (name: string) => page.getByRole("button", { name });
+  const inDialog = (name: string) =>
+    page.getByRole("dialog").getByRole("button", { name });
+  // Every archived project of the mock API has the same name.
+  const inList = page.locator(`a[href="${path}"]`).filter({ visible: true });
+
+  await page.goto(path);
+  await button(m.archiveProject).click();
+  await inDialog(m.archiveProject).click();
+  await expect(page).toHaveURL("/projects");
+  await expect(page.getByText(m.archive.done, { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: m.states.archived }).click();
+  await inList.click();
+
+  await button(m.restoreProject).click();
+  await expect(page.getByRole("textbox", { name: m.form.name })).toHaveValue(
+    "Bhadla Phase 2",
+  );
+
+  await button(m.archiveProject).click();
+  await inDialog(m.archiveProject).click();
+  await expect(page).toHaveURL("/projects");
+  await page.goto(path);
+  await button(m.deleteProject).click();
+  await inDialog(m.deleteProject).click();
+  await expect(page).toHaveURL("/projects?state=archived");
+  await expect(page.getByText(m.delete.done, { exact: true })).toBeVisible();
+  await expect(inList).toHaveCount(0);
+});
+
+// Next.js keeps the page of a project while the person is in the list, so it
+// must take the project as it is when it shows again.
+test("a project restored from the list is saved from its new version", async ({
+  page,
+}) => {
+  await setupClerkTestingToken({ page });
+  await signInAsTestUser(page);
+  const id = ownProject();
+  const m = messages.projects;
+  await page.goto(`/projects/${id}`);
+  const name = page.getByRole("textbox", { name: m.form.name });
+  await expect(name).toHaveValue("Bhadla Phase 2");
+  await page
+    .getByRole("navigation", { name: messages.nav.breadcrumb })
+    .getByRole("link", { name: m.title })
+    .filter({ visible: true })
+    .click();
+  await expect(page).toHaveURL("/projects");
+
+  await archive(id);
+  await page.getByRole("tab", { name: m.states.archived }).click();
+  await page
+    .getByRole("row")
+    .filter({ has: page.locator(`a[href="/projects/${id}"]`) })
+    .getByRole("button")
+    .click();
+  await page.getByRole("menuitem", { name: m.restoreProject }).click();
+  await expect(page).toHaveURL(`/projects/${id}`);
+
+  await name.fill("Bhadla Phase 3");
+  await page.getByRole("button", { name: m.edit.submit }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Bhadla Phase 3",
+  );
+});
+
+test("a save after someone archived the project says so, and shows it as it is", async ({
+  page,
+}) => {
+  await setupClerkTestingToken({ page });
+  await signInAsTestUser(page);
+  const id = ownProject();
+  await page.goto(`/projects/${id}`);
+  const m = messages.projects;
+  await page.getByRole("textbox", { name: m.form.name }).fill("Bhadla 3");
+  await archive(id);
+  await page.getByRole("button", { name: m.edit.submit }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: m.refusals.archived.title }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: m.restoreProject }),
+  ).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+});
+
+test("an archived project fits the width @layout", async ({ page }) => {
+  await setupClerkTestingToken({ page });
+  await signInAsTestUser(page);
+  const id = ownProject();
+  await archive(id);
+  await page.goto(`/projects/${id}`);
+  await expect(
+    page.getByRole("button", { name: messages.projects.deleteProject }),
+  ).toBeVisible();
+  await expectNoSidewaysScroll(page);
 });
 
 test("a mistyped project ID is not found", async ({ page }) => {

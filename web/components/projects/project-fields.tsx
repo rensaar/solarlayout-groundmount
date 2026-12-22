@@ -1,5 +1,13 @@
 import type { ReactNode, Ref } from "react";
-import { Alert, Field, Input, NumberInput, Textarea } from "@rensaar/ui";
+import {
+  Alert,
+  Field,
+  Input,
+  NumberInput,
+  Radio,
+  RadioGroup,
+  Textarea,
+} from "@rensaar/ui";
 import type { ProjectFormErrors } from "@/app/(app)/projects/actions";
 import { figureOf, type ProjectText } from "@/application/projects/sections";
 import { fill } from "@/application/projects/view";
@@ -66,36 +74,56 @@ export function DetailsFields({
   );
 }
 
-/** What a project's contract holds today: the AC capacity. */
+// The value of the choice that no kind is known: the form's text for it is
+// empty, and a radio needs a value.
+const NOT_SET = "notSet";
+const KINDS = ["tender", "ppa", "captive", NOT_SET] as const;
+
+/** How the project came about, and the AC capacity that was agreed. */
 export function ContractFields({
   text,
   onType,
   errors = {},
   readOnly,
 }: FieldsProps) {
-  const figure = figureOf(text.contractedCapacityAc);
+  const figure = figureOf(text.capacityAc);
   return (
-    <Field
-      label={f.capacity}
-      optional
-      optionalLabel={f.optional}
-      error={errors.contractedCapacityAc}
-      help={f.capacityHelp}
-    >
-      <NumberInput
-        invalidMessage={f.errors.invalid}
-        unit={m.megawatts}
-        min={0}
-        readOnly={readOnly}
-        value={Number.isNaN(figure) ? null : figure}
-        // onInput has the text also when it is not a number, for the error to
-        // name; onValueChange has the figure that the arrow keys step to.
-        onInput={(e) => onType("contractedCapacityAc", e.currentTarget.value)}
-        onValueChange={(n) =>
-          onType("contractedCapacityAc", n === null ? "" : String(n))
-        }
-      />
-    </Field>
+    <>
+      <RadioGroup
+        label={f.kind}
+        error={errors.kind}
+        disabled={readOnly}
+        value={text.kind || NOT_SET}
+        onValueChange={(kind) => onType("kind", kind === NOT_SET ? "" : kind)}
+      >
+        {KINDS.map((kind) => (
+          <Radio key={kind} value={kind} description={f.kinds[kind].about}>
+            {f.kinds[kind].name}
+          </Radio>
+        ))}
+      </RadioGroup>
+      <Field
+        label={f.capacity}
+        optional
+        optionalLabel={f.optional}
+        error={errors.capacityAc}
+        help={f.capacityHelp}
+      >
+        <NumberInput
+          invalidMessage={f.errors.invalid}
+          unit={m.megawatts}
+          min={0}
+          readOnly={readOnly}
+          value={Number.isNaN(figure) ? null : figure}
+          // onInput has the text also when it is not a number, for the error to
+          // name; onValueChange has the figure that the arrow keys step to.
+          onInput={(e) => onType("capacityAc", e.currentTarget.value)}
+          onValueChange={(n) =>
+            onType("capacityAc", n === null ? "" : String(n))
+          }
+        />
+      </Field>
+    </>
   );
 }
 

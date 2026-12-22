@@ -23,12 +23,27 @@ import com.rensaar.solarlayout.site.domain.Source
 import java.time.Instant
 import java.time.ZoneId
 
-/** The projects of another context, which a site is for. Site only asks whether 1 exists. */
+/**
+ * The projects of another context, which a site is for. Site asks before each
+ * operation, and keeps no copy of the answer (A76).
+ */
 fun interface Projects {
-    fun exists(
+    fun standingOf(
         actor: Actor,
         id: ProjectId,
-    ): Boolean
+    ): ProjectStanding
+}
+
+/** What a project lets Site do. */
+enum class ProjectStanding {
+    /** Active: its site can be read and changed. */
+    CHANGEABLE,
+
+    /** Archived: its site can be read. */
+    READ_ONLY,
+
+    /** Deleted, or never there. */
+    NOT_FOUND,
 }
 
 /** The default setbacks that the system holds, the same for every tenant. */
@@ -151,6 +166,7 @@ interface SiteImportRepository {
 /** A site import without its shapes, as a list shows it. */
 data class SiteImportOverview(
     val id: SiteImportId,
+    val projectId: ProjectId,
     val siteId: SiteId?,
     val startedFrom: Int?,
     val state: ImportState,

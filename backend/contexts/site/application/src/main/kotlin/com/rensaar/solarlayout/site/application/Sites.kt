@@ -1,14 +1,11 @@
 package com.rensaar.solarlayout.site.application
 
-import com.rensaar.solarlayout.application.Access
 import com.rensaar.solarlayout.application.Actor
 import com.rensaar.solarlayout.application.CommonPorts
 import com.rensaar.solarlayout.application.DuplicateKey
 import com.rensaar.solarlayout.application.NotFound
 import com.rensaar.solarlayout.application.Page
 import com.rensaar.solarlayout.application.PresignedDownload
-import com.rensaar.solarlayout.application.UseCase
-import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.site.domain.BuildableAreaPreview
 import com.rensaar.solarlayout.site.domain.NewSites
 import com.rensaar.solarlayout.site.domain.ObstacleId
@@ -33,11 +30,12 @@ data class SiteOverview(
  * at all (ADR 039).
  */
 class ConfirmSiteImport(
+    gate: ProjectGate,
     private val stores: SiteStores,
     private val rules: SiteRules,
     private val ports: CommonPorts,
-) : UseCase<DraftRef, SiteOverview>(Access.Requires(Permission.SITE_MANAGE)) {
-    override fun execute(
+) : SiteOperation<DraftRef, SiteOverview>(gate, Effect.CHANGES, { Subject.OfImport(it.id) }) {
+    override fun run(
         actor: Actor,
         command: DraftRef,
     ): SiteOverview {
@@ -79,10 +77,11 @@ class ConfirmSiteImport(
 
 /** A project's site. A project without 1 is not found. */
 class GetProjectSite(
+    gate: ProjectGate,
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : UseCase<ProjectId, SiteOverview>(Access.Requires(Permission.SITE_READ)) {
-    override fun execute(
+) : SiteOperation<ProjectId, SiteOverview>(gate, Effect.READS, Subject::OfProject) {
+    override fun run(
         actor: Actor,
         command: ProjectId,
     ): SiteOverview =
@@ -94,9 +93,12 @@ class GetProjectSite(
 
 /** 1 page of a site's revisions, newest first. */
 class ListSiteRevisions(
+    gate: ProjectGate,
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : UseCase<ListSiteRevisions.Query, Page<SiteRevisionSummary>>(Access.Requires(Permission.SITE_READ)) {
+) : SiteOperation<ListSiteRevisions.Query, Page<SiteRevisionSummary>>(gate, Effect.READS, {
+        Subject.OfSite(it.siteId)
+    }) {
     /** The page after revision [after], or the newest. */
     data class Query(
         val siteId: SiteId,
@@ -104,7 +106,7 @@ class ListSiteRevisions(
         val limit: Int,
     )
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Query,
     ): Page<SiteRevisionSummary> =
@@ -116,9 +118,10 @@ class ListSiteRevisions(
 
 /** 1 revision with its land. */
 class GetSiteRevision(
+    gate: ProjectGate,
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : UseCase<GetSiteRevision.Query, GetSiteRevision.Result>(Access.Requires(Permission.SITE_READ)) {
+) : SiteOperation<GetSiteRevision.Query, GetSiteRevision.Result>(gate, Effect.READS, { Subject.OfSite(it.siteId) }) {
     data class Query(
         val siteId: SiteId,
         val number: Int,
@@ -130,7 +133,7 @@ class GetSiteRevision(
         val voltagesToCheck: Map<ObstacleId, VoltageToCheck>,
     )
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Query,
     ): Result =
@@ -144,9 +147,12 @@ class GetSiteRevision(
 
 /** The land left to build on in 1 revision, with the default setbacks as they are now. */
 class GetBuildableAreaPreview(
+    gate: ProjectGate,
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : UseCase<GetBuildableAreaPreview.Query, GetBuildableAreaPreview.Result>(Access.Requires(Permission.SITE_READ)) {
+) : SiteOperation<GetBuildableAreaPreview.Query, GetBuildableAreaPreview.Result>(gate, Effect.READS, {
+        Subject.OfSite(it.siteId)
+    }) {
     data class Query(
         val siteId: SiteId,
         val number: Int,
@@ -158,7 +164,7 @@ class GetBuildableAreaPreview(
         val linesToCheck: Set<ObstacleId>,
     )
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Query,
     ): Result {
@@ -175,16 +181,17 @@ class GetBuildableAreaPreview(
 
 /** A download of the file that a revision came from, as it was uploaded. */
 class GetOriginalFile(
+    gate: ProjectGate,
     private val stores: SiteStores,
     private val files: LandFiles,
     private val ports: CommonPorts,
-) : UseCase<GetOriginalFile.Query, PresignedDownload>(Access.Requires(Permission.SITE_READ)) {
+) : SiteOperation<GetOriginalFile.Query, PresignedDownload>(gate, Effect.READS, { Subject.OfSite(it.siteId) }) {
     data class Query(
         val siteId: SiteId,
         val number: Int,
     )
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Query,
     ): PresignedDownload {

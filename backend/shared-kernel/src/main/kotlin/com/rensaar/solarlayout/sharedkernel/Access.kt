@@ -16,8 +16,17 @@ enum class Permission(
     /** Create a project. */
     PROJECT_CREATE("project:create"),
 
-    /** Change a project's name, description, notes or capacity. */
+    /** Change a project's name, description, notes or contract. */
     PROJECT_UPDATE("project:update"),
+
+    /** Archive a project: it becomes read only, with its site (ADR 046). */
+    PROJECT_ARCHIVE("project:archive"),
+
+    /** Restore an archived project (ADR 046). */
+    PROJECT_RESTORE("project:restore"),
+
+    /** Delete an archived project, which its users cannot undo (ADR 046). */
+    PROJECT_DELETE("project:delete"),
 
     /** See the equipment catalog: global items and the tenant's own (ADR 032). */
     EQUIPMENT_READ("equipment:read"),

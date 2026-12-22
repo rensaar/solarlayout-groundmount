@@ -1,34 +1,38 @@
 import type { Project, ProjectField } from "@/domain/project";
 import { megawatts } from "./view";
 
-// A project's page edits it in sections, each with its own save. The API
-// replaces the whole project, and clears what is left out, so a save of 1
-// section also sends the other's last saved values.
+// A project's page edits it in sections. Each has its own save, which sends
+// only its own fields.
 
-/** A project's fields as a person types them; a capacity is in megawatts. */
+/**
+ * A project's fields as a person types them: a capacity is in megawatts, and
+ * a kind that is not set is empty.
+ */
 export type ProjectText = Record<ProjectField, string>;
 
 export type Section = "details" | "contract";
 
 const FIELDS: Record<Section, readonly ProjectField[]> = {
   details: ["name", "description", "notes"],
-  contract: ["contractedCapacityAc"],
+  contract: ["kind", "capacityAc"],
 };
 
 export const NO_TEXT: ProjectText = {
   name: "",
   description: "",
   notes: "",
-  contractedCapacityAc: "",
+  kind: "",
+  capacityAc: "",
 };
 
 export function textOf(project: Project): ProjectText {
-  const capacity = megawatts(project.contractedCapacityAc);
+  const capacity = megawatts(project.contract?.capacityAc);
   return {
     name: project.name,
     description: project.description ?? "",
     notes: project.notes ?? "",
-    contractedCapacityAc: capacity === undefined ? "" : String(capacity),
+    kind: project.contract?.kind ?? "",
+    capacityAc: capacity === undefined ? "" : String(capacity),
   };
 }
 
@@ -45,7 +49,7 @@ export function isChanged(
   saved: ProjectText,
 ): boolean {
   return FIELDS[section].some((field) =>
-    field === "contractedCapacityAc"
+    field === "capacityAc"
       ? !Object.is(figureOf(typed[field]), figureOf(saved[field]))
       : typed[field] !== saved[field],
   );

@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import type { EquipmentKind } from "@/domain/equipment";
+import type { ProjectState } from "@/domain/project";
 
 // Typed routes check a literal address against the app's routes, but not
 // one built from a variable segment such as the equipment kind. These
@@ -41,6 +42,10 @@ export const catalogRoutes: Record<Scope, CatalogRoutes> = {
     import: (kind) => `/admin/equipment/${kind}/import` as Route,
   },
 };
+
+/** The projects list, at the tab of a state: /projects, /projects?state=archived. */
+export const projectsPath = (state: ProjectState) =>
+  (state === "archived" ? "/projects?state=archived" : "/projects") as Route;
 
 /** A project's page: /projects/[projectId]. */
 export const projectPath = (projectId: string) =>

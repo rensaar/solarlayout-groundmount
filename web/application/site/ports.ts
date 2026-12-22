@@ -46,6 +46,7 @@ export type StartOutcome =
       limit?: number;
     }
   | { ok: false; reason: "has-site" }
+  | { ok: false; reason: "archived" }
   | { ok: false; reason: "change-in-progress" }
   | { ok: false; reason: "denied" };
 
@@ -73,6 +74,7 @@ export type ReviewOutcome =
       passedOver?: PassedOver[];
     }
   | { ok: false; reason: "stale" }
+  /** The draft has ended, or its project is archived. */
   | { ok: false; reason: "closed" }
   | { ok: false; reason: "refused"; problem: ReviewRefusal }
   | { ok: false; reason: "denied" };

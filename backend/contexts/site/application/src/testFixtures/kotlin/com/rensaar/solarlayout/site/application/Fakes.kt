@@ -200,6 +200,7 @@ class FakeSiteImports : SiteImportRepository {
     private fun overviewOf(import: SiteImport) =
         SiteImportOverview(
             id = import.id,
+            projectId = import.projectId,
             siteId = import.siteId,
             startedFrom = import.startedFrom,
             state = import.state,

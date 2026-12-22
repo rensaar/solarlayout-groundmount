@@ -1,10 +1,10 @@
 # Project
 
-- **State:** Agreed, 22 Dec 2026, Arun Patra, in [pull request 91](https://github.com/rensaar/solarlayout-groundmount/pull/91). The assumptions in [interview.md](interview.md) stay assumptions. The project as built in phase 3 is recorded here for the first time. The contract, and archiving, restoring and deleting, are new and not built.
+- **State:** Agreed, 22 Dec 2026, Arun Patra, in [pull request 91](https://github.com/rensaar/solarlayout-groundmount/pull/91). The assumptions in [interview.md](interview.md) stay assumptions. The project as built in phase 3 is recorded here for the first time. The contract, and archiving, restoring and deleting, were built after it, in step 3 of issue 89.
 - **Subdomain:** Supporting (A1), because it names and groups the design work and is not where the product wins.
 - **Domain expert:** Arun Patra
 - **Issue:** [Issue 89](https://github.com/rensaar/solarlayout-groundmount/issues/89), step 3
-- **Code:** `backend/contexts/project`. Creating, reading, listing and changing a project are built.
+- **Code:** `backend/contexts/project`. The model is built, except purging, which is not designed yet (O3).
 
 ## Summary
 
@@ -32,6 +32,7 @@ There is no `sequences.md`: this is [the light path](../../learn/model-a-domain.
 | [043](../../adr/043-one-change-in-progress-per-project.md)                | A project has at most 1 change in progress                                             | Accepted |
 | [046](../../adr/046-archive-then-delete-a-project.md)                     | A project is archived first, then deleted, and its record is kept. Amends 030 and 040. | Accepted |
 | [047](../../adr/047-a-project-has-a-contract.md)                          | A project has at most 1 contract, with a kind and the AC capacity. Amends 030.         | Accepted |
+| [048](../../adr/048-v1-may-break-until-first-client.md)                   | A breaking change may stay on `/v1` until the first deployment or outside client       | Accepted |
 
 ## Relationships
 

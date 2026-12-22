@@ -5,6 +5,7 @@ import com.rensaar.solarlayout.application.PageRequest
 import com.rensaar.solarlayout.application.StaleVersion
 import com.rensaar.solarlayout.project.domain.Project
 import com.rensaar.solarlayout.project.domain.ProjectId
+import com.rensaar.solarlayout.project.domain.ProjectState
 import com.rensaar.solarlayout.sharedkernel.UserId
 
 /** Projects in memory, newest first by ID, with the version check the table's version column makes. */
@@ -13,8 +14,15 @@ class FakeProjects : ProjectRepository {
 
     override fun find(id: ProjectId) = rows[id]
 
-    override fun page(request: PageRequest): Page<Project> {
-        val newestFirst = rows.values.sortedByDescending { it.id.uuid }
+    override fun page(
+        state: ListedState,
+        request: PageRequest,
+    ): Page<Project> {
+        val newestFirst =
+            rows.values
+                .filter { state == if (it.state is ProjectState.Archived) ListedState.ARCHIVED else ListedState.ACTIVE }
+                .filter { !it.isDeleted }
+                .sortedByDescending { it.id.uuid }
         val after = request.after?.let { cursor -> newestFirst.dropWhile { it.id.uuid >= cursor } } ?: newestFirst
         return Page.of(after.take(request.limit + 1), request.limit)
     }

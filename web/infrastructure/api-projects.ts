@@ -4,16 +4,20 @@ import type {
   FieldProblem,
   Projects,
 } from "@/application/projects/ports";
-import type { Project } from "@/domain/project";
-import { ApiError } from "./api-error";
+import type { Project, ProjectRef } from "@/domain/project";
+import { ApiError, problemCode } from "./api-error";
 
 /** The caller's projects through the client generated from contracts/project.yaml. */
 export function apiProjects(client: ApiClient): Projects {
   const api = client.project;
+  const at = ({ id, version }: ProjectRef) => ({
+    path: { projectId: id },
+    header: { "If-Match": `"${String(version)}"` },
+  });
   return {
-    async page(cursor) {
+    async page(state, options) {
       const { data, error, response } = await api.GET("/v1/projects", {
-        params: { query: { cursor } },
+        params: { query: { state, ...options } },
       });
       if (data === undefined) throw new ApiError(response.status, error);
       return { items: data.items, nextCursor: cursorOf(data.next) };
@@ -37,21 +41,48 @@ export function apiProjects(client: ApiClient): Projects {
       return outcome(data, error, response);
     },
 
-    async update(id, version, input) {
+    async updateDetails(project, details) {
       const { data, error, response } = await api.PUT(
         "/v1/projects/{projectId}",
-        {
-          body: input,
-          params: {
-            path: { projectId: id },
-            header: { "If-Match": `"${String(version)}"` },
-          },
-        },
+        { body: details, params: at(project) },
       );
       return outcome(data, error, response);
     },
+
+    async updateContract(project, contract) {
+      const { data, error, response } = await api.PUT(
+        "/v1/projects/{projectId}/contract",
+        { body: contract, params: at(project) },
+      );
+      return outcome(data, error, response);
+    },
+
+    async archive(project) {
+      const { data, error, response } = await api.POST(
+        "/v1/projects/{projectId}/archive",
+        { params: at(project) },
+      );
+      return outcome(data, error, response);
+    },
+
+    async restore(project) {
+      const { data, error, response } = await api.POST(
+        "/v1/projects/{projectId}/restore",
+        { params: at(project) },
+      );
+      return outcome(data, error, response);
+    },
+
+    async delete(project) {
+      const { error, response } = await api.DELETE("/v1/projects/{projectId}", {
+        params: at(project),
+      });
+      return response.ok ? { ok: true } : refused(error, response);
+    },
   };
 }
+
+type Refused = Extract<ChangeOutcome, { ok: false }>;
 
 // The answers a person can act on become outcomes; any other is an error.
 function outcome(
@@ -59,10 +90,21 @@ function outcome(
   error: unknown,
   response: Response,
 ): ChangeOutcome {
-  if (data !== undefined) return { ok: true, project: data };
+  return data !== undefined
+    ? { ok: true, project: data }
+    : refused(error, response);
+}
+
+function refused(error: unknown, response: Response): Refused {
   const problems = fieldProblems(error);
   if (response.status === 422 && problems.length > 0)
     return { ok: false, reason: "invalid", problems };
+  const code = problemCode(error);
+  if (response.status === 409 && code === "project-archived")
+    return { ok: false, reason: "archived" };
+  if (response.status === 409 && code === "project-not-archived")
+    return { ok: false, reason: "not-archived" };
+  if (response.status === 404) return { ok: false, reason: "not-found" };
   if (response.status === 412) return { ok: false, reason: "stale" };
   if (response.status === 403) return { ok: false, reason: "denied" };
   throw new ApiError(response.status, error);

@@ -1,14 +1,11 @@
 package com.rensaar.solarlayout.site.application
 
-import com.rensaar.solarlayout.application.Access
 import com.rensaar.solarlayout.application.Actor
 import com.rensaar.solarlayout.application.CommonPorts
 import com.rensaar.solarlayout.application.EventTarget
 import com.rensaar.solarlayout.application.NotFound
 import com.rensaar.solarlayout.application.RecordedEvent
 import com.rensaar.solarlayout.application.StaleVersion
-import com.rensaar.solarlayout.application.UseCase
-import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.site.domain.ChangeRefused
 import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.DefectKind
@@ -91,8 +88,9 @@ class Drafts(
 
 /** Marks shapes as plot, obstacle or left out. */
 class MarkShapes(
+    gate: ProjectGate,
     private val drafts: Drafts,
-) : UseCase<MarkShapes.Command, MarkShapes.Result>(Access.Requires(Permission.SITE_MANAGE)) {
+) : SiteOperation<MarkShapes.Command, MarkShapes.Result>(gate, Effect.CHANGES, { Subject.OfImport(it.draft.id) }) {
     data class Command(
         val draft: DraftRef,
         val selection: Selection,
@@ -109,7 +107,7 @@ class MarkShapes(
         val import get() = review.import
     }
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Command,
     ): Result {
@@ -125,14 +123,15 @@ class MarkShapes(
 
 /** Joins points into 1 plot. */
 class JoinPoints(
+    gate: ProjectGate,
     private val drafts: Drafts,
-) : UseCase<JoinPoints.Command, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
+) : SiteOperation<JoinPoints.Command, ImportReview>(gate, Effect.CHANGES, { Subject.OfImport(it.draft.id) }) {
     data class Command(
         val draft: DraftRef,
         val points: Selection,
     )
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Command,
     ): ImportReview =
@@ -143,15 +142,16 @@ class JoinPoints(
 
 /** Resolves an open defect of the shape at a place. */
 class ResolveDefect(
+    gate: ProjectGate,
     private val drafts: Drafts,
-) : UseCase<ResolveDefect.Command, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
+) : SiteOperation<ResolveDefect.Command, ImportReview>(gate, Effect.CHANGES, { Subject.OfImport(it.draft.id) }) {
     data class Command(
         val draft: DraftRef,
         val place: Int,
         val resolution: Resolution,
     )
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Command,
     ): ImportReview =
@@ -162,15 +162,16 @@ class ResolveDefect(
 
 /** Undoes a repair of the shape at a place. */
 class UndoRepair(
+    gate: ProjectGate,
     private val drafts: Drafts,
-) : UseCase<UndoRepair.Command, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
+) : SiteOperation<UndoRepair.Command, ImportReview>(gate, Effect.CHANGES, { Subject.OfImport(it.draft.id) }) {
     data class Command(
         val draft: DraftRef,
         val place: Int,
         val defect: DefectKind,
     )
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Command,
     ): ImportReview =
@@ -181,8 +182,9 @@ class UndoRepair(
 
 /** Changes the name of the shape at a place and, for an obstacle, its facts. */
 class DescribeShape(
+    gate: ProjectGate,
     private val drafts: Drafts,
-) : UseCase<DescribeShape.Command, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
+) : SiteOperation<DescribeShape.Command, ImportReview>(gate, Effect.CHANGES, { Subject.OfImport(it.draft.id) }) {
     data class Command(
         val draft: DraftRef,
         val place: Int,
@@ -190,7 +192,7 @@ class DescribeShape(
         val obstacle: ObstacleDescription? = null,
     )
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Command,
     ): ImportReview =
@@ -201,15 +203,16 @@ class DescribeShape(
 
 /** Says that the shape at a place is a plot or an obstacle of the revision that the draft started from. */
 class ConfirmMatch(
+    gate: ProjectGate,
     private val drafts: Drafts,
-) : UseCase<ConfirmMatch.Command, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
+) : SiteOperation<ConfirmMatch.Command, ImportReview>(gate, Effect.CHANGES, { Subject.OfImport(it.draft.id) }) {
     data class Command(
         val draft: DraftRef,
         val place: Int,
         val id: LandId,
     )
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Command,
     ): ImportReview =
@@ -221,14 +224,15 @@ class ConfirmMatch(
 
 /** Says that the shape at a place is not what it was matched with, but new. */
 class MarkAsNew(
+    gate: ProjectGate,
     private val drafts: Drafts,
-) : UseCase<MarkAsNew.Command, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
+) : SiteOperation<MarkAsNew.Command, ImportReview>(gate, Effect.CHANGES, { Subject.OfImport(it.draft.id) }) {
     data class Command(
         val draft: DraftRef,
         val place: Int,
     )
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Command,
     ): ImportReview =
@@ -239,9 +243,10 @@ class MarkAsNew(
 
 /** Undoes the last change that the user made in a draft (Q78). */
 class UndoChange(
+    gate: ProjectGate,
     private val drafts: Drafts,
-) : UseCase<DraftRef, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
-    override fun execute(
+) : SiteOperation<DraftRef, ImportReview>(gate, Effect.CHANGES, { Subject.OfImport(it.id) }) {
+    override fun run(
         actor: Actor,
         command: DraftRef,
     ): ImportReview = drafts.change(actor, command, "change-undone") { it.draft.undo(it.at) }
@@ -249,9 +254,10 @@ class UndoChange(
 
 /** Brings back the change that was undone last (Q78). */
 class RedoChange(
+    gate: ProjectGate,
     private val drafts: Drafts,
-) : UseCase<DraftRef, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
-    override fun execute(
+) : SiteOperation<DraftRef, ImportReview>(gate, Effect.CHANGES, { Subject.OfImport(it.id) }) {
+    override fun run(
         actor: Actor,
         command: DraftRef,
     ): ImportReview = drafts.change(actor, command, "change-redone") { it.draft.redo(it.at) }
@@ -259,9 +265,10 @@ class RedoChange(
 
 /** Says that the obstacles of a draft are complete (A61). */
 class CheckObstacles(
+    gate: ProjectGate,
     private val drafts: Drafts,
-) : UseCase<DraftRef, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
-    override fun execute(
+) : SiteOperation<DraftRef, ImportReview>(gate, Effect.CHANGES, { Subject.OfImport(it.id) }) {
+    override fun run(
         actor: Actor,
         command: DraftRef,
     ): ImportReview = drafts.change(actor, command, "obstacles-checked") { it.draft.checkObstacles(it.at) }
@@ -269,9 +276,10 @@ class CheckObstacles(
 
 /** Discards a draft. It can still be read. */
 class DiscardSiteImport(
+    gate: ProjectGate,
     private val drafts: Drafts,
-) : UseCase<DraftRef, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
-    override fun execute(
+) : SiteOperation<DraftRef, ImportReview>(gate, Effect.CHANGES, { Subject.OfImport(it.id) }) {
+    override fun run(
         actor: Actor,
         command: DraftRef,
     ): ImportReview = drafts.change(actor, command, "discarded") { it.draft.discard(it.at) }

@@ -5,11 +5,8 @@ import com.rensaar.solarlayout.application.Actor
 import com.rensaar.solarlayout.application.fakes.FakePorts
 import com.rensaar.solarlayout.application.fakes.actor
 import com.rensaar.solarlayout.application.fakes.tickingClock
-import com.rensaar.solarlayout.project.application.CreateProject
 import com.rensaar.solarlayout.project.application.FakeProjects
-import com.rensaar.solarlayout.project.application.GetProject
-import com.rensaar.solarlayout.project.application.ListProjects
-import com.rensaar.solarlayout.project.application.UpdateProject
+import com.rensaar.solarlayout.project.application.ProjectUseCases
 import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.testing.ApiContract
 import com.rensaar.solarlayout.web.ApiJson
@@ -30,6 +27,8 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
@@ -45,6 +44,9 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor
     InputProblemsAdvice::class,
     ProblemFactory::class,
     GenericProblems::class,
+    ProjectProblemsAdvice::class,
+    ProjectProblems::class,
+    ProjectStateConverter::class,
     ApiJson::class,
 )
 class ProjectsControllerTest {
@@ -66,8 +68,8 @@ class ProjectsControllerTest {
             header { string("ETag", "\"0\"") }
             header { string("Location", org.hamcrest.Matchers.startsWith("/v1/projects/prj_")) }
             jsonPath("$.name") { value("Bhadla Phase 2") }
-            jsonPath("$.contractedCapacityAc.value") { value(50_000_000.0) }
-            jsonPath("$.contractedCapacityAc.unit") { value("W") }
+            jsonPath("$.contract.capacityAc.value") { value(50_000_000.0) }
+            jsonPath("$.contract.capacityAc.unit") { value("W") }
             jsonPath("$.description") { doesNotExist() }
         }
     }
@@ -97,7 +99,7 @@ class ProjectsControllerTest {
                 match(contract.matches())
                 header { string("ETag", "\"1\"") }
                 jsonPath("$.notes") { value("Revised bid") }
-                jsonPath("$.contractedCapacityAc") { doesNotExist() }
+                jsonPath("$.contract.capacityAc.value") { value(50_000_000.0) }
             }
     }
 
@@ -108,14 +110,14 @@ class ProjectsControllerTest {
 
         mvc
             .put("/v1/projects/$id") {
-                json(BHADLA)
+                json(DETAILS)
                 header("If-Match", "\"0\"")
             }.andExpect {
                 status { isPreconditionFailed() }
                 match(contract.matches())
                 jsonPath("$.type") { value("urn:solarlayout:problem:precondition-failed") }
             }
-        mvc.put("/v1/projects/$id") { json(BHADLA) }.andExpect {
+        mvc.put("/v1/projects/$id") { json(DETAILS) }.andExpect {
             status { isPreconditionRequired() }
             match(contract.responseMatches())
             jsonPath("$.type") { value("urn:solarlayout:problem:precondition-required") }
@@ -143,12 +145,12 @@ class ProjectsControllerTest {
     fun `input that breaks the domain's rules is 422 in the same form`() {
         mvc
             .post("/v1/projects") {
-                json("""{"name": "   ", "contractedCapacityAc": {"value": 0, "unit": "W"}}""")
+                json("""{"name": "   ", "contract": {"capacityAc": {"value": 0, "unit": "W"}}}""")
             }.andExpect {
                 status { isUnprocessableContent() }
                 match(contract.matches())
                 jsonPath("$.errors[?(@.field == 'name')].code") { value("blank") }
-                jsonPath("$.errors[?(@.field == 'contractedCapacityAc')].code") { value("not-positive") }
+                jsonPath("$.errors[?(@.field == 'contract.capacityAc')].code") { value("not-positive") }
             }
     }
 
@@ -204,6 +206,137 @@ class ProjectsControllerTest {
         }
     }
 
+    @Test
+    fun `the contract is saved on its own, and an empty one leaves none`() {
+        val id = create()
+
+        saveContract(id, 0, """{"kind": "captive"}""").andExpect {
+            status { isOk() }
+            match(contract.matches())
+            header { string("ETag", "\"1\"") }
+            jsonPath("$.contract.kind") { value("captive") }
+            jsonPath("$.contract.capacityAc") { doesNotExist() }
+            jsonPath("$.name") { value("Bhadla Phase 2") }
+        }
+        saveContract(id, 1, "{}").andExpect {
+            status { isOk() }
+            jsonPath("$.contract") { doesNotExist() }
+        }
+        mvc.post("/v1/projects") { json("""{"name": "Pavagada", "contract": {}}""") }.andExpect {
+            status { isCreated() }
+            match(contract.matches())
+            jsonPath("$.contract") { doesNotExist() }
+        }
+    }
+
+    @Test
+    fun `a capacity of 0, or a kind the contract does not have, is 422 on that field`() {
+        val id = create()
+
+        saveContract(id, 0, """{"capacityAc": {"value": 0, "unit": "W"}}""").andExpect {
+            status { isUnprocessableContent() }
+            match(contract.matches())
+            jsonPath("$.errors[0].field") { value("capacityAc") }
+            jsonPath("$.errors[0].code") { value("not-positive") }
+        }
+        saveContract(id, 0, """{"kind": "auction"}""").andExpect {
+            status { isUnprocessableContent() }
+            match(contract.responseMatches())
+            jsonPath("$.errors[0].field") { value("kind") }
+            jsonPath("$.errors[0].code") { value("invalid") }
+        }
+    }
+
+    @Test
+    fun `an archived project is read, listed apart and restored, and a deleted one is not found`() {
+        val id = create()
+
+        move(id, "archive", 0).andExpect {
+            status { isOk() }
+            match(contract.matches())
+            header { string("ETag", "\"1\"") }
+            jsonPath("$.state") { value("archived") }
+            jsonPath("$.archivedAt") { exists() }
+        }
+        idsIn("/v1/projects") shouldBe emptyList()
+        idsIn("/v1/projects?state=archived") shouldBe listOf(id)
+        refused(move(id, "archive", 1), "project-archived")
+        refused(saveContract(id, 1, "{}"), "project-archived")
+
+        move(id, "restore", 1).andExpect {
+            status { isOk() }
+            match(contract.matches())
+            jsonPath("$.state") { value("active") }
+            jsonPath("$.archivedAt") { doesNotExist() }
+        }
+        refused(move(id, "restore", 2), "project-not-archived")
+        refused(delete(id, 2), "project-not-archived")
+
+        move(id, "archive", 2)
+        delete(id, 3).andExpect {
+            status { isNoContent() }
+            match(contract.matches())
+        }
+        mvc.get("/v1/projects/$id") { with(signedIn(writer)) }.andExpect {
+            status { isNotFound() }
+            match(contract.matches())
+        }
+        idsIn("/v1/projects?state=archived") shouldBe emptyList()
+    }
+
+    @Test
+    fun `the archived list keeps its state from page to page, and deleted is not a state to list`() {
+        val ids = (1..2).map { create() }.onEach { move(it, "archive", 0) }
+
+        val first = list("/v1/projects?state=archived&limit=1")
+        val last = list(JsonPath.read(first, "$.next"))
+
+        JsonPath.read<List<String>>(first, "$.items[*].id") shouldBe listOf(ids[1])
+        JsonPath.read<List<String>>(last, "$.items[*].id") shouldBe listOf(ids[0])
+        mvc.get("/v1/projects?state=deleted") { with(signedIn(writer)) }.andExpect {
+            status { isUnprocessableContent() }
+            match(contract.responseMatches())
+            jsonPath("$.errors[0].field") { value("state") }
+        }
+    }
+
+    private fun refused(
+        result: ResultActionsDsl,
+        code: String,
+    ) = result.andExpect {
+        status { isConflict() }
+        match(contract.matches())
+        jsonPath("$.type") { value("urn:solarlayout:problem:$code") }
+    }
+
+    private fun move(
+        id: String,
+        to: String,
+        version: Long,
+    ) = mvc.post("/v1/projects/$id/$to") {
+        with(signedIn(writer))
+        header("If-Match", "\"$version\"")
+    }
+
+    private fun delete(
+        id: String,
+        version: Long,
+    ) = mvc.delete("/v1/projects/$id") {
+        with(signedIn(writer))
+        header("If-Match", "\"$version\"")
+    }
+
+    private fun saveContract(
+        id: String,
+        version: Long,
+        body: String,
+    ) = mvc.put("/v1/projects/$id/contract") {
+        json(body)
+        header("If-Match", "\"$version\"")
+    }
+
+    private fun idsIn(path: String) = JsonPath.read<List<String>>(list(path), "$.items[*].id")
+
     private fun org.springframework.test.web.servlet.MockHttpServletRequestDsl.json(
         body: String,
         actor: Actor = writer,
@@ -252,23 +385,17 @@ class ProjectsControllerTest {
         fun projects() = FakeProjects()
 
         @Bean
-        fun createProject(projects: FakeProjects) = CreateProject(projects, ports)
-
-        @Bean
-        fun getProject(projects: FakeProjects) = GetProject(projects, ports)
-
-        @Bean
-        fun listProjects(projects: FakeProjects) = ListProjects(projects, ports)
-
-        @Bean
-        fun updateProject(projects: FakeProjects) = UpdateProject(projects, ports)
+        fun projectUseCases(projects: FakeProjects) = ProjectUseCases(projects, ports)
     }
 
     private companion object {
-        const val BHADLA = """{"name": "Bhadla Phase 2", "contractedCapacityAc": {"value": 50000000, "unit": "W"}}"""
+        const val BHADLA =
+            """{"name": "Bhadla Phase 2",
+                "contract": {"kind": "tender", "capacityAc": {"value": 50000000, "unit": "W"}}}"""
 
-        val writer =
-            actor(permissions = setOf(Permission.PROJECT_READ, Permission.PROJECT_CREATE, Permission.PROJECT_UPDATE))
+        const val DETAILS = """{"name": "Bhadla Phase 2"}"""
+
+        val writer = actor(permissions = Permission.entries.toSet())
         val reader = actor(permissions = setOf(Permission.PROJECT_READ), tenantId = writer.tenantId)
     }
 }

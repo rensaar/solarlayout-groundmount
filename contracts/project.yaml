@@ -3,8 +3,10 @@ info:
   title: SolarLayout project API
   version: 1.0.0
   description: >-
-    The tenant's projects: each a name, an optional description and notes,
-    and the contracted AC capacity at the point of interconnection (ADR 030).
+    The tenant's projects: each a name, an optional description and notes
+    (ADR 030), an optional contract with its kind and the contracted AC
+    capacity (ADR 047), and a state. A project is archived first, then
+    deleted (ADR 046).
     Every request carries a Clerk session token for a session with an
     active organisation.
   license:
@@ -25,8 +27,18 @@ paths:
       tags:
         - projects
       summary: List projects
-      description: The tenant's projects, newest first, 1 page at a time. Needs project:read.
+      description: >-
+        The tenant's active projects, or its archived ones, newest first, 1
+        page at a time. A deleted project is in neither list. Needs
+        project:read.
       parameters:
+        - name: state
+          in: query
+          required: false
+          description: The state of the projects to list. The active ones by default.
+          schema:
+            $ref: "#/components/schemas/ProjectState"
+            default: active
         - $ref: "./shared.yaml#/components/parameters/Cursor"
         - $ref: "./shared.yaml#/components/parameters/Limit"
       responses:
@@ -42,18 +54,22 @@ paths:
                     name: Bhadla Phase 2
                     description: 50 MW AC bid for the state tender
                     notes: Land survey due in January.
-                    contractedCapacityAc:
-                      value: 50000000
-                      unit: W
+                    contract:
+                      kind: tender
+                      capacityAc:
+                        value: 50000000
+                        unit: W
+                    state: active
                     version: 3
                     createdAt: "2026-12-10T06:15:00Z"
                     updatedAt: "2026-12-14T09:30:00Z"
                   - id: prj_01kc7v2m3n4p5q6r7s8t9v0w20
                     name: Pavagada extension
+                    state: active
                     version: 0
                     createdAt: "2026-12-02T11:00:00Z"
                     updatedAt: "2026-12-02T11:00:00Z"
-                next: /v1/projects?limit=50&cursor=AZ0sXgnL7xqm5mSFpwVJhQ
+                next: /v1/projects?state=active&limit=50&cursor=AZ0sXgnL7xqm5mSFpwVJhQ
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"
         "403":
@@ -67,7 +83,9 @@ paths:
       tags:
         - projects
       summary: Create a project
-      description: Creates a project in the caller's tenant. Needs project:create.
+      description: >-
+        Creates an active project in the caller's tenant. An empty contract
+        makes a project without a contract. Needs project:create.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IdempotencyKey"
       requestBody:
@@ -79,9 +97,11 @@ paths:
             example:
               name: Bhadla Phase 2
               description: 50 MW AC bid for the state tender
-              contractedCapacityAc:
-                value: 50000000
-                unit: W
+              contract:
+                kind: tender
+                capacityAc:
+                  value: 50000000
+                  unit: W
       responses:
         "201":
           description: The created project.
@@ -98,9 +118,12 @@ paths:
                 id: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
                 name: Bhadla Phase 2
                 description: 50 MW AC bid for the state tender
-                contractedCapacityAc:
-                  value: 50000000
-                  unit: W
+                contract:
+                  kind: tender
+                  capacityAc:
+                    value: 50000000
+                    unit: W
+                state: active
                 version: 0
                 createdAt: "2026-12-14T09:30:00Z"
                 updatedAt: "2026-12-14T09:30:00Z"
@@ -127,7 +150,9 @@ paths:
       tags:
         - projects
       summary: Get a project
-      description: 1 project of the caller's tenant. Needs project:read.
+      description: >-
+        1 project of the caller's tenant, active or archived. A deleted
+        project is not found, like one that never existed. Needs project:read.
       responses:
         "200":
           description: The project.
@@ -143,9 +168,12 @@ paths:
                 name: Bhadla Phase 2
                 description: 50 MW AC bid for the state tender
                 notes: Land survey due in January.
-                contractedCapacityAc:
-                  value: 50000000
-                  unit: W
+                contract:
+                  kind: tender
+                  capacityAc:
+                    value: 50000000
+                    unit: W
+                state: active
                 version: 3
                 createdAt: "2026-12-10T06:15:00Z"
                 updatedAt: "2026-12-14T09:30:00Z"
@@ -161,11 +189,11 @@ paths:
       operationId: updateProject
       tags:
         - projects
-      summary: Update a project
+      summary: Update a project's details
       description: >-
-        Replaces the project's name, description, notes and capacity, made
-        from the version in If-Match. A field left out is cleared. Needs
-        project:update.
+        Replaces the project's name, description and notes, made from the
+        version in If-Match. A field left out is cleared. The contract stays
+        as it is. Only an active project can change. Needs project:update.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IfMatch"
       requestBody:
@@ -173,12 +201,117 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ProjectInput"
+              $ref: "#/components/schemas/ProjectDetailsInput"
             example:
               name: Bhadla Phase 2
               description: 50 MW AC bid for the state tender
               notes: Land survey due in January.
-              contractedCapacityAc:
+      responses:
+        "200":
+          description: The project at its new version.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+              example:
+                id: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                name: Bhadla Phase 2
+                description: 50 MW AC bid for the state tender
+                notes: Land survey due in January.
+                contract:
+                  kind: tender
+                  capacityAc:
+                    value: 50000000
+                    unit: W
+                state: active
+                version: 4
+                createdAt: "2026-12-10T06:15:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: The project is archived (project-archived).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+    delete:
+      operationId: deleteProject
+      tags:
+        - projects
+      summary: Delete a project
+      description: >-
+        Deletes an archived project, from the version in If-Match. Nobody in
+        the tenant can find, open or restore it afterwards, and its site is
+        not found either. The record is kept. If-Match makes a retry safe, so
+        it takes no Idempotency-Key. Needs project:delete.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: The project is deleted.
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: The project is active (project-not-archived).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/projects/{projectId}/contract:
+    parameters:
+      - name: projectId
+        in: path
+        required: true
+        description: The project's ID.
+        schema:
+          $ref: "#/components/schemas/ProjectId"
+    put:
+      operationId: updateProjectContract
+      tags:
+        - projects
+      summary: Update a project's contract
+      description: >-
+        Replaces the project's contract, made from the project's version in
+        If-Match. A value left out is cleared, and with neither the project
+        has no contract. The name, description and notes stay as they are.
+        Only an active project can change. Needs project:update.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Contract"
+            example:
+              kind: tender
+              capacityAc:
                 value: 50000000
                 unit: W
       responses:
@@ -196,9 +329,12 @@ paths:
                 name: Bhadla Phase 2
                 description: 50 MW AC bid for the state tender
                 notes: Land survey due in January.
-                contractedCapacityAc:
-                  value: 50000000
-                  unit: W
+                contract:
+                  kind: tender
+                  capacityAc:
+                    value: 50000000
+                    unit: W
+                state: active
                 version: 4
                 createdAt: "2026-12-10T06:15:00Z"
                 updatedAt: "2026-12-14T09:30:00Z"
@@ -208,10 +344,142 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "404":
           $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: The project is archived (project-archived).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
         "412":
           $ref: "./shared.yaml#/components/responses/Problem"
         "422":
           $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/projects/{projectId}/archive:
+    parameters:
+      - name: projectId
+        in: path
+        required: true
+        description: The project's ID.
+        schema:
+          $ref: "#/components/schemas/ProjectId"
+    post:
+      operationId: archiveProject
+      tags:
+        - projects
+      summary: Archive a project
+      description: >-
+        Archives an active project, from the version in If-Match. It leaves
+        the list of active projects, and it and its site can be read and not
+        changed. A site import in review is kept. updatedAt stays. If-Match
+        makes a retry safe, so it takes no Idempotency-Key. Needs
+        project:archive.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: The archived project at its new version.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+              example:
+                id: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                name: Bhadla Phase 2
+                description: 50 MW AC bid for the state tender
+                notes: Land survey due in January.
+                contract:
+                  kind: tender
+                  capacityAc:
+                    value: 50000000
+                    unit: W
+                state: archived
+                archivedAt: "2026-12-18T10:00:00Z"
+                version: 4
+                createdAt: "2026-12-10T06:15:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: The project is archived (project-archived).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/projects/{projectId}/restore:
+    parameters:
+      - name: projectId
+        in: path
+        required: true
+        description: The project's ID.
+        schema:
+          $ref: "#/components/schemas/ProjectId"
+    post:
+      operationId: restoreProject
+      tags:
+        - projects
+      summary: Restore a project
+      description: >-
+        Restores an archived project, from the version in If-Match. It is
+        active again, as it was, without archivedAt. updatedAt stays. If-Match
+        makes a retry safe, so it takes no Idempotency-Key. Needs
+        project:restore.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: The active project at its new version.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+              example:
+                id: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                name: Bhadla Phase 2
+                description: 50 MW AC bid for the state tender
+                notes: Land survey due in January.
+                contract:
+                  kind: tender
+                  capacityAc:
+                    value: 50000000
+                    unit: W
+                state: active
+                version: 5
+                createdAt: "2026-12-10T06:15:00Z"
+                updatedAt: "2026-12-14T09:30:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: The project is active (project-not-archived).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
         "428":
           $ref: "./shared.yaml#/components/responses/Problem"
         default:
@@ -234,13 +502,44 @@ components:
       pattern: ^prj_[0-7][0-9a-hjkmnp-tv-z]{25}$
       examples:
         - prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+    Contract:
+      type: object
+      description: >-
+        What was agreed for a project: its kind, the contracted capacity, or
+        both. capacityAc is the AC power in the grid connection agreement, at
+        the point of interconnection, more than 0 W. A contract with neither
+        is no contract.
+      additionalProperties: false
+      properties:
+        kind:
+          $ref: "#/components/schemas/ContractKind"
+        capacityAc:
+          $ref: "#/components/schemas/Power"
+    ContractKind:
+      type: string
+      description: >-
+        How the project came about: won in a tender, sold directly to a
+        business in a power purchase agreement (ppa), or built for the
+        plant's own owners (captive). It is information only.
+      enum:
+        - tender
+        - ppa
+        - captive
+      examples:
+        - tender
+    ProjectState:
+      type: string
+      description: Active, or archived and read only until it is restored.
+      enum:
+        - active
+        - archived
+      examples:
+        - active
     ProjectInput:
       type: object
       description: >-
-        What a person sets on a project. Leading and trailing spaces are
+        What a person sets on a new project. Leading and trailing spaces are
         removed, and an empty optional text is stored as absent.
-        contractedCapacityAc is the contracted AC capacity at the point of
-        interconnection, more than 0 W, when known.
       additionalProperties: false
       required:
         - name
@@ -264,17 +563,47 @@ components:
           maxLength: 10000
           examples:
             - Land survey due in January.
-        contractedCapacityAc:
-          $ref: "#/components/schemas/Power"
+        contract:
+          $ref: "#/components/schemas/Contract"
+    ProjectDetailsInput:
+      type: object
+      description: >-
+        The details of a project: what a person sets besides its contract.
+        Leading and trailing spaces are removed, and an empty optional text is
+        stored as absent.
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          description: The project's name, 1 to 120 characters, not only spaces. Names need not be unique.
+          minLength: 1
+          maxLength: 120
+          examples:
+            - Bhadla Phase 2
+        description:
+          type: string
+          description: A short description, at most 1,000 characters.
+          maxLength: 1000
+          examples:
+            - 50 MW AC bid for the state tender
+        notes:
+          type: string
+          description: Working notes, at most 10,000 characters.
+          maxLength: 10000
+          examples:
+            - Land survey due in January.
     Project:
       type: object
       description: >-
-        A project. contractedCapacityAc is the contracted AC capacity at the
-        point of interconnection, when known.
+        A project. contract is absent when nothing is known of it. A deleted
+        project is never sent.
       additionalProperties: false
       required:
         - id
         - name
+        - state
         - version
         - createdAt
         - updatedAt
@@ -296,13 +625,23 @@ components:
           description: Working notes, when set.
           examples:
             - Land survey due in January.
-        contractedCapacityAc:
-          $ref: "#/components/schemas/Power"
+        contract:
+          $ref: "#/components/schemas/Contract"
+        state:
+          $ref: "#/components/schemas/ProjectState"
+        archivedAt:
+          type: string
+          format: date-time
+          description: When the project was archived, in UTC. Only while it is archived.
+          examples:
+            - "2026-12-18T10:00:00Z"
         version:
           type: integer
           format: int64
           minimum: 0
-          description: The number of changes since the project was created, also sent as the ETag.
+          description: >-
+            The number of changes since the project was created, archiving and
+            restoring included. Also sent as the ETag.
           examples:
             - 3
         createdAt:
@@ -314,7 +653,7 @@ components:
         updatedAt:
           type: string
           format: date-time
-          description: When the project last changed, in UTC.
+          description: When the details or the contract last changed, in UTC. Archiving and restoring do not move it.
           examples:
             - "2026-12-14T09:30:00Z"
     ProjectPage:
@@ -332,4 +671,4 @@ components:
           type: string
           description: The address of the next page. Absent on the last page.
           examples:
-            - /v1/projects?limit=50&cursor=AZ0sXgnL7xqm5mSFpwVJhQ
+            - /v1/projects?state=active&limit=50&cursor=AZ0sXgnL7xqm5mSFpwVJhQ

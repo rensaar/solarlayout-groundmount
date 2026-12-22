@@ -1,12 +1,9 @@
 package com.rensaar.solarlayout.site.application
 
-import com.rensaar.solarlayout.application.Access
 import com.rensaar.solarlayout.application.Actor
 import com.rensaar.solarlayout.application.CommonPorts
 import com.rensaar.solarlayout.application.NotFound
 import com.rensaar.solarlayout.application.Page
-import com.rensaar.solarlayout.application.UseCase
-import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.site.domain.AreaShape
 import com.rensaar.solarlayout.site.domain.OutlineMatch
 import com.rensaar.solarlayout.site.domain.Selection
@@ -22,9 +19,12 @@ import com.rensaar.solarlayout.site.domain.shapeOf
 
 /** 1 page of the outlines that a draft suggests as plots, the largest first (Q68, Q69). */
 class ListSuggestedOutlines(
+    gate: ProjectGate,
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : UseCase<ListSuggestedOutlines.Query, Page<ListSuggestedOutlines.Item>>(Access.Requires(Permission.SITE_READ)) {
+) : SiteOperation<ListSuggestedOutlines.Query, Page<ListSuggestedOutlines.Item>>(gate, Effect.READS, {
+        Subject.OfImport(it.importId)
+    }) {
     /** The page after the first [after] outlines. */
     data class Query(
         val importId: SiteImportId,
@@ -48,7 +48,7 @@ class ListSuggestedOutlines(
         val match: OutlineMatch?,
     )
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Query,
     ): Page<Item> {
@@ -84,15 +84,16 @@ class ListSuggestedOutlines(
 
 /** The places of the shapes that a change of the same map area would take (A27). */
 class ListShapesInMapArea(
+    gate: ProjectGate,
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : UseCase<ListShapesInMapArea.Query, List<Int>>(Access.Requires(Permission.SITE_READ)) {
+) : SiteOperation<ListShapesInMapArea.Query, List<Int>>(gate, Effect.READS, { Subject.OfImport(it.importId) }) {
     data class Query(
         val importId: SiteImportId,
         val area: Selection.MapArea,
     )
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Query,
     ): List<Int> {
@@ -104,15 +105,16 @@ class ListShapesInMapArea(
 
 /** Says which suggested outlines are the land: they become plots, and each other one is left out (Q68, A57). */
 class AcceptOutlines(
+    gate: ProjectGate,
     private val drafts: Drafts,
     private val stores: SiteStores,
-) : UseCase<AcceptOutlines.Command, ImportReview>(Access.Requires(Permission.SITE_MANAGE)) {
+) : SiteOperation<AcceptOutlines.Command, ImportReview>(gate, Effect.CHANGES, { Subject.OfImport(it.draft.id) }) {
     data class Command(
         val draft: DraftRef,
         val numbers: Set<Int>,
     )
 
-    override fun execute(
+    override fun run(
         actor: Actor,
         command: Command,
     ): ImportReview =

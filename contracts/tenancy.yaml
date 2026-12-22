@@ -51,8 +51,11 @@ paths:
                   - equipment:manage
                   - equipment:read
                   - member:invite
+                  - project:archive
                   - project:create
+                  - project:delete
                   - project:read
+                  - project:restore
                   - project:update
                   - site:manage
                   - site:read

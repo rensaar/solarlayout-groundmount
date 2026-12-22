@@ -1,7 +1,6 @@
 package com.rensaar.solarlayout.project.domain
 
 import com.rensaar.solarlayout.sharedkernel.InvalidInput
-import com.rensaar.solarlayout.sharedkernel.Power
 import com.rensaar.solarlayout.sharedkernel.Violation
 import com.rensaar.solarlayout.sharedkernel.ViolationCode
 import io.kotest.assertions.throwables.shouldThrow
@@ -55,21 +54,13 @@ class ProjectDetailsTest {
             )
     }
 
-    @ParameterizedTest
-    @ValueSource(doubles = [0.0, -1.0, -2_400_000.0])
-    fun `a contracted capacity must be more than 0 W`(watts: Double) {
-        val error = shouldThrow<InvalidInput> { ProjectDetails.of("Bhadla", contractedCapacityAc = Power(watts)) }
-
-        error.violations shouldBe listOf(Violation("contractedCapacityAc", ViolationCode.NOT_POSITIVE))
-    }
-
     @Test
     fun `every broken rule is reported at once`() {
         val error =
             shouldThrow<InvalidInput> {
-                ProjectDetails.of(" ", notes = "x".repeat(10_001), contractedCapacityAc = Power(0.0))
+                ProjectDetails.of(" ", notes = "x".repeat(10_001))
             }
 
-        error.violations.map { it.field } shouldContainExactlyInAnyOrder listOf("name", "notes", "contractedCapacityAc")
+        error.violations.map { it.field } shouldContainExactlyInAnyOrder listOf("name", "notes")
     }
 }

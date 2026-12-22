@@ -57,11 +57,13 @@ class SiteUseCasesTest {
     private val ports = FakePorts(tickingClock())
     private val events = ports.events.recorded
     private val project = ProjectId.next(ids)
+    private val projects =
+        Projects { _, id -> if (id == project) ProjectStanding.CHANGEABLE else ProjectStanding.NOT_FOUND }
     private val site =
         SiteUseCases(
             SiteStores(imports, sites, sites, fakeSetbacks, fakeWordList),
             LandFiles(storage, FakeLandFileReader()),
-            { _, id -> id == project },
+            projects,
             SiteRules(DefaultNames { mark, number -> "$mark $number" }, TimeZones { ZoneId.of("Asia/Kolkata") }),
             ports.common,
         )
@@ -431,6 +433,7 @@ class SiteUseCasesTest {
             }
         val startEdit =
             StartImportFromCurrentRevision(
+                gate(),
                 SiteStores(late, sites, sites, fakeSetbacks, fakeWordList),
                 SiteRules({ _, _ -> "" }, { ZoneId.of("UTC") }),
                 ports.common,
@@ -474,7 +477,7 @@ class SiteUseCasesTest {
         site.confirm(member, draft.ref())
         imports.rows[draft.id] = draft
         // The confirmation read the draft and the project's site before the other request stored them.
-        val late = ConfirmSiteImport(late(), SiteRules({ _, _ -> "" }, { ZoneId.of("UTC") }), ports.common)
+        val late = ConfirmSiteImport(gate(), late(), SiteRules({ _, _ -> "" }, { ZoneId.of("UTC") }), ports.common)
 
         shouldThrow<ProjectHasSite> { late(member, draft.ref()) }
         sites.rows.size shouldBe 1
@@ -553,6 +556,9 @@ class SiteUseCasesTest {
         shouldThrow<AccessDenied> { site.getPreview(nobody, GetBuildableAreaPreview.Query(SiteId.next(ids), 1)) }
         events.shouldBeEmpty()
     }
+
+    private fun gate() =
+        ProjectGate(projects, SiteStores(imports, sites, sites, fakeSetbacks, fakeWordList), ports.common)
 
     private fun late() =
         SiteStores(

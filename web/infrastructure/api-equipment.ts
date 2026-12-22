@@ -12,7 +12,7 @@ import type {
   EquipmentKind,
   Revision,
 } from "@/domain/equipment";
-import { ApiError } from "./api-error";
+import { ApiError, problemCode } from "./api-error";
 
 // The catalog through the client generated from
 // contracts/equipment-catalog.yaml. The contract gives PV modules and
@@ -34,8 +34,6 @@ const FILE_PROBLEMS: readonly string[] = [
   "equipment-file-incomplete",
   "equipment-file-invalid",
 ] satisfies FileProblem[];
-
-const PROBLEM = "urn:solarlayout:problem:";
 
 export function apiEquipment(client: ApiClient): Equipment {
   const api = client.equipmentCatalog;
@@ -160,7 +158,7 @@ function outcome<S>(
   response: Response,
 ): ItemOutcome<S> {
   if (data !== undefined) return { ok: true, item: data as EquipmentItem<S> };
-  const type = problemType(error);
+  const type = problemCode(error);
   if (response.status === 422 && type && FILE_PROBLEMS.includes(type))
     return {
       ok: false,
@@ -182,14 +180,6 @@ const field = (error: unknown, name: string): unknown =>
   typeof error === "object" && error !== null && name in error
     ? (error as Record<string, unknown>)[name]
     : undefined;
-
-/** The problem's catalog code: urn:solarlayout:problem:<code>. */
-function problemType(error: unknown): string | undefined {
-  const type = field(error, "type");
-  return typeof type === "string" && type.startsWith(PROBLEM)
-    ? type.slice(PROBLEM.length)
-    : undefined;
-}
 
 function valuesOf(error: unknown): string[] {
   const values = field(error, "values");

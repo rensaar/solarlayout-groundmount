@@ -13,9 +13,12 @@ const w = messages.site.inReview;
  */
 export function ChangeInProgress({
   draft,
+  held = false,
   action,
 }: {
   draft: SiteImportOverview;
+  /** The project is archived, so the change waits until it is restored. */
+  held?: boolean;
   /** The way to the review, where the page does not offer it elsewhere. */
   action?: ReactNode;
 }) {
@@ -24,8 +27,11 @@ export function ChangeInProgress({
   return (
     <Alert role="status" title={w.title} actions={action}>
       {file
-        ? fill(w.body, { file: file.name, date })
-        : fill(w.bodyEdit, { revision: draft.startedFrom ?? "", date })}
+        ? fill(held ? w.held : w.body, { file: file.name, date })
+        : fill(held ? w.heldEdit : w.bodyEdit, {
+            revision: draft.startedFrom ?? "",
+            date,
+          })}
     </Alert>
   );
 }

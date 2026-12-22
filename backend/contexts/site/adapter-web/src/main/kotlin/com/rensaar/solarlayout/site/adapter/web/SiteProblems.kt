@@ -1,6 +1,7 @@
 package com.rensaar.solarlayout.site.adapter.web
 
 import com.rensaar.solarlayout.site.application.LandFileLimit
+import com.rensaar.solarlayout.site.application.ProjectReadOnly
 import com.rensaar.solarlayout.site.application.UnreadableLandFile
 import com.rensaar.solarlayout.site.domain.ChangeInProgress
 import com.rensaar.solarlayout.site.domain.ChangeRefused
@@ -66,11 +67,20 @@ class SiteProblemsAdvice(
         return response
     }
 
-    @ExceptionHandler(ImportClosed::class)
-    fun handleClosed(request: WebRequest) = respond("site-import-closed", HttpStatus.CONFLICT, request)
-
-    @ExceptionHandler(ProjectHasSite::class)
-    fun handleProjectHasSite(request: WebRequest) = respond("project-has-site", HttpStatus.CONFLICT, request)
+    /** What the import, the project or its site is now refuses the change. */
+    @ExceptionHandler(ImportClosed::class, ProjectReadOnly::class, ProjectHasSite::class)
+    fun handleState(
+        ex: RuntimeException,
+        request: WebRequest,
+    ): ResponseEntity<ProblemDetail> {
+        val code =
+            when (ex) {
+                is ProjectReadOnly -> "project-archived"
+                is ProjectHasSite -> "project-has-site"
+                else -> "site-import-closed"
+            }
+        return respond(code, HttpStatus.CONFLICT, request)
+    }
 
     /** A change to a shape names it in the address, so a shape that is not there is a 404. */
     @ExceptionHandler(UnknownShape::class)

@@ -79,15 +79,13 @@ An **entity** has an identity that stays the same while its values change. 2 pro
 
 ### Value object
 
-A **value object** is defined only by its values and never changes: to change it, replace it. 2 values of 100 kW are the same value. Value objects carry most of the rules, and they make the model precise: `Power` in watts instead of a bare `Double`, `ProjectDetails` instead of 4 loose strings.
+A **value object** is defined only by its values and never changes: to change it, replace it. 2 values of 100 kW are the same value. Value objects carry most of the rules, and they make the model precise: `Power` in watts instead of a bare `Double`, `ProjectDetails` instead of 3 loose strings.
 
 ```kotlin
 // A value object that checks its own rules when it is built
 // (backend/contexts/project/domain/.../Project.kt).
-val details = ProjectDetails.of(name = "Bhadla 300", contractedCapacityAc = Power(300e6))
+val details = ProjectDetails.of(name = "Bhadla 300", notes = "Land survey due in January.")
 ```
-
-The example is today's code: ADR 030 put the contracted capacity on Project, and the Site interview questions where it belongs (Site B2, B3). It shows the pattern, not a settled model.
 
 Prefer a value object whenever identity does not matter. Most models have far more value objects than entities.
 

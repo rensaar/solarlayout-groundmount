@@ -68,7 +68,7 @@ classDiagram
     class ProjectDetails {
       <<value object>>
       String name
-      Power contractedCapacityAc [0..1]
+      String notes [0..1]
     }
     class ProjectRepository {
       <<repository>>

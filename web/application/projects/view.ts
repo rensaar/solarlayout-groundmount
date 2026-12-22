@@ -17,6 +17,21 @@ export function powerOf(megawatts: number | undefined): Power | undefined {
     : { value: Math.round(megawatts * WATTS_PER_MEGAWATT), unit: "W" };
 }
 
+/** What the caller may do with a project, from the permissions the API sends. */
+export interface ProjectRights {
+  archive: boolean;
+  restore: boolean;
+  delete: boolean;
+}
+
+export function projectRights(permissions: readonly string[]): ProjectRights {
+  return {
+    archive: permissions.includes("project:archive"),
+    restore: permissions.includes("project:restore"),
+    delete: permissions.includes("project:delete"),
+  };
+}
+
 const figures = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 3 });
 
 /** "50 MW", "1,234.5 MW": Indian grouping, a space before the unit. */

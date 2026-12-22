@@ -1,6 +1,7 @@
 import { AppShell, ToastProvider, ToastViewport } from "@rensaar/ui";
 import { AccountControl } from "@/components/account-control";
 import { AppSidebar } from "@/components/app-sidebar";
+import { Notices } from "@/components/notices";
 import { messages } from "@/lib/messages";
 
 // The signed-in app, in the App shell: the sidebar on desktop, a sheet behind
@@ -9,15 +10,17 @@ import { messages } from "@/lib/messages";
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <ToastProvider>
-      <AppShell
-        sidebar={<AppSidebar />}
-        account={<AccountControl />}
-        navLabel={messages.nav.main}
-        closeLabel={messages.nav.closeMenu}
-        skipLinkLabel={messages.nav.skipToContent}
-      >
-        {children}
-      </AppShell>
+      <Notices>
+        <AppShell
+          sidebar={<AppSidebar />}
+          account={<AccountControl />}
+          navLabel={messages.nav.main}
+          closeLabel={messages.nav.closeMenu}
+          skipLinkLabel={messages.nav.skipToContent}
+        >
+          {children}
+        </AppShell>
+      </Notices>
       <ToastViewport />
     </ToastProvider>
   );

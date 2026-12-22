@@ -15,43 +15,84 @@ import {
   TableRow,
   TableWrap,
 } from "@rensaar/ui";
-import { Plus } from "lucide-react";
+import { Archive, Plus } from "lucide-react";
 import { SiteBoundaryArt } from "@solarlayout/ui/site/site-boundary-art";
-import { fill, formatDate, formatMegawatts } from "@/application/projects/view";
+import {
+  fill,
+  formatDate,
+  formatMegawatts,
+  type ProjectRights,
+} from "@/application/projects/view";
 import { CursorPager } from "@/components/cursor-pager";
-import type { Project, ProjectPage } from "@/domain/project";
+import type { Project, ProjectPage, ProjectState } from "@/domain/project";
 import { messages } from "@/lib/messages";
-import { projectPath } from "@/lib/routes";
+import { projectPath, projectsPath } from "@/lib/routes";
 import { ProjectMenu } from "./project-menu";
 
 const m = messages.projects;
 
 const capacityOf = (p: Project, notSet: string) =>
-  p.contractedCapacityAc
-    ? formatMegawatts(p.contractedCapacityAc, m.megawatts)
+  p.contract?.capacityAc
+    ? formatMegawatts(p.contract.capacityAc, m.megawatts)
     : notSet;
 
+// The archived list shows when a project was archived, the other one when it
+// last changed.
+const LISTS = {
+  active: {
+    column: m.updated,
+    on: m.updatedOn,
+    dateOf: (p: Project) => p.updatedAt,
+    empty: { title: m.states.noActive, text: m.states.noActiveText },
+  },
+  archived: {
+    column: m.archived,
+    on: m.archivedOn,
+    dateOf: (p: Project) => p.archivedAt ?? p.updatedAt,
+    empty: { title: m.states.noArchived, text: m.states.noArchivedText },
+  },
+};
+
+/** An organisation's first visit: it has no project, active or archived. */
+export function NoProjects() {
+  return (
+    <Card>
+      <EmptyState
+        art={<SiteBoundaryArt />}
+        title={m.emptyTitle}
+        description={m.emptyText}
+        action={<NewProjectButton />}
+        titleLevel={2}
+      />
+    </Card>
+  );
+}
+
 /**
- * The caller's projects, newest first: a record list on phones and a table
+ * The caller's active or archived projects, newest first: a record list on phones and a table
  * from tablet up, as the design system's Record list card asks, with a link
  * to the next page while there is one. A row's menu is in the table only.
  */
 export function ProjectList({
+  state,
   page,
   paged,
+  can,
 }: {
+  state: ProjectState;
   page: ProjectPage;
   /** Whether this is a later page, so the first is a link away. */
   paged: boolean;
+  can: ProjectRights;
 }) {
+  const { column, on, dateOf, empty } = LISTS[state];
   if (page.items.length === 0 && !paged)
     return (
       <Card>
         <EmptyState
-          art={<SiteBoundaryArt />}
-          title={m.emptyTitle}
-          description={m.emptyText}
-          action={<NewProjectButton />}
+          icon={Archive}
+          title={empty.title}
+          description={empty.text}
           titleLevel={2}
         />
       </Card>
@@ -60,10 +101,13 @@ export function ProjectList({
     paged || page.nextCursor ? (
       <CursorPager
         words={m}
-        first={paged ? "/projects" : undefined}
+        first={paged ? projectsPath(state) : undefined}
         next={
           page.nextCursor
-            ? { pathname: "/projects", query: { cursor: page.nextCursor } }
+            ? {
+                pathname: "/projects",
+                query: { state, cursor: page.nextCursor },
+              }
             : undefined
         }
       />
@@ -82,7 +126,7 @@ export function ProjectList({
               }
               meta={[
                 capacityOf(p, m.capacityNotSet),
-                fill(m.updatedOn, { date: formatDate(p.updatedAt) }),
+                fill(on, { date: formatDate(dateOf(p)) }),
               ]}
             />
           ))}
@@ -95,7 +139,7 @@ export function ProjectList({
             <TableRow>
               <TableHeaderCell>{m.name}</TableHeaderCell>
               <TableHeaderCell numeric>{m.capacity}</TableHeaderCell>
-              <TableHeaderCell numeric>{m.updated}</TableHeaderCell>
+              <TableHeaderCell numeric>{column}</TableHeaderCell>
               <TableHeaderCell>
                 <span className="sr-only">{m.actions}</span>
               </TableHeaderCell>
@@ -109,13 +153,13 @@ export function ProjectList({
                 </TableCell>
                 <TableCell
                   numeric
-                  className={p.contractedCapacityAc ? undefined : "text-muted"}
+                  className={p.contract?.capacityAc ? undefined : "text-muted"}
                 >
                   {capacityOf(p, m.notSet)}
                 </TableCell>
-                <TableCell numeric>{formatDate(p.updatedAt)}</TableCell>
+                <TableCell numeric>{formatDate(dateOf(p))}</TableCell>
                 <TableCell actions>
-                  <ProjectMenu id={p.id} name={p.name} />
+                  <ProjectMenu project={p} can={can} />
                 </TableCell>
               </TableRow>
             ))}

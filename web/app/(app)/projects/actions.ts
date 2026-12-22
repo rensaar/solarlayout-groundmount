@@ -2,17 +2,22 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { fill, powerOf } from "@/application/projects/view";
-import type { FieldProblem } from "@/application/projects/ports";
-import type { Project, ProjectInput } from "@/domain/project";
+import type { z } from "zod";
+import { fill } from "@/application/projects/view";
+import type {
+  ChangeOutcome,
+  FieldProblem,
+  Refusal,
+} from "@/application/projects/ports";
+import type { Project, ProjectField } from "@/domain/project";
 import { messages } from "@/lib/messages";
-import { projectPath } from "@/lib/routes";
+import { projectPath, sitePath } from "@/lib/routes";
 import {
   firstErrors,
   newProjectSchema,
   projectChangeSchema,
-  projectFormSchema,
-  type ProjectFormField,
+  projectRefSchema,
+  sectionSchemas,
 } from "@/lib/validation/project";
 import * as projects from "@/server/projects";
 
@@ -22,13 +27,10 @@ import * as projects from "@/server/projects";
 
 const m = messages.projects.form;
 
-const FIELDS = projectFormSchema.keyof().options;
-
 /** Why a project was not created or changed: by field, or for all of it. */
-export type ProjectFormErrors = Partial<
-  Record<ProjectFormField | "form", string>
->;
+export type ProjectFormErrors = Partial<Record<ProjectField | "form", string>>;
 
+/** A form that was not saved, for a reason in the form itself. */
 export interface NotSaved {
   ok: false;
   errors: ProjectFormErrors;
@@ -36,39 +38,47 @@ export interface NotSaved {
   stale?: true;
 }
 
-type Read =
-  { ok: true; input: ProjectInput } | { ok: false; errors: ProjectFormErrors };
-
-function read(fields: unknown): Read {
-  const parsed = projectFormSchema.safeParse(fields);
-  if (!parsed.success)
-    return { ok: false, errors: firstErrors<ProjectFormField>(parsed.error) };
-  const { contractedCapacityAc, ...details } = parsed.data;
-  return {
-    ok: true,
-    input: { ...details, contractedCapacityAc: powerOf(contractedCapacityAc) },
-  };
+/** What the project is now refuses the change. The page is read again. */
+export interface Refused {
+  ok: false;
+  refusal: { title: string; text: string };
 }
 
-const isField = (name: string): name is ProjectFormField =>
-  (FIELDS as readonly string[]).includes(name);
+const FIELDS = [
+  ...sectionSchemas.details.keyof().options,
+  ...sectionSchemas.contract.keyof().options,
+];
+
+const fieldOf = (path: string) =>
+  FIELDS.find((field) => path === field || path === `contract.${field}`);
 
 /** The backend's broken rules, in the catalog's words, by field. */
 function problemsByField(problems: FieldProblem[]): ProjectFormErrors {
   const errors: ProjectFormErrors = {};
-  for (const p of problems) {
-    const field = isField(p.field) ? p.field : "form";
-    errors[field] ??= fill(m.errors[p.code], { limit: p.limit ?? 0 });
-  }
+  for (const p of problems)
+    errors[fieldOf(p.field) ?? "form"] ??= fill(m.errors[p.code], {
+      limit: p.limit ?? 0,
+    });
   return errors;
 }
 
 /** Creates a project, then opens its page; only a refusal comes back. */
 export async function createProject(request: unknown): Promise<NotSaved> {
   const { fields, idempotencyKey } = newProjectSchema.parse(request);
-  const form = read(fields);
-  if (!form.ok) return form;
-  const outcome = await projects.createProject(form.input, idempotencyKey);
+  const details = sectionSchemas.details.safeParse(fields);
+  const contract = sectionSchemas.contract.safeParse(fields);
+  if (!details.success || !contract.success)
+    return {
+      ok: false,
+      errors: {
+        ...(details.error && firstErrors<ProjectField>(details.error)),
+        ...(contract.error && firstErrors<ProjectField>(contract.error)),
+      },
+    };
+  const outcome = await projects.createProject(
+    { ...details.data, contract: contract.data },
+    idempotencyKey,
+  );
   if (outcome.ok) redirect(projectPath(outcome.project.id));
   return {
     ok: false,
@@ -79,26 +89,85 @@ export async function createProject(request: unknown): Promise<NotSaved> {
   };
 }
 
-/** Replaces a project's fields: a field left empty is cleared. */
-export async function updateProject(
+/** Every page that shows the project, or lists it, is read again. */
+function changed(id: string) {
+  revalidatePath("/projects");
+  revalidatePath(projectPath(id));
+  revalidatePath(sitePath(id));
+}
+
+function refused(id: string, reason: Refusal): Refused {
+  changed(id);
+  return { ok: false, refusal: messages.projects.refusals[reason] };
+}
+
+type Saved = { ok: true; project: Project } | NotSaved | Refused;
+
+/** Saves 1 section of a project: a field left empty is cleared. */
+async function saveSection<S extends z.ZodObject>(
   request: unknown,
-): Promise<{ ok: true; project: Project } | NotSaved> {
-  const { id, version, fields } = projectChangeSchema.parse(request);
-  const form = read(fields);
-  if (!form.ok) return form;
-  const outcome = await projects.updateProject(id, version, form.input);
+  section: S,
+  save: (
+    project: { id: string; version: number },
+    fields: z.infer<S>,
+  ) => Promise<ChangeOutcome>,
+): Promise<Saved> {
+  const { project, fields } = projectChangeSchema.parse(request);
+  const form = section.safeParse(fields);
+  if (!form.success)
+    return { ok: false, errors: firstErrors<ProjectField>(form.error) };
+  const outcome = await save(project, form.data);
   if (outcome.ok) {
-    // The page's heading and its date of the last save.
-    revalidatePath(projectPath(id));
-    return { ok: true, project: outcome.project };
+    changed(project.id);
+    return outcome;
   }
-  if (outcome.reason === "stale")
-    return { ok: false, errors: { form: m.stale }, stale: true };
-  return {
-    ok: false,
-    errors:
-      outcome.reason === "invalid"
-        ? problemsByField(outcome.problems)
-        : { form: m.denied },
-  };
+  switch (outcome.reason) {
+    case "invalid":
+      return { ok: false, errors: problemsByField(outcome.problems) };
+    case "stale":
+      return { ok: false, errors: { form: m.stale }, stale: true };
+    case "denied":
+      return { ok: false, errors: { form: m.denied } };
+    default:
+      return refused(project.id, outcome.reason);
+  }
+}
+
+export async function updateDetails(request: unknown): Promise<Saved> {
+  return saveSection(request, sectionSchemas.details, projects.updateDetails);
+}
+
+export async function updateContract(request: unknown): Promise<Saved> {
+  return saveSection(request, sectionSchemas.contract, projects.updateContract);
+}
+
+/** Archives, restores or deletes a project, or says why its state did not change. */
+async function move(
+  request: unknown,
+  to: (project: {
+    id: string;
+    version: number;
+  }) => Promise<ChangeOutcome<object>>,
+): Promise<{ ok: true } | Refused> {
+  const project = projectRefSchema.parse(request);
+  const outcome = await to(project);
+  if (outcome.ok) {
+    changed(project.id);
+    return { ok: true };
+  }
+  if (outcome.reason === "invalid")
+    throw new Error(`Unexpected answer to a change of ${project.id}`);
+  return refused(project.id, outcome.reason);
+}
+
+export async function archiveProject(request: unknown) {
+  return move(request, projects.archiveProject);
+}
+
+export async function restoreProject(request: unknown) {
+  return move(request, projects.restoreProject);
+}
+
+export async function deleteProject(request: unknown) {
+  return move(request, projects.deleteProject);
 }
