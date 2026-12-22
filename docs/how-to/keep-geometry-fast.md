@@ -39,7 +39,7 @@ Code works for all 3, and nothing is built for more than the largest. Later cont
 ## 5. Checks: cheap, and only where they matter
 
 - **Everyday tests use small, drawn shapes.** New code is not tested against the largest file by default.
-- **A growth test, only for an algorithm that can grow badly.** Run it at n and at 2n, with n of about 1,000, and count the work: pairs compared, or bytes allocated. The second is at most 2.5 times the first. It uses no clock, so it does not fail on a busy machine.
+- **A growth test, only for an algorithm that can grow badly.** Run it at n and at 2n, with n of about 1,000, and count the work: pairs compared, or bytes allocated. The second is at most 2.5 times the first. It uses no clock. Count bytes several times for each size and compare the least counts: the compiler removes allocations from code that runs often, so 1 count can be twice another for the same work.
 - **1 test opens the largest file:** the one in `SiteApiTest` that exists today. A new context may add 1 of its own. Nothing else reads that file in `make verify`, except tests of what it holds.
 - **All growth tests together add at most 10 seconds to `make verify`.** When they pass that, remove or shrink one before adding another.
 - **By hand, when an algorithm is new or changed:** run it once on the largest file and write the time and the memory in the pull request. It is not a job, and there is no nightly run.
