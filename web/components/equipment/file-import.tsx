@@ -34,11 +34,22 @@ type Step =
   | { state: "failed"; file?: File; message: string }
   | { state: "done"; file: File };
 
+/** A file in storage, and the key of the request that reads it. */
+interface StoredFile {
+  key: string;
+  fileName: string;
+  idempotencyKey: string;
+}
+
+/** Whether a person chose the same file again. The browser gives a new object for it. */
+const isSame = (a: File, b: File) =>
+  a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+
 /**
  * 1 PVsyst file, sent straight from the browser to storage through a URL the
  * API signs for its exact size (ADR 033), then read by the backend into an
- * item or a revision. An import carries an Idempotency-Key: a retry of the
- * same file reuses it, so it makes 1 item.
+ * item or a revision. An import carries an Idempotency-Key. When it gives no
+ * answer, the same file sent again repeats that request, so it makes 1 item.
  */
 export function FileImport({
   kind,
@@ -60,11 +71,18 @@ export function FileImport({
   const k = e.kinds[kind];
   const router = useRouter();
   const [step, setStep] = useState<Step>({ state: "idle" });
-  const key = useRef<{ file: File; value: string } | null>(null);
+  const unanswered = useRef<{ file: File; request: StoredFile } | null>(null);
   // Next.js keeps this page's state while it is hidden (Cache Components), and
   // an import leaves it by a redirect, mid-upload. The upload goes back to
-  // idle as the page hides, so a person who comes back can send a file.
-  useLayoutEffect(() => () => setStep({ state: "idle" }), []);
+  // idle as the page hides, so a person who comes back can send a file, also
+  // the same one, as a new item.
+  useLayoutEffect(
+    () => () => {
+      setStep({ state: "idle" });
+      unanswered.current = null;
+    },
+    [],
+  );
 
   async function upload(file: File) {
     if (file.size === 0)
@@ -76,49 +94,54 @@ export function FileImport({
         message: fill(u.tooLarge, { limit: formatFileSize(limit) }),
       });
     setStep({ state: "uploading", file });
-    const target = await sent(actions.startUpload)({
-      kind,
-      fileName: file.name,
-      sizeBytes: file.size,
-    });
-    if (!target) return setStep({ state: "idle" });
-    if (!target.ok)
-      return setStep({ state: "failed", file, message: target.message });
-    const stored = await fetch(target.value.url, {
-      method: "PUT",
-      headers: target.value.headers,
-      body: file,
-    }).then(
-      (r) => r.ok,
-      () => false,
-    );
-    if (!stored) return setStep({ state: "failed", file, message: u.notSent });
+    const again = unanswered.current;
+    const stored =
+      again && isSame(again.file, file) ? again.request : await store(file);
+    if (!stored) return;
     setStep({ state: "reading", file });
-    const ref = { key: target.value.key, fileName: file.name };
-    let result: StepResult | undefined;
-    if (mode.kind === "import") {
-      if (key.current?.file !== file)
-        key.current = { file, value: crypto.randomUUID() };
-      result = await sent(actions.importFile)({
-        kind,
-        ...ref,
-        idempotencyKey: key.current.value,
-      });
-    } else {
-      result = await sent(actions.reviseItem)({
-        kind,
-        id: mode.id,
-        version: mode.version,
-        ...ref,
-      });
-    }
+    unanswered.current = { file, request: stored };
+    const { idempotencyKey, ...ref } = stored;
+    const result =
+      mode.kind === "import"
+        ? await sent(actions.importFile)({ kind, ...ref, idempotencyKey })
+        : await sent(actions.reviseItem)({
+            kind,
+            id: mode.id,
+            version: mode.version,
+            ...ref,
+          });
     if (!result) return setStep({ state: "idle" });
+    unanswered.current = null;
     // A successful import redirects; a revision stays on the item's page.
     if (!result.ok)
       return setStep({ state: "failed", file, message: result.message });
     setStep({ state: "done", file });
     router.refresh();
     onDone?.();
+  }
+
+  /** Sends the file to storage. Undefined when it is not there, and the page says why. */
+  async function store(file: File): Promise<StoredFile | undefined> {
+    const target = await sent(actions.startUpload)({
+      kind,
+      fileName: file.name,
+      sizeBytes: file.size,
+    });
+    if (!target) return void setStep({ state: "idle" });
+    if (!target.ok)
+      return void setStep({ state: "failed", file, message: target.message });
+    const { url, headers, key } = target.value;
+    const stored = await fetch(url, {
+      method: "PUT",
+      headers,
+      body: file,
+    }).then(
+      (r) => r.ok,
+      () => false,
+    );
+    if (!stored)
+      return void setStep({ state: "failed", file, message: u.notSent });
+    return { key, fileName: file.name, idempotencyKey: crypto.randomUUID() };
   }
 
   // The reason a file failed shows once, in the drop zone's alert, which is

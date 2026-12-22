@@ -67,8 +67,10 @@ you use a Next.js API.
   one is lost. A component sends each action through `lib/send.ts`: import it
   from the folder's `actions.ts` (`components/site/actions.ts`), or wrap one
   from the `actions` prop in `sent()`, or in `read()` when it only reads.
-  ESLint enforces this. An action that could not be sent answers `undefined`,
-  and the person was told: leave the page as it is.
+  ESLint enforces this. An action that could not be sent, or failed on its way,
+  answers `undefined`, and the person was told: leave the page as it is. It
+  may have been carried out, so a retry repeats the same request: the same
+  version, or the same Idempotency-Key with the same body.
 
 ## Routes and screens
 

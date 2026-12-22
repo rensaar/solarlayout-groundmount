@@ -58,7 +58,7 @@ export function useSiteEdit(projectId: string) {
           projectId,
           idempotencyKey: key.current,
           target,
-          // An edit opens its page; the person is still here when it was not sent.
+          // An edit opens its page; the person is still here when it gave no answer.
         }).then(stay),
       ),
     );
