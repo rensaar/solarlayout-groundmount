@@ -10,7 +10,8 @@ import {
   useImagery,
 } from ".";
 import { besideDrawing } from "./beside-drawing";
-import { anchorOf, areaOf, contains, cornerOf } from "./geometry";
+import { circleAround } from "./drawing";
+import { anchorOf, areaOf, boundsOf, contains, cornerOf } from "./geometry";
 
 const square = (x: number, y: number, side: number): MapPosition[] => [
   [x, y],
@@ -64,6 +65,18 @@ it("never fits closer than 1 : 500", () => {
     ).toBeCloseTo(500);
 });
 
+it("draws a point's circle at its width on the ground", () => {
+  const width = 12;
+  // Away from the equator, a degree of longitude is shorter than one of latitude.
+  const circle = circleAround([75.9, 17.7], width);
+  // A circle of 64 sides has 0.2% less area than a round one.
+  expect(areaOf(circle) / (Math.PI * (width / 2) ** 2)).toBeCloseTo(1, 2);
+  const [west, south, east, north] = boundsOf([circle])!;
+  const middle = (south + north) / 2;
+  const metres = ((east - west) * Math.PI * 6_371_008.8) / 180;
+  expect(metres * Math.cos((middle * Math.PI) / 180)).toBeCloseTo(width, 2);
+});
+
 describe("the buttons beside a drawing", () => {
   const buttons = { width: 240, height: 40 };
   const map = { width: 1000, height: 600 };
@@ -84,6 +97,15 @@ describe("the buttons beside a drawing", () => {
     expect(place([500, 300], [400, 280])).toEqual([516, 280]);
     expect(place([500, 300], [600, 280])).toEqual([244, 280]);
     expect(place([500, 300], [480, 200])).toEqual([380, 316]);
+  });
+
+  it("keep their side for a corner between 2 pixels", () => {
+    // Where the sum passes a power of 2, it is rounded.
+    for (let part = 0; part < 1; part += 0.01) {
+      const [x, y] = [500 + part, 245 + part];
+      expect(place([x, 300], [400, 299])[0]).toBeCloseTo(x + 16);
+      expect(place([500, y], [499, 150])[1]).toBeCloseTo(y + 16);
+    }
   });
 
   it("take another side where the map ends", () => {

@@ -38,14 +38,19 @@ import { formatCount } from "../../lib/count";
 import { useMergedRefs } from "../../lib/refs";
 import { fill, plural } from "../../lib/words";
 import {
+  addDrawImages,
+  drawStyle,
   fitPadding,
   fitTo,
   ImageryStatus,
   MapAttribution,
   MapCompass,
+  type MapDrawing,
+  MapDrawTools,
   type MapImagery,
   MapMessage,
   type MapMessageProps,
+  messageShows,
   type MapTokens,
   MapZoom,
   readMapTokens,
@@ -53,13 +58,20 @@ import {
   setFeatures,
   startZoom,
   useCanvasSize,
+  useDrawing,
   useImagery,
   useMap,
   zoomForScale,
 } from "../../map-base";
 import { anchorOf, boundsOf, distance, touches } from "../../map-base/geometry";
 import { describeShape } from "./describe";
-import { extentOf, featuresOf, markerOf, type SiteMapView } from "./map-data";
+import {
+  extentOf,
+  featuresOf,
+  markerOf,
+  type SiteMapView,
+  typeIcon,
+} from "./map-data";
 import { MARKER_IMAGES } from "./map-icons";
 import {
   type Buildable,
@@ -78,7 +90,7 @@ import {
   PickStatus,
   type SiteMapLayers,
 } from "./SiteMapChrome";
-import type { ShapeGeometry, ShapeUse, SiteShape } from "./types";
+import type { ObstacleType, ShapeGeometry, ShapeUse, SiteShape } from "./types";
 import type { SiteMapWords } from "./words";
 
 export type SiteMapTool = "pan" | "select";
@@ -107,6 +119,12 @@ export interface SiteMapHandle {
    * when a checkbox of the list was used. Elsewhere it does nothing.
    */
   startSelecting: () => void;
+}
+
+/** An obstacle being drawn on the map. */
+export interface SiteMapDrawing extends Omit<MapDrawing, "marker"> {
+  /** What it is, for the marker of a point. */
+  obstacleType: ObstacleType;
 }
 
 export interface SiteMapProps extends Omit<
@@ -150,8 +168,13 @@ export interface SiteMapProps extends Omit<
   startAt?: readonly string[];
   /** Choosing a shape as the answer to something. */
   pick?: SiteMapPick;
+  /**
+   * What the person is drawing. The map then only draws: nothing on it is
+   * hovered, selected or marked. Keep the same object while it is the same.
+   */
+  drawing?: SiteMapDrawing;
   /** What the person can do next, over the map. It takes the place of what the imagery has to say. */
-  message?: MapMessageProps;
+  message?: Omit<MapMessageProps, "aside">;
   /** What a fix would do. */
   preview?: SiteMapPreview;
   /** Outlines drawn over the shapes with their names, such as the suggested ones being chosen. Keep the same array while it is the same. */
@@ -214,6 +237,9 @@ const MANY = 500;
 /** From this zoom on, every shape has its full look and its name. */
 const DETAIL = Number.parseFloat(component["map-detail-zoom"]);
 
+/** The map's own keys that also work while a person draws: zoom, and Fit. */
+const DRAWING_KEYS = new Set(["+", "=", "-", "_", "−", "f"]);
+
 interface Press {
   id: number;
   x: number;
@@ -271,6 +297,7 @@ export function SiteMap({
   buildable,
   onMark,
   pick,
+  drawing,
   message,
   startAt,
   preview,
@@ -293,7 +320,7 @@ export function SiteMap({
   const { compact, short, tight } = useCanvasSize(own);
 
   // Where each tap adds or removes a shape, a phone needs no area box.
-  const tools = offered && !(toggles && compact && short);
+  const tools = offered && !drawing && !(toggles && compact && short);
   const [ownTool, setOwnTool] = useState<SiteMapTool>("pan");
   const tool = tools ? (toolProp ?? ownTool) : "pan";
   const setTool = (next: SiteMapTool) => {
@@ -329,23 +356,38 @@ export function SiteMap({
   const showsImagery = wantsImagery && !imageryBroken;
   const { labels, leftOut } = layers;
   const content = useCallback(
-    (t: MapTokens) =>
-      siteStyle(t, {
+    (t: MapTokens) => {
+      const site = siteStyle(t, {
         imagery: showsImagery,
         labels,
         leftOut,
         preview: previewing,
-      }),
+      });
+      const drawn = drawStyle(t, {
+        edge: "color-map-obstacle",
+        pattern: "hatch",
+      });
+      return {
+        sources: { ...site.sources, ...drawn.sources },
+        layers: [...site.layers, ...drawn.layers],
+      };
+    },
     [showsImagery, labels, leftOut, previewing],
   );
+  const first = useMemo(
+    () => shapes.flatMap((s) => extentOf(s, view)),
+    [shapes, view],
+  );
+  const names = useMemo(() => shapes.map((s) => s.label ?? s.name), [shapes]);
   const { map, failed, camera, bounds } = useMap(host, {
     imagery: showsImagery ? imagery : undefined,
     content,
     addImages: (on: MapLibre, t: MapTokens) => {
       if (icons.current) addImages(on, t, icons.current);
+      addDrawImages(on, t);
     },
-    first: shapes.flatMap((s) => extentOf(s, view)),
-    labels: shapes.map((s) => s.label ?? s.name),
+    first,
+    labels: names,
   });
   const tiles = useImagery(map, wantsImagery ? imagery.tiles : undefined);
   if (tiles.broken !== imageryBroken) setImageryBroken(tiles.broken);
@@ -357,6 +399,19 @@ export function SiteMap({
   const [said, setSaid] = useState("");
   const press = useRef<Press | null>(null);
   const pointers = useRef(new Set<number>());
+
+  const { obstacleType } = drawing ?? {};
+  const drawn = useMemo(
+    () =>
+      drawing && obstacleType
+        ? { ...drawing, marker: typeIcon(obstacleType) }
+        : undefined,
+    [drawing, obstacleType],
+  );
+  const draw = useDrawing(map, surface, drawn);
+  // What the pointer was on stands down.
+  if (drawing && hovered !== undefined) setHovered(undefined);
+  if (drawing && stepped !== undefined) setStepped(undefined);
 
   // --- What is drawn -------------------------------------------------------
 
@@ -410,21 +465,21 @@ export function SiteMap({
 
   // Its parts are drawn in its place.
   const previewed = preview && "keep" in preview ? preview.shape : undefined;
-  const drawn = useRef(new Set<string>());
+  const picked = useRef(new Set<string>());
   useEffect(() => {
     if (!map) {
-      drawn.current = new Set();
+      picked.current = new Set();
       return;
     }
     const next = new Set(selected);
     if (previewed) next.delete(previewed);
-    for (const id of drawn.current)
+    for (const id of picked.current)
       if (!next.has(id))
         map.removeFeatureState({ source: SHAPES, id }, "selected");
     for (const id of next)
-      if (!drawn.current.has(id))
+      if (!picked.current.has(id))
         map.setFeatureState({ source: SHAPES, id }, { selected: true });
-    drawn.current = next;
+    picked.current = next;
   }, [map, selected, previewed]);
 
   // Its tag says its name, so its label stands down.
@@ -810,6 +865,10 @@ export function SiteMap({
 
   const act = (event: KeyboardEvent): boolean => {
     if (!map) return false;
+    if (drawing) {
+      if (draw.onKey(event)) return true;
+      if (!DRAWING_KEYS.has(event.key.toLowerCase())) return false;
+    }
     const { clientWidth: width, clientHeight: height } = map.getContainer();
     const pan = (x: number, y: number) => {
       map.panBy([(x * width) / 4, (y * height) / 4], { duration: FLIGHT });
@@ -978,27 +1037,33 @@ export function SiteMap({
         // One tab stop, with keys of its own: a map is worked, not read.
         tabIndex={0}
         onKeyDown={onKeyDown}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={(event) => {
-          pointers.current.delete(event.pointerId);
-          letGo();
-        }}
-        onPointerLeave={() => {
-          setHovered(undefined);
-        }}
+        {...(drawing
+          ? draw.handlers
+          : {
+              onPointerDown,
+              onPointerMove,
+              onPointerUp,
+              onPointerCancel: (event) => {
+                pointers.current.delete(event.pointerId);
+                letGo();
+              },
+              onPointerLeave: () => {
+                setHovered(undefined);
+              },
+            })}
         className="peer absolute inset-0 outline-none"
       >
         <div
           ref={host}
           className={cn(
             "absolute inset-0 touch-none overflow-hidden select-none [&_canvas]:absolute [&_canvas]:top-0 [&_canvas]:left-0",
-            hovered !== undefined && !marquee
-              ? "cursor-pointer"
-              : tool === "select" || pick
-                ? "cursor-crosshair"
-                : "cursor-grab active:cursor-grabbing",
+            drawing && draw.over
+              ? "cursor-move"
+              : hovered !== undefined && !marquee
+                ? "cursor-pointer"
+                : drawing || tool === "select" || pick
+                  ? "cursor-crosshair"
+                  : "cursor-grab active:cursor-grabbing",
           )}
         />
         {markAt && !marquee ? (
@@ -1080,7 +1145,12 @@ export function SiteMap({
           {pick.prompt}
         </PickStatus>
       ) : null}
-      {message ? <MapMessage {...message} /> : null}
+      {message ? (
+        <MapMessage {...message} aside={short && compact && !!drawing} />
+      ) : null}
+      {map && drawn ? (
+        <MapDrawTools map={map} drawing={drawn} state={draw} />
+      ) : null}
       <ImageryStatus
         words={words.imagery}
         state={
@@ -1104,7 +1174,13 @@ export function SiteMap({
           below,
         )}
       >
-        <div className="pointer-events-auto grid min-w-0 justify-items-start gap-2">
+        {/* On a narrow map the buttons of a drawing are here. */}
+        <div
+          className={cn(
+            "pointer-events-auto grid min-w-0 justify-items-start gap-2",
+            drawing && compact && "invisible",
+          )}
+        >
           {/* A phone's map above a question has no room for it. */}
           {visible.length > MANY && !(compact && short) ? (
             <div className="flex items-center gap-2 rounded-md px-3 py-1.5 text-sm text-strong glass-chrome">
@@ -1137,7 +1213,8 @@ export function SiteMap({
             <MapZoom
               compact={compact}
               // A phone's map has no room for a message beside the column.
-              fitOnly={tight || (short && message?.text !== undefined)}
+              // While drawing they stay: not everyone can pinch.
+              fitOnly={tight || (short && !drawing && messageShows(message))}
               scale={scale}
               words={words}
               onScaleChange={(next) => {

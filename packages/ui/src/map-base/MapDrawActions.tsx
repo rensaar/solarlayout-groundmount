@@ -114,8 +114,9 @@ export function MapDrawActions({
   );
   if (beside) return group;
   return (
-    // On a narrow map it stops before the zoom column.
-    <div className="pointer-events-none absolute inset-x-3 bottom-map-foot z-sticky flex justify-center @max-tablet/map:bottom-map-foot-narrow @max-tablet/map:justify-start @max-tablet/map:pr-3">
+    // On a narrow map it stops before the zoom column. Until the map is wide,
+    // there is no room between the legend and the zoom, so it is above the zoom.
+    <div className="pointer-events-none absolute inset-x-3 bottom-map-foot z-sticky flex justify-center @max-wide/map:left-2/5 @max-wide/map:mb-16 @max-wide/map:justify-end @max-tablet/map:bottom-map-foot-narrow @max-tablet/map:left-3 @max-tablet/map:mb-0 @max-tablet/map:justify-start @max-tablet/map:pr-3">
       {group}
     </div>
   );

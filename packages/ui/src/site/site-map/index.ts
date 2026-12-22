@@ -9,6 +9,7 @@ export type {
 export { MapSwatch, type MapSwatchOf, type MapSwatchProps } from "./MapSwatch";
 export {
   SiteMap,
+  type SiteMapDrawing,
   type SiteMapHandle,
   type SiteMapProps,
   type SiteMapTool,
