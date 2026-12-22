@@ -2,8 +2,7 @@
 
 The Clerk development instance has 2 shared test users. People and agents use
 them to try the signed-in app locally. The tenant user is the one to use for
-tenant screens, and the end-to-end tests sign in as it. The staff user is for
-the staff admin screens and the `/v1/admin/**` API (ADR 013).
+tenant screens. The staff user is for the staff admin screens and the `/v1/admin/**` API (ADR 013).
 
 | What            | Tenant user                     | Staff user                                |
 | --------------- | ------------------------------- | ----------------------------------------- |
@@ -58,10 +57,8 @@ first; to be signed in as both at once, use a private window for 1 of them.
 
 ## In the end-to-end tests
 
-`web/e2e/test-user.ts` signs a test page in through a Clerk sign-in token,
-with no form and no code. That needs `CLERK_SECRET_KEY` in `.env`. The
-signed-in pages then read the mock API, so they show the contract's example
-IDs, not this user's.
+These users play no part there. The browser tests run without Clerk, with
+people of their own ([ADR 051](../adr/051-browser-tests-run-without-clerk.md)).
 
 ## If a user is missing
 

@@ -20,8 +20,10 @@ catalog:
   vitest: 5.1.2
 
 # Dependency install scripts: none needed (sharp's prebuilt binary is used;
-# core-js, from @clerk/ui, only prints a banner).
+# core-js, from @clerk/ui, only prints a banner; browser-tabs-lock, from
+# @clerk/clerk-js, only prints a message).
 allowBuilds:
+  browser-tabs-lock: false
   core-js: false
   esbuild: false
   sharp: false

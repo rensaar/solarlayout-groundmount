@@ -30,7 +30,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@clerk/testing": "2.3.19",
+    "@clerk/clerk-js": "6.50.6",
     "@playwright/test": "1.66.0",
     "@rensaar/eslint-config": "catalog:",
     "@tailwindcss/turbopack": "4.3.5",

@@ -96,6 +96,7 @@ const eslintConfig = defineConfig([
   globalIgnores([
     ".next/**",
     ".next-agent/**",
+    ".next-e2e/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
