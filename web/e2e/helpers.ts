@@ -69,7 +69,7 @@ export async function discardDraft(projectId: string) {
   const answer = await fetch(`${API_URL}/v1/site-imports/${draft}/discard`, {
     method: "POST",
   });
-  expect(answer.status).toBe(204);
+  expect(answer.status).toBe(200);
 }
 
 /** Starts an import in a project behind the page's back, as another person would. */

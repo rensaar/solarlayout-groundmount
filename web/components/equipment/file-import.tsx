@@ -6,6 +6,7 @@ import { DropZone, FileItem, FileList, formatFileSize } from "@rensaar/ui";
 import { fill } from "@/application/projects/view";
 import type { EquipmentKind } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
+import { opensPage } from "@/lib/opens-page";
 import type { StepResult, UploadTarget } from "@/server/equipment-steps";
 
 const e = messages.equipment;
@@ -137,7 +138,7 @@ export function FileImport({
         }
         onFiles={(files) => {
           const file = files[0];
-          if (file) void send(file);
+          if (file) void opensPage(send(file));
         }}
       />
       {"file" in step && step.file ? (

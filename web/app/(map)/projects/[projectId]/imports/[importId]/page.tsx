@@ -37,18 +37,23 @@ async function Review({
 }: PageProps<"/projects/[projectId]/imports/[importId]">) {
   const { projectId, importId } = await params;
   if (!IMPORT_ID.test(importId)) notFound();
-  const [review, project] = await Promise.all([
-    getReview(importId),
+  const [found, project] = await Promise.all([
+    getImport(importId),
     getProject(projectId),
   ]);
   // Another organisation's import, or one of another project, is not found.
-  if (review === null || review.now.import.projectId !== projectId) notFound();
+  if (found?.projectId !== projectId) notFound();
   // An archived project's draft waits until the project is restored: its page
   // says so.
   if (project?.state === "archived") redirect(projectPath(projectId));
   // A closed import has nothing left to review: its project shows the result.
-  if (review.now.import.state === "confirmed") redirect(sitePath(projectId));
-  if (review.now.import.state === "discarded") redirect(projectPath(projectId));
+  if (found.state === "confirmed") redirect(sitePath(projectId));
+  if (found.state === "discarded") redirect(projectPath(projectId));
+
+  // Every shape is read only for a draft that is open: this page is asked for
+  // once more as its draft is saved.
+  const review = await getReview(importId);
+  if (review === null) notFound();
 
   // Only a draft from a file has steps. One from the current revision opens
   // Edit site.

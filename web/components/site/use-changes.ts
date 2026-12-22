@@ -3,6 +3,7 @@
 import { startTransition, useEffect, useRef, useState } from "react";
 import type { ReviewStep } from "@/app/(app)/projects/site-actions";
 import type { PassedOver, SiteImport } from "@/domain/site";
+import { opensPage } from "@/lib/opens-page";
 
 /** 1 change to a draft, from the version it is at, with the draft as the last answer left it. With [left], it ended the draft, and the page goes on to another. */
 export type Change = (
@@ -74,7 +75,7 @@ export function useChanges(
         .finally(() => setWaiting((n) => n - 1));
       // A change that failed does not stop the ones after it.
       queue.current = turn.catch(() => undefined);
-      startTransition(() => turn);
+      startTransition(() => opensPage(turn));
     },
     failure,
     setFailure,
