@@ -66,6 +66,10 @@ the code differs, stop and ask.
   changing an algorithm, read
   [Keep geometry fast](docs/how-to/keep-geometry-fast.md). Its checks add at
   most 10 seconds to `make verify`.
+- **Calls and database reads.** 1 action makes a fixed number of calls, and 1
+  request a fixed number of database reads, whatever the size of the site. A
+  page never reads a whole list page by page
+  ([ADR 052](docs/adr/052-calls-and-database-reads-stay-fixed.md)).
 
 ## Domain models
 

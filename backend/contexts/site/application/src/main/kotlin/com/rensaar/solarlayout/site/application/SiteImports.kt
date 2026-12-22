@@ -286,33 +286,39 @@ class ListDraftShapes(
 }
 
 /**
- * 1 page of what confirming an import does to each plot and obstacle: first
- * those of the revision it started from, then the added ones.
+ * What confirming an import does to each plot and obstacle: first those of the
+ * revision it started from, then the added ones.
  */
 class ListSiteChanges(
     gate: ProjectGate,
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : SiteOperation<ListSiteChanges.Query, Page<Change>>(gate, Effect.READS, { Subject.OfImport(it.importId) }) {
-    /** The page after the first [after] changes, of the [kind] only when it is given. */
+) : SiteOperation<ListSiteChanges.Query, ListSiteChanges.Result>(gate, Effect.READS, {
+        Subject.OfImport(it.importId)
+    }) {
+    /** Every change, or only those of 1 [kind]. */
     data class Query(
         val importId: SiteImportId,
-        val after: Int,
-        val limit: Int,
         val kind: ChangeKind? = null,
+    )
+
+    /** The [changes] of the import at this [version]. */
+    data class Result(
+        val version: Long,
+        val changes: List<Change>,
     )
 
     override fun run(
         actor: Actor,
         command: Query,
-    ): Page<Change> {
+    ): Result {
         val (import, startedFrom) =
             ports.transactions.read {
                 val import = stores.imports.find(command.importId) ?: throw NotFound("site import ${command.importId}")
                 import to stores.startOf(import)
             }
         val changes = startedFrom?.let(import::changesAgainst).orEmpty().filter { command.kind in setOf(null, it.kind) }
-        return Page.of(changes.drop(command.after), command.limit)
+        return Result(import.version, changes)
     }
 }
 

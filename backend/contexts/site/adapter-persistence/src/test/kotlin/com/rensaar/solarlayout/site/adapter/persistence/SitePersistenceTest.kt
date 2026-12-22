@@ -401,11 +401,9 @@ class SitePersistenceTest {
         read(tenant) { revisions.find(first.site.id, 1) } shouldBe first.revision
         read(tenant) { revisions.find(first.site.id, 2) } shouldBe second.revision
         read(tenant) { revisions.summary(first.site.id, 2) } shouldBe SiteRevisionSummary.of(second.revision)
-        read(tenant) { revisions.page(first.site.id, null, 1) }.items shouldContainExactly
-            listOf(SiteRevisionSummary.of(second.revision))
-        read(tenant) { revisions.page(first.site.id, 2, 1) }.items.map { it.number } shouldContainExactly listOf(1)
         shouldThrow<StaleVersion> { inTenant(tenant) { sites.revise(second, user) } }
-        read(tenant) { revisions.page(first.site.id, null, 10) }.items.size shouldBe 2
+        read(tenant) { revisions.summaries(first.site.id) } shouldContainExactly
+            listOf(second, first).map { SiteRevisionSummary.of(it.revision) }
     }
 
     @Test
@@ -503,7 +501,7 @@ class SitePersistenceTest {
         read(b) { sites.find(site.site.id) }.shouldBeNull()
         read(b) { sites.ofProject(project) }.shouldBeNull()
         read(b) { revisions.find(site.site.id, 1) }.shouldBeNull()
-        read(b) { revisions.page(site.site.id, null, 10) }.items.shouldBeEmpty()
+        read(b) { revisions.summaries(site.site.id) }.shouldBeEmpty()
         shouldThrowAny { inTenant(b) { imports.replace(draft.discard(now()), user) } }
         shouldThrowAny { inTenant(b) { imports.add(draft(a, project, listOf(shape("B"))), key, user) } }
         read(a) { imports.page(project, null, PageRequest(null, 10)) }.items.map { it.id } shouldContainExactly

@@ -224,7 +224,7 @@ The API is contract-first: the OpenAPI 3.1 document is written and reviewed befo
 | Validation            | 422 with a field-level list in the Problem Details `errors` extension.                                                                                                                                                                          |
 | Concurrency           | `ETag` on every aggregate; `If-Match` required on `PUT`, `PATCH` and `DELETE`; 412 on a mismatch.                                                                                                                                               |
 | Idempotency           | `Idempotency-Key` header accepted on every `POST` that creates; replays return the first response.                                                                                                                                              |
-| Pagination            | Cursor based (`cursor`, `limit`, default 50, maximum 200), with a `next` link.                                                                                                                                                                  |
+| Pagination            | Cursor based (`cursor`, `limit`, default 50, maximum 200), with a `next` link. A list that a page shows whole comes in 1 read ([ADR 052](../adr/052-calls-and-database-reads-stay-fixed.md)).                                                   |
 | Filtering and sorting | Explicit, documented query parameters per resource. No generic query language.                                                                                                                                                                  |
 | IDs                   | TypeID strings only; the API never exposes a raw UUID or a database key.                                                                                                                                                                        |
 | Time and units        | ISO 8601 UTC timestamps. Quantities as objects with SI values, for example `{"value": 2400000, "unit": "W"}`.                                                                                                                                   |
@@ -486,6 +486,7 @@ The first 20 decisions, and ADR 050, which binds all later work. Each is an ADR 
 | 019 | `@rensaar/ui` as the only UI source; Rensaar Voice V1 on every product surface, enforced by `make verify`                                   | Guidelines without enforcement                        |
 | 020 | Local-first build in 10 phases; 1 verify command enforced by a pre-push hook; CI, infrastructure and deployment last                        | CI and cloud environments from day one                |
 | 050 | [Time and memory have limits that every algorithm keeps](../adr/050-time-and-memory-have-limits.md): growth of n log n, 1 GB of heap        | A guide only; tests of speed at the largest size      |
+| 052 | [Calls and database reads stay fixed as a site grows](../adr/052-calls-and-database-reads-stay-fixed.md)                                    | Tests of speed in containers with small limits        |
 
 ## Deferred decisions and open items
 

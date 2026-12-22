@@ -26,9 +26,6 @@ import type {
 } from "@/domain/site";
 import { ApiError, problemCode } from "./api-error";
 
-/** The largest page the API serves (ADR 031): the fewest requests for a long list. */
-const PAGE = 200;
-
 /** A project's site and its imports through the client generated from contracts/site.yaml. */
 export function apiSite(client: ApiClient): SiteBackend {
   const api = client.site;
@@ -138,18 +135,12 @@ export function apiSite(client: ApiClient): SiteBackend {
     },
 
     async suggestedOutlines(importId) {
-      const items: SuggestedOutline[] = [];
-      let cursor: string | undefined;
-      do {
-        const { data, error, response } = await api.GET(
-          "/v1/site-imports/{importId}/suggested-outlines",
-          { params: { path: { importId }, query: { cursor, limit: PAGE } } },
-        );
-        if (data === undefined) throw new ApiError(response.status, error);
-        items.push(...(data.items as SuggestedOutline[]));
-        cursor = cursorOf(data.next);
-      } while (cursor !== undefined);
-      return items;
+      const { data, error, response } = await api.GET(
+        "/v1/site-imports/{importId}/suggested-outlines",
+        { params: { path: { importId } } },
+      );
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data.items as SuggestedOutline[];
     },
 
     async suggestion(importId) {
@@ -251,18 +242,12 @@ export function apiSite(client: ApiClient): SiteBackend {
     },
 
     async changes(importId) {
-      const items: SiteChange[] = [];
-      let cursor: string | undefined;
-      do {
-        const { data, error, response } = await api.GET(
-          "/v1/site-imports/{importId}/changes",
-          { params: { path: { importId }, query: { cursor, limit: PAGE } } },
-        );
-        if (data === undefined) throw new ApiError(response.status, error);
-        items.push(...(data.items as SiteChange[]));
-        cursor = cursorOf(data.next);
-      } while (cursor !== undefined);
-      return items;
+      const { data, error, response } = await api.GET(
+        "/v1/site-imports/{importId}/changes",
+        { params: { path: { importId } } },
+      );
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data.items as SiteChange[];
     },
 
     async matchCandidates(importId, landId) {
@@ -352,18 +337,12 @@ export function apiSite(client: ApiClient): SiteBackend {
     },
 
     async revisions(siteId) {
-      const items: SiteRevisionSummary[] = [];
-      let cursor: string | undefined;
-      do {
-        const { data, error, response } = await api.GET(
-          "/v1/sites/{siteId}/revisions",
-          { params: { path: { siteId }, query: { cursor, limit: PAGE } } },
-        );
-        if (data === undefined) throw new ApiError(response.status, error);
-        items.push(...(data.items as SiteRevisionSummary[]));
-        cursor = cursorOf(data.next);
-      } while (cursor !== undefined);
-      return items;
+      const { data, error, response } = await api.GET(
+        "/v1/sites/{siteId}/revisions",
+        { params: { path: { siteId } } },
+      );
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data.items as SiteRevisionSummary[];
     },
 
     async revision(siteId, number) {
@@ -493,12 +472,4 @@ function sizeLimit(error: unknown): number | undefined {
     errors as { field?: string; code?: string; limit?: number }[]
   ).find((it) => it.field === "sizeBytes" && it.code === "too-large");
   return size?.limit;
-}
-
-// The API's next page is a path; the web app keeps only its cursor.
-function cursorOf(next: string | undefined): string | undefined {
-  if (next === undefined) return undefined;
-  return (
-    new URL(next, "http://api.invalid").searchParams.get("cursor") ?? undefined
-  );
 }

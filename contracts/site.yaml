@@ -930,18 +930,16 @@ paths:
         - site-outlines
       summary: List the suggested outlines
       description: >-
-        The outlines that may be the site's boundary, largest first, 1 page at a time: land that touches, overlaps or lies within 1 m is 1 outline, its outer boundary (Q72), a clean area that stands alone is listed, whatever it holds (Q76), and a closed line when it holds other areas or lines (Q69). An outline is an area, or is joined from lines or areas. 1 inside another suggested outline is not listed, so no 2 of them share land, and their areas add up. They are worked out when the draft starts, and again when a fix or an undone repair changes an area that the file draws (A55). A mark does not change them. Empty for a draft that started from the current revision. Needs site:read.
-      parameters:
-        - $ref: "./shared.yaml#/components/parameters/Cursor"
-        - $ref: "./shared.yaml#/components/parameters/Limit"
+        The outlines that may be the site's boundary, largest first, in 1 read: land that touches, overlaps or lies within 1 m is 1 outline, its outer boundary (Q72), a clean area that stands alone is listed, whatever it holds (Q76), and a closed line when it holds other areas or lines (Q69). An outline is an area, or is joined from lines or areas. 1 inside another suggested outline is not listed, so no 2 of them share land, and their areas add up. They are worked out when the draft starts, and again when a fix or an undone repair changes an area that the file draws (A55). A mark does not change them. Empty for a draft that started from the current revision. Sent compressed to a client that accepts gzip. Needs site:read.
       responses:
         "200":
-          description: 1 page of outlines.
+          description: The suggested outlines.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SuggestedOutlinePage"
+                $ref: "#/components/schemas/SuggestedOutlines"
               example:
+                version: 4
                 items:
                   - number: 1
                     place: 3
@@ -1007,10 +1005,8 @@ paths:
         - site-imports
       summary: List what an import changes
       description: >-
-        What confirming the import does to each plot and obstacle of the revision it started from, 1 page at a time: first those of that revision, then the added ones in the file's order. A proposed match counts as a correction until it is answered. Empty for a project that had no site. A kind limits it to the changes of that kind, such as the plots and obstacles that the readiness's removed notice counts. Needs site:read.
+        What confirming the import does to each plot and obstacle of the revision it started from, in 1 read: first those of that revision, then the added ones in the file's order. A proposed match counts as a correction until it is answered. Empty for a project that had no site. A kind limits it to the changes of that kind, such as the plots and obstacles that the readiness's removed notice counts. A client reads them again after a change. Sent compressed to a client that accepts gzip. Needs site:read.
       parameters:
-        - $ref: "./shared.yaml#/components/parameters/Cursor"
-        - $ref: "./shared.yaml#/components/parameters/Limit"
         - name: kind
           in: query
           required: false
@@ -1019,12 +1015,13 @@ paths:
             $ref: "#/components/schemas/ChangeKind"
       responses:
         "200":
-          description: 1 page of changes.
+          description: The changes.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SiteChangePage"
+                $ref: "#/components/schemas/SiteChanges"
               example:
+                version: 4
                 items:
                   - kind: corrected
                     mark: plot
@@ -3584,17 +3581,14 @@ paths:
         - sites
       summary: List a site's revisions
       description: >-
-        The site's revisions, newest first, 1 page at a time, without their plots and obstacles. Needs site:read.
-      parameters:
-        - $ref: "./shared.yaml#/components/parameters/Cursor"
-        - $ref: "./shared.yaml#/components/parameters/Limit"
+        The site's revisions, newest first, in 1 read, without their plots and obstacles. Sent compressed to a client that accepts gzip. Needs site:read.
       responses:
         "200":
-          description: 1 page of revisions.
+          description: The revisions.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SiteRevisionPage"
+                $ref: "#/components/schemas/SiteRevisions"
               example:
                 items:
                   - number: 1
@@ -4579,22 +4573,25 @@ components:
           description: What is different about it. Empty unless it is corrected.
           items:
             $ref: "#/components/schemas/Correction"
-    SiteChangePage:
+    SiteChanges:
       type: object
       description: >-
-        1 page of what an import changes.
+        What an import changes.
       additionalProperties: false
       required:
+        - version
         - items
       properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The version of the import that the changes are of.
         items:
           type: array
-          description: The changes on this page.
+          description: The changes, first those of the revision it started from, then the added ones in the file's order.
           items:
             $ref: "#/components/schemas/SiteChange"
-        next:
-          type: string
-          description: The address of the next page. Absent on the last page.
     ChangeCounts:
       type: object
       description: >-
@@ -4899,22 +4896,25 @@ components:
         shapeChanged:
           type: boolean
           description: Whether it is drawn differently from the plot. False when their corners are in the same places.
-    SuggestedOutlinePage:
+    SuggestedOutlines:
       type: object
       description: >-
-        1 page of an import's suggested outlines, largest first.
+        An import's suggested outlines.
       additionalProperties: false
       required:
+        - version
         - items
       properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The version of the import that the outlines are of.
         items:
           type: array
-          description: The outlines on this page.
+          description: The suggested outlines, largest first.
           items:
             $ref: "#/components/schemas/SuggestedOutline"
-        next:
-          type: string
-          description: The address of the next page. Absent on the last page.
     AcceptOutlines:
       type: object
       description: >-
@@ -5814,22 +5814,19 @@ components:
           description: The time zone at the centre, as its IANA name.
         source:
           $ref: "#/components/schemas/Source"
-    SiteRevisionPage:
+    SiteRevisions:
       type: object
       description: >-
-        1 page of a site's revisions, newest first.
+        A site's revisions.
       additionalProperties: false
       required:
         - items
       properties:
         items:
           type: array
-          description: The revisions on this page.
+          description: The revisions, newest first.
           items:
             $ref: "#/components/schemas/SiteRevisionSummary"
-        next:
-          type: string
-          description: The address of the next page. Absent on the last page.
     SiteRevision:
       type: object
       description: >-
