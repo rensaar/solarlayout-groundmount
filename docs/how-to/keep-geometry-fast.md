@@ -2,6 +2,8 @@
 
 Rules for code that works on shapes: how its time and memory may grow with the size of the land, and how that is checked. Read them before writing or changing an algorithm.
 
+[ADR 050](../adr/050-time-and-memory-have-limits.md) sets the limits, and this guide says how to keep them. If the 2 differ, the ADR wins.
+
 ## 1. The sizes to build for
 
 | Size    | Sample file          | Shapes in the file |
