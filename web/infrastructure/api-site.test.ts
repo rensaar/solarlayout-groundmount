@@ -65,6 +65,23 @@ describe("apiSite", () => {
     ).rejects.toBeInstanceOf(ApiError);
   });
 
+  it("gives an added obstacle's place with the draft it is in", async () => {
+    const { site, sent } = answering({
+      status: 200,
+      body: { import: { id: "simp_01", version: 5 }, place: 11 },
+    });
+    const geometry = { type: "Point", coordinates: [75, 25] } as const;
+
+    await expect(
+      site.addObstacle(draft, "tree", { ...geometry, coordinates: [75, 25] }),
+    ).resolves.toEqual({
+      ok: true,
+      import: { id: "simp_01", version: 5 },
+      place: 11,
+    });
+    expect(sent[0]?.headers.get("if-match")).toBe('"4"');
+  });
+
   it("tells a start that a change in progress refuses from an error", async () => {
     const { site } = answering({
       status: 409,

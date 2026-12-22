@@ -110,6 +110,20 @@ export const matchSchema = draftSchema.extend({
 
 export const shapeSchema = draftSchema.extend({ place: placeSchema });
 
+const positionSchema = z.tuple([
+  z.number().min(-180).max(180),
+  z.number().min(-90).max(90),
+]);
+
+/** An obstacle drawn on the map. Whether its type can have this form is the backend's to say. */
+export const addSchema = draftSchema.extend({
+  type: obstacleTypeSchema,
+  geometry: z.object({
+    type: z.literal("Point"),
+    coordinates: positionSchema,
+  }),
+});
+
 /** A plot or obstacle of the draft's starting revision, for the shapes that may be it. */
 export const candidatesSchema = z.object({
   importId: draftSchema.shape.importId,

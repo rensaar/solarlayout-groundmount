@@ -3,12 +3,14 @@ import type {
   BuildableAreaPreview,
   Download,
   DraftFacts,
+  Geometry,
   LandFileUpload,
   MapArea,
   Mark,
   MatchCandidates,
   ObstacleDescription,
   ObstacleType,
+  ObstacleTypeToDraw,
   PassedOver,
   Selection,
   Site,
@@ -73,6 +75,8 @@ export type ReviewOutcome =
       import: SiteImport;
       /** After marking: the shapes that could not take the mark, by cause. */
       passedOver?: PassedOver[];
+      /** After adding an obstacle: its place in the draft. */
+      place?: number;
     }
   | { ok: false; reason: "stale" }
   /** The draft has ended, or its project is archived. */
@@ -191,6 +195,14 @@ export interface SiteBackend {
     place: number,
     name: string,
     obstacle?: ObstacleDescription,
+  ): Promise<ReviewOutcome>;
+  /** Every obstacle type with its ways to draw, in the order to list them. */
+  obstacleTypes(): Promise<ObstacleTypeToDraw[]>;
+  /** Adds an obstacle that a person drew. */
+  addObstacle(
+    draft: DraftRef,
+    type: ObstacleType,
+    geometry: Geometry,
   ): Promise<ReviewOutcome>;
   /** Removes the obstacle from the draft. It can be brought back until the draft is confirmed. */
   removeObstacle(draft: DraftRef, place: number): Promise<ReviewOutcome>;

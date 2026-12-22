@@ -7,7 +7,7 @@ import { SiteEdit } from "@/components/site/site-edit";
 import { messages } from "@/lib/messages";
 import { projectPath, sitePath } from "@/lib/routes";
 import { getProject } from "@/server/projects";
-import { getImport, getReview } from "@/server/site";
+import { getImport, getObstacleTypes, getReview } from "@/server/site";
 
 const IMPORT_ID = /^simp_[0-9a-z]{26}$/;
 
@@ -52,7 +52,10 @@ async function Review({
 
   // Every shape is read only for a draft that is open: this page is asked for
   // once more as its draft is saved.
-  const review = await getReview(found);
+  const [review, obstacleTypes] = await Promise.all([
+    getReview(found),
+    found.progress ? [] : getObstacleTypes(),
+  ]);
 
   // Only a draft from a file has steps. One from the current revision opens
   // Edit site.
@@ -71,6 +74,7 @@ async function Review({
       review={review}
       revision={startedFrom}
       nextRevision={nextRevision}
+      obstacleTypes={obstacleTypes}
       startAt={typeof shape === "string" ? shape : undefined}
     />
   );

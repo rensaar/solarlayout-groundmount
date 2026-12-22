@@ -414,6 +414,20 @@ export interface SiteSuggestion {
   }[];
 }
 
+/** An obstacle type, with the forms that a person can draw it in. */
+export interface ObstacleTypeToDraw {
+  type: ObstacleType;
+  waysToDraw: {
+    kind: ShapeKind;
+    /** The facts that an obstacle drawn this way starts with. */
+    starts: {
+      height?: Length;
+      canopyWidth?: Length;
+      lineCurrent?: LineCurrent;
+    };
+  }[];
+}
+
 /** How many shapes inside 1 plot have no mark yet. */
 export interface ShapesInside {
   place: number;

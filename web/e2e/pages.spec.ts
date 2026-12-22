@@ -679,6 +679,63 @@ test("an obstacle removed from the site can be brought back until it is saved", 
   await expect(page).toHaveURL(`/projects/${id}/site`);
 });
 
+// With the keyboard: the map's cross places. An answer that is lost says
+// nothing of what became of the tree: only the draft does.
+test("a tree is on the site once the draft has it, also when an answer is lost", async ({
+  page,
+}) => {
+  await signInAsTestUser(page);
+  const id = ownProject();
+  await discardDraft(id);
+  await startEdit(id);
+  await page.goto(`/projects/${id}/imports/${id.replace("prj_", "simp_")}`);
+  const { edit, shape } = messages.site;
+  const { point } = edit.draw;
+  const tree = (n: number) =>
+    page.getByRole("button", { name: new RegExp(`^Tree ${String(n)}`) });
+  await page.getByRole("button", { name: edit.add.start }).press("Enter");
+  await page.getByRole("button", { name: shape.type.tree }).press("Enter");
+  await expect(page.getByRole("application")).toBeFocused();
+  await expect(page.getByText(point.nextAtCross.tree)).toBeVisible();
+  // Until the map is here there is nothing to place on.
+  await page.getByRole("button", { name: edit.draw.place }).waitFor();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByText(fill(point.addedAtCross, { name: "Tree 1" })),
+  ).toBeVisible();
+  await expect(tree(1)).toBeVisible();
+  await expectAccessible(page);
+
+  /** The next request to change something fails, before or after it did its work. */
+  const lose = (done: boolean) =>
+    page.route(
+      "**/imports/*",
+      async (route) => {
+        if (done) await route.fetch();
+        await route.abort();
+      },
+      { times: 1 },
+    );
+  const lost = page.getByRole("heading", {
+    name: messages.notDone.unknown.title,
+  });
+  for (const [done, trees] of [
+    [true, 2],
+    [false, 2],
+  ] as const) {
+    await lose(done);
+    await page.keyboard.press("Enter");
+    await expect(lost).toBeVisible();
+    await page.getByRole("button", { name: messages.notDone.stay }).click();
+    await expect(tree(trees)).toBeVisible();
+    await expect(tree(trees + 1)).toHaveCount(0);
+    await page.getByRole("application").focus();
+  }
+  await expect(
+    page.getByRole("button", { name: fill(edit.save, { revision: 2 }) }),
+  ).toBeEnabled();
+});
+
 test("Edit site fits the width @layout", async ({ page }) => {
   await signInAsTestUser(page);
   const id = ownProject();

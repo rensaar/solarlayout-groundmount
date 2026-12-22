@@ -153,9 +153,14 @@ function end(path: string, named: string | null): number | undefined {
   return 204;
 }
 
-// The drafts that a test opened from a site's current revision, by ID, with the
-// places of the obstacles that it removed.
-const edits = new Map<string, Set<number>>();
+/** What a test changed in a draft: the places of the obstacles that it removed, and of the trees that it added. */
+interface Edit {
+  removed: Set<number>;
+  added: number[];
+}
+
+/** The drafts that a test opened from a site's current revision, by ID. */
+const edits = new Map<string, Edit>();
 
 /** The drafts among them that were saved, which refuse every later change. */
 const saved = new Set<string>();
@@ -167,7 +172,7 @@ type Shape = { place: number; mark: string; [field: string]: unknown };
  * import, without the problems that a saved site cannot have, and its obstacle
  * is the one of the contract's revision. Its version stays the same.
  */
-function editFacts(removed: Set<number>) {
+function editFacts({ removed, added }: Edit) {
   const facts = contractExample("/v1/site-imports/simp_x/facts") as {
     version: number;
     shapes: Shape[];
@@ -176,21 +181,38 @@ function editFacts(removed: Set<number>) {
     obstacles: { id: string }[];
   };
   const match = { id: revision.obstacles[0]?.id, state: "identical" };
+  // The contract's own added tree, once for each that was added.
+  const { changed } = editExample as {
+    changed: { shapes: [Shape]; madeGeometry: [object] };
+  };
+  const trees = added.map((place, i) => ({
+    ...changed.shapes[0],
+    place,
+    name: `Tree ${String(i + 1)}`,
+  }));
   return {
     ...facts,
-    shapes: facts.shapes.map((shape) => ({
-      ...shape,
-      ...(shape.mark === "obstacle" && { match }),
-      mark: removed.has(shape.place) ? "left-out" : shape.mark,
-      blockers: [],
-      defects: [],
+    shapes: [
+      ...facts.shapes.map((shape) => ({
+        ...shape,
+        ...(shape.mark === "obstacle" && { match }),
+        mark: removed.has(shape.place) ? "left-out" : shape.mark,
+        blockers: [],
+        defects: [],
+      })),
+      ...trees,
+    ],
+    madeGeometry: added.map((place) => ({
+      ...changed.madeGeometry[0],
+      place,
     })),
   };
 }
 
-/** The contract's draft from a revision, as this one's removals leave it, and what a change to the shape at [changed] made different. */
-function editOf(draft: string, removed: Set<number>, changed?: number) {
-  const { version, shapes } = editFacts(removed);
+/** The contract's draft from a revision, as this one's changes leave it, and what a change to the shape at [changed] made different. */
+function editOf(draft: string, edit: Edit, changed?: number) {
+  const { version, shapes, madeGeometry } = editFacts(edit);
+  const { removed, added } = edit;
   return {
     ...(editExample as object),
     version,
@@ -200,38 +222,51 @@ function editOf(draft: string, removed: Set<number>, changed?: number) {
         : {
             fromVersion: version,
             shapes: shapes.filter(({ place }) => place === changed),
-            madeGeometry: [],
+            madeGeometry: madeGeometry.filter(({ place }) => place === changed),
             takenAway: [],
           },
     id: draft,
     projectId: draft.replace("simp_", "prj_"),
     startedFrom: 1,
     nextRevision: 2,
-    canUndo: removed.size > 0,
-    changes: { added: 0, removed: removed.size, corrected: 0, unchanged: 1 },
+    canUndo: removed.size + added.length > 0,
+    changes: {
+      added: added.length,
+      removed: removed.size,
+      corrected: 0,
+      unchanged: 1,
+    },
   };
 }
 
-/** Edit site: the draft, its facts, and an obstacle's removal and return. */
+/** The first place that no shape of the contract's draft has. */
+const FIRST_ADDED = 1_001;
+
+/** Edit site: the draft, its facts, an added tree, and an obstacle's removal and return. */
 function edit(method: string, path: string): unknown {
   const [draft = "", ...rest] = path
     .replace("/v1/site-imports/", "")
     .split("/");
-  const removed = edits.get(draft);
-  if (removed === undefined) return undefined;
+  const now = edits.get(draft);
+  if (now === undefined) return undefined;
   const asked = `${method} ${rest.at(-1) ?? ""}`;
   const place = Number(rest[1]);
   switch (asked) {
     case "GET ":
-      return editOf(draft, removed);
+      return editOf(draft, now);
     case "GET facts":
-      return editFacts(removed);
+      return editFacts(now);
+    case "POST obstacles": {
+      const next = FIRST_ADDED + now.added.length;
+      now.added.push(next);
+      return { import: editOf(draft, now, next), place: next };
+    }
     case "POST remove":
-      removed.add(place);
-      return editOf(draft, removed, place);
+      now.removed.add(place);
+      return editOf(draft, now, place);
     case "POST bring-back":
-      removed.delete(place);
-      return editOf(draft, removed, place);
+      now.removed.delete(place);
+      return editOf(draft, now, place);
     case "POST confirm": {
       edits.delete(draft);
       ended.add(draft);
@@ -413,10 +448,10 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
       response.writeHead(201, { "content-type": "application/json" });
       return response.end(JSON.stringify(started?.body));
     }
-    const removed = new Set<number>();
-    edits.set(draft, removed);
+    const started: Edit = { removed: new Set(), added: [] };
+    edits.set(draft, started);
     response.writeHead(201, { "content-type": "application/json" });
-    return response.end(JSON.stringify(editOf(draft, removed)));
+    return response.end(JSON.stringify(editOf(draft, started)));
   } else {
     const status = end(path, url.searchParams.get("discards"));
     if (status === 409) return problem(409, "Draft not named");

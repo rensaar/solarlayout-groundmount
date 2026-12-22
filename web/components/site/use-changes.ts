@@ -19,7 +19,7 @@ export type Change = (
  */
 export function useChanges(
   draft: SiteImport,
-  reread: (changed?: SiteImport) => Promise<void>,
+  reread: (changed?: SiteImport) => Promise<SiteImport | undefined>,
 ) {
   const latest = useRef(draft);
   const ended = useRef(false);
@@ -41,14 +41,11 @@ export function useChanges(
   async function run(step: Change, done?: (passed: number) => void) {
     if (ended.current) return;
     const result = await step(latest.current.version, latest.current);
-    // It gave no answer, and the person was told. If it was carried out, the
-    // next change is from an older version: it is refused, and the page reads
-    // the draft again.
-    if (!result) return;
-    if (!result.ok) {
-      if ("message" in result) setFailure(result.message);
-      // Why it was refused may be in a draft that changed meanwhile.
-      await reread();
+    if (!result?.ok) {
+      if (result && "message" in result) setFailure(result.message);
+      // Without an answer it may have been carried out, and why it was refused
+      // may be in a draft that changed meanwhile: the draft says which.
+      latest.current = (await reread()) ?? latest.current;
       return;
     }
     if ("left" in result) {

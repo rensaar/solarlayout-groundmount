@@ -33,10 +33,14 @@ export function sent<A extends unknown[], R>(
   action: Action<A, R>,
   failed: NotDone = "unknown",
 ): Action<A, R | undefined> {
+  // What was said of a change stays: the read that follows it says less.
+  const say = (it: NotDone) => {
+    if (failed !== "notLoaded" || told === undefined) tell(it);
+  };
   return async (...args) => {
     const session = await freshSession();
     if (session !== "fresh") {
-      tell(session);
+      say(session);
       return undefined;
     }
     try {
@@ -44,7 +48,7 @@ export function sent<A extends unknown[], R>(
     } catch (error) {
       // A redirect is an answer, not a failure.
       unstable_rethrow(error);
-      tell(failed);
+      say(failed);
       return undefined;
     }
   };
