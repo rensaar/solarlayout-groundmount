@@ -190,8 +190,8 @@ catalogs:
       specifier: ^2.5.0
       version: 2.5.0
     '@rensaar/ui':
-      specifier: ^4.2.1
-      version: 4.2.1
+      specifier: ^4.3.0
+      version: 4.3.0
     '@types/node':
       specifier: 26.6.12
       version: 26.6.12
@@ -267,7 +267,7 @@ importers:
         version: 2.5.0
       '@rensaar/ui':
         specifier: 'catalog:'
-        version: 4.2.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)
+        version: 4.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)
       '@storybook/addon-a11y':
         specifier: 11.0.7
         version: 11.0.7(storybook@11.0.7(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
@@ -312,7 +312,7 @@ importers:
         version: 7.1.1(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)
       jsdom:
         specifier: 31.3.0
-        version: 31.3.0
+        version: 31.3.0(@noble/hashes@1.8.2)
       lucide-react:
         specifier: 'catalog:'
         version: 1.91.0(@types/react@19.3.3)(react@19.3.1)
@@ -342,7 +342,7 @@ importers:
         version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   web:
     dependencies:
@@ -357,7 +357,7 @@ importers:
         version: 2.5.0
       '@rensaar/ui':
         specifier: 'catalog:'
-        version: 4.2.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)
+        version: 4.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)
       '@solarlayout/api-client':
         specifier: workspace:*
         version: link:../packages/api-client
@@ -2282,8 +2282,8 @@ packages:
     resolution: {integrity: sha512-NAGE6GUh9ev4MZMSmG9GlQgrcIi2Iih4DEgNhBtlLU4lqI4OvjowymwdjSMkR5xuiTnOrutRbQeDUnPJuaBHZw==, tarball: https://npm.pkg.github.com/download/@rensaar/tokens/2.5.0/9fdb9051262e0c4946618affc0e386e5794a66b4}
     engines: {node: '>=22.12.0'}
 
-  '@rensaar/ui@4.2.1':
-    resolution: {integrity: sha512-dMygDV+Ilzy7UxFVzgXJHgp7xux0YU3n15V3nCAU5MRhI5U060oZvzFcPAWSexkCFDophakfhtopgEuNqEWr4w==, tarball: https://npm.pkg.github.com/download/@rensaar/ui/4.2.1/6c412851ff7133e6f3ac95ab124174d67ee0fa72}
+  '@rensaar/ui@4.3.0':
+    resolution: {integrity: sha512-/HkpA2fH4pROIsixD28n3l+nl253DYGdha0bsoRhMRrXzL6VC9wtm0TXqFlA4+mc1jshOhXrgXxYx+B3ZC1w3w==, tarball: https://npm.pkg.github.com/download/@rensaar/ui/4.3.0/483dba7f284a2cd95609aa9c97e9cb9a07ab6dca}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       react: ^19.0.0
@@ -5662,8 +5662,6 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@exodus/bytes@1.16.0': {}
-
   '@exodus/bytes@1.16.0(@noble/hashes@1.8.2)':
     optionalDependencies:
       '@noble/hashes': 1.8.2
@@ -6932,7 +6930,7 @@ snapshots:
 
   '@rensaar/tokens@2.5.0': {}
 
-  '@rensaar/ui@4.2.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)':
+  '@rensaar/ui@4.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)':
     dependencies:
       '@daypicker/react': 10.0.2(@types/react@19.3.3)(react@19.3.1)
       '@rensaar/tokens': 2.5.0
@@ -7814,13 +7812,6 @@ snapshots:
 
   damerau-levenshtein@1.0.8: {}
 
-  data-urls@8.0.0:
-    dependencies:
-      whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.2
-    transitivePeerDependencies:
-      - '@noble/hashes'
-
   data-urls@8.0.0(@noble/hashes@1.8.2):
     dependencies:
       whatwg-mimetype: 5.0.0
@@ -8460,12 +8451,6 @@ snapshots:
 
   hookified@2.2.0: {}
 
-  html-encoding-sniffer@7.0.0:
-    dependencies:
-      '@exodus/bytes': 1.16.0
-    transitivePeerDependencies:
-      - '@noble/hashes'
-
   html-encoding-sniffer@7.0.0(@noble/hashes@1.8.2):
     dependencies:
       '@exodus/bytes': 1.16.0(@noble/hashes@1.8.2)
@@ -8668,30 +8653,6 @@ snapshots:
   js-yaml@4.3.3:
     dependencies:
       argparse: 2.0.1
-
-  jsdom@31.3.0:
-    dependencies:
-      '@exodus/bytes': 1.16.0
-      bcp-47: 3.0.1
-      bcp-47-match: 3.0.0
-      character-entities: 2.0.2
-      data-urls: 8.0.0
-      decimal.js: 10.6.0
-      html-encoding-sniffer: 7.0.0
-      is-potential-custom-element-name: 1.0.1
-      lru-cache: 11.6.0
-      parse5: 8.1.1
-      parse5-parser-stream: 8.1.1
-      saxes: 6.0.0
-      tough-cookie: 6.1.1
-      undici: 8.14.1
-      w3c-xmlserializer: 6.0.0
-      webidl-conversions: 8.0.1
-      whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.2
-      xml-name-validator: 5.0.0
-    transitivePeerDependencies:
-      - '@noble/hashes'
 
   jsdom@31.3.0(@noble/hashes@1.8.2):
     dependencies:
@@ -9933,30 +9894,6 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vitest@5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)):
-    dependencies:
-      '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      chai: 6.3.0
-      es-module-lexer: 2.3.2
-      expect-type: 1.4.0
-      magic-string: 1.4.5
-      obug: 3.0.0
-      picomatch: 4.0.7
-      std-env: 4.3.0
-      tinybench: 6.2.5
-      tinyexec: 1.5.1
-      tinyglobby: 0.2.17
-      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
-      why-is-node-running: 3.2.1
-    optionalDependencies:
-      '@types/node': 26.6.12
-      '@vitest/browser-playwright': 5.1.2(playwright@1.66.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.2)
-      '@vitest/ui': 5.1.2(vitest@5.1.2)
-      jsdom: 31.3.0
-    transitivePeerDependencies:
-      - msw
-
   w3c-xmlserializer@6.0.0:
     dependencies:
       xml-name-validator: 5.0.0
@@ -9964,14 +9901,6 @@ snapshots:
   webidl-conversions@8.0.1: {}
 
   whatwg-mimetype@5.0.0: {}
-
-  whatwg-url@17.3.2:
-    dependencies:
-      '@exodus/bytes': 1.16.0
-      tr46: 7.0.0
-      webidl-conversions: 8.0.1
-    transitivePeerDependencies:
-      - '@noble/hashes'
 
   whatwg-url@17.3.2(@noble/hashes@1.8.2):
     dependencies:

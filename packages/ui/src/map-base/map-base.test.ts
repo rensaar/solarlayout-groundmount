@@ -9,6 +9,7 @@ import {
   scaleAt,
   useImagery,
 } from ".";
+import { besideDrawing } from "./beside-drawing";
 import { anchorOf, areaOf, contains, cornerOf } from "./geometry";
 
 const square = (x: number, y: number, side: number): MapPosition[] => [
@@ -61,6 +62,38 @@ it("never fits closer than 1 : 500", () => {
     expect(
       scaleAt(closeFit(room, t, 0, latitude).maxZoom, latitude),
     ).toBeCloseTo(500);
+});
+
+describe("the buttons beside a drawing", () => {
+  const buttons = { width: 240, height: 40 };
+  const map = { width: 1000, height: 600 };
+  const padding = { top: 100, right: 16, bottom: 60, left: 16 };
+  const place = (corner: [number, number], centre: [number, number]) => {
+    const { left, top } = besideDrawing({
+      corner: { x: corner[0], y: corner[1] },
+      centre: { x: centre[0], y: centre[1] },
+      buttons,
+      map,
+      padding,
+      gap: 16,
+    });
+    return [left, top];
+  };
+
+  it("lead away from the drawing's centre", () => {
+    expect(place([500, 300], [400, 280])).toEqual([516, 280]);
+    expect(place([500, 300], [600, 280])).toEqual([244, 280]);
+    expect(place([500, 300], [480, 200])).toEqual([380, 316]);
+  });
+
+  it("take another side where the map ends", () => {
+    // No room on the right, so below.
+    expect(place([900, 300], [700, 290])).toEqual([744, 316]);
+  });
+
+  it("stay on the map when the corner has left it", () => {
+    expect(place([-400, 900], [-300, 700])).toEqual([16, 500]);
+  });
 });
 
 describe("imagery", () => {

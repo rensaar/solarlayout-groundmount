@@ -1136,7 +1136,8 @@ export function SiteMap({
           <div className="pointer-events-auto flex-none">
             <MapZoom
               compact={compact}
-              fitOnly={tight}
+              // A phone's map has no room for a message beside the column.
+              fitOnly={tight || (short && message?.text !== undefined)}
               scale={scale}
               words={words}
               onScaleChange={(next) => {

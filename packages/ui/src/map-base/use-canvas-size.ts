@@ -3,7 +3,8 @@
 import { type RefObject, useLayoutEffect, useState } from "react";
 import { breakpoint, component, size, space } from "@rensaar/tokens";
 
-const TABLET = Number.parseFloat(breakpoint["bp-tablet"]);
+/** Below this, a map is narrow: its controls are small and in the corners. */
+export const TABLET = Number.parseFloat(breakpoint["bp-tablet"]);
 /** Below this, a column of tools doesn't fit: a phone on its side. */
 const SHORT = 2 * Number.parseFloat(component["chart-min-height"]);
 /** Below this, the layers button and a column of 3 zoom buttons meet: a phone's map above a question. */
