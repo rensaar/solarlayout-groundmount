@@ -77,7 +77,20 @@ object Drawn {
     fun newSite(land: ConfirmedLand): RevisedSite =
         NewSites(ids, timeZones).add(tenant, project, existing = null, land, now)
 
-    val names = DefaultNames { mark, number -> "${if (mark == Mark.PLOT) "Plot" else "Obstacle"} $number" }
+    /** "Plot 1" and "Obstacle 1", and "ROAD 1" for a known type. */
+    val names =
+        DefaultNames { mark, kind, number ->
+            "${if (mark == Mark.PLOT) "Plot" else kind ?: "Obstacle"} $number"
+        }
+
+    /** A draft without a file, from this [current] revision. */
+    fun edit(current: SiteRevision): SiteImport =
+        NewImports(ids, names).fromCurrentRevision(
+            ProjectToChange(tenant, project, inProgress = null),
+            current,
+            user,
+            now,
+        )
 
     /** A draft from a file with these [shapes], in this order, each named after its place: "Shape 1". */
     fun draft(

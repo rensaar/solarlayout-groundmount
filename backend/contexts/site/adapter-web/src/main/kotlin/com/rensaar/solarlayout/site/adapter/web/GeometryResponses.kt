@@ -6,11 +6,12 @@ import com.rensaar.solarlayout.site.adapter.web.api.Part
 import com.rensaar.solarlayout.site.adapter.web.api.ShapeGeometry
 import com.rensaar.solarlayout.site.application.GetDraftFacts
 import com.rensaar.solarlayout.site.domain.DraftShape
+import com.rensaar.solarlayout.site.domain.Origin
 
 // The 2 reads behind a draft's map: the geometry it started with, and the
 // facts with the geometry that the import made (contracts/site.yaml).
 
-/** The shape as uploaded, which never changes. */
+/** The shape that the draft started with, which never changes. */
 internal fun DraftShape.toGeometryResponse() = ShapeGeometry(place, uploaded.toGeometry())
 
 /** The shapes with their facts, and the geometry that the import made of them. */
@@ -20,6 +21,7 @@ internal fun GetDraftFacts.Result.toResponse() =
 private fun DraftShape.madeGeometry(): MadeGeometry? {
     val joined = if (joinedFrom.isEmpty()) null else uploaded.toGeometry()
     val parts = parts.map { Part(it.shape.toGeometry(), it.area.toDefectArea()) }.ifEmpty { null }
-    val made = MadeGeometry(place, joined, repaired?.toGeometry(), parts)
-    return made.takeIf { listOfNotNull(it.joined, it.repaired, it.parts).isNotEmpty() }
+    val byHand = drawn.takeIf { origin == Origin.BY_HAND && (redrawn != null || !wasThereAtStart) }?.toGeometry()
+    val made = MadeGeometry(place, joined, repaired?.toGeometry(), parts, byHand)
+    return made.takeIf { listOfNotNull(it.joined, it.repaired, it.parts, it.drawn).isNotEmpty() }
 }

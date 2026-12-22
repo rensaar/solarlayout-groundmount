@@ -30,7 +30,7 @@ sealed interface Selection {
         val leftOut: Boolean = true,
     ) : Selection {
         override fun selects(shape: DraftShape): Boolean =
-            (leftOut || shape.mark != Mark.LEFT_OUT) && shape.uploaded.positions.all(::contains)
+            (leftOut || shape.mark != Mark.LEFT_OUT) && shape.drawn.positions.all(::contains)
 
         private fun contains(position: Position) =
             position.latitude in southWest.latitude..northEast.latitude && isBetween(position.longitude)

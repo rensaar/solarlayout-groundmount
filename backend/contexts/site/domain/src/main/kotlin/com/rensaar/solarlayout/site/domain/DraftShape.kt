@@ -71,13 +71,14 @@ private fun AreaShape.onItsPlane() = LocalPlane.centredOn(listOf(this)).polygonO
 
 internal fun AreaShape.measured() = Area(onItsPlane().area)
 
-/** 1 point, line or area in a draft, as uploaded and as repaired, with what the user said about it. */
+/** 1 point, line or area in a draft, from the file or drawn by hand, with what the user said about it. */
 data class DraftShape(
     /** Its place in the file's order, from 1. A joined plot comes after the file's shapes. */
     val place: Int,
     val name: String?,
     /** The folders it lies in, from the outermost. */
     val folder: List<String>,
+    /** The shape as the draft got it: from the file, from the current revision, or as first drawn. It never changes. */
     val uploaded: Shape,
     /** The area as the file states it. It is shown, and never used. */
     val areaInFile: String? = null,
@@ -91,21 +92,30 @@ data class DraftShape(
     val width: Length? = null,
     val canopyWidth: Length? = null,
     val match: Match? = null,
+    val origin: Origin = Origin.FILE,
+    /** The shape that the user drew in place of [uploaded], for an obstacle added by hand (A85). */
+    val redrawn: Shape? = null,
 ) {
-    val shape: Shape get() = repaired ?: uploaded
+    /** The shape as it is drawn now, without a repair. */
+    val drawn: Shape get() = redrawn ?: uploaded
+
+    /** Whether the draft started with it. It did not with a joined plot, nor with an obstacle added in it. */
+    val wasThereAtStart: Boolean get() = joinedFrom.isEmpty() && (origin == Origin.FILE || match != null)
+
+    val shape: Shape get() = repaired ?: drawn
 
     /** Whether a defect still needs the user: 1 that is open, or whose repair the user undid (Q66). */
     val hasOpenDefect get() = defects.any { it.state.isOpen }
 
     /** Whether the file draws it as an area, and not as a line or as points that were joined. */
-    internal val isDrawnAsArea get() = uploaded is AreaShape && joinedFrom.isEmpty()
+    internal val isDrawnAsArea get() = drawn is AreaShape && joinedFrom.isEmpty()
 
     /** The shape as an area: a line is the boundary it draws. Null for a point. */
     internal val drawnArea: AreaShape?
         get() =
-            when (uploaded) {
-                is AreaShape -> uploaded
-                is LineShape -> AreaShape(uploaded.positions)
+            when (val drawn = drawn) {
+                is AreaShape -> drawn
+                is LineShape -> AreaShape(drawn.positions)
                 is PointShape -> null
             }
 
@@ -120,7 +130,7 @@ data class DraftShape(
         get() = if (stateOf(DefectKind.SELF_CROSSING) == null) emptyList() else check(gapClosed = true)?.parts.orEmpty()
 
     /** What is measured as an area: a shape drawn or marked as one, without an open defect. */
-    private val measuredShape: AreaShape? get() = plotShape.takeIf { uploaded is AreaShape || mark == Mark.PLOT }
+    private val measuredShape: AreaShape? get() = plotShape.takeIf { drawn is AreaShape || mark == Mark.PLOT }
 
     /** The area that the product measures, without holes, for a shape drawn or marked as an area. */
     val measuredArea: Area? get() = measuredShape?.measured()
@@ -131,8 +141,8 @@ data class DraftShape(
     /** The length of a line that is not marked as a plot (Q64). */
     val measuredLength: Length?
         get() {
-            if (uploaded !is LineShape || mark == Mark.PLOT) return null
-            return Length(LocalPlane.centredOn(listOf(uploaded)).geometryOf(uploaded).length)
+            val line = drawn.takeIf { it is LineShape && mark != Mark.PLOT } ?: return null
+            return Length(LocalPlane.centredOn(listOf(line)).geometryOf(line).length)
         }
 
     /**
@@ -143,8 +153,8 @@ data class DraftShape(
         get() {
             if (cannotBe(Mark.OBSTACLE) != null) return emptyList()
             return ObstacleKind.entries
-                .filter { it.canBe(uploaded.form) }
-                .map { FactsTaken(it, it.factsTakenAs(uploaded.form)) }
+                .filter { it.canBe(drawn.form) }
+                .map { FactsTaken(it, it.factsTakenAs(drawn.form)) }
         }
 
     /** The marks it can take (Q56). */
@@ -167,7 +177,7 @@ data class DraftShape(
         when {
             mark == Mark.LEFT_OUT -> null
             canOnlyBeLeftOut -> NotCandidateCause.ONLY_LEFT_OUT
-            mark == Mark.PLOT && uploaded is PointShape -> NotCandidateCause.POINT_NOT_PLOT
+            mark == Mark.PLOT && drawn is PointShape -> NotCandidateCause.POINT_NOT_PLOT
             mark == Mark.OBSTACLE && joinedFrom.isNotEmpty() -> NotCandidateCause.JOINED_NOT_OBSTACLE
             else -> null
         }
@@ -179,7 +189,7 @@ data class DraftShape(
     internal fun markedAs(mark: Mark): DraftShape {
         val marked = copy(mark = mark)
         return when {
-            uploaded !is LineShape || mark == this.mark -> marked
+            drawn !is LineShape || mark == this.mark -> marked
             mark == Mark.PLOT -> marked.checked(check())
             else -> marked.copy(repaired = null, defects = emptyList())
         }
@@ -254,15 +264,15 @@ data class DraftShape(
     ): DraftShape {
         refuseUnless(obstacle == null || mark == Mark.OBSTACLE, Refusal.NOT_AN_OBSTACLE)
         val kind = obstacle?.kind
-        refuseUnless(kind == null || kind.canBe(uploaded.form), Refusal.CANNOT_BE_THAT)
-        val starts = kind?.startsAs(uploaded.form)
+        refuseUnless(kind == null || kind.canBe(drawn.form), Refusal.CANNOT_BE_THAT)
+        val starts = kind?.startsAs(drawn.form)
         val violations = Violations()
         val named = copy(name = violations.requiredText("name", name, NAME_MAX))
         obstacle?.check(violations)
         if (kind != null && kind == type?.kind) obstacle.checkComplete(checkNotNull(starts), violations)
         violations.throwIfAny()
         if (obstacle == null) return named
-        val hasWidth = kind != null && ObstacleFact.WIDTH in kind.factsTakenAs(uploaded.form)
+        val hasWidth = kind != null && ObstacleFact.WIDTH in kind.factsTakenAs(drawn.form)
         return named.withFacts(
             DraftFacts(
                 type = kind?.let { ObstacleType.of(it, obstacle.lineVoltage, obstacle.lineCurrent) },
@@ -283,7 +293,7 @@ internal fun DraftShape.cannotBe(
     mark: Mark,
     kind: ObstacleKind?,
 ): NotCandidateCause? =
-    cannotBe(mark) ?: NotCandidateCause.NOT_THAT_TYPE.takeIf { kind != null && !kind.canBe(uploaded.form) }
+    cannotBe(mark) ?: NotCandidateCause.NOT_THAT_TYPE.takeIf { kind != null && !kind.canBe(drawn.form) }
 
 fun DraftShape.withFacts(facts: DraftFacts) =
     copy(type = facts.type, height = facts.height, width = facts.width, canopyWidth = facts.canopyWidth)
@@ -293,7 +303,22 @@ fun DraftShape.withFacts(facts: DraftFacts) =
  * starts with its own facts (A99).
  */
 internal fun DraftShape.ofKind(kind: ObstacleKind?): DraftShape =
-    if (kind == null || kind == type?.kind) this else withFacts(kind.startsAs(uploaded.form))
+    if (kind == null || kind == type?.kind) this else withFacts(kind.startsAs(drawn.form))
+
+/** The obstacle drawn again as [shape]. The facts that it no longer takes are cleared, and new ones start (A99). */
+internal fun DraftShape.redrawnAs(shape: Shape): DraftShape {
+    val redrawn = copy(redrawn = shape.takeIf { it != uploaded })
+    val kind = type?.kind ?: return redrawn
+    val starts = kind.startsAs(shape.form)
+    return redrawn.withFacts(
+        DraftFacts(
+            type = type,
+            height = starts.height?.let { height ?: it },
+            width = width.takeIf { ObstacleFact.WIDTH in kind.factsTakenAs(shape.form) },
+            canopyWidth = starts.canopyWidth?.let { canopyWidth ?: it },
+        ),
+    )
+}
 
 private fun Defect.undoneIf(undone: Boolean) = if (undone) copy(state = DefectState.UNDONE) else this
 

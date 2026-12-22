@@ -361,7 +361,7 @@ class SiteControllersTest : SiteWebTest() {
             jsonPath("$.fewestPointsToJoin") { value(3) }
         }
         read("/v1/site-imports/$import/shapes").andExpect {
-            jsonPath("$.items[4].name") { value(names.nameOf(Mark.PLOT, 1)) }
+            jsonPath("$.items[4].name") { value(names.nameOf(Mark.PLOT, null, 1)) }
             jsonPath("$.items[4].joinedFrom") { value(contains(2, 3, 4)) }
             jsonPath("$.items[4].closingLength.value") { value(closeTo(1500.0, 10.0)) }
             jsonPath("$.items[0].closingLength") { doesNotExist() }

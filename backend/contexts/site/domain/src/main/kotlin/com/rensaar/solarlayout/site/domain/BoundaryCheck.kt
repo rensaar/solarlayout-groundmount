@@ -5,6 +5,25 @@ import org.locationtech.jts.algorithm.MinimumDiameter
 import org.locationtech.jts.geom.Coordinate
 import org.locationtech.jts.geom.LineSegment
 
+/** The smallest number of different corners of a boundary. */
+private const val CORNERS = 3
+
+/**
+ * Corners in a strip this narrow lie on 1 line, in metres: far above
+ * rounding, far below the land data (A37).
+ */
+private const val FLAT = 0.001
+
+/**
+ * True when a boundary of [area] has fewer than 3 different corners, or when
+ * the outer one encloses nothing, because its corners lie on 1 line (Q53).
+ */
+internal fun LocalPlane.hasTooFewCorners(area: AreaShape): Boolean {
+    if (area.boundaries.any { it.toSet().size < CORNERS }) return true
+    val corners = area.outer.map(::pointOf).toTypedArray()
+    return MinimumDiameter(LocalPlane.GEOMETRY.createMultiPointFromCoords(corners)).length <= FLAT
+}
+
 /**
  * Checks an [uploaded] area, or a line that the user marked as a plot, and
  * repairs what may be repaired without asking. It first closes the boundary,
@@ -34,7 +53,7 @@ internal class BoundaryCheck(
     init {
         val gap = gap()
         when {
-            uploaded.boundaries.any { it.toSet().size < CORNERS } || enclosesNothing() -> {
+            plane.hasTooFewCorners(uploaded) -> {
                 defects = listOf(Defect.other(OtherReason.TOO_FEW_CORNERS))
                 repaired = null
             }
@@ -50,15 +69,6 @@ internal class BoundaryCheck(
                 repaired = area ?: closed().takeIf { gap != null }
             }
         }
-    }
-
-    /**
-     * True when the outer boundary encloses no area: its corners lie on 1
-     * line, so it has fewer than 3 corners that are not on 1 line (Q53).
-     */
-    private fun enclosesNothing(): Boolean {
-        val corners = uploaded.outer.map(plane::pointOf).toTypedArray()
-        return MinimumDiameter(LocalPlane.GEOMETRY.createMultiPointFromCoords(corners)).length <= FLAT
     }
 
     private fun gap(): Defect? {
@@ -175,15 +185,6 @@ internal class BoundaryCheck(
         corners.map { drawn[it] ?: plane.positionOf(it) }.let { it.dropLast(1) + it.first() }
 
     companion object {
-        /** The smallest number of different corners of a boundary. */
-        private const val CORNERS = 3
-
-        /**
-         * Corners in a strip this narrow lie on 1 line, in metres: far above
-         * rounding, far below the land data (A37).
-         */
-        private const val FLAT = 0.001
-
         /** The largest gap that is closed without asking, in metres (Q18). */
         const val LARGEST_GAP = 100.0
 

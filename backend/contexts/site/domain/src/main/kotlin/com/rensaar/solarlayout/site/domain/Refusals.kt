@@ -47,6 +47,15 @@ enum class Refusal {
     /** The import does not suggest this shape as an obstacle (Q82). */
     NO_SUCH_SUGGESTION,
 
+    /** Obstacles are added and drawn again only in a draft without a file (Q87). */
+    IMPORT_FROM_A_FILE,
+
+    /** The shape came from a file, so it is not drawn again (A85), and one of the import's own file is not removed. */
+    SHAPE_FROM_A_FILE,
+
+    /** A shape drawn by hand is not valid (A87). */
+    SHAPE_NOT_USABLE,
+
     /** The user has made no change, or has undone each of them (Q78). */
     NOTHING_TO_UNDO,
 
