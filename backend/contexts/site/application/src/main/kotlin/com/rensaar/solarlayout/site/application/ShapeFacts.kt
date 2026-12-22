@@ -37,15 +37,13 @@ data class ShapeFacts(
     val origins: Map<Int, Origin>,
     val redrawable: Set<Int>,
 ) {
-    /** What is known about the shape at this [place], to compare with what was known before a change. */
+    /** What the rest of the import can change about the shape at this [place], to compare before with after. */
     internal fun about(place: Int): List<Any?> =
         listOf(
             voltagesToCheck[place],
             place in joinable,
             blockers[place],
             notices[place],
-            overlaps[place],
-            distances[place],
             closingLengths[place],
             origins[place],
             place in redrawable,
@@ -67,30 +65,38 @@ data class ChangedFacts(
 /**
  * What is different in this import since [before]. It compares each shape
  * instead of naming those that a change touched, so a change that alters a
- * fact of another shape cannot be missed. The time grows with the shapes.
+ * fact of another shape cannot be missed. How far a shape matches the
+ * revision depends on that shape alone, so it is measured only for the shapes
+ * that are different. The rest of the time grows with the number of shapes.
  */
 internal fun SiteImport.changedSince(
     before: SiteImport,
     basis: ReviewBasis,
     readiness: Readiness,
 ): ChangedFacts {
-    val then = before.factsOf(before.shapes, basis, before.readiness(basis))
-    val now = factsOf(shapes, basis, readiness)
+    val then = before.factsOf(before.shapes, basis, before.readiness(basis), measured = emptyList())
+    val now = factsOf(shapes, basis, readiness, measured = emptyList())
     val shapesBefore = before.shapes.associateBy { it.place }
     val places = shapes.map { it.place }.toSet()
+    val different =
+        shapes.filter { it != shapesBefore[it.place] || now.about(it.place) != then.about(it.place) }
     return ChangedFacts(
         fromVersion = before.version,
-        shapes = shapes.filter { it != shapesBefore[it.place] || now.about(it.place) != then.about(it.place) },
-        facts = now,
+        shapes = different,
+        facts = factsOf(different, basis, readiness),
         takenAway = shapesBefore.keys.filter { it !in places },
     )
 }
 
-/** The facts about these [shapes] of the import, with its [readiness]. */
+/**
+ * The facts about these [shapes] of the import, with its [readiness]. What
+ * their matches have in common is measured for the [measured] ones only.
+ */
 internal fun SiteImport.factsOf(
     shapes: List<DraftShape>,
     basis: ReviewBasis,
     readiness: Readiness,
+    measured: List<DraftShape> = shapes,
 ): ShapeFacts {
     val places = shapes.map { it.place }.toSet()
     return ShapeFacts(
@@ -102,8 +108,8 @@ internal fun SiteImport.factsOf(
             readiness.notices
                 .filter { it.place in places && it.kind != NoticeKind.INSIDE_PLOT }
                 .groupBy({ checkNotNull(it.place) }, { it.kind }),
-        overlaps = basis.startedFrom?.let(shapes::matchOverlaps).orEmpty(),
-        distances = basis.startedFrom?.let(shapes::matchDistances).orEmpty(),
+        overlaps = basis.startedFrom?.let(measured::matchOverlaps).orEmpty(),
+        distances = basis.startedFrom?.let(measured::matchDistances).orEmpty(),
         closingLengths = closingLengths(),
         origins =
             shapes

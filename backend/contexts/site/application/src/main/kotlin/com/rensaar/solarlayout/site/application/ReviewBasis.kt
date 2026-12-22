@@ -29,13 +29,22 @@ internal class ReviewBasis(
 
 /** What this [import] is reviewed against. Call it inside a transaction. */
 internal fun SiteStores.basisOf(import: SiteImportOverview) =
-    ReviewBasis(sites.ofProject(import.projectId), startOf(import), setbackRules(), obstacleWords())
+    basisOf(sites.ofProject(import.projectId)) { startOf(import) }
 
 /** What an import that starts now is reviewed against: the current revision. Call it inside a transaction. */
 internal fun SiteStores.basisOfNew(project: ProjectId): ReviewBasis {
     val site = sites.ofProject(project)
-    val current = site?.let { revisions.find(it.id, it.currentRevision) }
-    return ReviewBasis(site, current, setbackRules(), obstacleWords())
+    return basisOf(site) { site?.let { revisions.find(it.id, it.currentRevision) } }
+}
+
+/** Reads the revision last: it can hold as many shapes as the draft. */
+private fun SiteStores.basisOf(
+    site: Site?,
+    startedFrom: () -> SiteRevision?,
+): ReviewBasis {
+    val setbacks = setbackRules()
+    val words = obstacleWords()
+    return ReviewBasis(site, startedFrom(), setbacks, words)
 }
 
 /** The import with what it is reviewed against, in the order that costs least. Call it inside a transaction. */
