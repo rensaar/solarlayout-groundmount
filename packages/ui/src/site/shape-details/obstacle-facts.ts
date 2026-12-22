@@ -4,31 +4,30 @@ import type { ObstacleFact, ObstacleType, SiteShape } from "../site-map";
 export type ShapeFacts = Partial<
   Pick<
     SiteShape,
-    "use" | "name" | "obstacleType" | "height" | "width" | "voltage" | "current"
+    | "use"
+    | "name"
+    | "obstacleType"
+    | "height"
+    | "canopyWidth"
+    | "width"
+    | "voltage"
+    | "current"
   >
 >;
 
 /** Whether the shape takes this fact as an obstacle of this type: the API's answer. */
-export const takes = (
-  shape: SiteShape,
-  fact: ObstacleFact,
-  type = shape.obstacleType,
-): boolean =>
+export const takes = (shape: SiteShape, fact: ObstacleFact): boolean =>
   shape.factsTaken
-    ?.find((taken) => taken.type === type)
+    ?.find((taken) => taken.type === shape.obstacleType)
     ?.facts.includes(fact) === true;
 
 /**
- * The facts that a new type does not take, with the values they had, to say
- * what goes and to give back. Undefined when there are none. The API clears
- * them; nothing here does.
+ * The facts that go with a shape's type when it gets another, with the values
+ * they had, to say what goes and to give back. Undefined when there are none.
+ * The API starts the new type with its own facts; nothing here does.
  */
-export function factsCleared(
-  shape: SiteShape,
-  type: ObstacleType,
-): ShapeFacts | undefined {
-  const goes = (fact: ObstacleFact) =>
-    takes(shape, fact) && !takes(shape, fact, type);
+export function factsCleared(shape: SiteShape): ShapeFacts | undefined {
+  const goes = (fact: ObstacleFact) => takes(shape, fact);
   const cleared: ShapeFacts = {
     // A voltage that was not given was "not known", which goes too.
     ...(goes("line-voltage") && { voltage: shape.voltage }),
@@ -36,7 +35,19 @@ export function factsCleared(
       shape.current !== undefined && { current: shape.current }),
     // A height of 0 was never given.
     ...(goes("height") && shape.height && { height: shape.height }),
+    ...(goes("canopy-width") &&
+      shape.canopyWidth !== undefined && { canopyWidth: shape.canopyWidth }),
     ...(goes("width") && shape.width !== undefined && { width: shape.width }),
   };
   return Object.keys(cleared).length > 0 ? cleared : undefined;
 }
+
+/** The types that every one of the shapes can be: the API's answer. */
+export const typesOf = (shapes: readonly SiteShape[]): ObstacleType[] =>
+  (shapes[0]?.factsTaken ?? [])
+    .map(({ type }) => type)
+    .filter((type) =>
+      shapes.every((shape) =>
+        shape.factsTaken?.some((taken) => taken.type === type),
+      ),
+    );

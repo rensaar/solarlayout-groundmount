@@ -15,8 +15,12 @@ import {
 } from "@rensaar/ui";
 import { fill, listed, plural } from "../../lib/words";
 import type { ObstacleType, SiteShape } from "../site-map";
-import { OBSTACLES } from "../site-map/map-icons";
-import { factsCleared, type ShapeFacts, takes } from "./obstacle-facts";
+import {
+  factsCleared,
+  type ShapeFacts,
+  takes,
+  typesOf,
+} from "./obstacle-facts";
 import { shared } from "./shared";
 import { ShapeProblem } from "./ShapeProblem";
 import { voltageProblem } from "./voltage-problem";
@@ -55,6 +59,9 @@ function clearedWords(
     ...(facts.height === undefined
       ? []
       : [fill(cleared.height, { value: String(facts.height) })]),
+    ...(facts.canopyWidth === undefined
+      ? []
+      : [fill(cleared.canopyWidth, { value: String(facts.canopyWidth) })]),
     ...(facts.width === undefined
       ? []
       : [fill(cleared.width, { value: String(facts.width) })]),
@@ -75,6 +82,7 @@ export function ObstacleFacts({
   const { details, shape: shapeWords } = words;
   const type = shared(shapes, (s) => s.obstacleType);
   const height = shared(shapes, (s) => s.height);
+  const canopyWidth = shared(shapes, (s) => s.canopyWidth);
   const width = shared(shapes, (s) => s.width);
   const voltage = shared(shapes, (s) => s.voltage);
   const current = shared(shapes, (s) => s.current);
@@ -83,6 +91,7 @@ export function ObstacleFacts({
     decrementLabel: details.decrease,
   };
   const hasHeight = shapes.every((s) => takes(s, "height"));
+  const hasCanopy = shapes.every((s) => takes(s, "canopy-width"));
   const wide = shapes.every((s) => takes(s, "width"));
   const hasVoltage = shapes.every((s) => takes(s, "line-voltage"));
   const hasCurrent =
@@ -95,7 +104,7 @@ export function ObstacleFacts({
   const [cleared, setCleared] = useState<Cleared>();
 
   const changeType = (next: ObstacleType) => {
-    const gone = shapes.length === 1 ? factsCleared(only, next) : undefined;
+    const gone = shapes.length === 1 ? factsCleared(only) : undefined;
     setGiving(false);
     setCleared(
       gone && only.obstacleType
@@ -123,7 +132,7 @@ export function ObstacleFacts({
                 {type.mixed ? details.mixed : details.chooseType}
               </option>
             ) : null}
-            {(Object.keys(OBSTACLES) as ObstacleType[]).map((value) => (
+            {typesOf(shapes).map((value) => (
               <option key={value} value={value}>
                 {shapeWords.type[value]}
               </option>
@@ -195,8 +204,27 @@ export function ObstacleFacts({
               mixed={height.mixed}
               placeholder={height.mixed ? details.mixed : undefined}
               onValueCommit={(next) => {
-                if (next !== (height.value ?? null))
-                  onChange({ height: next ?? undefined });
+                // It always has a value, so an empty field changes nothing.
+                if (next !== null && next !== height.value)
+                  onChange({ height: next });
+              }}
+            />
+          </Field>
+        ) : null}
+        {hasCanopy ? (
+          <Field label={details.canopyWidth}>
+            <NumberInput
+              {...steps}
+              size="sm"
+              unit="m"
+              min={0}
+              required
+              value={canopyWidth.value ?? null}
+              mixed={canopyWidth.mixed}
+              placeholder={canopyWidth.mixed ? details.mixed : undefined}
+              onValueCommit={(next) => {
+                if (next !== null && next !== canopyWidth.value)
+                  onChange({ canopyWidth: next });
               }}
             />
           </Field>
@@ -256,7 +284,6 @@ export function ObstacleFacts({
           {fill(details.typeCleared.text, {
             from: words.map.say.obstacle[cleared.from],
             cleared: listed(gone),
-            apply: plural(gone.length, details.typeCleared.apply),
             were: plural(gone.length, details.typeCleared.were),
           })}
         </ShapeProblem>

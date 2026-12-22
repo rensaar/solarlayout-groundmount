@@ -13,6 +13,7 @@ const record: SiteRecordWords["site"]["record"] = {
   type: "type",
   length: "length",
   height: "height",
+  canopyWidth: "canopy width",
   width: "width",
   voltage: "voltage",
   notKnown: "who knows",

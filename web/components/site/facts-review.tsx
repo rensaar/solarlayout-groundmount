@@ -52,7 +52,7 @@ export function FactsReview({
   projectId: string;
   review: Review;
 }) {
-  const { draft, shapes, reread } = useReview(review);
+  const { draft, shapes, shapeNow, reread } = useReview(review);
   const changes = useChanges(draft.version, reread);
   const { change, pending } = changes;
   const router = useRouter();
@@ -93,7 +93,7 @@ export function FactsReview({
           ...ref,
           version,
           place: Number(shape.id),
-          ...descriptionOf(shape, facts),
+          ...descriptionOf(shapeNow(shape), facts),
         }),
       );
   }
