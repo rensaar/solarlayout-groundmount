@@ -88,7 +88,7 @@ sequenceDiagram
 
 ## Import again while a design uses the site
 
-Status: Agreed, 20 Dec 2026, Arun Patra
+Status: Proposed
 
 - **Trigger:** an engineer uploads a corrected file for a project that has a site.
 - **Outcome:** the site has a new revision, in which a corrected plot keeps its ID. A design that pins the earlier revision does not change.
@@ -107,7 +107,7 @@ sequenceDiagram
   UC->>Rev: read revision 1
   Rev-->>UC: its plots and obstacles
   UC->>Imp: start a draft from revision 1
-  Imp->>Imp: match and mark identical shapes, propose 1 shape for each other plot and obstacle
+  Imp->>Imp: match and mark identical shapes, propose 1 shape for each other plot and obstacle,<br/>keep the obstacles added by hand that are on the new land
   Imp-->>Engineer: what is added, removed, corrected and unchanged,<br/>and the pieces of each plot that is split
   loop until each proposed match has an answer
     alt the same land, corrected
@@ -121,7 +121,11 @@ sequenceDiagram
       UC->>Imp: markAsNew(shape)
     end
   end
-  Imp-->>Engineer: how many shapes are left out, and which plots are removed
+  Imp-->>Engineer: how many shapes are left out, which plots are removed,<br/>which obstacles added by hand are kept, and how many are dropped
+  opt a kept obstacle is no longer there
+    Engineer->>UC: remove it
+    UC->>Imp: removeObstacle(obstacle)
+  end
   Engineer->>UC: confirm the draft
   UC->>Imp: confirm()
   alt the site has moved past revision 1
@@ -142,11 +146,13 @@ sequenceDiagram
 | 5       | An identical shape matches automatically, and starts marked with its name and facts. Any other match is only proposed, an area only when it, or the pieces of a split plot together, cover at least half of the current one, and an ID goes to at most 1 shape. | Q24, Q31, Q38, Q39, Q65, Q67 |
 | 6       | The engineer sees what changed against the current revision.                                                                                                                                                                                                    | DDD review, Q24              |
 | 7 to 12 | The engineer decides whether a shape is the same land or a new plot, and which piece of a split plot keeps the ID. A confirmed shape is marked, with its name and facts.                                                                                        | Q24, Q31, Q38                |
+| 5, 13   | An obstacle added by hand is kept when it is on the new land, and dropped when it is not, without a question. It is worked out again when the plots change.                                                                                                     | Q88, A80, A91                |
 | 13      | No plot disappears without the engineer seeing it.                                                                                                                                                                                                              | DDD review, Q26              |
-| 16      | A draft from an older revision cannot be confirmed.                                                                                                                                                                                                             | DDD review, ADR 031          |
-| 17      | The next revision is the current number plus 1.                                                                                                                                                                                                                 | DDD review, B4               |
-| 18      | A plot or an obstacle keeps its ID when it is identical or its match is confirmed.                                                                                                                                                                              | Q24, DDD review              |
-| 22      | A revision never changes, and the design keeps the one it pins.                                                                                                                                                                                                 | B4, B5, Q25                  |
+| 14, 15  | The engineer can remove a kept obstacle. Undo brings it back.                                                                                                                                                                                                   | A83, Q78                     |
+| 18      | A draft from an older revision cannot be confirmed.                                                                                                                                                                                                             | DDD review, ADR 031          |
+| 19      | The next revision is the current number plus 1.                                                                                                                                                                                                                 | DDD review, B4               |
+| 20      | A plot or an obstacle keeps its ID when it is identical or its match is confirmed.                                                                                                                                                                              | Q24, DDD review              |
+| 24      | A revision never changes, and the design keeps the one it pins.                                                                                                                                                                                                 | B4, B5, Q25                  |
 
 Detailed Design arrives in phase 7. Until then nothing pins a revision, and this flow shows what Site must already guarantee.
 
@@ -185,10 +191,104 @@ sequenceDiagram
   end
 ```
 
-| Step | Rule checked                                         | Comes from          |
-| ---- | ---------------------------------------------------- | ------------------- |
-| 4    | Each shape keeps its marks, its facts and its ID.    | Q36, Q24            |
-| 5    | A line whose voltage is not known is flagged.        | Q35                 |
-| 7    | Only names and obstacle facts change, never a shape. | Q36                 |
-| 11   | A draft from an older revision cannot be confirmed.  | DDD review, ADR 031 |
-| 13   | The source records "edited from revision N".         | Q36                 |
+| Step | Rule checked                                                                        | Comes from          |
+| ---- | ----------------------------------------------------------------------------------- | ------------------- |
+| 4    | Each shape keeps its marks, its facts and its ID.                                   | Q36, Q24            |
+| 5    | A line whose voltage is not known is flagged.                                       | Q35                 |
+| 7    | Only names and facts change in this flow. The next flow adds and removes obstacles. | Q36, Q87            |
+| 11   | A draft from an older revision cannot be confirmed.                                 | DDD review, ADR 031 |
+| 13   | The source records "edited from revision N".                                        | Q36                 |
+
+## Add and remove obstacles without a file
+
+Status: Proposed
+
+- **Trigger:** a site visit finds trees that the land file does not show, and a pump house that is no longer there.
+- **Outcome:** the site has 1 new revision, with the trees added and the pump house removed. Each other obstacle and each plot keeps its shape and its ID.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Engineer
+  participant UC as Use case
+  participant Imp as SiteImport
+  participant Site as Site
+  participant Rev as SiteRevision
+  Engineer->>UC: edit the site
+  UC->>Rev: read the current revision, N
+  Rev-->>UC: its plots and obstacles
+  UC->>Imp: start a draft from revision N, without a file
+  Imp-->>Engineer: the draft, and the ways to draw each type
+  loop for each tree
+    Engineer->>UC: draw a tree on the map
+    UC->>Imp: addObstacle(shape, tree)
+    alt the shape is not valid, or not allowed for the type
+      Imp-->>Engineer: refused, with the reason
+    else valid
+      Imp-->>Engineer: the draft, with "Tree 1" added by hand
+    end
+  end
+  Engineer->>UC: remove the pump house
+  UC->>Imp: removeObstacle(obstacle)
+  Imp-->>Engineer: the draft, and what changes against revision N
+  Engineer->>UC: confirm the draft
+  UC->>Imp: confirm()
+  alt the site has moved past revision N, or was removed
+    UC-->>Engineer: refused
+  else still at revision N
+    UC->>Site: revise(plots, obstacles, source)
+    Site->>Rev: create the next revision, edited from revision N
+    Rev-->>UC: the next revision
+    UC-->>Engineer: the site at its next revision
+  end
+```
+
+| Step   | Rule checked                                                                                                | Comes from           |
+| ------ | ----------------------------------------------------------------------------------------------------------- | -------------------- |
+| 1      | The project has no other open draft.                                                                        | Q58, ADR 043         |
+| 5      | The domain says what each type can be drawn as. The screen holds no such rule.                              | A86                  |
+| 7 to 9 | A shape drawn by hand is valid and fits its type, or it is refused.                                         | A86, A87             |
+| 9      | A new obstacle gets a name and the origin "added by hand".                                                  | A81, A89             |
+| 10     | An obstacle from a file or one added by hand can be removed. No question is asked, and Undo brings it back. | Q87, A84             |
+| 15     | A draft from an older revision, or of a removed site, cannot be confirmed.                                  | DDD review, Q61; A79 |
+| 17     | The new obstacles get their IDs. The others keep theirs. The source records "edited from revision N".       | Q24, Q36             |
+
+## Remove a site
+
+Status: Proposed
+
+- **Trigger:** the land of a project is given up, and another land is not known yet. Or the wrong file was imported.
+- **Outcome:** the project has no current site. The removed site and its revisions stay in our records.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Engineer
+  participant UC as Use case
+  participant Des as Detailed Design
+  participant Imp as SiteImport
+  participant Site as Site
+  Engineer->>UC: remove the site
+  UC-->>Engineer: asks first, and names an import in review that ends with it
+  Engineer->>UC: yes, remove it
+  UC->>Des: does a design use this site?
+  Des-->>UC: yes or no
+  alt a design uses it
+    UC-->>Engineer: refused, with the reason
+  else no design uses it
+    opt a draft is open
+      UC->>Imp: discard()
+    end
+    UC->>Site: remove()
+    Site-->>UC: removed, its revisions are kept
+    UC-->>Engineer: the project, with no site
+  end
+```
+
+| Step   | Rule checked                                                                                               | Comes from   |
+| ------ | ---------------------------------------------------------------------------------------------------------- | ------------ |
+| 1      | The user may change the site (`site:manage`), and the project is active.                                   | A78, A76     |
+| 2      | Removing asks first.                                                                                       | Q86          |
+| 4 to 6 | A site that a design uses is not removed. Detailed Design arrives in phase 7. Until then the answer is no. | Q86, A93     |
+| 7, 8   | The open draft is discarded and the site is removed in 1 transaction.                                      | A79, ADR 049 |
+| 9      | The revisions do not change.                                                                               | Q86, B4      |

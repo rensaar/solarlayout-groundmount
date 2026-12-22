@@ -4,7 +4,7 @@ The aggregates of the Site context, what they hold and the rules they keep. The 
 
 ## Site
 
-Status: Agreed, 20 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -14,6 +14,8 @@ classDiagram
       <<aggregate root>>
       SiteId id
       current revision number
+      state: active or removed
+      remove()
       revise(plots, obstacles, source) SiteRevision
     }
     class SiteRevision {
@@ -39,6 +41,7 @@ classDiagram
       ObstacleId id
       name
       shape
+      origin: from a file, or added by hand
       derived area in m² or length in m
     }
     class ObstacleFacts {
@@ -88,7 +91,11 @@ classDiagram
 | Rule (invariant)                                                                                                                                                                              | Comes from                                                                                        |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | A site belongs to 1 project, and has its own ID.                                                                                                                                              | Domain expert (Q6)                                                                                |
-| A project has at most 1 site. This is 1 rule, checked when a site is added, and it can be relaxed later.                                                                                      | Domain expert (Q6)                                                                                |
+| A project has at most 1 site that is not removed. This is 1 rule, checked when a site is added, and it can be relaxed later.                                                                  | Domain expert (Q6, Q86)                                                                           |
+| A site can be removed. Its revisions are kept, and nothing about it changes after that.                                                                                                       | Domain expert (Q86)                                                                               |
+| A site is not removed once a design uses one of its revisions.                                                                                                                                | Domain expert (Q86); Assumption (A93)                                                             |
+| After a removal, the next import makes a new site, with its own ID, at revision 1. It takes nothing from the removed one.                                                                     | Assumption (A77)                                                                                  |
+| A removed site cannot be brought back.                                                                                                                                                        | Assumption (A92)                                                                                  |
 | A site starts at revision 1, and its next revision is its current number plus 1.                                                                                                              | DDD review; domain expert (B4)                                                                    |
 | A change to plots or obstacles makes the next site revision. A site revision never changes.                                                                                                   | Domain expert (B4, Q13)                                                                           |
 | A site revision has at least 1 plot.                                                                                                                                                          | Domain expert (Q7)                                                                                |
@@ -108,6 +115,8 @@ classDiagram
 | Plots are not versioned separately. The site revision versions everything.                                                                                                                    | Domain expert (Q24)                                                                               |
 | A plot keeps its ID in the next revision when its shape is identical, or when the user confirmed the match.                                                                                   | Domain expert (Q24, A9)                                                                           |
 | An obstacle keeps its ID by the same rule.                                                                                                                                                    | DDD review (Q24)                                                                                  |
+| An obstacle came from a file, or was added by hand. A matched obstacle whose shape comes from a new file counts as from a file.                                                               | Assumption (A81, A90)                                                                             |
+| An obstacle added by hand gets a new ID when its draft is confirmed, and keeps it in each later revision until it is removed or dropped.                                                      | Follows from Q24 and Q88                                                                          |
 | Positions are in WGS 84. Area and perimeter are measured on the ground.                                                                                                                       | Domain expert (Q11)                                                                               |
 | The domain measures every figure the screens show: a plot's area and perimeter, a line's length, an obstacle's area or length. The screens measure nothing.                                   | Domain expert (Q64), [ADR 041](../../adr/041-site-geometry-in-wgs84-measured-on-a-local-plane.md) |
 | The centroid drives pitch and tilt, and gives the time zone.                                                                                                                                  | Domain expert (B14, Q13)                                                                          |
@@ -118,7 +127,8 @@ classDiagram
 
 - **Identity:** `SiteId` (`site_`). A site revision is named by its `SiteId` and its number, so it has no ID of its own.
 - **Consistency boundary:** 2 small aggregates. Site decides which number comes next. A site revision holds the land, and is loaded without the others. Contour is outside both (Q2).
-- **At most 1 site per project:** the rule spans sites, so no single site can check it. It sits in 1 domain policy, used when a site is added, with a guard in the database against 2 confirmations at the same moment.
+- **At most 1 site per project:** the rule spans sites, so no single site can check it. It sits in 1 domain policy, used when a site is added, with a guard in the database against 2 confirmations at the same moment. Both count only sites that are not removed.
+- **Removing a site** ([ADR 049](../../adr/049-a-site-can-be-removed.md)): the site has the state, and its revisions do not change. A draft that is open is discarded in the same transaction (A79), so no draft is left for a site that is gone. Site asks Detailed Design whether a design uses the site. Until that context exists (phase 7), the answer is no.
 - **Original file:** optional in the model, because drawing by hand has none. A revision edited from another has none either. Its shapes came from that revision, so the file and the coordinate system are found in that revision's source.
 - **References:** the project, by ID.
 - **Events:** none is proposed. No other context listens to Site in phase 5.
@@ -126,7 +136,7 @@ classDiagram
 
 ## Site import
 
-Status: Agreed, 20 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -151,6 +161,11 @@ classDiagram
       redo()
       confirmMatch(shape, plot or obstacle)
       markAsNew(shape)
+      addObstacle(shape, obstacle type)
+      redraw(obstacle, shape)
+      removeObstacle(obstacle)
+      keptObstacles()
+      droppedObstacles()
       obstaclesChecked()
       areaOfPlots()
       readiness()
@@ -160,11 +175,12 @@ classDiagram
     }
     class DraftShape {
       <<entity>>
-      place in the file's order
+      place in the draft's order
       name
-      folder in the file
+      folder in the file [0..1]
       area written in the file [0..1]
-      shape as uploaded
+      shape as uploaded or as drawn
+      origin: from a file, or added by hand
       shape as repaired [0..1]
       mark: plot, obstacle or left out [0..1]
       height in m [0..1]
@@ -279,7 +295,14 @@ classDiagram
 | An import is a draft until the user confirms it. Nothing in a draft is part of the site.                                                                                                                                                                                                                                                                          | Architecture, "Core domain model"                            |
 | An import starts from a file, or from the current revision without a file.                                                                                                                                                                                                                                                                                        | Domain expert (Q36)                                          |
 | A project has at most 1 change in progress: 1 open draft, however it was started. A second one is refused.                                                                                                                                                                                                                                                        | Domain expert (Q58, Q60, Q63), ADR 043                       |
-| In a draft from the current revision, the user can change names and obstacle facts: type, height, voltage, and AC or DC. No shape is added, removed or changed.                                                                                                                                                                                                   | Domain expert (Q36)                                          |
+| In a draft from the current revision, the user can change names and obstacle facts: type, height, voltage, and AC or DC.                                                                                                                                                                                                                                          | Domain expert (Q36)                                          |
+| There the user can also add an obstacle by hand and remove any obstacle. No plot is added, removed or changed without a file.                                                                                                                                                                                                                                     | Domain expert (Q87, Q36)                                     |
+| The shape of an obstacle added by hand can be changed. The shape of one from a file cannot.                                                                                                                                                                                                                                                                       | Assumption (A85)                                             |
+| An obstacle is drawn by hand only as its type allows: as a point, a line or an area. The domain says which, and refuses the others.                                                                                                                                                                                                                               | Assumption (A86, A71)                                        |
+| A shape drawn by hand is valid from the start: a line has at least 2 different points, and an area has at least 3 different corners and does not cross itself. Otherwise it is refused, and nothing is repaired.                                                                                                                                                  | Assumption (A87)                                             |
+| A new type that cannot be drawn as the obstacle's shape is refused, when the shape was drawn by hand.                                                                                                                                                                                                                                                             | Follows from A86                                             |
+| An obstacle added by hand gets a name from its type and the next free number, and then takes the facts that its type takes. A transmission line starts as "not known" and AC.                                                                                                                                                                                     | Assumption (A89); domain expert (Q35)                        |
+| Adding, changing or removing an obstacle is 1 draft change each, so Undo and Redo work on it.                                                                                                                                                                                                                                                                     | Domain expert (Q78); Assumption (A84)                        |
 | The width of an obstacle drawn as a line can be changed there too.                                                                                                                                                                                                                                                                                                | DDD review (A23)                                             |
 | The user sees every point, line and area as it was uploaded, with its name and folder, and with its defects marked.                                                                                                                                                                                                                                               | Domain expert (Q10, Q17)                                     |
 | Image overlays, 3D models and links to other files are listed as not shown. A link is never followed.                                                                                                                                                                                                                                                             | Domain expert (Q17)                                          |
@@ -371,6 +394,11 @@ classDiagram
 | When a plot splits, the review names the plot and all its pieces with their areas, the largest first, so that the user can choose the piece that keeps the ID. It does this only for a plot that is matched, proposed or confirmed. The notice counts only the pieces that are not marked, so that no land is lost unnoticed, and does not stop the confirmation. | DDD review (A35, A63)                                        |
 | An obstacle drawn as a line is proposed as the nearest line, and 1 drawn as a point as the nearest point, within 10 m. Between 2 lines, the largest distance counts. The type comes from the obstacle.                                                                                                                                                            | Domain expert (Q39)                                          |
 | An obstacle drawn as an area is proposed by largest overlap, if it covers at least half of the obstacle.                                                                                                                                                                                                                                                          | Domain expert (Q39, Q65)                                     |
+| In an import from a file, an obstacle of the current revision that was added by hand is kept when it is on the new land, and dropped when it is not. No question is asked.                                                                                                                                                                                        | Domain expert (Q88)                                          |
+| It is on the new land when it lies inside a plot of the import, across its edge, or within the largest default setback of it. This is worked out again when the plots change.                                                                                                                                                                                     | Assumption (A80, A91)                                        |
+| A kept obstacle keeps its ID, its shape, its name and its facts. The user can remove it.                                                                                                                                                                                                                                                                          | Assumption (A83); follows from Q24                           |
+| When a shape in the file is proposed as an obstacle added by hand, the user answers as for any other match. If the user says that they are different, the one added by hand is kept or dropped by the rule above.                                                                                                                                                 | Assumption (A82)                                             |
+| A dropped obstacle shows as removed in what the confirmation changes, and the import says how many are dropped. An obstacle from an earlier file that is missing from the new one also shows as removed, as before.                                                                                                                                               | Assumption (A83); domain expert (Q55)                        |
 | A corrected plot drawn with a shape that can only be left out is not proposed as the match, so the old plot shows as removed unless the user fixes the file and imports it again.                                                                                                                                                                                 | Domain expert (Q56)                                          |
 | When the user chooses another shape for a plot or obstacle, each shape that cannot be chosen says why: a point, joined points for an obstacle, another kind, no shared land, further than 10 m, or a shape that can only be left out.                                                                                                                             | Assumption (A38)                                             |
 | A plot may be drawn as a line in the new file. Plots are matched before obstacles drawn as areas.                                                                                                                                                                                                                                                                 | Assumption (A28)                                             |
@@ -383,8 +411,9 @@ classDiagram
 - **Identity:** `SiteImportId` (`simp_`), from the architecture.
 - **Consistency boundary:** 1 import with its draft shapes. Confirming changes the import, the site and its new revision in 1 transaction. This is the only exception to 1 aggregate per transaction: the user waits for the result, and all 3 belong to this context.
 - **At most 1 change in progress per project** ([ADR 043](../../adr/043-one-change-in-progress-per-project.md)): the rule spans imports, so no single import can check it. Like the limit of 1 site per project, it sits in 1 domain policy, used when an import starts, with a guard in the database against 2 starts at the same moment. It counts per project, because a first import has no site yet.
-- **Draft from the current revision:** each shape starts marked, with its facts, and matched as identical, so it keeps its ID. Nothing is left to mark, repair or match.
-- **Method of sourcing:** KML and KMZ in phase 5. DXF, drawing by hand and DWG are in the backlog (Q21, [ADR 038](../../adr/038-site-import-takes-kml-and-kmz-first.md)) and end in the same draft, so Site does not change.
+- **Draft from the current revision:** each shape starts marked, with its facts, and matched as identical, so it keeps its ID. Nothing is left to mark, repair or match. An obstacle added there has no match, so it gets a new ID.
+- **Obstacles added by hand in an import from a file:** the draft holds them beside the shapes of the file, so the user reviews 1 list. The file itself is kept as it was uploaded.
+- **Method of sourcing:** KML and KMZ in phase 5. DXF, drawing plots by hand and DWG are in the backlog (Q21, [ADR 038](../../adr/038-site-import-takes-kml-and-kmz-first.md)) and end in the same draft, so Site does not change.
 - **Matching:** the import proposes and the user decides. Site receives the confirmed plots and obstacles with their IDs, and gives a new ID to each one without a match.
 - **A plot that nobody marked:** on importing again, its proposed match still needs an answer, so a plot cannot disappear only because its shape was left unmarked. A plot for which nothing is proposed (Q65) shows in the notice of what the confirmation removes (Q55).
 - **Suggested outlines:** a domain service finds them in the shapes of the file, because an outline can be made of many draft shapes. There is no new aggregate: accepting 1 marks an area as a plot, or adds 1 joined draft shape.
@@ -470,7 +499,7 @@ The rules are in the table above. This diagram shows what the review needs to le
 
 - **Undo and Redo:** the changes live inside the import, so they last when the user closes the page. A change never holds a copy of the draft: a file can have more than 15,000 shapes, and 1 change often touches 1 of them. The changes are no longer needed once the import is confirmed or discarded.
 - **Progress:** it holds facts about the draft. Which step to show, and which steps can be opened, follows from them on the screen.
-- **Progress is for a draft from a file.** A draft from the current revision only changes names and facts (Q36). Undo and Redo work in both.
+- **Progress is for a draft from a file.** A draft from the current revision has no steps: it changes names, facts and obstacles (Q36, Q87), and `changesAgainst(revision)` says what changed. Undo and Redo work in both.
 
 ## Default setbacks and the buildable-area preview
 
