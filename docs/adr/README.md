@@ -55,3 +55,4 @@ An architecture decision record (ADR) states 1 settled decision: its context, th
 | 049 | [A site can be removed, and its record is kept](049-a-site-can-be-removed.md)                                                             | Accepted |
 | 050 | [Time and memory have limits that every algorithm keeps](050-time-and-memory-have-limits.md)                                              | Accepted |
 | 051 | [Browser tests run without Clerk](051-browser-tests-run-without-clerk.md)                                                                 | Accepted |
+| 052 | [Calls and database reads stay fixed as a site grows](052-calls-and-database-reads-stay-fixed.md)                                         | Accepted |
