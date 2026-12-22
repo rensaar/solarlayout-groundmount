@@ -11,7 +11,11 @@ import java.lang.management.ManagementFactory
 
 /**
  * Twice the shapes take at most 2.5 times the work, counted as the bytes
- * allocated, so a busy machine changes nothing (docs/how-to/keep-geometry-fast.md).
+ * allocated (docs/how-to/keep-geometry-fast.md). That uses no clock, but 1 count
+ * is not enough: once code is hot, the compiler removes some of its
+ * allocations, and the same work then takes as little as half the bytes. When that
+ * happens depends on how busy the machine is. So each size is counted
+ * [ROUNDS] times, and the least counts are compared.
  */
 class GrowthTest {
     /** The last result, so that the work is not optimised away. */
@@ -57,10 +61,16 @@ class GrowthTest {
         return AreaShape(south + point(WIDTH, WIDTH).position + point(0, WIDTH).position + south.first())
     }
 
-    /** How many times the work of [SIZE] shapes is needed for twice as many. The input is made before the count. */
+    /**
+     * How many times the work of [SIZE] shapes is needed for twice as many. The
+     * input is made before the counts. The larger size is counted last, so it
+     * has seen all that the compiler did for the smaller one.
+     */
     private fun growthOf(workFor: (size: Int) -> () -> Any): Double {
-        bytesOf(workFor(SIZE)) // Loads the classes, which is not part of the work.
-        return bytesOf(workFor(2 * SIZE)).toDouble() / bytesOf(workFor(SIZE))
+        val once = workFor(SIZE)
+        val twice = workFor(2 * SIZE)
+        val counts = List(ROUNDS) { bytesOf(once) to bytesOf(twice) }
+        return counts.minOf { it.second }.toDouble() / counts.minOf { it.first }
     }
 
     private fun bytesOf(work: () -> Any): Long {
@@ -74,5 +84,6 @@ class GrowthTest {
         const val SIZE = 1000
         const val WIDTH = 1000
         const val MOST = 2.5
+        const val ROUNDS = 20
     }
 }
