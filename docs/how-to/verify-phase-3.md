@@ -1,6 +1,6 @@
 # Verify phase 3 by hand
 
-Phase 3 added the first piece of tenant-owned work, the project, from the database to the screen. A project has a name, an optional description and notes, and an optional contracted AC capacity. The API lists projects a page at a time, creates them once per `Idempotency-Key`, and refuses a change made from an old version. The web app gained the project list, the create form and the edit form. Phase 3 also added the guides a second engineer follows to add a context, an endpoint, a field, a migration or a string. This walkthrough shows each part running on your machine in about 15 minutes. Each step gives the command or address and what you should see; the values come from a run on 14 Dec 2026.
+Phase 3 added the first piece of tenant-owned work, the project, from the database to the screen. A project has a name, an optional description and notes, and an optional contracted AC capacity. The API lists projects a page at a time, creates them once per `Idempotency-Key`, and refuses a change made from an old version. The web app gained the project list, the create form and the edit form. Phase 3 also added the guides a second engineer follows to add a context, an endpoint, a field, a migration or a string. This walkthrough shows each part running on your machine in about 15 minutes. Each step gives the command or address and what you should see; the values come from a run on 14 Dec 2026. The project pages were redesigned on 22 Dec 2026, and steps 4, 6 and 7 describe them as they are now.
 
 ## Before you start
 
@@ -31,7 +31,7 @@ With no projects in your organisation, `/projects` shows an empty state: the tit
 
 ## 4. Create a project
 
-Press **New project**. The form at `/projects/new` has Name, Contracted capacity (AC) in MW, Description and Notes.
+Press **New project**. The page at `/projects/new` has 2 sections: **Basic information**, with Name, Description and Notes, and **Contract**, with Contracted capacity (AC) in MW. The cursor is in Name. 1 **Create project** button saves both.
 
 - Press **Create project** with the name empty: the backend refuses it, and the error shows under Name. A name over 120 characters gets an error that names the bound, 120.
 - Enter `Bhadla Phase 2` and `50`, and press **Create project**. The app opens the new project. Select **Projects**: the list shows `Bhadla Phase 2`, `50 MW`, `14 Dec 2026`. The header now shows **New project**.
@@ -51,11 +51,13 @@ docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "sel
 
 ## 6. Edit, and a stale save
 
-Open the project from the list. Its page, `/projects/prj_01m9tm9mmcehtsa7ytjjs4k417` in this run, has the project's name as its heading and the same form, filled in.
+Open the project from the list. Its page, `/projects/prj_01m9tm9mmcehtsa7ytjjs4k417` in this run, has the project's name as its heading and the date of the last save under it. Its sections are the site (**Add the site** until the project has one), **Basic information** and **Contract**. Each saves on its own: **Save changes** and **Discard** show in a section only while it has changes that are not saved.
 
 1. Open the same page in a second tab.
-2. In the second tab, change the notes and press **Save changes**: the page confirms the save.
-3. In the first tab, which still holds version `0`, change the name and save. The app refuses it and says that someone else changed the project; the second tab's change stands. The API answered `412 Precondition Failed`, because the `If-Match` version was old.
+2. In the second tab, change the notes and press **Save changes**: a message says **Changes saved**, and the buttons leave.
+3. In the first tab, which still holds version `0`, change the name and save. The app refuses it, says that someone changed the project and offers **Reload the page**; the second tab's change stands. The API answered `412 Precondition Failed`, because the `If-Match` version was old.
+
+To see that the sections are independent, change the name and the capacity, then save only the name. The capacity keeps what you typed, and its own **Save changes** still shows.
 
 A mistyped address, such as `/projects/prj_00000000000000000000000000`, shows the not-found page.
 
@@ -63,7 +65,7 @@ A list longer than 1 page ends with the pager: first page and next page, the 2 s
 
 ## 7. On a phone
 
-Narrow the window to 375 px. The list becomes a record list instead of a table, the form's buttons stack, and nothing scrolls sideways.
+Narrow the window to 375 px. The list becomes a record list instead of a table, the New project page's buttons stack, a **Projects** link above the title goes back to the list, and nothing scrolls sideways. In the list, open a project from its row menu on a wide window with **Edit project**: the page opens with the cursor in Name.
 
 ## 8. The exit check
 

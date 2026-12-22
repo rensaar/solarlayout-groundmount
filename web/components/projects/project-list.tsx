@@ -3,6 +3,7 @@ import {
   Button,
   Card,
   EmptyState,
+  Icon,
   RecordLink,
   RecordList,
   RecordListItem,
@@ -14,23 +15,26 @@ import {
   TableRow,
   TableWrap,
 } from "@rensaar/ui";
+import { Plus } from "lucide-react";
 import { SiteBoundaryArt } from "@solarlayout/ui/site/site-boundary-art";
 import { fill, formatDate, formatMegawatts } from "@/application/projects/view";
 import { CursorPager } from "@/components/cursor-pager";
 import type { Project, ProjectPage } from "@/domain/project";
 import { messages } from "@/lib/messages";
+import { projectPath } from "@/lib/routes";
+import { ProjectMenu } from "./project-menu";
 
 const m = messages.projects;
 
-const capacityOf = (p: Project) =>
+const capacityOf = (p: Project, notSet: string) =>
   p.contractedCapacityAc
     ? formatMegawatts(p.contractedCapacityAc, m.megawatts)
-    : m.notSet;
+    : notSet;
 
 /**
  * The caller's projects, newest first: a record list on phones and a table
  * from tablet up, as the design system's Record list card asks, with a link
- * to the next page while there is one.
+ * to the next page while there is one. A row's menu is in the table only.
  */
 export function ProjectList({
   page,
@@ -73,11 +77,11 @@ export function ProjectList({
               key={p.id}
               title={
                 <RecordLink asChild>
-                  <Link href={`/projects/${p.id}`}>{p.name}</Link>
+                  <Link href={projectPath(p.id)}>{p.name}</Link>
                 </RecordLink>
               }
               meta={[
-                capacityOf(p),
+                capacityOf(p, m.capacityNotSet),
                 fill(m.updatedOn, { date: formatDate(p.updatedAt) }),
               ]}
             />
@@ -92,16 +96,27 @@ export function ProjectList({
               <TableHeaderCell>{m.name}</TableHeaderCell>
               <TableHeaderCell numeric>{m.capacity}</TableHeaderCell>
               <TableHeaderCell numeric>{m.updated}</TableHeaderCell>
+              <TableHeaderCell>
+                <span className="sr-only">{m.actions}</span>
+              </TableHeaderCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {page.items.map((p) => (
               <TableRow key={p.id}>
                 <TableCell main>
-                  <Link href={`/projects/${p.id}`}>{p.name}</Link>
+                  <Link href={projectPath(p.id)}>{p.name}</Link>
                 </TableCell>
-                <TableCell numeric>{capacityOf(p)}</TableCell>
+                <TableCell
+                  numeric
+                  className={p.contractedCapacityAc ? undefined : "text-muted"}
+                >
+                  {capacityOf(p, m.notSet)}
+                </TableCell>
                 <TableCell numeric>{formatDate(p.updatedAt)}</TableCell>
+                <TableCell actions>
+                  <ProjectMenu id={p.id} name={p.name} />
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -114,7 +129,10 @@ export function ProjectList({
 export function NewProjectButton() {
   return (
     <Button asChild variant="primary">
-      <Link href="/projects/new">{m.new}</Link>
+      <Link href="/projects/new">
+        <Icon icon={Plus} />
+        {m.new}
+      </Link>
     </Button>
   );
 }

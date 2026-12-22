@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Page } from "@/components/page";
-import { ProjectForm } from "@/components/projects/project-form";
+import { NewProjectForm } from "@/components/projects/new-project-form";
 import { messages } from "@/lib/messages";
 
 const m = messages.projects.create;
@@ -13,8 +13,9 @@ export default function NewProjectPage() {
     <Page
       title={m.title}
       trail={[{ label: messages.projects.title, href: "/projects" }]}
+      backOnPhone
     >
-      <ProjectForm mode={{ kind: "create" }} />
+      <NewProjectForm />
     </Page>
   );
 }

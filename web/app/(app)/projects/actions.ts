@@ -1,17 +1,17 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { fill, powerOf } from "@/application/projects/view";
 import type { FieldProblem } from "@/application/projects/ports";
-import type { ProjectInput } from "@/domain/project";
+import type { Project, ProjectInput } from "@/domain/project";
 import { messages } from "@/lib/messages";
 import { projectPath } from "@/lib/routes";
 import {
   firstErrors,
-  idempotencyKeySchema,
+  newProjectSchema,
+  projectChangeSchema,
   projectFormSchema,
-  projectIdSchema,
-  versionSchema,
   type ProjectFormField,
 } from "@/lib/validation/project";
 import * as projects from "@/server/projects";
@@ -24,44 +24,29 @@ const m = messages.projects.form;
 
 const FIELDS = projectFormSchema.keyof().options;
 
+/** Why a project was not created or changed: by field, or for all of it. */
 export type ProjectFormErrors = Partial<
   Record<ProjectFormField | "form", string>
 >;
 
-export interface ProjectFormState {
+export interface NotSaved {
+  ok: false;
   errors: ProjectFormErrors;
-  /** What was sent, so the form shows it again after React resets it. */
-  fields: Record<string, string>;
-  /** The version the form edits now: it rises with each saved change. */
-  version?: number;
-  /** When the last change was saved, so the form can say so. */
-  savedAt?: number;
+  /** Someone changed the project first, so only a reload helps. */
+  stale?: true;
 }
 
-function read(form: FormData) {
-  const text = (key: string) => {
-    const value = form.get(key);
-    return typeof value === "string" ? value : undefined;
-  };
-  const fields: Record<string, string> = {};
-  for (const key of FIELDS) fields[key] = text(key) ?? "";
-  const parsed = projectFormSchema.safeParse({
-    name: text("name"),
-    description: text("description"),
-    notes: text("notes"),
-    contractedCapacityAc: text("contractedCapacityAc"),
-  });
-  const input: ProjectInput | undefined = parsed.success
-    ? {
-        ...parsed.data,
-        contractedCapacityAc: powerOf(parsed.data.contractedCapacityAc),
-      }
-    : undefined;
+type Read =
+  { ok: true; input: ProjectInput } | { ok: false; errors: ProjectFormErrors };
+
+function read(fields: unknown): Read {
+  const parsed = projectFormSchema.safeParse(fields);
+  if (!parsed.success)
+    return { ok: false, errors: firstErrors<ProjectFormField>(parsed.error) };
+  const { contractedCapacityAc, ...details } = parsed.data;
   return {
-    text,
-    fields,
-    input,
-    errors: parsed.success ? {} : firstErrors<ProjectFormField>(parsed.error),
+    ok: true,
+    input: { ...details, contractedCapacityAc: powerOf(contractedCapacityAc) },
   };
 }
 
@@ -78,46 +63,42 @@ function problemsByField(problems: FieldProblem[]): ProjectFormErrors {
   return errors;
 }
 
-export async function createProject(
-  _previous: ProjectFormState,
-  form: FormData,
-): Promise<ProjectFormState> {
-  const { text, fields, input, errors } = read(form);
-  const key = idempotencyKeySchema.safeParse(text("idempotencyKey"));
-  if (!input || !key.success) return { errors, fields };
-
-  const outcome = await projects.createProject(input, key.data);
+/** Creates a project, then opens its page; only a refusal comes back. */
+export async function createProject(request: unknown): Promise<NotSaved> {
+  const { fields, idempotencyKey } = newProjectSchema.parse(request);
+  const form = read(fields);
+  if (!form.ok) return form;
+  const outcome = await projects.createProject(form.input, idempotencyKey);
   if (outcome.ok) redirect(projectPath(outcome.project.id));
-  if (outcome.reason === "invalid")
-    return { errors: problemsByField(outcome.problems), fields };
-  return { errors: { form: m.denied }, fields };
-}
-
-export async function updateProject(
-  previous: ProjectFormState,
-  form: FormData,
-): Promise<ProjectFormState> {
-  const { text, fields, input, errors } = read(form);
-  const id = projectIdSchema.safeParse(text("id"));
-  const version = versionSchema.safeParse(text("version"));
-  if (!id.success || !version.success)
-    return { errors: { form: m.stale }, fields, version: previous.version };
-  if (!input) return { errors, fields, version: version.data };
-
-  const outcome = await projects.updateProject(id.data, version.data, input);
-  if (outcome.ok)
-    return {
-      errors: {},
-      fields,
-      version: outcome.project.version,
-      savedAt: Date.now(),
-    };
   return {
+    ok: false,
     errors:
       outcome.reason === "invalid"
         ? problemsByField(outcome.problems)
-        : { form: outcome.reason === "stale" ? m.stale : m.denied },
-    fields,
-    version: version.data,
+        : { form: m.denied },
+  };
+}
+
+/** Replaces a project's fields: a field left empty is cleared. */
+export async function updateProject(
+  request: unknown,
+): Promise<{ ok: true; project: Project } | NotSaved> {
+  const { id, version, fields } = projectChangeSchema.parse(request);
+  const form = read(fields);
+  if (!form.ok) return form;
+  const outcome = await projects.updateProject(id, version, form.input);
+  if (outcome.ok) {
+    // The page's heading and its date of the last save.
+    revalidatePath(projectPath(id));
+    return { ok: true, project: outcome.project };
+  }
+  if (outcome.reason === "stale")
+    return { ok: false, errors: { form: m.stale }, stale: true };
+  return {
+    ok: false,
+    errors:
+      outcome.reason === "invalid"
+        ? problemsByField(outcome.problems)
+        : { form: m.denied },
   };
 }

@@ -1,5 +1,6 @@
 import { setupClerkTestingToken } from "@clerk/testing/playwright";
 import { expect, test } from "@playwright/test";
+import { fill } from "../application/projects/view";
 import { messages, pageTitle } from "../lib/messages";
 import {
   expectAccessible,
@@ -361,6 +362,87 @@ test("a capacity that is not a number is refused, not dropped", async ({
   await page.getByRole("button", { name: p.create.submit }).click();
   await expect(page.getByText(p.form.errors.invalid)).toBeVisible();
   await expect(capacity).toHaveValue("fifty");
+});
+
+// Next.js keeps a page while it is hidden, so the second visit is one that
+// the page is shown for again, not made for.
+test("Edit project opens the project with the cursor in its name, each time", async ({
+  page,
+}) => {
+  await setupClerkTestingToken({ page });
+  await signInAsTestUser(page);
+  await page.goto("/projects");
+  const p = messages.projects;
+  const actions = page.getByRole("button", {
+    name: fill(p.actionsFor, { name: "Bhadla Phase 2" }),
+  });
+  const name = page.getByRole("textbox", { name: p.form.name });
+  for (const visit of ["first", "second"]) {
+    await actions.click();
+    await page.getByRole("menuitem", { name: p.editProject }).click();
+    await expect(name, `${visit} visit`).toBeFocused();
+    await expect(name, `${visit} visit`).toBeInViewport();
+    await page.goBack();
+  }
+});
+
+// The site is above the name, and on a phone it fills the screen.
+test("a project opened to edit shows its name at each width @layout", async ({
+  page,
+}) => {
+  await setupClerkTestingToken({ page });
+  await signInAsTestUser(page);
+  await page.goto("/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w1z?edit");
+  const name = page.getByRole("textbox", { name: messages.projects.form.name });
+  await expect(name).toBeFocused();
+  await expect(
+    page.getByRole("region", { name: messages.site.title }),
+  ).toBeAttached();
+  await expect(name).toBeInViewport({ ratio: 1 });
+});
+
+// The API replaces the whole project, so each save must carry the other
+// section's saved values, and the second must name the first one's version.
+test("each section saves alone and keeps the other's unsaved text", async ({
+  page,
+}) => {
+  await setupClerkTestingToken({ page });
+  await signInAsTestUser(page);
+  const id = `prj_0${crypto.randomUUID().replaceAll("-", "").slice(0, 25)}`;
+  await page.goto(`/projects/${id}`);
+  const { form, edit } = messages.projects;
+  const details = page.getByRole("region", { name: form.details.title });
+  const contract = page.getByRole("region", { name: form.contract.title });
+  const name = details.getByRole("textbox", { name: form.name });
+  const notes = details.getByRole("textbox", { name: form.notes });
+  const capacity = contract.getByRole("textbox", { name: form.capacity });
+  const save = { name: edit.submit };
+  await expect(page.getByRole("button", save)).toHaveCount(0);
+
+  await name.fill("Bhadla Phase 3");
+  await capacity.fill("75");
+  await details.getByRole("button", save).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Bhadla Phase 3",
+  );
+  await expect(details.getByRole("button", save)).toHaveCount(0);
+  await expect(capacity).toHaveValue("75");
+  // The unsaved capacity was not sent with the details.
+  const other = await page.context().newPage();
+  await other.goto(`/projects/${id}`);
+  await expect(other.getByRole("textbox", { name: form.capacity })).toHaveValue(
+    "50",
+  );
+
+  await notes.fill("Not saved yet.");
+  await contract.getByRole("button", save).click();
+  await expect(contract.getByRole("button", save)).toHaveCount(0);
+  await expect(notes).toHaveValue("Not saved yet.");
+
+  await page.reload();
+  await expect(name).toHaveValue("Bhadla Phase 3");
+  await expect(notes).toHaveValue("Land survey due in January.");
+  await expect(capacity).toHaveValue("75");
 });
 
 test("a mistyped project ID is not found", async ({ page }) => {

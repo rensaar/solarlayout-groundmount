@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Card, CardBody, CardHeader, Skeleton } from "@rensaar/ui";
+import { Card, CardBody, CardHeader, FormSection, Skeleton } from "@rensaar/ui";
 import { messages } from "@/lib/messages";
 
 // Each skeleton has the shape of what it stands for, so nothing jumps.
@@ -80,15 +80,20 @@ export function FieldsSkeleton({ count }: { count: number }) {
   );
 }
 
-/** A card with a form in it. */
-export function FormSkeleton() {
+/** A page's sections: for each, its heading and a card of fields. */
+export function SectionsSkeleton({ fields }: { fields: readonly number[] }) {
   return (
-    <LoadingRegion className="max-w-prose">
-      <Card>
-        <CardBody>
-          <FieldsSkeleton count={4} />
-        </CardBody>
-      </Card>
+    <LoadingRegion>
+      {fields.map((count, i) => (
+        <FormSection
+          key={i}
+          card
+          title={<Skeleton variant="text" className="w-1/3" />}
+          description={<Skeleton variant="text" className="w-2/3" />}
+        >
+          <FieldsSkeleton count={count} />
+        </FormSection>
+      ))}
     </LoadingRegion>
   );
 }

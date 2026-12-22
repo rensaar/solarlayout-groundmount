@@ -46,6 +46,10 @@ export const catalogRoutes: Record<Scope, CatalogRoutes> = {
 export const projectPath = (projectId: string) =>
   `/projects/${projectId}` as Route;
 
+/** A project's page, with the cursor in its name: /projects/[projectId]?edit. */
+export const editProjectPath = (projectId: string) =>
+  `${projectPath(projectId)}?edit` as Route;
+
 /** The review of an import: /projects/[projectId]/imports/[importId]. */
 export const reviewPath = (projectId: string, importId: string) =>
   `/projects/${projectId}/imports/${importId}` as Route;
