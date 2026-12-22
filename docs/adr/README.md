@@ -54,3 +54,4 @@ An architecture decision record (ADR) states 1 settled decision: its context, th
 | 048 | [/v1 may take a breaking change until the first deployment or outside client](048-v1-may-break-until-first-client.md)                     | Accepted |
 | 049 | [A site can be removed, and its record is kept](049-a-site-can-be-removed.md)                                                             | Accepted |
 | 050 | [Time and memory have limits that every algorithm keeps](050-time-and-memory-have-limits.md)                                              | Accepted |
+| 051 | [Browser tests run without Clerk](051-browser-tests-run-without-clerk.md)                                                                 | Accepted |

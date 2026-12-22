@@ -1,8 +1,7 @@
-import { setupClerkTestingToken } from "@clerk/testing/playwright";
-import { expect, test, type Locator, type Page } from "@playwright/test";
 import { clerkAppearance } from "@rensaar/ui/clerk";
+import { answerSignIn, KNOWN_EMAIL } from "./clerk-stand-in";
 import { useTheme } from "./helpers";
-import { TEST_USER_EMAIL } from "./test-user";
+import { expect, test, type Locator, type Page } from "./test";
 
 // Our look on Clerk's forms, not Clerk's behaviour (ADR 035). The look names
 // Clerk's elements, so an upgrade that renames one drops its style without an
@@ -116,33 +115,10 @@ async function expectLook(page: Page, looks: Record<string, Look>) {
       .toHaveCSS(property, value, { timeout: 2_000 });
 }
 
-/** Clerk answers that the code is wrong, without an attempt on the test user. */
-async function refuseCodes(page: Page) {
-  await page.route(/\/attempt_first_factor/, (route) =>
-    route.fulfill({
-      status: 422,
-      headers: {
-        "access-control-allow-origin": new URL(page.url()).origin,
-        "access-control-allow-credentials": "true",
-      },
-      json: {
-        errors: [
-          {
-            code: "form_code_incorrect",
-            message: "is incorrect",
-            long_message: "Incorrect code",
-            meta: { param_name: "code" },
-          },
-        ],
-      },
-    }),
-  );
-}
-
 for (const theme of ["light", "dark"] as const) {
   test(`Clerk's forms have the library's look, ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
-    await setupClerkTestingToken({ page });
+    await answerSignIn(page);
 
     await page.goto("/sign-up");
     await expect(part(page, "formButtonPrimary")).toBeVisible();
@@ -153,13 +129,12 @@ for (const theme of ["light", "dark"] as const) {
     await expect(email).toBeVisible();
     await expectLook(page, { ...frame, ...start, logoBox: HIDDEN });
 
-    await email.fill("nobody+clerk_test@example.com");
+    await email.fill("nobody@example.com");
     await email.press("Enter");
     await expect(part(page, "formFieldErrorText")).toBeVisible();
     await expectLook(page, startError);
 
-    await refuseCodes(page);
-    await email.fill(TEST_USER_EMAIL);
+    await email.fill(KNOWN_EMAIL);
     await email.press("Enter");
     await expect(part(page, "otpCodeFieldInput")).toBeVisible();
     await expectLook(page, { ...frame, ...code });

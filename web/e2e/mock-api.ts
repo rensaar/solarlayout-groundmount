@@ -1,3 +1,4 @@
+import { createSign, generateKeyPairSync, randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import {
   createServer,
@@ -15,7 +16,8 @@ import { parse } from "yaml";
 // parameter's own example has the name of a response's example, that value gets
 // that response. A project can also be changed, so that a test can save twice or
 // archive it: see `change`. Its site can be removed, and its draft discarded:
-// see `end`. An import's undo is refused. Anything else is a 404 problem. Run by
+// see `end`. An import's undo is refused. Anything else is a 404 problem. It
+// also signs the session tokens of the run: see `signed`. Run by
 // Playwright (playwright.config.ts) with node's type stripping.
 
 type Content = {
@@ -178,6 +180,40 @@ function projectAt(path: string, example?: Example): Example | undefined {
   return { ...example, body: { ...(example.body as object), id } };
 }
 
+// Clerk's part (ADR 051). The key pair that signs this run's session tokens is
+// made here and never leaves the process: Clerk's server code in the web app
+// asks for the public key, and a test asks for a signed token.
+const sessionKey = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const kid = `ins_${randomUUID()}`;
+const jwks = {
+  keys: [
+    {
+      ...sessionKey.publicKey.export({ format: "jwk" }),
+      kid,
+      alg: "RS256",
+      use: "sig",
+    },
+  ],
+};
+
+/** A session token with these claims. Its category is the one Clerk gives a session token. */
+function signed(claims: string): string {
+  const header = { alg: "RS256", kid, typ: "JWT", cat: "cl_B7d4PD111AAA" };
+  const content = [JSON.stringify(header), claims]
+    .map((part) => Buffer.from(part).toString("base64url"))
+    .join(".");
+  const signature = createSign("RSA-SHA256")
+    .update(content)
+    .sign(sessionKey.privateKey, "base64url");
+  return `${content}.${signature}`;
+}
+
+async function sentWith(request: IncomingMessage): Promise<string> {
+  let sent = "";
+  for await (const chunk of request) sent += String(chunk);
+  return sent;
+}
+
 createServer((request, response) => {
   void answer(request, response);
 }).listen(port, () => {
@@ -189,6 +225,12 @@ createServer((request, response) => {
 async function answer(request: IncomingMessage, response: ServerResponse) {
   const url = new URL(request.url ?? "/", "http://localhost");
   const path = url.pathname;
+  if (path === "/v1/jwks") {
+    response.writeHead(200, { "content-type": "application/json" });
+    return response.end(JSON.stringify(jwks));
+  }
+  if (path === "/stand-in/session-token")
+    return response.end(signed(await sentWith(request)));
   const exampleAt = (at: string) =>
     projectAt(at, [...examples].find(([route]) => route.test(at))?.[1]);
   const problem = (status: number, title: string) => {
@@ -212,8 +254,7 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
         ? archivedPage()
         : (landAt(path, exampleAt(path)) ?? undefined);
   else if (project !== undefined && now !== undefined) {
-    let sent = "";
-    for await (const chunk of request) sent += String(chunk);
+    const sent = await sentWith(request);
     const next = change(
       method,
       project,
