@@ -81,6 +81,16 @@ class SiteSuggestionTest {
     }
 
     @Test
+    fun `a line is never suggested as a tree, whatever it is called (A102)`() {
+        val neem = ObstacleWords(listOf(ObstacleWord("neem", ObstacleKind.TREE)))
+        val draft = draft(land, "Neem" to line(0 to 300, 900 to 300), "Neem 2" to point(600, 500)).acceptPlots()
+
+        val obstacles = SiteSuggestions(neem, SetbackRules(Setbacks.table)).suggestFor(draft).obstacles
+
+        obstacles.map { it.place } shouldContainExactly listOf(3)
+    }
+
+    @Test
     fun `a shape that has a mark, a match or only 1 way out is not suggested`() {
         val pond = rectangle(100, 100, 20, 20)
         val current =
@@ -89,7 +99,7 @@ class SiteSuggestionTest {
                     Drawn.land(
                         rectangle(0, 0, 1000, 1000),
                         obstacles =
-                            listOf(ConfirmedObstacle(null, "Yard", pond, Drawn.facts(ObstacleKind.OTHER))),
+                            listOf(ConfirmedObstacle(null, "Yard", pond, Drawn.facts(ObstacleKind.OTHER, pond))),
                     ),
                 ).revision
         // 2 corners in different places enclose nothing.

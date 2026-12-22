@@ -17,6 +17,8 @@ import com.rensaar.solarlayout.site.domain.ObstacleType
 import com.rensaar.solarlayout.site.domain.Position
 import com.rensaar.solarlayout.site.domain.Question
 import com.rensaar.solarlayout.site.domain.ShapeChange
+import com.rensaar.solarlayout.site.domain.draftFacts
+import com.rensaar.solarlayout.site.domain.withFacts
 import java.util.UUID
 
 // What a change touched, as JSON (DraftChanges.kt). A value that was not
@@ -75,12 +77,14 @@ data class FactsJson(
     var lineCurrent: LineCurrent?,
     var heightMetres: Double?,
     var widthMetres: Double?,
+    var canopyWidthMetres: Double?,
 ) {
     fun toDomain() =
         DraftFacts(
             type = kind?.let { ObstacleType.of(it, lineVoltageVolts?.let(::Voltage), lineCurrent) },
             height = heightMetres?.let(::Length),
             width = widthMetres?.let(::Length),
+            canopyWidth = canopyWidthMetres?.let(::Length),
         )
 
     companion object {
@@ -91,6 +95,7 @@ data class FactsJson(
                 facts.type?.lineCurrent,
                 facts.height?.metres,
                 facts.width?.metres,
+                facts.canopyWidth?.metres,
             )
     }
 }
@@ -145,7 +150,6 @@ data class AddedShapeJson(
     var match: MatchJson?,
 ) {
     fun toDomain(): DraftShape {
-        val facts = facts.toDomain()
         val checked = boundary.toDomain()
         return DraftShape(
             place = place,
@@ -156,11 +160,8 @@ data class AddedShapeJson(
             repaired = checked.repaired,
             defects = checked.defects,
             mark = mark,
-            type = facts.type,
-            height = facts.height,
-            width = facts.width,
             match = match?.toDomain(),
-        )
+        ).withFacts(facts.toDomain())
     }
 
     companion object {
@@ -172,7 +173,7 @@ data class AddedShapeJson(
                 boundaries = (shape.uploaded as AreaShape).toNumbers(),
                 joinedFrom = shape.joinedFrom,
                 mark = shape.mark,
-                facts = FactsJson.of(DraftFacts(shape.type, shape.height, shape.width)),
+                facts = FactsJson.of(shape.draftFacts),
                 boundary = BoundaryJson.of(CheckedBoundary(shape.repaired, shape.defects)),
                 match = shape.match?.let(MatchJson::of),
             )

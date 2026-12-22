@@ -86,11 +86,11 @@ Press **Change points**. The joined plot is left out and its 12 points are selec
 
 ## 11. A corrected file
 
-In a new project, import `synthetic-corrected-before.kml`. Mark **Plot 1** and **Plot 2** as plots. Mark **TL** as an obstacle, with the type **Transmission line** and a height of 30 m. Confirm: revision 1.
+In a new project, import `synthetic-corrected-before.kml`. Mark **Plot 1** and **Plot 2** as plots. Mark **TL** as an obstacle, with the type **Transmission line** and a voltage of 220 kV. Confirm: revision 1.
 
 On the site page, open **Change site**, press **Replace with a new file** and drop `synthetic-corrected-after.kml`. **Plot 1** is identical and starts marked as before. **Plot 2** and **TL** show **Match to answer**.
 
-Select **TL**: **Proposed: TL, corrected.** It lies within 5 m of the current TL, as the file moves it about 5 m east. Press **Choose another**: the tag on **TL** says **TL · 5 m**, and on each plot **an area, and TL is a line**. Press **Cancel**, then **Confirm match**: TL is marked as an obstacle, with its type and height kept.
+Select **TL**: **Proposed: TL, corrected.** It lies within 5 m of the current TL, as the file moves it about 5 m east. Press **Choose another**: the tag on **TL** says **TL · 5 m**, and on each plot **an area, and TL is a line**. Press **Cancel**, then **Confirm match**: TL is marked as an obstacle, with its type and voltage kept.
 
 Select **Plot 2**: **Proposed: Plot 2, corrected.** It overlaps the current Plot 2 by 93%.
 
@@ -105,10 +105,10 @@ docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "sel
 Each plot has the same ID in both revisions. Plot 2's area changes from `119999` to `111999` m²: the corrected plot keeps its ID. Revision 1 is unchanged.
 
 ```bash
-docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select revision, id, obstacle_kind, height_m, round(ST_X(ST_StartPoint(shape))::numeric, 8) lon from site_obstacle where name = '"'"'TL'"'"' order by site_id, revision"'
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select revision, id, obstacle_kind, line_voltage_v, round(ST_X(ST_StartPoint(shape))::numeric, 8) lon from site_obstacle where name = '"'"'TL'"'"' order by site_id, revision"'
 ```
 
-TL has the same ID, `TRANSMISSION_LINE` and a height of `30` in both revisions. Its start moves from `75.00594353` to `75.00599306`.
+TL has the same ID, `TRANSMISSION_LINE` and a voltage of `220000` V in both revisions. Its start moves from `75.00594353` to `75.00599306`.
 
 ### 1 change in progress
 

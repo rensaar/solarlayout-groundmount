@@ -168,9 +168,9 @@ internal fun DraftShape.matchedAs(
         is ObstacleId -> {
             val obstacle = current.obstacle(id)
             val facts = obstacle.facts
-            val width = facts.width.takeIf { uploaded is LineShape }
             markedAs(Mark.OBSTACLE)
-                .copy(match = match, name = obstacle.name, type = facts.type, height = facts.height, width = width)
+                .withFacts(DraftFacts(facts.type, facts.height, facts.width, facts.canopyWidth))
+                .copy(match = match, name = obstacle.name)
         }
     }
 }

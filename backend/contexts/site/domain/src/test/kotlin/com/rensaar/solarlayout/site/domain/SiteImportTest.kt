@@ -2,6 +2,7 @@ package com.rensaar.solarlayout.site.domain
 
 import com.rensaar.solarlayout.sharedkernel.InvalidInput
 import com.rensaar.solarlayout.sharedkernel.Length
+import com.rensaar.solarlayout.sharedkernel.ViolationCode
 import com.rensaar.solarlayout.sharedkernel.Voltage
 import com.rensaar.solarlayout.site.domain.Drawn.corners
 import com.rensaar.solarlayout.site.domain.Drawn.draft
@@ -175,22 +176,40 @@ class SiteImportTest {
     }
 
     @Test
-    fun `only a line may have a width, only a transmission line a voltage, and a joined plot no facts`() {
-        val lineFacts =
-            FactsTaken(ObstacleKind.TRANSMISSION_LINE, listOf(ObstacleFact.LINE_VOLTAGE, ObstacleFact.LINE_CURRENT))
-        val wide =
-            listOf(ObstacleKind.STREAM, ObstacleKind.CANAL, ObstacleKind.ROAD).map {
-                FactsTaken(it, listOf(ObstacleFact.WIDTH))
-            }
-        val withHeight =
-            listOf(ObstacleKind.TREE, ObstacleKind.BUILDING, ObstacleKind.OTHER).map {
-                FactsTaken(it, listOf(ObstacleFact.HEIGHT))
-            }
+    fun `the form of a shape says which obstacles it can be, and which facts each then takes`() {
+        val height = listOf(ObstacleFact.HEIGHT)
+        val line = listOf(ObstacleFact.LINE_VOLTAGE, ObstacleFact.LINE_CURRENT)
+        val width = listOf(ObstacleFact.WIDTH)
         val points = draft(point(0, 0), point(300, 0), point(300, 300))
 
-        draft(road)[1].factsTaken shouldContainExactlyInAnyOrder wide + withHeight + lineFacts
-        draft(field)[1].factsTaken shouldContainExactlyInAnyOrder withHeight + lineFacts
-        points[1].factsTaken shouldContainExactlyInAnyOrder withHeight + lineFacts
+        points[1].factsTaken.associate { it.kind to it.facts } shouldBe
+            mapOf(
+                ObstacleKind.TREE to height + ObstacleFact.CANOPY_WIDTH,
+                ObstacleKind.BUILDING to emptyList(),
+                ObstacleKind.OTHER to emptyList(),
+            )
+        draft(road)[1].factsTaken.associate { it.kind to it.facts } shouldBe
+            mapOf(
+                ObstacleKind.BUILDING to emptyList(),
+                ObstacleKind.WATER_BODY to emptyList(),
+                ObstacleKind.STREAM to width,
+                ObstacleKind.CANAL to width,
+                ObstacleKind.ROAD to width,
+                ObstacleKind.TRANSMISSION_LINE to line,
+                ObstacleKind.OTHER to emptyList(),
+            )
+        draft(field)[1].factsTaken.associate { it.kind to it.facts } shouldBe
+            mapOf(
+                ObstacleKind.TREE to height,
+                ObstacleKind.BUILDING to height,
+                ObstacleKind.WATER_BODY to emptyList(),
+                ObstacleKind.STREAM to emptyList(),
+                ObstacleKind.CANAL to emptyList(),
+                ObstacleKind.ROAD to emptyList(),
+                ObstacleKind.TRANSMISSION_LINE to line,
+                ObstacleKind.OTHER to height,
+            )
+        // Joined points make a plot only.
         points[4].factsTaken.shouldBeEmpty()
     }
 
@@ -246,41 +265,81 @@ class SiteImportTest {
     }
 
     @Test
-    fun `only a tree, building or other obstacle takes a height, which is 0 until the user gives one (Q79 to Q81)`() {
-        val marked = draft(point(0, 0)).mark(1, Mark.OBSTACLE)
+    fun `a new type starts with its own facts, unless the user gives them (Q79, Q93, Q95, A99)`() {
+        val marked = draft(point(0, 0), field).mark(1, Mark.OBSTACLE).mark(2, Mark.OBSTACLE)
+        val tree = ObstacleType.of(ObstacleKind.TREE)
 
-        fun DraftShape.heightAs(
-            kind: ObstacleKind,
-            given: Length?,
-        ) = marked.describe(place, "Thing", ObstacleDescription(kind, height = given), now)[place].height
+        fun described(
+            place: Int,
+            obstacle: ObstacleDescription,
+        ) = marked.describe(place, "Thing", obstacle, now)[place].draftFacts
 
-        for (kind in ObstacleKind.entries) {
-            val takesOne = kind in setOf(ObstacleKind.TREE, ObstacleKind.BUILDING, ObstacleKind.OTHER)
-            marked[1].heightAs(kind, null) shouldBe Length(0.0).takeIf { takesOne }
-            marked[1].heightAs(kind, Length(9.0)) shouldBe Length(9.0).takeIf { takesOne }
-        }
+        described(1, ObstacleDescription(ObstacleKind.TREE)) shouldBe
+            DraftFacts(tree, Length(10.0), canopyWidth = Length(5.0))
+        described(2, ObstacleDescription(ObstacleKind.TREE)) shouldBe DraftFacts(tree, Length(10.0))
+        described(1, ObstacleDescription(ObstacleKind.TREE, height = Length(4.0), canopyWidth = Length(3.0))) shouldBe
+            DraftFacts(tree, Length(4.0), canopyWidth = Length(3.0))
+        described(2, ObstacleDescription(ObstacleKind.BUILDING)).height shouldBe Length(0.0)
+        described(1, ObstacleDescription(ObstacleKind.BUILDING, height = Length(9.0))).height.shouldBeNull()
     }
 
     @Test
-    fun `a new type in a mark keeps the height when it takes one, and clears it when it does not (A65)`() {
-        val tree = ObstacleDescription(ObstacleKind.TREE, height = Length(9.0))
+    fun `a height and a canopy width always have a value, so with the same type they cannot be left out`() {
+        val tree = ObstacleDescription(ObstacleKind.TREE)
         val marked = draft(point(0, 0)).mark(1, Mark.OBSTACLE).describe(1, "Tree", tree, now)
+
+        shouldThrow<InvalidInput> { marked.describe(1, "Tree", tree, now) }
+            .violations
+            .map { it.field to it.code } shouldContainExactlyInAnyOrder
+            listOf("obstacle.height", "obstacle.canopyWidth").map { it to ViolationCode.REQUIRED }
+    }
+
+    @Test
+    fun `a type that the shape cannot be is refused, and passed over when others can be it (A71, A102)`() {
+        val marked = draft(point(0, 0), road).mark(1, Mark.OBSTACLE).mark(2, Mark.OBSTACLE)
+        val both = Selection.Places(1, 2)
+
+        shouldThrow<ChangeRefused> { marked.describe(1, "Road", ObstacleDescription(ObstacleKind.ROAD), now) }
+            .reason shouldBe Refusal.CANNOT_BE_THAT
+        shouldThrow<ChangeRefused> { marked.describe(2, "Tree", ObstacleDescription(ObstacleKind.TREE), now) }
+            .reason shouldBe Refusal.CANNOT_BE_THAT
+        marked
+            .mark(
+                both,
+                Mark.OBSTACLE,
+                names,
+                now,
+                ObstacleKind.ROAD,
+            ).shapes
+            .map { it.type?.kind } shouldContainExactly
+            listOf(null, ObstacleKind.ROAD)
+        marked.passedOver(both, Mark.OBSTACLE, ObstacleKind.ROAD) shouldContainExactly
+            listOf(PassedOver(NotCandidateCause.NOT_THAT_TYPE, 1))
+        shouldThrow<ChangeRefused> { marked.mark(Selection.Places(1), Mark.OBSTACLE, names, now, ObstacleKind.ROAD) }
+            .reason shouldBe Refusal.CANNOT_BE_THAT
+    }
+
+    @Test
+    fun `a new type in a mark starts with its own facts, and keeps none of the old ones (A99)`() {
+        val tree = ObstacleDescription(ObstacleKind.TREE, height = Length(9.0))
+        val marked = draft(field).mark(1, Mark.OBSTACLE).describe(1, "Tree", tree, now)
 
         fun markedAs(kind: ObstacleKind) = marked.mark(Selection.Places(1), Mark.OBSTACLE, names, now, kind)[1]
 
-        markedAs(ObstacleKind.BUILDING).height shouldBe Length(9.0)
+        markedAs(ObstacleKind.TREE).height shouldBe Length(9.0)
+        markedAs(ObstacleKind.BUILDING).height shouldBe Length(0.0)
         markedAs(ObstacleKind.WATER_BODY).height.shouldBeNull()
     }
 
     @Test
-    fun `a height below 0, and a width or a voltage of 0, are refused together`() {
+    fun `a height below 0, and a width, canopy width or voltage of 0, are refused together`() {
         val marked = draft(road).mark(1, Mark.OBSTACLE)
-        val wrong = ObstacleDescription(ObstacleKind.ROAD, Voltage(0.0), null, Length(-1.0), Length(0.0))
+        val wrong = ObstacleDescription(ObstacleKind.ROAD, Voltage(0.0), null, Length(-1.0), Length(0.0), Length(0.0))
 
         shouldThrow<InvalidInput> { marked.describe(1, "Road", wrong, now) }
             .violations
             .map { it.field } shouldContainExactlyInAnyOrder
-            listOf("obstacle.height", "obstacle.width", "obstacle.lineVoltage")
+            listOf("obstacle.height", "obstacle.width", "obstacle.canopyWidth", "obstacle.lineVoltage")
     }
 
     @Test
@@ -368,7 +427,7 @@ class SiteImportTest {
         confirmed.state shouldBe ImportState.CONFIRMED
         land.plots shouldContainExactly listOf(ConfirmedPlot(null, "Shape 1", field))
         land.obstacles shouldContainExactly
-            listOf(ConfirmedObstacle(null, "Road", road, Drawn.facts(ObstacleKind.ROAD)))
+            listOf(ConfirmedObstacle(null, "Road", road, Drawn.facts(ObstacleKind.ROAD, road)))
         land.source shouldBe Drawn.source
     }
 

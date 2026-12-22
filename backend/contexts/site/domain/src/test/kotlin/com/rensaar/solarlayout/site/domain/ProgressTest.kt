@@ -178,7 +178,7 @@ class ProgressTest {
     fun `a mark may give every selected obstacle its type, in 1 change (A65)`() {
         val road = ObstacleDescription(ObstacleKind.ROAD, width = Length(6.0))
         val described =
-            draft(line(0 to 0, 90 to 0), point(10, 10)).mark(1, Mark.OBSTACLE).describe(1, "Road", road, now)
+            draft(line(0 to 0, 90 to 0), line(0 to 9, 90 to 9)).mark(1, Mark.OBSTACLE).describe(1, "Road", road, now)
 
         val lines = described.markBoth(Mark.OBSTACLE, ObstacleKind.TRANSMISSION_LINE)
 

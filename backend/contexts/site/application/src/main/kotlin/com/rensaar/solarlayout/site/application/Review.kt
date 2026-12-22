@@ -114,7 +114,7 @@ class MarkShapes(
         var passedOver = emptyList<PassedOver>()
         val review =
             drafts.change(actor, command.draft, "shapes-marked") {
-                passedOver = it.draft.passedOver(command.selection, command.mark)
+                passedOver = it.draft.passedOver(command.selection, command.mark, command.kind)
                 it.draft.mark(command.selection, command.mark, drafts.names, it.at, command.kind)
             }
         return Result(review, passedOver)

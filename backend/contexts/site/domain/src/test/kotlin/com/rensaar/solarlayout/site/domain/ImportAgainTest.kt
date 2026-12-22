@@ -38,13 +38,18 @@ import kotlin.math.roundToInt
 class ImportAgainTest {
     private val field = rectangle(0, 0, 100, 100)
     private val roadLine = line(50 to -50, 50 to 150)
-    private val roadFacts = Drawn.facts(ObstacleKind.ROAD, width = 6.0)
+    private val roadFacts = Drawn.facts(ObstacleKind.ROAD, line(0 to 0, 1 to 0), width = 6.0)
     private val rules = SetbackRules(Setbacks.table)
 
     private fun obstacle(
         shape: Shape,
         facts: ObstacleFacts = roadFacts,
     ) = ConfirmedObstacle(null, "Main road", shape, facts)
+
+    private fun obstacle(
+        shape: Shape,
+        kind: ObstacleKind,
+    ) = obstacle(shape, Drawn.facts(kind, shape))
 
     private fun revision(
         vararg plots: AreaShape,
@@ -211,7 +216,7 @@ class ImportAgainTest {
 
     @Test
     fun `a line or a point gives its distance instead, and the shapes to choose lie within 10 m, nearest first`() {
-        val well = obstacle(point(300, 300), Drawn.facts(ObstacleKind.OTHER))
+        val well = obstacle(point(300, 300), ObstacleKind.OTHER)
         val current = revision(field, obstacles = listOf(obstacle(roadLine), well))
         val (road, wellInSite) = current.obstacles
         val far = line(59 to -50, 59 to 150)
@@ -259,7 +264,7 @@ class ImportAgainTest {
 
     @Test
     fun `points joined into a plot cannot be an obstacle drawn as an area, and a point cannot be either`() {
-        val pond = obstacle(rectangle(40, 40, 20, 20), Drawn.facts(ObstacleKind.WATER_BODY))
+        val pond = obstacle(rectangle(40, 40, 20, 20), ObstacleKind.WATER_BODY)
         val current = revision(field, obstacles = listOf(pond))
 
         val draft = draft(point(30, 30), point(70, 30), point(70, 70), point(30, 70), current = current)
@@ -374,7 +379,7 @@ class ImportAgainTest {
 
     @Test
     fun `an area is proposed only when it covers at least half of the plot or the obstacle (Q65)`() {
-        val pond = obstacle(rectangle(300, 300, 20, 20), Drawn.facts(ObstacleKind.WATER_BODY))
+        val pond = obstacle(rectangle(300, 300, 20, 20), ObstacleKind.WATER_BODY)
         val current = revision(field, obstacles = listOf(pond))
 
         val halves = draft(rectangle(49.9, 0, 100, 100), rectangle(309.9, 300, 20, 20), current = current)
@@ -434,7 +439,7 @@ class ImportAgainTest {
 
     @Test
     fun `an obstacle is matched with the same kind of shape within 10 m, by the largest distance`() {
-        val well = obstacle(point(300, 300), Drawn.facts(ObstacleKind.OTHER))
+        val well = obstacle(point(300, 300), ObstacleKind.OTHER)
         val current = revision(field, obstacles = listOf(obstacle(roadLine), well))
         val (road, wellInSite) = current.obstacles
         val near = line(59 to -50, 59 to 150)
@@ -449,11 +454,13 @@ class ImportAgainTest {
         val confirmed = draft.confirmMatch(3, road.id, current)
         confirmed[3].type shouldBe roadFacts.type
         confirmed[3].width shouldBe Length(6.0)
+        // A road drawn as a line is never a point.
+        shouldThrow<ChangeRefused> { draft.confirmMatch(4, road.id, current) }.reason shouldBe Refusal.CANNOT_BE_THAT
     }
 
     @Test
     fun `an obstacle drawn as an area is matched by overlap, after the plots`() {
-        val pond = obstacle(rectangle(20, 20, 30, 30), Drawn.facts(ObstacleKind.WATER_BODY))
+        val pond = obstacle(rectangle(20, 20, 30, 30), ObstacleKind.WATER_BODY)
         val current = revision(field, obstacles = listOf(pond))
 
         val draft = draft(rectangle(20, 20, 30, 31), rectangle(0, 0, 100, 101), current = current)
@@ -528,7 +535,7 @@ class ImportAgainTest {
         val current =
             revision(
                 field,
-                obstacles = listOf(obstacle(roadLine), obstacle(Drawn.point(5, 5), Drawn.facts(ObstacleKind.TREE))),
+                obstacles = listOf(obstacle(roadLine), obstacle(Drawn.point(5, 5), ObstacleKind.TREE)),
             )
         val draft =
             NewImports(

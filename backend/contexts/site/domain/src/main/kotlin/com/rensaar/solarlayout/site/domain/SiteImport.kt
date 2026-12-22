@@ -99,7 +99,8 @@ data class SiteImport(
     /**
      * Marks each selected shape as [mark]. Shapes that cannot be it, such as
      * points for a plot, are passed over, unless no other shape is selected.
-     * Obstacles may get their type, the [kind], in the same change (A65).
+     * Obstacles may get their type, the [kind], in the same change (A65), and
+     * then a shape that cannot be of that type is passed over too.
      */
     fun mark(
         selection: Selection,
@@ -110,7 +111,7 @@ data class SiteImport(
     ): SiteImport =
         changeShapes(at, UserAction.MARK) {
             refuseUnless(kind == null || mark == Mark.OBSTACLE, Refusal.NOT_AN_OBSTACLE)
-            val (marked, passedOver) = selected(selection).partition { mark in it.marks }
+            val (marked, passedOver) = selected(selection).partition { it.cannotBe(mark, kind) == null }
             refuseUnless(marked.isNotEmpty() || passedOver.isEmpty(), Refusal.CANNOT_BE_THAT)
             val free = shapes.freeNames(names)
             shapes.with(marked.map { it.markedAs(mark).ofKind(kind).named(free) })
@@ -171,6 +172,9 @@ data class SiteImport(
             refuseUnless(current.number == startedFrom && id in current.landIds, Refusal.NO_SUCH_MATCH)
             val shape = shapeAt(place)
             refuseUnless(id.mark in shape.marks, Refusal.CANNOT_BE_THAT)
+            // An obstacle's type and facts fit only the form it has (A95).
+            val isSameForm = id !is ObstacleId || current.obstacle(id).shape.form == shape.uploaded.form
+            refuseUnless(isSameForm, Refusal.CANNOT_BE_THAT)
             shapes.releasing(id).with(shape.matchedAs(Match(id, MatchState.CONFIRMED), current))
         }
 

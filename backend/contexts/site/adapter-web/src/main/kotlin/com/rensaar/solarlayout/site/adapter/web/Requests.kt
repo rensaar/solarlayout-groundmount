@@ -45,6 +45,7 @@ internal fun ApiObstacleDescription.toDescription() =
         lineCurrent = lineCurrent?.let { LineCurrent.valueOf(it.name) },
         height = height?.let { Length(it.value) },
         width = width?.let { Length(it.value) },
+        canopyWidth = canopyWidth?.let { Length(it.value) },
     )
 
 /**

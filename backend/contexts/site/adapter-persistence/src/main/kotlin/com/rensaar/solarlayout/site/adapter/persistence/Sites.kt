@@ -314,7 +314,7 @@ class JpaSiteRepository(
         }
         revision.obstacles.mapIndexedTo(row.obstacles) { i, obstacle ->
             val shape = ShapeColumns(ShapeKind.of(obstacle.shape), obstacle.shape.toGeometry())
-            val facts = FactColumns.of(obstacle.facts.type, obstacle.facts.height, obstacle.facts.width)
+            val facts = FactColumns.of(obstacle.facts)
             ObstacleEntity(tenantId, row.keyOf(obstacle.id.uuid), i + 1, obstacle.name, shape, facts)
         }
         return row

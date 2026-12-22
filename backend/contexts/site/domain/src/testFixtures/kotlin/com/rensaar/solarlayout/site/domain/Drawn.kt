@@ -60,11 +60,14 @@ object Drawn {
         vararg holes: List<Position>,
     ) = AreaShape(corners(east, north, width, height), holes.toList())
 
+    /** The facts that a new obstacle of this [kind] starts with as [shape], with this [width]. */
     fun facts(
         kind: ObstacleKind,
-        height: Double? = if (kind.hasHeight) 0.0 else null,
+        shape: Shape,
         width: Double? = null,
-    ) = ObstacleFacts(ObstacleType.of(kind), height?.let(::Length), width?.let(::Length))
+    ) = kind.startsAs(shape.form).let {
+        ObstacleFacts(ObstacleType.of(kind), it.height, width?.let(::Length), it.canopyWidth)
+    }
 
     fun land(
         vararg plots: AreaShape,
