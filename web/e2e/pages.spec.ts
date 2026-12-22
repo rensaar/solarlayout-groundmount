@@ -508,6 +508,42 @@ test("a project is archived, restored, and archived again to delete it", async (
   await expect(inList).toHaveCount(0);
 });
 
+// Next.js keeps the page of a project while the person is in the list, so it
+// must take the project as it is when it shows again.
+test("a project restored from the list is saved from its new version", async ({
+  page,
+}) => {
+  await setupClerkTestingToken({ page });
+  await signInAsTestUser(page);
+  const id = ownProject();
+  const m = messages.projects;
+  await page.goto(`/projects/${id}`);
+  const name = page.getByRole("textbox", { name: m.form.name });
+  await expect(name).toHaveValue("Bhadla Phase 2");
+  await page
+    .getByRole("navigation", { name: messages.nav.breadcrumb })
+    .getByRole("link", { name: m.title })
+    .filter({ visible: true })
+    .click();
+  await expect(page).toHaveURL("/projects");
+
+  await archive(id);
+  await page.getByRole("tab", { name: m.states.archived }).click();
+  await page
+    .getByRole("row")
+    .filter({ has: page.locator(`a[href="/projects/${id}"]`) })
+    .getByRole("button")
+    .click();
+  await page.getByRole("menuitem", { name: m.restoreProject }).click();
+  await expect(page).toHaveURL(`/projects/${id}`);
+
+  await name.fill("Bhadla Phase 3");
+  await page.getByRole("button", { name: m.edit.submit }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Bhadla Phase 3",
+  );
+});
+
 test("a save after someone archived the project says so, and shows it as it is", async ({
   page,
 }) => {

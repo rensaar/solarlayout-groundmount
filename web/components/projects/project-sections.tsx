@@ -28,7 +28,8 @@ const SAVE = { details: updateDetails, contract: updateContract };
 /**
  * A project's basic information and its contract, each saved on its own. A
  * save leaves the other section's unsaved text in place, and the next save of
- * either is made from the version that this one gave.
+ * either is made from the version that this one gave. While nothing is unsaved,
+ * the sections take a newer project that the page gets.
  */
 export function ProjectSections({
   project,
@@ -51,6 +52,18 @@ export function ProjectSections({
   const refuse = useRefuse();
 
   const saved = textOf(current);
+  // The page stays while the person is elsewhere, and can get a newer project
+  // when it shows again. Unsaved text keeps the version it was typed on, so
+  // its save says that the project changed.
+  if (
+    project.version > current.version &&
+    !isChanged("details", text, saved) &&
+    !isChanged("contract", text, saved)
+  ) {
+    setCurrent(project);
+    setText(textOf(project));
+    setRefused({});
+  }
 
   function save(section: Section) {
     if (pending || !isChanged(section, text, saved)) return;
