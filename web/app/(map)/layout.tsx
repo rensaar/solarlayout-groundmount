@@ -1,4 +1,5 @@
 import { ToastProvider } from "@rensaar/ui";
+import { NotDone } from "@/components/not-done";
 import { Notices } from "@/components/notices";
 
 // Map pages: the review of an import, Edit site and a site. They take the whole window,
@@ -11,6 +12,7 @@ export default function MapLayout({ children }: LayoutProps<"/">) {
       <main id="main" className="h-dvh">
         {children}
       </main>
+      <NotDone />
       {/* The map holds the viewport that they show in. */}
       <Notices />
     </ToastProvider>

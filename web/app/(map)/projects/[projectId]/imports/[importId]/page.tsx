@@ -52,8 +52,7 @@ async function Review({
 
   // Every shape is read only for a draft that is open: this page is asked for
   // once more as its draft is saved.
-  const review = await getReview(importId);
-  if (review === null) notFound();
+  const review = await getReview(found);
 
   // Only a draft from a file has steps. One from the current revision opens
   // Edit site.

@@ -23,7 +23,7 @@ import {
   archiveProject,
   deleteProject,
   restoreProject,
-} from "@/app/(app)/projects/actions";
+} from "@/components/projects/actions";
 import { fill, formatDate } from "@/application/projects/view";
 import { useLeaving } from "@/components/leaving";
 import { notify } from "@/components/notices";
@@ -63,6 +63,7 @@ export function useMove(
           id: project.id,
           version: project.version,
         });
+        if (!outcome) return;
         startTransition(() => {
           after?.();
           refuse(outcome.ok ? undefined : outcome.refusal);

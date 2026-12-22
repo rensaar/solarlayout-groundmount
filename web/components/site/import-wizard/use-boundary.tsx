@@ -23,7 +23,7 @@ import {
   joinPoints,
   markShapes,
   shapesInMapArea,
-} from "@/app/(app)/projects/site-actions";
+} from "@/components/site/actions";
 import type { SuggestedOutline } from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { defectQuestion, revisionLabel } from "./questions";
@@ -357,7 +357,7 @@ export function useSweep(
       const turn = turns.current;
       void shapesInMapArea({ importId: id, area }).then((ids) => {
         // A later area was drawn while this one was on its way.
-        if (turn !== turns.current) return;
+        if (!ids || turn !== turns.current) return;
         last.current = { area, ids, version };
         const found = new Set(ids);
         const others = selected.filter((it) => !found.has(it));

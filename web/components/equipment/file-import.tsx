@@ -7,6 +7,7 @@ import { fill } from "@/application/projects/view";
 import type { EquipmentKind } from "@/domain/equipment";
 import { messages } from "@/lib/messages";
 import { opensPage } from "@/lib/opens-page";
+import { sent } from "@/lib/send";
 import type { StepResult, UploadTarget } from "@/server/equipment-steps";
 
 const e = messages.equipment;
@@ -65,7 +66,7 @@ export function FileImport({
   // idle as the page hides, so a person who comes back can send a file.
   useLayoutEffect(() => () => setStep({ state: "idle" }), []);
 
-  async function send(file: File) {
+  async function upload(file: File) {
     if (file.size === 0)
       return setStep({ state: "failed", file, message: u.empty });
     if (file.size > limit)
@@ -75,14 +76,15 @@ export function FileImport({
         message: fill(u.tooLarge, { limit: formatFileSize(limit) }),
       });
     setStep({ state: "uploading", file });
-    const target = await actions.startUpload({
+    const target = await sent(actions.startUpload)({
       kind,
       fileName: file.name,
       sizeBytes: file.size,
     });
+    if (!target) return setStep({ state: "idle" });
     if (!target.ok)
       return setStep({ state: "failed", file, message: target.message });
-    const sent = await fetch(target.value.url, {
+    const stored = await fetch(target.value.url, {
       method: "PUT",
       headers: target.value.headers,
       body: file,
@@ -90,26 +92,27 @@ export function FileImport({
       (r) => r.ok,
       () => false,
     );
-    if (!sent) return setStep({ state: "failed", file, message: u.notSent });
+    if (!stored) return setStep({ state: "failed", file, message: u.notSent });
     setStep({ state: "reading", file });
     const ref = { key: target.value.key, fileName: file.name };
-    let result: StepResult;
+    let result: StepResult | undefined;
     if (mode.kind === "import") {
       if (key.current?.file !== file)
         key.current = { file, value: crypto.randomUUID() };
-      result = await actions.importFile({
+      result = await sent(actions.importFile)({
         kind,
         ...ref,
         idempotencyKey: key.current.value,
       });
     } else {
-      result = await actions.reviseItem({
+      result = await sent(actions.reviseItem)({
         kind,
         id: mode.id,
         version: mode.version,
         ...ref,
       });
     }
+    if (!result) return setStep({ state: "idle" });
     // A successful import redirects; a revision stays on the item's page.
     if (!result.ok)
       return setStep({ state: "failed", file, message: result.message });
@@ -138,7 +141,7 @@ export function FileImport({
         }
         onFiles={(files) => {
           const file = files[0];
-          if (file) void opensPage(send(file));
+          if (file) void opensPage(upload(file));
         }}
       />
       {"file" in step && step.file ? (

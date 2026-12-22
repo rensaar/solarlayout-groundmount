@@ -6,7 +6,7 @@ import {
   updateContract,
   updateDetails,
   type NotSaved,
-} from "@/app/(app)/projects/actions";
+} from "@/components/projects/actions";
 import {
   isChanged,
   textOf,
@@ -87,6 +87,7 @@ export function ProjectSections({
         project: { id: current.id, version: current.version },
         fields: text,
       });
+      if (!outcome) return;
       startTransition(() => {
         refuse("refusal" in outcome ? outcome.refusal : undefined);
         if ("refusal" in outcome) return;

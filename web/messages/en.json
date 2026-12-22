@@ -1665,5 +1665,22 @@
       "both": "The page then shows the other person’s changes. Your changes to {first} and {second} are lost.",
       "action": "Reload the page"
     }
+  },
+  "notDone": {
+    "stay": "Stay on this page",
+    "signedOut": {
+      "title": "You are signed out",
+      "text": "Your last action was not carried out. What you typed is still on this page. Sign in again in a new tab, then return to this one and try again.",
+      "action": "Sign in"
+    },
+    "unreachable": {
+      "title": "Action not carried out",
+      "text": "The app could not confirm that you are signed in. What you typed is still on this page. Check the connection, then try again."
+    },
+    "notLoaded": {
+      "title": "Page not up to date",
+      "text": "The latest information could not be loaded. Check the connection, then reload the page.",
+      "action": "Reload the page"
+    }
   }
 }

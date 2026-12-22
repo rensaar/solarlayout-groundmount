@@ -56,7 +56,11 @@ const HOUR = 3600;
 const seconds = () => Math.floor(Date.now() / 1000);
 
 /** A session token as Clerk writes version 2 of it, signed with the run's key. */
-async function sessionToken(person: Person, now: number): Promise<string> {
+async function sessionToken(
+  person: Person,
+  now: number,
+  life = HOUR,
+): Promise<string> {
   const answer = await fetch(`${API_URL}/stand-in/session-token`, {
     method: "POST",
     body: JSON.stringify({
@@ -68,7 +72,7 @@ async function sessionToken(person: Person, now: number): Promise<string> {
       sts: "active",
       iat: now,
       nbf: now - 10,
-      exp: now + HOUR,
+      exp: now + life,
       fva: [0, -1],
       o: { id: person.organizationId, rol: "admin", slg: "stand-in" },
       ...person.claims,
@@ -122,9 +126,9 @@ export async function standInForClerk(context: BrowserContext) {
   );
 }
 
-async function signIn(page: Page, person: Person) {
+async function signIn(page: Page, person: Person, life = HOUR) {
   const now = seconds();
-  const jwt = await sessionToken(person, now);
+  const jwt = await sessionToken(person, now, life);
   const token = { object: "token", jwt };
   const session = sessionOf(person, token, now);
   const context = page.context();
@@ -141,6 +145,69 @@ async function signIn(page: Page, person: Person) {
     { name: "__session", value: jwt, url: baseURL },
     { name: "__client_uat", value: String(now), url: baseURL },
   ]);
+}
+
+/**
+ * Signs a tenant's admin in, then lets the session token end while Clerk's
+ * service is out of reach, as when the computer slept. `sleep` ends the token
+ * of the page that is open. Then Clerk is `back`, or says that the session
+ * `ended`.
+ */
+export async function signInToSleep(page: Page) {
+  const context = page.context();
+  let wake: (answer: "back" | "ended") => void = () => {};
+  const woken = new Promise<"back" | "ended">((resolve) => (wake = resolve));
+  const cookie = async (now: number, life: number) => {
+    const value = await sessionToken(TENANT_USER, now, life);
+    await context.addCookies([{ name: "__session", value, url: baseURL }]);
+    return value;
+  };
+  await signIn(page, TENANT_USER, 1);
+  await context.route(clerk("/v1/client/sessions"), async (route) => {
+    if ((await woken) === "back")
+      return json(route, {
+        object: "token",
+        jwt: await sessionToken(TENANT_USER, seconds()),
+      });
+    return json(
+      route,
+      { errors: [{ code: "authentication_invalid", message: "Signed out" }] },
+      401,
+    );
+  });
+  // Clerk repairs an ended token as a page loads: the page redirects to its
+  // service, which sets a new one and leads back. Playwright cannot answer the
+  // address of a redirect, so this answers the page's request in its place.
+  await context.route(
+    (url) => url.origin === baseURL,
+    async (route) => {
+      if (route.request().resourceType() !== "document")
+        return route.fallback();
+      const answer = await route.fetch({ maxRedirects: 0 });
+      if (!answer.headers().location?.includes("/v1/client/handshake"))
+        return route.fulfill({ response: answer });
+      await cookie(seconds(), HOUR);
+      const location = route.request().url();
+      return route.fulfill({ status: 307, headers: { location } });
+    },
+  );
+  return {
+    sleep: async () => {
+      const value = String(seconds() - 120);
+      await context.addCookies([{ name: "__client_uat", value, url: baseURL }]);
+      await cookie(seconds() - 90, 60);
+    },
+    back: () => wake("back"),
+    ended: async () => {
+      await context.unroute(clerk("/v1/client"));
+      await context.route(clerk("/v1/client"), (route) =>
+        new URL(route.request().url()).pathname === "/v1/client"
+          ? json(route, { response: null, client: null })
+          : route.fallback(),
+      );
+      wake("ended");
+    },
+  };
 }
 
 /** Signs the page in as a tenant's admin. */

@@ -2,6 +2,7 @@ import { AppShell, ToastProvider, ToastViewport } from "@rensaar/ui";
 import { AccountControl } from "@/components/account-control";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Leaving } from "@/components/leaving";
+import { NotDone } from "@/components/not-done";
 import { Notices } from "@/components/notices";
 import { messages } from "@/lib/messages";
 
@@ -22,6 +23,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           {children}
         </AppShell>
       </Leaving>
+      <NotDone />
       <Notices />
       <ToastViewport />
     </ToastProvider>

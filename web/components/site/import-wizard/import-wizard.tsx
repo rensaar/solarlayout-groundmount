@@ -12,7 +12,7 @@ import {
   discardImport,
   redoChange,
   undoChange,
-} from "@/app/(app)/projects/site-actions";
+} from "@/components/site/actions";
 import type { ImportProgress } from "@/domain/site";
 import { siteImagery } from "@/lib/imagery";
 import { messages } from "@/lib/messages";

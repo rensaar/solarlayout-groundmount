@@ -21,7 +21,7 @@ import {
   removeObstacle,
   saveSiteEdit,
   undoChange,
-} from "@/app/(app)/projects/site-actions";
+} from "@/components/site/actions";
 import { notify } from "@/components/notices";
 import { siteImagery } from "@/lib/imagery";
 import { messages } from "@/lib/messages";
@@ -103,7 +103,7 @@ export function SiteEdit({
     change(
       async (version) => {
         const result = await step({ ...ref, version, place: Number(id) });
-        if (!result.ok) moving.current.delete(id);
+        if (!result?.ok) moving.current.delete(id);
         return result;
       },
       () => {
@@ -130,7 +130,7 @@ export function SiteEdit({
     setSaving(true);
     change(async (version, draft) => {
       const step = await saveSiteEdit({ ...ref, version });
-      if (!step.ok || !("revision" in step)) {
+      if (!step?.ok || !("revision" in step)) {
         setSaving(false);
         return step;
       }

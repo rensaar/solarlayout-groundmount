@@ -5,7 +5,7 @@ import { Button, FormSection } from "@rensaar/ui";
 import {
   createProject,
   type ProjectFormErrors,
-} from "@/app/(app)/projects/actions";
+} from "@/components/projects/actions";
 import { NO_TEXT, isChanged } from "@/application/projects/sections";
 import { Link, useUnsaved } from "@/components/leaving";
 import { messages } from "@/lib/messages";
@@ -44,6 +44,7 @@ export function NewProjectForm() {
         fields: text,
         idempotencyKey: key.current,
       });
+      if (!refused) return;
       key.current = null;
       startTransition(() => setErrors(refused.errors));
     });

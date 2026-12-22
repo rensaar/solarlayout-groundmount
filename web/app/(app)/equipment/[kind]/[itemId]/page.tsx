@@ -69,7 +69,7 @@ async function Item({
   // changes only in the admin console.
   const controls =
     item.catalog === "global" ? (
-      <CopyItem kind={kind} source={item.id} copy={copyItem} />
+      <CopyItem kind={kind} source={item.id} actions={{ copy: copyItem }} />
     ) : (
       <>
         <ReplaceFile
@@ -81,7 +81,7 @@ async function Item({
         />
         <ArchiveItem
           kind={kind}
-          archive={archiveItem}
+          actions={{ archive: archiveItem }}
           id={item.id}
           version={item.version}
         />

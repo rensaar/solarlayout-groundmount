@@ -6,10 +6,7 @@ import { fill, plural } from "@/application/projects/view";
 import { pickTagOf, type PickTag } from "@/application/site/fixes";
 import { formatLength, type CurrentLand } from "@/application/site/view";
 import { questionsOf } from "@/application/site/wizard";
-import {
-  confirmMatch,
-  matchCandidates,
-} from "@/app/(app)/projects/site-actions";
+import { confirmMatch, matchCandidates } from "@/components/site/actions";
 import type { MatchCandidates, ShapeKind } from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { defectQuestion, matchQuestion, revisionLabel } from "./questions";
@@ -145,9 +142,9 @@ export function useQuestions(w: Wizard): Stage {
                   void matchCandidates({
                     importId: w.draft.id,
                     landId: matchOf,
-                  }).then((choices) =>
-                    setPicking({ key, land: matchOf, choices }),
-                  );
+                  }).then((choices) => {
+                    if (choices) setPicking({ key, land: matchOf, choices });
+                  });
                 },
               }
         }

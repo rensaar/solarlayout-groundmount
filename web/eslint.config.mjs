@@ -22,6 +22,14 @@ const layer = (files, forbidden, why) => ({
   },
 });
 
+const UI_FORBIDS = [
+  "@/infrastructure/*",
+  "@/application/*/commands",
+  "@/application/*/queries",
+];
+const UI_REACHES =
+  "The UI reaches the domain through server/ (the composition root), never an adapter or use case directly.";
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -69,15 +77,39 @@ const eslintConfig = defineConfig([
     ],
     "Adapters implement ports; they don't know about the framework or the UI.",
   ),
-  layer(
-    ["app/**", "components/**", "lib/**"],
-    [
-      "@/infrastructure/*",
-      "@/application/*/commands",
-      "@/application/*/queries",
-    ],
-    "The UI reaches the domain through server/ (the composition root), never an adapter or use case directly.",
-  ),
+  layer(["app/**", "components/**", "lib/**"], UI_FORBIDS, UI_REACHES),
+  {
+    // The session token lasts a minute, and an action with an ended one is
+    // lost. So a component sends every Server Action through lib/send.ts: it
+    // imports those of components/*/actions.ts, or wraps those that a page
+    // gives it in its `actions` prop.
+    files: ["components/**"],
+    ignores: ["components/*/actions.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { group: UI_FORBIDS, message: UI_REACHES },
+            {
+              group: ["@/app/**/actions", "@/app/**/*-actions"],
+              message:
+                "A Server Action goes through lib/send.ts: import it from the folder's actions.ts.",
+            },
+          ],
+        },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            ":not(CallExpression[callee.name=/^(sent|read)$/]) > MemberExpression[object.name='actions']",
+          message:
+            "Wrap the action in sent() or read() of lib/send.ts, which checks the session first.",
+        },
+      ],
+    },
+  },
   // The design system's rule "nothing invented" (web/CLAUDE.md), in the code
   // and in the CSS.
   designTokens(),

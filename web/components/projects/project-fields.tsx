@@ -8,7 +8,7 @@ import {
   RadioGroup,
   Textarea,
 } from "@rensaar/ui";
-import type { ProjectFormErrors } from "@/app/(app)/projects/actions";
+import type { ProjectFormErrors } from "@/components/projects/actions";
 import { figureOf, type ProjectText } from "@/application/projects/sections";
 import { fill } from "@/application/projects/view";
 import type { ProjectField } from "@/domain/project";
