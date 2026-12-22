@@ -26,8 +26,9 @@ class GetSiteSuggestion(
     ): Result {
         val (import, suggestions) =
             ports.transactions.read {
+                val suggestions = stores.siteSuggestions()
                 val import = stores.imports.find(command) ?: throw NotFound("site import $command")
-                import to stores.siteSuggestions()
+                import to suggestions
             }
         return Result(import, suggestions.suggestFor(import))
     }
@@ -37,7 +38,6 @@ class GetSiteSuggestion(
 class AcceptObstacles(
     gate: ProjectGate,
     private val drafts: Drafts,
-    private val stores: SiteStores,
 ) : SiteOperation<AcceptObstacles.Command, ImportReview>(gate, Effect.CHANGES, { Subject.OfImport(it.draft.id) }) {
     data class Command(
         val draft: DraftRef,
@@ -49,6 +49,6 @@ class AcceptObstacles(
         command: Command,
     ): ImportReview =
         drafts.change(actor, command.draft, "obstacles-accepted") {
-            it.draft.acceptObstacles(command.places, stores.siteSuggestions(), it.at)
+            it.draft.acceptObstacles(command.places, it.basis.suggestions, it.at)
         }
 }

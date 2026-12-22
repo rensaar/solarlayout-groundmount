@@ -19,7 +19,6 @@ import com.rensaar.solarlayout.site.domain.Resolution
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
-import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.checkObstacles
 import com.rensaar.solarlayout.site.domain.passedOver
 import com.rensaar.solarlayout.site.domain.redo
@@ -64,11 +63,13 @@ class Drafts(
     private val ports: CommonPorts,
 ) {
     /** What a change starts from: the draft, the revision that it started from, and the time. */
-    class Reviewed(
+    class Reviewed internal constructor(
         val draft: SiteImport,
-        val current: SiteRevision?,
+        internal val basis: ReviewBasis,
         val at: Instant,
-    )
+    ) {
+        val current get() = basis.startedFrom
+    }
 
     fun change(
         actor: Actor,
@@ -77,12 +78,15 @@ class Drafts(
         change: (Reviewed) -> SiteImport,
     ): ImportReview =
         ports.transactions.write {
+            val basis = stores.basisOf(stores.imports.overview(ref.id) ?: throw NotFound("site import ${ref.id}"))
             val draft = stores.imports.at(ref)
-            val current = stores.startOf(draft)
-            val changed = change(Reviewed(draft, current, ports.clock.now()))
+            val changed = change(Reviewed(draft, basis, ports.clock.now()))
             val stored = stores.imports.replace(changed, actor.userId)
             ports.events.record(importEvent(verb, actor, stored))
-            stores.review(stored, current)
+            val review = stored.review(basis)
+            // An import from a file can change thousands of facts at once, so its facts are read again.
+            if (draft.source.editedFrom == null) return@write review
+            review.copy(changedFacts = stored.changedSince(draft, basis, review.readiness))
         }
 }
 

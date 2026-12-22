@@ -72,7 +72,7 @@ internal fun DraftShape.toResponse(facts: ShapeFacts) =
         measuredPerimeter =
             measuredPerimeter?.let { DraftShapeMeasuredPerimeter(it.metres, DraftShapeMeasuredPerimeter.Unit.M) },
         measuredLength = measuredLength?.let { DraftShapeMeasuredLength(it.metres, DraftShapeMeasuredLength.Unit.M) },
-        obstacle = if (mark == Mark.OBSTACLE) obstacleFacts() else null,
+        obstacle = if (place in facts.origins) obstacleFacts() else null,
         match = match?.toResponse(facts.overlaps[place], facts.distances[place]),
     )
 

@@ -4,9 +4,11 @@ import com.rensaar.solarlayout.site.adapter.web.api.DraftFacts
 import com.rensaar.solarlayout.site.adapter.web.api.MadeGeometry
 import com.rensaar.solarlayout.site.adapter.web.api.Part
 import com.rensaar.solarlayout.site.adapter.web.api.ShapeGeometry
+import com.rensaar.solarlayout.site.application.ChangedFacts
 import com.rensaar.solarlayout.site.application.GetDraftFacts
 import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.Origin
+import com.rensaar.solarlayout.site.adapter.web.api.ChangedFacts as ApiChangedFacts
 
 // The 2 reads behind a draft's map: the geometry it started with, and the
 // facts with the geometry that the import made (contracts/site.yaml).
@@ -17,6 +19,15 @@ internal fun DraftShape.toGeometryResponse() = ShapeGeometry(place, uploaded.toG
 /** The shapes with their facts, and the geometry that the import made of them. */
 internal fun GetDraftFacts.Result.toResponse() =
     DraftFacts(import.version, shapes.map { it.toResponse(facts) }, shapes.mapNotNull { it.madeGeometry() })
+
+/** What a change made different, with the geometry that these shapes have now. */
+internal fun ChangedFacts.toResponse() =
+    ApiChangedFacts(
+        fromVersion,
+        shapes.map { it.toResponse(facts) },
+        shapes.mapNotNull { it.madeGeometry() },
+        takenAway,
+    )
 
 private fun DraftShape.madeGeometry(): MadeGeometry? {
     val joined = if (joinedFrom.isEmpty()) null else uploaded.toGeometry()
