@@ -43,6 +43,8 @@ export interface ReviewBarProps extends Omit<
     menuLabel?: string;
     onClick: () => void;
   };
+  /** Actions of its own, such as a menu, before the main one. */
+  actions?: ReactNode;
   /** The page's one main action. Without one, the page is to read only. */
   primary?: {
     label: string;
@@ -63,6 +65,7 @@ export function ReviewBar({
   toResolve = 0,
   onToResolve,
   secondary,
+  actions,
   primary,
   className,
   ...props
@@ -123,6 +126,7 @@ export function ReviewBar({
           </MenuContent>
         </Menu>
       ) : null}
+      {actions}
       {primary ? (
         <Button
           variant="primary"

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Badge } from "@rensaar/ui";
 import { fill, formatDate, projectRights } from "@/application/projects/view";
+import { mayChangeSite } from "@/application/site/view";
 import { Page, type Crumb } from "@/components/page";
 import { ArchivedProject } from "@/components/projects/archived-project";
 import {
@@ -53,6 +54,11 @@ async function ProjectEditor({
   const [project, me] = await Promise.all([getProject(projectId), getMe()]);
   if (!project) notFound();
   const can = projectRights(me.permissions);
+  const site = {
+    projectId,
+    projectName: project.name,
+    mayChange: mayChangeSite(me.permissions),
+  };
   const { archivedAt } = project;
   const archived = project.state === "archived";
   return (
@@ -78,10 +84,10 @@ async function ProjectEditor({
             it. Not when the page opens in the name: a site that arrived above
             it later would push the name out of sight. */}
           {startInName && !archived ? (
-            <SiteSection projectId={projectId} archived={false} />
+            <SiteSection {...site} archived={false} />
           ) : (
             <Suspense fallback={<SectionsSkeleton fields={[2]} />}>
-              <SiteSection projectId={projectId} archived={archived} />
+              <SiteSection {...site} archived={archived} />
             </Suspense>
           )}
           {archived ? (

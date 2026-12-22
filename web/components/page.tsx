@@ -1,5 +1,4 @@
 import type { Route } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import {
@@ -15,6 +14,7 @@ import {
   type SystemPageProps,
 } from "@rensaar/ui";
 import { messages } from "@/lib/messages";
+import { Link } from "./leaving";
 
 /** A level above the page, in the bar's breadcrumb. */
 export interface Crumb {

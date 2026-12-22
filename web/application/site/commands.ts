@@ -4,7 +4,7 @@ import type {
   ObstacleType,
   Selection,
 } from "@/domain/site";
-import type { DraftRef, SiteBackend } from "./ports";
+import type { DraftRef, Removal, SiteBackend } from "./ports";
 
 // Each change is the backend's: these only pass on what the person did,
 // with the version of the draft they saw.
@@ -132,4 +132,8 @@ export async function confirm(site: SiteBackend, draft: DraftRef) {
 
 export async function discard(site: SiteBackend, draft: DraftRef) {
   return site.discard(draft);
+}
+
+export async function remove(site: SiteBackend, removal: Removal) {
+  return site.remove(removal);
 }

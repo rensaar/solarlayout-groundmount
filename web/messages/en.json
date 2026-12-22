@@ -580,6 +580,24 @@
       "action": "Continue review"
     },
     "open": "Open site",
+    "change": {
+      "action": "Change site",
+      "edit": "Edit names and facts",
+      "replace": "Replace with a new file",
+      "remove": "Remove site"
+    },
+    "remove": {
+      "ask": "Remove the site of {project}?",
+      "one": "The project then has no site until you import a file again. The 1 revision stays in the record, but you cannot open or restore it.",
+      "many": "The project then has no site until you import a file again. The {count} revisions stay in the record, but you cannot open or restore them.",
+      "discards": "The import in review, {file}, is discarded.",
+      "discardsEdit": "The changes to names and facts in review are discarded.",
+      "submitting": "Removing site…",
+      "done": "Site removed",
+      "failed": "Site not removed",
+      "changed": "Someone changed this site or its import after you opened this page. Read the question again, then decide.",
+      "denied": "Your role cannot remove a site. An admin of your organisation can change your role."
+    },
     "revision": "Revision {revision}, from {file} on {date}",
     "revisionEdited": "Revision {revision}, made on {date}",
     "figures": {
@@ -668,11 +686,8 @@
       "title": "Site",
       "description": "{project} · revision {revision} · {area}",
       "back": "Back to the project",
-      "edit": "Edit names and facts",
-      "import": "Import a new file",
-      "importShort": "Import",
       "importDialog": {
-        "title": "Import a new file",
+        "title": "Replace with a new file",
         "body": "The file's shapes are matched with the site's plots and obstacles. The site changes only when you confirm the import.",
         "cancel": "Cancel"
       },
@@ -1735,6 +1750,23 @@
         "keep": "Keep the import",
         "action": "Discard import"
       }
+    }
+  },
+  "leave": {
+    "title": "Leave without saving?",
+    "one": "Your changes to {section} are not saved. If you leave, they are lost.",
+    "both": "Your changes to {first} and {second} are not saved. If you leave, they are lost.",
+    "action": "Leave page",
+    "stay": "Keep editing",
+    "create": {
+      "title": "Leave without creating the project?",
+      "text": "What you typed is lost."
+    },
+    "reload": {
+      "title": "Reload without saving?",
+      "one": "The page then shows the other person’s changes. Your changes to {section} are lost.",
+      "both": "The page then shows the other person’s changes. Your changes to {first} and {second} are lost.",
+      "action": "Reload the page"
     }
   }
 }

@@ -91,6 +91,22 @@ export type ConfirmOutcome =
   | { ok: false; reason: "closed" }
   | { ok: false; reason: "denied" };
 
+/** How removing a site ended. */
+export type RemoveOutcome =
+  | { ok: true }
+  /** The site changed, or a draft is open that the person was not told of. */
+  | { ok: false; reason: "changed" }
+  /** The site is gone already, or its project is archived. */
+  | { ok: false; reason: "closed" }
+  | { ok: false; reason: "denied" };
+
+/** A site, the version the caller read, and the draft that the person was told ends with it. */
+export interface Removal {
+  siteId: string;
+  version: number;
+  discards?: string;
+}
+
 /** A draft, the version the caller read, so a change can say what it was made from. */
 export interface DraftRef {
   importId: string;
@@ -187,6 +203,8 @@ export interface SiteBackend {
   discard(draft: DraftRef): Promise<ReviewOutcome>;
   /** The project's site, or null while it has none. */
   site(projectId: string): Promise<Site | null>;
+  /** Removes the site, with the draft that the removal names. */
+  remove(removal: Removal): Promise<RemoveOutcome>;
   /** The site's revisions, newest first. */
   revisions(siteId: string): Promise<SiteRevisionSummary[]>;
   revision(siteId: string, number: number): Promise<SiteRevision | null>;

@@ -19,9 +19,11 @@ export const landImportSchema = z.object({
 });
 
 /** A draft, at the version the page read, and its project, for where to go when it closes. */
+const importIdSchema = z.string().regex(/^simp_[0-9a-z]{26}$/);
+
 export const draftSchema = z.object({
   projectId: projectIdSchema,
-  importId: z.string().regex(/^simp_[0-9a-z]{26}$/),
+  importId: importIdSchema,
   version: z.number().int().min(0),
 });
 
@@ -155,8 +157,18 @@ export const editSchema = z.object({
   idempotencyKey: idempotencyKeySchema,
 });
 
+const siteIdSchema = z.string().regex(/^site_[0-9a-z]{26}$/);
+
+/** A site to remove, and the draft that the person was told ends with it. */
+export const removeSiteSchema = z.object({
+  projectId: projectIdSchema,
+  siteId: siteIdSchema,
+  version: z.number().int().nonnegative(),
+  discards: importIdSchema.optional(),
+});
+
 /** The file a revision came from. */
 export const originalFileSchema = z.object({
-  siteId: z.string().regex(/^site_[0-9a-z]{26}$/),
+  siteId: siteIdSchema,
   number: z.number().int().positive(),
 });

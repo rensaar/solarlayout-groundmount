@@ -25,7 +25,8 @@ import {
   restoreProject,
 } from "@/app/(app)/projects/actions";
 import { fill, formatDate } from "@/application/projects/view";
-import { useNotify } from "@/components/notices";
+import { useLeaving } from "@/components/leaving";
+import { notify } from "@/components/notices";
 import type { Project } from "@/domain/project";
 import { messages } from "@/lib/messages";
 import { projectsPath } from "@/lib/routes";
@@ -52,7 +53,6 @@ export function useMove(
 ): { pending: boolean; run: (after?: () => void) => void } {
   const [pending, startTransition] = useTransition();
   const router = useRouter();
-  const notify = useNotify();
   const refuse = useRefuse();
   const { action, done } = MOVES[move];
   return {
@@ -132,6 +132,7 @@ export function MoveSection({
   project: Moved;
 }) {
   const [asking, setAsking] = useState(false);
+  const { askFirst } = useLeaving();
   const w = m[move];
   const gone = move === "delete";
   return (
@@ -149,7 +150,7 @@ export function MoveSection({
         <Button
           variant={gone ? "danger-secondary" : "secondary"}
           size="sm"
-          onClick={() => setAsking(true)}
+          onClick={() => askFirst(() => setAsking(true))}
         >
           <Icon icon={gone ? Trash2 : Archive} />
           {gone ? m.deleteProject : m.archiveProject}

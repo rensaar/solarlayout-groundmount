@@ -1,6 +1,7 @@
 import { AppShell, ToastProvider, ToastViewport } from "@rensaar/ui";
 import { AccountControl } from "@/components/account-control";
 import { AppSidebar } from "@/components/app-sidebar";
+import { Leaving } from "@/components/leaving";
 import { Notices } from "@/components/notices";
 import { messages } from "@/lib/messages";
 
@@ -10,7 +11,7 @@ import { messages } from "@/lib/messages";
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <ToastProvider>
-      <Notices>
+      <Leaving>
         <AppShell
           sidebar={<AppSidebar />}
           account={<AccountControl />}
@@ -20,7 +21,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         >
           {children}
         </AppShell>
-      </Notices>
+      </Leaving>
+      <Notices />
       <ToastViewport />
     </ToastProvider>
   );

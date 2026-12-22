@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import type { Route } from "next";
@@ -14,6 +13,7 @@ import {
 } from "lucide-react";
 import { messages } from "@/lib/messages";
 import { kindPath } from "@/lib/routes";
+import { Link } from "./leaving";
 
 interface Section {
   href: Route;
