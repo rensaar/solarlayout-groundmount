@@ -19,14 +19,15 @@ const l = messages.leave;
 /**
  * A new project: its basic information and its contract, with 1 button for
  * both. The backend checks every rule and sends broken ones back by field.
- * Each attempt carries an Idempotency-Key: a retry of the same attempt reuses
- * it, so it makes 1 project; after a refusal the next one gets a new key.
+ * Each attempt carries an Idempotency-Key: a retry of the same text reuses it,
+ * so it makes 1 project. After a refusal, or with other text, the next one
+ * gets a new key, as the backend takes a key for 1 request only.
  */
 export function NewProjectForm() {
   const [text, setText] = useState(NO_TEXT);
   const [errors, setErrors] = useState<ProjectFormErrors>();
   const [pending, startTransition] = useTransition();
-  const key = useRef<string | null>(null);
+  const attempt = useRef<{ text: typeof text; key: string } | null>(null);
   const [resets, setResets] = useState(0);
   const nameField = useStartIn(true);
   const typed =
@@ -39,13 +40,14 @@ export function NewProjectForm() {
 
   function create() {
     startTransition(async () => {
-      key.current ??= crypto.randomUUID();
+      if (attempt.current?.text !== text)
+        attempt.current = { text, key: crypto.randomUUID() };
       const refused = await createProject({
         fields: text,
-        idempotencyKey: key.current,
+        idempotencyKey: attempt.current.key,
       });
       if (!refused) return;
-      key.current = null;
+      attempt.current = null;
       startTransition(() => setErrors(refused.errors));
     });
   }

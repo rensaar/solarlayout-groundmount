@@ -7,6 +7,13 @@ const clerkNow = () =>
 /** A token with less than this left may end before the backend has used it. */
 const ENOUGH = 20;
 
+/**
+ * How long a person waits for Clerk, in milliseconds. Without a connection,
+ * Clerk itself tries again for minutes, and the page would say only that it
+ * is saving.
+ */
+const PATIENCE = 10_000;
+
 /** Whether a request sent now carries a session that the backend accepts. */
 export type Freshness = "fresh" | "signedOut" | "unreachable";
 
@@ -17,6 +24,16 @@ export type Freshness = "fresh" | "signedOut" | "unreachable";
  */
 export async function freshSession(): Promise<Freshness> {
   if (endOf(cookie()) - Date.now() / 1000 >= ENOUGH) return "fresh";
+  let timer: number | undefined;
+  const waited = new Promise<Freshness>((resolve) => {
+    timer = window.setTimeout(() => resolve("unreachable"), PATIENCE);
+  });
+  return Promise.race([renewed(), waited]).finally(() =>
+    window.clearTimeout(timer),
+  );
+}
+
+async function renewed(): Promise<Freshness> {
   try {
     const token =
       (await getToken({ skipCache: true })) ?? (await signedInElsewhere());

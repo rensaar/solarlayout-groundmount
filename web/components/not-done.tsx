@@ -17,7 +17,7 @@ import { lastTold, subscribe, tell } from "@/lib/send";
 
 const n = messages.notDone;
 
-/** Says why an action was not sent, or a read failed, and how to go on. The page behind it keeps what was typed. */
+/** Says that an action was not sent or gave no answer, and how to go on. The page behind it keeps what was typed. */
 export function NotDone() {
   const told = useSyncExternalStore(subscribe, lastTold, () => undefined);
   if (told === undefined) return null;

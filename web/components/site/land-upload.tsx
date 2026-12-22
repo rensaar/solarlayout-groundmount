@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { DropZone, FileItem, FileList } from "@rensaar/ui";
 import type { UploadFailure } from "@/application/site/file-problems";
 import { fill } from "@/application/projects/view";
@@ -44,8 +44,8 @@ function words(failure: UploadFailure): { title: string; body: string } {
  * an address the API signs for its exact size (ADR 033), then read by the
  * backend into a draft, whose review opens. Whether a file is accepted is the
  * backend's to say: a refusal shows in the alert under the drop zone, which
- * is back at rest for the next file. A retry of the same file reuses its
- * Idempotency-Key, so it makes 1 draft.
+ * is back at rest for the next file. A project has 1 change in progress, so
+ * a file sent again after no answer never makes a second draft.
  */
 export function LandUpload({
   projectId,
@@ -60,7 +60,6 @@ export function LandUpload({
 }) {
   const [step, setStep] = useState<Step>({ state: "idle" });
   const { askFirst, stay } = useLeaving();
-  const key = useRef<{ file: File; value: string } | null>(null);
 
   async function send(file: File) {
     setStep({ state: "uploading", file });
@@ -82,14 +81,12 @@ export function LandUpload({
     if (!sent)
       return setStep({ state: "failed", title: u.failed, body: u.notSent });
     setStep({ state: "reading", file });
-    if (key.current?.file !== file)
-      key.current = { file, value: crypto.randomUUID() };
     // A draft opens its review; only a refusal comes back.
     const result = await startLandImport({
       projectId,
       key: target.value.key,
       fileName: file.name,
-      idempotencyKey: key.current.value,
+      idempotencyKey: crypto.randomUUID(),
     });
     if (!result) return setStep({ state: "idle" });
     if (!result.ok) setStep({ state: "failed", ...words(result.failure) });

@@ -41,7 +41,9 @@ export function useChanges(
   async function run(step: Change, done?: (passed: number) => void) {
     if (ended.current) return;
     const result = await step(latest.current.version, latest.current);
-    // It was not sent, and the person was told why.
+    // It gave no answer, and the person was told. If it was carried out, the
+    // next change is from an older version: it is refused, and the page reads
+    // the draft again.
     if (!result) return;
     if (!result.ok) {
       if ("message" in result) setFailure(result.message);
