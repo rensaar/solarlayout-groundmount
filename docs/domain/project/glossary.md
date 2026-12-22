@@ -1,0 +1,16 @@
+# Project: glossary
+
+The ubiquitous language of Project. Words that other contexts also use are in the [shared glossary](../glossary.md) too.
+
+| Term                | Meaning                                                                                             | What users say   | Name in code                           | Not to be confused with                                                  |
+| ------------------- | --------------------------------------------------------------------------------------------------- | ---------------- | -------------------------------------- | ------------------------------------------------------------------------ |
+| Project             | An organisation's named container for the design work for 1 solar plant.                            | Project          | `Project`, `ProjectId` (`prj_`)        | A site, which is the land. A design.                                     |
+| Project details     | What a person can change about a project: its name, description, notes and contracted capacity.     | Details          | `ProjectDetails`                       | The site's figures, which come from the site                             |
+| Contracted capacity | The AC power in the grid connection agreement, at the point of interconnection.                     | Not recorded yet | `contractedCapacityAc`                 | The capacity of a design, in DC or AC                                    |
+| Active              | The state of a project that people work in.                                                         | Not recorded yet | `ProjectState.Active`, not built yet   | A project with a change in progress                                      |
+| Archived            | The state of a project that is out of the main list and read only, until someone restores it.       | Archived         | `ProjectState.Archived`, not built yet | Deleted. An archived equipment item, which cannot be restored (ADR 032). |
+| Deleted             | The final state of a project. Its users can no longer find, open or restore it. Its record is kept. | Deleted          | `ProjectState.Deleted`, not built yet  | Erased. Nothing is erased (B5).                                          |
+| Archive             | To move an active project to archived.                                                              | Archive          | `archive()`, not built yet             | Delete                                                                   |
+| Restore             | To move an archived project back to active.                                                         | Restore          | `restore()`, not built yet             | Undo, which reverses a change to a site draft                            |
+| Delete              | To move an archived project to deleted.                                                             | Delete           | `delete()`, not built yet              | Discard, which ends a change in progress. Purge.                         |
+| Purge               | To erase a deleted project's record. Not designed yet (O3).                                         | Not recorded yet | None yet                               | Delete                                                                   |
