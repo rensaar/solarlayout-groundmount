@@ -366,6 +366,33 @@ Change the contract first (ADR 018). Then:
 The web app's end-to-end tests run against `web/e2e/mock-api.ts`, which
 answers each `GET` with its contract's 200 example.
 
+### Browser tests
+
+`pnpm --filter web test:e2e` runs the pages in a real browser. It needs no
+`.env`, no Clerk secret and no connection
+([ADR 051](docs/adr/051-browser-tests-run-without-clerk.md)):
+
+- `web/e2e/mock-api.ts` answers for the backend, and signs the session tokens.
+- `web/e2e/clerk-stand-in.ts` answers for Clerk. `signInAsTestUser` and
+  `signInAsStaffUser` set the 2 cookies of a signed-in person.
+- `web/e2e/test.ts` is Playwright's `test` with both in place. Import `test`
+  from it, never from `@playwright/test`. It fails a test whose page asks for
+  anything outside the machine.
+- The app is built into `web/.next-e2e`, with stand-in keys. Never start
+  another server from that folder.
+
+To upgrade Clerk:
+
+1. Raise `@clerk/nextjs`, `@clerk/ui` and `@clerk/clerk-js` together, each to
+   its current version.
+2. Run the browser tests. When 1 asks Clerk for something new, its failure
+   names the address: add the answer to `clerk-stand-in.ts`.
+3. When a setting changes on the Clerk dashboard, record it in
+   `web/e2e/clerk-settings.json`. The instance answers with its settings at
+   `<CLERK_ISSUER>/v1/environment`, without a key. Keep its IDs and addresses
+   out of the file.
+4. Under `make dev`, sign in, open the account window and sign out by hand.
+
 ### API explorer
 
 Under `make dev`, <http://localhost:8080/docs/index.html> is Swagger UI over the contracts, with **Try it out** against the running backend. It shows each contract in `contracts/` as written; nothing generates a spec from the code.
@@ -438,8 +465,8 @@ application in the Clerk dashboard. `.env` holds 4 values from it:
 | `CLERK_AUTHORIZED_PARTIES`          | The web app origins, comma-separated: `http://localhost:3000`                                   |
 
 The backend checks every session token against `CLERK_ISSUER` and
-`CLERK_AUTHORIZED_PARTIES`. The end-to-end tests use the 2 keys to get a
-Clerk testing token and to sign in.
+`CLERK_AUTHORIZED_PARTIES`. The browser tests use none of these values
+([Browser tests](#browser-tests)).
 
 ### Signing in locally
 

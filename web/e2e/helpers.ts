@@ -1,5 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Locator, type Page } from "@playwright/test";
+import {
+  type BrowserContext,
+  expect,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import { API_URL, ESRI_TEST_KEY } from "../playwright.config";
 import { THEME_STORAGE_KEY } from "@rensaar/ui/theme-provider";
 
@@ -80,7 +85,7 @@ const IMAGERY = "https://ibasemaps-api.arcgis.com/**";
  * Answers Esri's imagery with a drawn tile, so a test never reaches Esri,
  * and records each tile address the map asked for.
  */
-export function imageryRequests(page: Page): string[] {
+export function imageryRequests(page: Page | BrowserContext): string[] {
   const asked: string[] = [];
   void page.route(IMAGERY, (route) => {
     asked.push(route.request().url());

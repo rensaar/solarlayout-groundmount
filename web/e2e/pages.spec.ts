@@ -1,7 +1,6 @@
-import { setupClerkTestingToken } from "@clerk/testing/playwright";
-import { expect, test } from "@playwright/test";
 import { fill } from "../application/projects/view";
 import { messages, pageTitle } from "../lib/messages";
+import { signInAsStaffUser, signInAsTestUser } from "./clerk-stand-in";
 import {
   expectAccessible,
   expectImagery,
@@ -14,17 +13,16 @@ import {
   useTheme,
   valueOf,
 } from "./helpers";
-import { signInAsStaffUser, signInAsTestUser } from "./test-user";
+import { expect, test } from "./test";
 
 // Key screens: each loads in the chosen theme with its h1 and title, shows
 // the API's data, and axe passes. How Clerk's forms behave is Clerk's to test;
-// that they wear our look is checked in clerk-look.spec.ts. Signed-in pages use
-// the development instance in .env, with a testing token (e2e/global.setup.ts).
+// that they wear our look is checked in clerk-look.spec.ts. A stand-in
+// answers for Clerk (e2e/clerk-stand-in.ts).
 for (const theme of ["light", "dark"] as const) {
   test.describe(`${theme} theme`, () => {
     test.beforeEach(async ({ page }) => {
       await useTheme(page, theme);
-      await setupClerkTestingToken({ page });
     });
 
     test("/ renders and is accessible", async ({ page }) => {
@@ -303,7 +301,6 @@ test("the skip link passes the bar to the page", async ({ page }) => {
 });
 
 test("the site bar's way in follows sign-in", async ({ page }) => {
-  await setupClerkTestingToken({ page });
   await page.goto("/");
   const bar = page.getByRole("banner");
   await expect(
@@ -329,7 +326,6 @@ test("the site bar's way in follows sign-in", async ({ page }) => {
 test("the site page's import window is closed when the person comes back", async ({
   page,
 }) => {
-  await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
   // The contract's project with no change in progress, so a file can be imported.
   await page.goto("/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w2a");
@@ -358,7 +354,6 @@ test("the site page's import window is closed when the person comes back", async
 test("a refused change's message goes when the person makes the next change", async ({
   page,
 }) => {
-  await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
   await page.goto(
     "/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w1z/imports/simp_01kc7v2m3n4p5q6r7s8t9v0w1z",
@@ -387,7 +382,6 @@ test("a refused change's message goes when the person makes the next change", as
 // The public pages share the full site bar, which folds into a menu on phones.
 for (const path of ["/", "/build"]) {
   test(`${path} fits the width @layout`, async ({ page }) => {
-    await setupClerkTestingToken({ page });
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expectNoSidewaysScroll(page);
@@ -395,7 +389,6 @@ for (const path of ["/", "/build"]) {
 }
 
 test("a signed-out visit to an app page goes to sign-in", async ({ page }) => {
-  await setupClerkTestingToken({ page });
   await page.goto("/account");
   await expect(page).toHaveURL(/\/sign-in\?redirect_url=.*%2Faccount/);
   await page.goto("/projects");
@@ -416,7 +409,6 @@ test("an unknown address is a 404 with a way home", async ({ page }) => {
 test("a capacity that is not a number is refused, not dropped", async ({
   page,
 }) => {
-  await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
   await page.goto("/projects/new");
   const p = messages.projects;
@@ -433,7 +425,6 @@ test("a capacity that is not a number is refused, not dropped", async ({
 test("Edit project opens the project with the cursor in its name, each time", async ({
   page,
 }) => {
-  await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
   await page.goto("/projects");
   const p = messages.projects;
@@ -454,7 +445,6 @@ test("Edit project opens the project with the cursor in its name, each time", as
 test("a project opened to edit shows its name at each width @layout", async ({
   page,
 }) => {
-  await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
   await page.goto("/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w1z?edit");
   const name = page.getByRole("textbox", { name: messages.projects.form.name });
@@ -470,7 +460,6 @@ test("a project opened to edit shows its name at each width @layout", async ({
 test("each section saves alone and keeps the other's unsaved text", async ({
   page,
 }) => {
-  await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
   const id = ownProject();
   await page.goto(`/projects/${id}`);
@@ -513,7 +502,6 @@ test("each section saves alone and keeps the other's unsaved text", async ({
 test("a project is archived, restored, and archived again to delete it", async ({
   page,
 }) => {
-  await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
   const path = `/projects/${ownProject()}`;
   const m = messages.projects;
@@ -552,7 +540,6 @@ test("a project is archived, restored, and archived again to delete it", async (
 test("a page with unsaved changes asks before the person leaves it", async ({
   page,
 }) => {
-  await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
   const m = messages.projects;
   const { leave } = messages;
@@ -592,7 +579,6 @@ test("a page with unsaved changes asks before the person leaves it", async ({
 test("a removed site leaves with the import that the question names", async ({
   page,
 }) => {
-  await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
   const { change, remove, add } = messages.site;
   await page.goto(`/projects/${ownProject()}`);
@@ -610,7 +596,6 @@ test("a removed site leaves with the import that the question names", async ({
 test("a removal asks again when a colleague started an import after the question", async ({
   page,
 }) => {
-  await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
   const { change, remove, add } = messages.site;
   const id = ownProject();
@@ -640,7 +625,6 @@ test("a removal asks again when a colleague started an import after the question
 test("a project restored from the list is saved from its new version", async ({
   page,
 }) => {
-  await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
   const id = ownProject();
   const m = messages.projects;
@@ -674,7 +658,6 @@ test("a project restored from the list is saved from its new version", async ({
 test("a save after someone archived the project says so, and shows it as it is", async ({
   page,
 }) => {
-  await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
   const id = ownProject();
   await page.goto(`/projects/${id}`);
@@ -692,7 +675,6 @@ test("a save after someone archived the project says so, and shows it as it is",
 });
 
 test("an archived project fits the width @layout", async ({ page }) => {
-  await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
   const id = ownProject();
   await archive(id);
@@ -704,7 +686,6 @@ test("an archived project fits the width @layout", async ({ page }) => {
 });
 
 test("a mistyped project ID is not found", async ({ page }) => {
-  await setupClerkTestingToken({ page });
   await signInAsTestUser(page);
   await page.goto("/projects/prj_not-an-id");
   await expect(
@@ -725,7 +706,6 @@ for (const path of [
   "/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w1z/imports/simp_01kc7v2m3n4p5q6r7s8t9v0w1z",
 ]) {
   test(`${path} fits the width @layout`, async ({ page }) => {
-    await setupClerkTestingToken({ page });
     await signInAsTestUser(page);
     await page.goto(path);
     await expect(

@@ -5,6 +5,7 @@ fixtures/private/
 backend/
 web/.next/
 web/.next-agent/
+web/.next-e2e/
 web/next-env.d.ts
 web/playwright-report/
 web/test-results/
