@@ -7,6 +7,10 @@ import java.time.Instant
  * the largest, are the land. They become plots (Q68), and each other one is
  * left out, also when it was accepted before. One that the [words] name as an
  * obstacle keeps its mark, or stays without one (A57).
+ *
+ * It copies the draft's shapes and looks through all of them for each outline,
+ * so it grows with outlines times shapes. A land file has few outlines: the
+ * sample files suggest at most 11, and 250 of them took 65 ms.
  */
 fun SiteImport.acceptOutlines(
     numbers: Set<Int>,
@@ -53,7 +57,7 @@ internal fun SiteImport.accepting(
     if (known?.mark == Mark.PLOT) return shapes
     val shape = known ?: joinedOutline(outline, shapes.size + 1)
     val others = releasingPartsOf(outline).replacing(Enclosure(shapeOf(outline)), shape.place)
-    val accepted = shape.markedAs(Mark.PLOT).named(names, takenNames())
+    val accepted = shape.markedAs(Mark.PLOT).named(shapes.freeNames(names))
     return when {
         known == null -> (others + accepted).matched(current, accepted.place)
         others == shapes -> shapes.with(accepted)

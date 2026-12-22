@@ -276,6 +276,7 @@ skipped (`CLAUDE.md`, "Never weaken a check").
 | [Add a migration](docs/how-to/add-a-migration.md)                 | A schema change                                                                |
 | [Add a string](docs/how-to/add-a-string.md)                       | Any word a person or an API client reads                                       |
 | [Add a product component](docs/how-to/add-a-product-component.md) | A component that knows about plots, obstacles or anything else of this product |
+| [Keep geometry fast](docs/how-to/keep-geometry-fast.md)           | An algorithm on shapes: how its time and memory may grow, and its checks       |
 | [Model a domain](docs/learn/model-a-domain.md)                    | A context's domain model, from issue to agreed model, before its code          |
 
 ### Product components

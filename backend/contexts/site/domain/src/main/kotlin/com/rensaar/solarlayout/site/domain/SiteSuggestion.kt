@@ -43,14 +43,14 @@ class SiteSuggestions(
         if (plots.isEmpty()) return emptyList()
         val shapes = plots.mapNotNull { it.plotShape }
         val plane = LocalPlane.centredOn(shapes)
-        val land = union(shapes.map(plane::polygonOf))
+        val land = NearbyLand(union(shapes.map(plane::polygonOf)), setbacks.largest)
         val corners = plots.flatMap { it.joinedFrom }.toSet()
         return import.shapes
             .filter { it.mark == null && it.match == null && it.cannotBe(Mark.OBSTACLE) == null }
             // A point that the boundary is joined from is a corner of it, whatever it is called.
             .filterNot { it.uploaded is PointShape && it.place in corners }
             .mapNotNull { shape -> typeOf(shape)?.let { shape to it } }
-            .filter { (shape) -> land.isWithinDistance(plane.geometryOf(shape.shape), setbacks.largest.metres) }
+            .filter { (shape) -> land.isNear(plane.geometryOf(shape.shape)) }
             .map { (shape, type) -> SuggestedObstacle(shape.place, shape.name.orEmpty(), type) }
     }
 
@@ -92,9 +92,10 @@ fun SiteImport.acceptObstacles(
     changeShapes(at, UserAction.ACCEPT_OBSTACLES) {
         val suggested = suggestions.obstaclesOf(this)
         refuseUnless(suggested.map { it.place }.containsAll(places), Refusal.NO_SUCH_SUGGESTION)
+        val byPlace = shapes.associateBy { it.place }
         val answered =
             suggested.map { (place, name, type) ->
-                val shape = shapeAt(place)
+                val shape = byPlace.getValue(place)
                 if (place in places) {
                     shape
                         .markedAs(Mark.OBSTACLE)

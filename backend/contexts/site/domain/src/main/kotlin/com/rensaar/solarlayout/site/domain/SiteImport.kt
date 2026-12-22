@@ -112,16 +112,8 @@ data class SiteImport(
             refuseUnless(kind == null || mark == Mark.OBSTACLE, Refusal.NOT_AN_OBSTACLE)
             val (marked, passedOver) = selected(selection).partition { mark in it.marks }
             refuseUnless(marked.isNotEmpty() || passedOver.isEmpty(), Refusal.CANNOT_BE_THAT)
-            val taken = takenNames().toMutableSet()
-            shapes.with(
-                marked.map { shape ->
-                    shape
-                        .markedAs(mark)
-                        .ofKind(kind)
-                        .named(names, taken)
-                        .also { taken += it.name.orEmpty() }
-                },
-            )
+            val free = shapes.freeNames(names)
+            shapes.with(marked.map { it.markedAs(mark).ofKind(kind).named(free) })
         }
 
     /** Changes a shape's [name] and, for an obstacle, its facts. A fact that its type does not have is cleared. */
@@ -143,7 +135,7 @@ data class SiteImport(
         changeShapes(at, UserAction.JOIN_POINTS) {
             val joined = join(selected(points)) ?: throw ChangeRefused(Refusal.TOO_FEW_POINTS)
             (shapes + joined.markedAs(Mark.PLOT)).matched(current, joined.place).let { matched ->
-                matched.with(matched.last().named(names, takenNames()))
+                matched.with(matched.last().named(shapes.freeNames(names)))
             }
         }
 
@@ -191,7 +183,7 @@ data class SiteImport(
         changeShapes(at, UserAction.MARK_AS_NEW) {
             val shape = shapeAt(place)
             val match = shape.match ?: throw ChangeRefused(Refusal.NO_SUCH_MATCH)
-            shapes.with(shape.markedAs(match.id.mark).copy(match = null).named(names, takenNames()))
+            shapes.with(shape.markedAs(match.id.mark).copy(match = null).named(shapes.freeNames(names)))
         }
 
     /**
@@ -249,12 +241,13 @@ data class SiteImport(
 fun SiteImport.canJoin(shape: DraftShape): Boolean =
     isDraft && source.editedFrom == null && shape.uploaded is PointShape
 
-internal fun SiteImport.takenNames() = shapes.mapNotNull { it.name }.toSet()
-
 internal fun SiteImport.shapeAt(place: Int) = shapes.firstOrNull { it.place == place } ?: throw UnknownShape(place)
 
 internal fun SiteImport.selected(selection: Selection): List<DraftShape> {
-    if (selection is Selection.Places) selection.places.forEach(::shapeAt)
+    if (selection is Selection.Places) {
+        val unknown = selection.places - shapes.map { it.place }.toSet()
+        if (unknown.isNotEmpty()) throw UnknownShape(unknown.first())
+    }
     return shapes.filter(selection::selects)
 }
 
@@ -318,7 +311,7 @@ class NewImports(
         // A joined plot is named now, so its row has a name before it is accepted (A39).
         val joined =
             if (shapes.all { it.uploaded is PointShape }) {
-                joinedPlot(shapes, shapes.size + 1)?.named(names, shapes.mapNotNull { it.name }.toSet(), Mark.PLOT)
+                joinedPlot(shapes, shapes.size + 1)?.named(shapes.freeNames(names), Mark.PLOT)
             } else {
                 null
             }
