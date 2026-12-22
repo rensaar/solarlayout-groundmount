@@ -3,7 +3,6 @@ package com.rensaar.solarlayout.site.application
 import com.rensaar.solarlayout.application.Actor
 import com.rensaar.solarlayout.application.CommonPorts
 import com.rensaar.solarlayout.application.NotFound
-import com.rensaar.solarlayout.application.Page
 import com.rensaar.solarlayout.site.domain.AreaShape
 import com.rensaar.solarlayout.site.domain.OutlineMatch
 import com.rensaar.solarlayout.site.domain.Selection
@@ -17,19 +16,16 @@ import com.rensaar.solarlayout.site.domain.outlineMatches
 import com.rensaar.solarlayout.site.domain.placeOf
 import com.rensaar.solarlayout.site.domain.shapeOf
 
-/** 1 page of the outlines that a draft suggests as plots, the largest first (Q68, Q69). */
+/** The outlines that a draft suggests as plots, the largest first (Q68, Q69). */
 class ListSuggestedOutlines(
     gate: ProjectGate,
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : SiteOperation<ListSuggestedOutlines.Query, Page<ListSuggestedOutlines.Item>>(gate, Effect.READS, {
-        Subject.OfImport(it.importId)
-    }) {
-    /** The page after the first [after] outlines. */
-    data class Query(
-        val importId: SiteImportId,
-        val after: Int,
-        val limit: Int,
+) : SiteOperation<SiteImportId, ListSuggestedOutlines.Result>(gate, Effect.READS, Subject::OfImport) {
+    /** The outlines of the import at this [version]. */
+    data class Result(
+        val version: Long,
+        val items: List<Item>,
     )
 
     /**
@@ -50,21 +46,19 @@ class ListSuggestedOutlines(
 
     override fun run(
         actor: Actor,
-        command: Query,
-    ): Page<Item> {
+        command: SiteImportId,
+    ): Result {
         val (import, startedFrom) =
             ports.transactions.read {
-                val import = stores.imports.find(command.importId) ?: throw NotFound("site import ${command.importId}")
+                val import = stores.imports.find(command) ?: throw NotFound("site import $command")
                 import to stores.startOf(import)
             }
         val matches = startedFrom?.let(import::outlineMatches).orEmpty()
-        val numbered = import.suggestedOutlines.withIndex().drop(command.after)
-        // 1 more than the page: it only says whether more follow.
         val items =
-            numbered.take(command.limit + 1).map { (index, outline) ->
+            import.suggestedOutlines.mapIndexed { index, outline ->
                 import.item(index + 1, outline, matches[outline])
             }
-        return Page.of(items, command.limit)
+        return Result(import.version, items)
     }
 
     private fun SiteImport.item(

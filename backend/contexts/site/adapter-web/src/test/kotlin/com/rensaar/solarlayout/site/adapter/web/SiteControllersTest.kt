@@ -117,13 +117,12 @@ class SiteControllersTest : SiteWebTest() {
         review(import, 1, "shapes/1/confirm-match", """{"id": "$plot"}""")
         review(import, 2, "mark", """{"selection": {"places": [2]}, "mark": "plot"}""")
 
-        val first = body(read("/v1/site-imports/$import/changes?limit=1"))
-        JsonPath.read<String>(first, "$.items[0].id") shouldBe plot
-        JsonPath.read<List<String>>(first, "$.items[0].corrected") shouldBe listOf("shape")
-        read(JsonPath.read(first, "$.next")).andExpect {
-            jsonPath("$.items[0].kind") { value("added") }
-            jsonPath("$.items[0].place") { value(2) }
-            jsonPath("$.next") { doesNotExist() }
+        read("/v1/site-imports/$import/changes").andExpect {
+            jsonPath("$.version") { value(3) }
+            jsonPath("$.items[0].id") { value(plot) }
+            jsonPath("$.items[0].corrected[*]") { value(contains("shape")) }
+            jsonPath("$.items[1].kind") { value("added") }
+            jsonPath("$.items[1].place") { value(2) }
         }
         read("/v1/site-imports/$import/facts").andExpect {
             jsonPath("$.shapes[0].match.state") { value("confirmed") }

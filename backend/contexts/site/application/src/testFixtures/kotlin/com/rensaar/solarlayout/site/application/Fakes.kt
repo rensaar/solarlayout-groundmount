@@ -143,14 +143,11 @@ class FakeSites :
         number: Int,
     ) = find(siteId, number)?.let(SiteRevisionSummary::of)
 
-    override fun page(
-        siteId: SiteId,
-        after: Int?,
-        limit: Int,
-    ): Page<SiteRevisionSummary> {
-        val ofSite = revisions.filter { it.siteId == siteId && isOfTenant(siteId) }.sortedByDescending { it.number }
-        return Page.of(ofSite.filter { after == null || it.number < after }.map(SiteRevisionSummary::of), limit)
-    }
+    override fun summaries(siteId: SiteId) =
+        revisions
+            .filter { it.siteId == siteId && isOfTenant(siteId) }
+            .sortedByDescending { it.number }
+            .map(SiteRevisionSummary::of)
 }
 
 /**

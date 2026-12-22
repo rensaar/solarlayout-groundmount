@@ -14,10 +14,10 @@ import com.rensaar.solarlayout.site.adapter.web.api.MatchCandidates
 import com.rensaar.solarlayout.site.adapter.web.api.NotCandidate
 import com.rensaar.solarlayout.site.adapter.web.api.NotCandidateLimit
 import com.rensaar.solarlayout.site.adapter.web.api.ShapesInMapArea
-import com.rensaar.solarlayout.site.adapter.web.api.SiteChangePage
+import com.rensaar.solarlayout.site.adapter.web.api.SiteChanges
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImportPage
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImportsApi
-import com.rensaar.solarlayout.site.adapter.web.api.SiteRevisionPage
+import com.rensaar.solarlayout.site.adapter.web.api.SiteRevisions
 import com.rensaar.solarlayout.site.adapter.web.api.SitesApi
 import com.rensaar.solarlayout.site.adapter.web.api.StartSiteImport
 import com.rensaar.solarlayout.site.adapter.web.api.Upload
@@ -33,7 +33,6 @@ import com.rensaar.solarlayout.site.application.ListMatchCandidates
 import com.rensaar.solarlayout.site.application.ListShapesInMapArea
 import com.rensaar.solarlayout.site.application.ListSiteChanges
 import com.rensaar.solarlayout.site.application.ListSiteImports
-import com.rensaar.solarlayout.site.application.ListSiteRevisions
 import com.rensaar.solarlayout.site.application.RemoveSite
 import com.rensaar.solarlayout.site.application.SiteOverview
 import com.rensaar.solarlayout.site.application.SiteUseCases
@@ -152,38 +151,11 @@ class SiteImportsController(
 
     override fun listSiteChanges(
         importId: String,
-        cursor: String?,
-        limit: Int,
         kind: ApiChangeKind?,
-    ): ResponseEntity<SiteChangePage> {
-        // The cursor is how many changes came before, of the kind asked for.
-        // Those of the revision never move, and added ones follow them.
-        val before = cursor?.let(::numberIn) ?: 0
-        val query =
-            ListSiteChanges.Query(
-                SiteImportId.parse(importId),
-                before,
-                limit,
-                kind?.let {
-                    ChangeKind.valueOf(it.name)
-                },
-            )
-        val page = site.listChanges(CurrentActor.get(), query)
-        val next = cursorOf(before + page.items.size).takeIf { page.hasMore }
-        return ResponseEntity.ok(
-            SiteChangePage(
-                page.items.map { it.toResponse() },
-                next?.let {
-                    nextPage(
-                        SiteImportsApi.PATH_LIST_SITE_CHANGES,
-                        importId,
-                        it,
-                        limit,
-                        mapOf("kind" to kind?.value),
-                    )
-                },
-            ),
-        )
+    ): ResponseEntity<SiteChanges> {
+        val query = ListSiteChanges.Query(SiteImportId.parse(importId), kind?.let { ChangeKind.valueOf(it.name) })
+        val found = site.listChanges(CurrentActor.get(), query)
+        return ResponseEntity.ok(SiteChanges(found.version, found.changes.map { it.toResponse() }))
     }
 
     override fun getDraftGeometry(importId: String): ResponseEntity<DraftGeometry> {
@@ -258,18 +230,9 @@ class SitesController(
         return ResponseEntity.noContent().build()
     }
 
-    override fun listSiteRevisions(
-        siteId: String,
-        cursor: String?,
-        limit: Int,
-    ): ResponseEntity<SiteRevisionPage> {
-        val query = ListSiteRevisions.Query(SiteId.parse(siteId), cursor?.let(::numberIn), limit)
-        val page = site.listRevisions(CurrentActor.get(), query)
-        val next =
-            page.items.lastOrNull()?.takeIf { page.hasMore }?.let {
-                nextPage(SitesApi.PATH_LIST_SITE_REVISIONS, siteId, cursorOf(it.number), limit)
-            }
-        return ResponseEntity.ok(SiteRevisionPage(page.items.map { it.toResponse() }, next))
+    override fun listSiteRevisions(siteId: String): ResponseEntity<SiteRevisions> {
+        val revisions = site.listRevisions(CurrentActor.get(), SiteId.parse(siteId))
+        return ResponseEntity.ok(SiteRevisions(revisions.map { it.toResponse() }))
     }
 
     override fun getSiteRevision(

@@ -195,13 +195,12 @@ class SiteUseCasesTest {
     @Test
     fun `an accepted outline shows what is inside it, until the rest is left out`() {
         val draft = start(upload(PLOT_AND_POND)).import
-        val outlines = ListSuggestedOutlines.Query(draft.id, after = 0, limit = 10)
-        site.listOutlines(member, outlines).items.map { it.number to it.isAccepted } shouldContainExactly
+        site.listOutlines(member, draft.id).items.map { it.number to it.isAccepted } shouldContainExactly
             listOf(1 to false)
 
         site.acceptOutlines(member, AcceptOutlines.Command(draft.ref(), setOf(1)))
 
-        site.listOutlines(member, outlines).items.map { it.number to it.isAccepted } shouldContainExactly
+        site.listOutlines(member, draft.id).items.map { it.number to it.isAccepted } shouldContainExactly
             listOf(1 to true)
         val inside = ShapeFilter(insidePlot = 1)
         placesListed(draft.id, inside) shouldContainExactly listOf(2)
@@ -282,13 +281,7 @@ class SiteUseCasesTest {
         second.current.number shouldBe again.nextRevision
         second.current.number shouldBe 2
         sites.revisions.first() shouldBe before
-        site
-            .listRevisions(
-                member,
-                ListSiteRevisions.Query(first.id, null, 10),
-            ).items
-            .map { it.number } shouldContainExactly
-            listOf(2, 1)
+        site.listRevisions(member, first.id).map { it.number } shouldContainExactly listOf(2, 1)
     }
 
     @Test
@@ -345,23 +338,19 @@ class SiteUseCasesTest {
     }
 
     @Test
-    fun `a proposed match marked as new removes the old plot, and the changes come in pages`() {
+    fun `a proposed match marked as new removes the old plot, and the added land follows in the changes`() {
         val land = confirmedLand()
         val (plot, line) = land.plots.single() to land.obstacles.single()
         val draft = start(upload(CORRECTED_PLOT)).import
 
         site.markAsNew(member, MarkAsNew.Command(draft.ref(), 1))
 
-        val first = site.listChanges(member, ListSiteChanges.Query(draft.id, after = 0, limit = 2))
-        first.items.map { it.kind to it.id } shouldContainExactly
-            listOf(ChangeKind.REMOVED to plot.id, ChangeKind.REMOVED to line.id)
-        first.hasMore shouldBe true
-        val rest = site.listChanges(member, ListSiteChanges.Query(draft.id, after = 2, limit = 2))
-        rest.items.map { it.kind to it.place } shouldContainExactly listOf(ChangeKind.ADDED to 1)
-        rest.hasMore shouldBe false
-        val added = site.listChanges(member, ListSiteChanges.Query(draft.id, after = 0, limit = 2, ChangeKind.ADDED))
-        added.items.map { it.kind to it.place } shouldContainExactly listOf(ChangeKind.ADDED to 1)
-        added.hasMore shouldBe false
+        val all = site.listChanges(member, ListSiteChanges.Query(draft.id))
+        all.version shouldBe 1
+        all.changes.map { it.kind to (it.place ?: it.id) } shouldContainExactly
+            listOf(ChangeKind.REMOVED to plot.id, ChangeKind.REMOVED to line.id, ChangeKind.ADDED to 1)
+        val added = site.listChanges(member, ListSiteChanges.Query(draft.id, ChangeKind.ADDED))
+        added.changes.map { it.place } shouldContainExactly listOf(1)
         events.last().action shouldBe "site-import.marked-as-new"
     }
 
@@ -370,7 +359,7 @@ class SiteUseCasesTest {
         val draft = start(upload(PLOT_AND_LINE))
 
         draft.changes shouldBe null
-        site.listChanges(member, ListSiteChanges.Query(draft.import.id, 0, 10)).items.shouldBeEmpty()
+        site.listChanges(member, ListSiteChanges.Query(draft.import.id)).changes.shouldBeEmpty()
         shouldThrow<NotFound> {
             site.listCandidates(member, ListMatchCandidates.Query(draft.import.id, PlotId.next(ids)))
         }
@@ -581,10 +570,10 @@ class SiteUseCasesTest {
         shouldThrow<AccessDenied> { startUpload(reader, StartLandFileUpload.Command("land.kml", 1)) }
         shouldThrow<AccessDenied> { site.getImport(nobody, draft.id) }
         shouldThrow<AccessDenied> { site.getSite(nobody, project) }
-        shouldThrow<AccessDenied> { site.listOutlines(nobody, ListSuggestedOutlines.Query(draft.id, 0, 10)) }
+        shouldThrow<AccessDenied> { site.listOutlines(nobody, draft.id) }
         val everywhere = Selection.MapArea(Position(-180.0, -90.0), Position(180.0, 90.0))
         shouldThrow<AccessDenied> { site.listInMapArea(nobody, ListShapesInMapArea.Query(draft.id, everywhere)) }
-        shouldThrow<AccessDenied> { site.listChanges(nobody, ListSiteChanges.Query(draft.id, 0, 10)) }
+        shouldThrow<AccessDenied> { site.listChanges(nobody, ListSiteChanges.Query(draft.id)) }
         val candidates = ListMatchCandidates.Query(draft.id, PlotId.next(ids))
         shouldThrow<AccessDenied> { site.listCandidates(nobody, candidates) }
         shouldThrow<AccessDenied> { site.getSuggestion(nobody, draft.id) }

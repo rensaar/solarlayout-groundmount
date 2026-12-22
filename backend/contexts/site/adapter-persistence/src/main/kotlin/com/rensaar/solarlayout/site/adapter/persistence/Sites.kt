@@ -1,6 +1,5 @@
 package com.rensaar.solarlayout.site.adapter.persistence
 
-import com.rensaar.solarlayout.application.Page
 import com.rensaar.solarlayout.application.StaleVersion
 import com.rensaar.solarlayout.persistence.Stamp
 import com.rensaar.solarlayout.sharedkernel.Length
@@ -39,7 +38,6 @@ import org.hibernate.annotations.TenantId
 import org.locationtech.jts.geom.Geometry
 import org.locationtech.jts.geom.Point
 import org.locationtech.jts.geom.Polygon
-import org.springframework.data.domain.Limit
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.stereotype.Repository
 import java.io.Serializable
@@ -234,11 +232,7 @@ interface SiteRevisionRows : JpaRepository<SiteRevisionEntity, SiteRevisionKey> 
         number: Int,
     ): SiteRevisionEntity?
 
-    fun findBySiteIdAndNumberLessThanOrderByNumberDesc(
-        siteId: UUID,
-        number: Int,
-        limit: Limit,
-    ): List<SiteRevisionEntity>
+    fun findBySiteIdOrderByNumberDesc(siteId: UUID): List<SiteRevisionEntity>
 }
 
 /** Sites in Postgres. Each change adds a revision row. */
@@ -340,14 +334,5 @@ class JpaSiteRevisionRepository(
         number: Int,
     ) = rows.findBySiteIdAndNumber(siteId.uuid, number)?.toSummary()
 
-    override fun page(
-        siteId: SiteId,
-        after: Int?,
-        limit: Int,
-    ): Page<SiteRevisionSummary> {
-        val before = after ?: Int.MAX_VALUE
-        val found =
-            rows.findBySiteIdAndNumberLessThanOrderByNumberDesc(siteId.uuid, before, Limit.of(limit + 1))
-        return Page.of(found.map { it.toSummary() }, limit)
-    }
+    override fun summaries(siteId: SiteId) = rows.findBySiteIdOrderByNumberDesc(siteId.uuid).map { it.toSummary() }
 }

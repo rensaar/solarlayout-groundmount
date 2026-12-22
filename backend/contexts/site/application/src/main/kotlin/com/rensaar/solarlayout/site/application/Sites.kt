@@ -5,7 +5,6 @@ import com.rensaar.solarlayout.application.CommonPorts
 import com.rensaar.solarlayout.application.DuplicateKey
 import com.rensaar.solarlayout.application.EventTarget
 import com.rensaar.solarlayout.application.NotFound
-import com.rensaar.solarlayout.application.Page
 import com.rensaar.solarlayout.application.PresignedDownload
 import com.rensaar.solarlayout.application.RecordedEvent
 import com.rensaar.solarlayout.application.StaleVersion
@@ -139,28 +138,19 @@ class RemoveSite(
     }
 }
 
-/** 1 page of a site's revisions, newest first. */
+/** A site's revisions, newest first, without their land. */
 class ListSiteRevisions(
     gate: ProjectGate,
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : SiteOperation<ListSiteRevisions.Query, Page<SiteRevisionSummary>>(gate, Effect.READS, {
-        Subject.OfSite(it.siteId)
-    }) {
-    /** The page after revision [after], or the newest. */
-    data class Query(
-        val siteId: SiteId,
-        val after: Int?,
-        val limit: Int,
-    )
-
+) : SiteOperation<SiteId, List<SiteRevisionSummary>>(gate, Effect.READS, Subject::OfSite) {
     override fun run(
         actor: Actor,
-        command: Query,
-    ): Page<SiteRevisionSummary> =
+        command: SiteId,
+    ): List<SiteRevisionSummary> =
         ports.transactions.read {
-            stores.sites.find(command.siteId) ?: throw NotFound("site ${command.siteId}")
-            stores.revisions.page(command.siteId, command.after, command.limit)
+            stores.sites.find(command) ?: throw NotFound("site $command")
+            stores.revisions.summaries(command)
         }
 }
 

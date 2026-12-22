@@ -96,12 +96,8 @@ interface SiteRevisionRepository {
         number: Int,
     ): SiteRevisionSummary?
 
-    /** At most [limit] revisions, newest first, after revision [after] or from the newest. */
-    fun page(
-        siteId: SiteId,
-        after: Int?,
-        limit: Int,
-    ): Page<SiteRevisionSummary>
+    /** Every revision of the site, newest first. */
+    fun summaries(siteId: SiteId): List<SiteRevisionSummary>
 }
 
 /** A site revision without its plots and obstacles. */

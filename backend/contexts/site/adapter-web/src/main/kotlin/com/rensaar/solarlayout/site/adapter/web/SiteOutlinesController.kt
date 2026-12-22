@@ -5,8 +5,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.AcceptOutlines
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImport
 import com.rensaar.solarlayout.site.adapter.web.api.SiteOutlinesApi
 import com.rensaar.solarlayout.site.adapter.web.api.SiteSuggestion
-import com.rensaar.solarlayout.site.adapter.web.api.SuggestedOutlinePage
-import com.rensaar.solarlayout.site.application.ListSuggestedOutlines
+import com.rensaar.solarlayout.site.adapter.web.api.SuggestedOutlines
 import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.web.CurrentActor
@@ -20,18 +19,9 @@ import com.rensaar.solarlayout.site.application.AcceptOutlines as AcceptOutlines
 class SiteOutlinesController(
     private val site: SiteUseCases,
 ) : SiteOutlinesApi {
-    override fun listSuggestedOutlines(
-        importId: String,
-        cursor: String?,
-        limit: Int,
-    ): ResponseEntity<SuggestedOutlinePage> {
-        val query = ListSuggestedOutlines.Query(SiteImportId.parse(importId), cursor?.let(::numberIn) ?: 0, limit)
-        val page = site.listOutlines(CurrentActor.get(), query)
-        val next =
-            page.items.lastOrNull()?.takeIf { page.hasMore }?.let {
-                nextPage(SiteOutlinesApi.PATH_LIST_SUGGESTED_OUTLINES, importId, cursorOf(it.number), limit)
-            }
-        return ResponseEntity.ok(SuggestedOutlinePage(page.items.map { it.toResponse() }, next))
+    override fun listSuggestedOutlines(importId: String): ResponseEntity<SuggestedOutlines> {
+        val found = site.listOutlines(CurrentActor.get(), SiteImportId.parse(importId))
+        return ResponseEntity.ok(SuggestedOutlines(found.version, found.items.map { it.toResponse() }))
     }
 
     override fun getSiteSuggestion(importId: String): ResponseEntity<SiteSuggestion> =
