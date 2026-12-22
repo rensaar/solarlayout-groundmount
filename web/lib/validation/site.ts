@@ -69,6 +69,7 @@ export const rereadSchema = z.object({
     import: z.boolean(),
     changes: z.boolean(),
     outlines: z.boolean(),
+    suggestion: z.boolean(),
   }),
 });
 

@@ -68,8 +68,8 @@ class SiteUseCases(
     val listInMapArea = ListShapesInMapArea(gate, stores, ports)
 
     val mark = MarkShapes(gate, drafts)
-    val acceptOutlines = AcceptOutlines(gate, drafts, stores)
-    val acceptObstacles = AcceptObstacles(gate, drafts, stores)
+    val acceptOutlines = AcceptOutlines(gate, drafts)
+    val acceptObstacles = AcceptObstacles(gate, drafts)
     val joinPoints = JoinPoints(gate, drafts)
     val resolve = ResolveDefect(gate, drafts)
     val undoRepair = UndoRepair(gate, drafts)

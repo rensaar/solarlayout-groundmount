@@ -3,6 +3,7 @@ package com.rensaar.solarlayout.site.adapter.web
 import com.jayway.jsonpath.JsonPath
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.ObstacleKind
+import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import org.hamcrest.Matchers.contains
 import org.junit.jupiter.api.Test
@@ -10,6 +11,8 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.test.web.servlet.post
+
+private typealias Json = Map<String, Any>
 
 /** The endpoints for obstacles that the user draws and removes without a file. */
 class SiteObstaclesTest : SiteWebTest() {
@@ -19,6 +22,22 @@ class SiteObstaclesTest : SiteWebTest() {
         val started = mvc.post("/v1/projects/$project/site-imports") { json(EDIT) }
         return JsonPath.read(body(started.andExpect { status { isCreated() } }), "$.id")
     }
+
+    private fun factsOf(import: String) = JsonPath.read<Json>(body(read("/v1/site-imports/$import/facts")), "$")
+
+    /** These facts with what a change [changed], as the page applies it. */
+    private fun Json.with(changed: Json): Json {
+        get("version") shouldBe changed["fromVersion"]
+        val gone = changed.byPlace("shapes").keys + (changed["takenAway"] as List<*>).map { it as Int }
+        val lists =
+            listOf("shapes", "madeGeometry").associateWith { list ->
+                val now = byPlace(list) - gone + changed.byPlace(list)
+                now.entries.sortedBy { it.key }.map { it.value }
+            }
+        return lists + ("version" to (get("version") as Int) + 1)
+    }
+
+    private fun Json.byPlace(list: String) = (get(list) as List<*>).associateBy { (it as Map<*, *>)["place"] as Int }
 
     private fun refused(
         import: String,
@@ -64,8 +83,38 @@ class SiteObstaclesTest : SiteWebTest() {
             jsonPath("$.shapes[1].mark") { value("left-out") }
             jsonPath("$.shapes[1].origin") { value("by-hand") }
             jsonPath("$.shapes[1].redrawable") { value(false) }
+            jsonPath("$.shapes[1].obstacle.type") { value("tree") }
         }
         review(import, 3, "shapes/2/bring-back").andExpect { jsonPath("$.marked.obstacles") { value(1) } }
+    }
+
+    @Test
+    fun `what a change made different, applied to the facts before it, gives the facts read again`() {
+        val import = edit()
+        val tree = """{"type": "tree", "geometry": $POINT}"""
+        val sizes = """"height": {"value": 12, "unit": "m"}, "canopyWidth": {"value": 6, "unit": "m"}"""
+        val named = """{"name": "Oak", "obstacle": {"type": "tree", $sizes}}"""
+        val changes =
+            listOf(
+                "obstacles" to tree,
+                "undo" to null,
+                "redo" to null,
+                "shapes/2/redraw" to """{"geometry": $AREA}""",
+                "undo" to null,
+                "shapes/2/describe" to named,
+                "shapes/2/remove" to null,
+                "shapes/2/bring-back" to null,
+                "undo" to null,
+                "obstacles" to tree,
+            )
+
+        var facts = factsOf(import)
+        changes.forEachIndexed { version, (change, body) ->
+            val answer = body(review(import, version.toLong(), change, body))
+            val changed = if (change == "obstacles") "$.import.changed" else "$.changed"
+            facts = facts.with(JsonPath.read(answer, changed))
+            withClue("$version: $change") { facts shouldBe factsOf(import) }
+        }
     }
 
     @Test

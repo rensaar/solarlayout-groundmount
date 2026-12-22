@@ -105,6 +105,7 @@ internal fun ImportReview.toResponse() =
         changes = changes?.counts(),
         areaOfPlots = areaOfPlots?.let { SiteImportAreaOfPlots(it.squareMetres, SiteImportAreaOfPlots.Unit.M2) },
         progress = progress?.toResponse(),
+        changed = changedFacts?.toResponse(),
     )
 
 /** The shapes by kind, as they are drawn now. A joined plot counts apart, because no file holds it. */

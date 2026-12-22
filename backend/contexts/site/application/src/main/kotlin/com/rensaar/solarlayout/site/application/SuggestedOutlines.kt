@@ -107,7 +107,6 @@ class ListShapesInMapArea(
 class AcceptOutlines(
     gate: ProjectGate,
     private val drafts: Drafts,
-    private val stores: SiteStores,
 ) : SiteOperation<AcceptOutlines.Command, ImportReview>(gate, Effect.CHANGES, { Subject.OfImport(it.draft.id) }) {
     data class Command(
         val draft: DraftRef,
@@ -119,6 +118,6 @@ class AcceptOutlines(
         command: Command,
     ): ImportReview =
         drafts.change(actor, command.draft, "outlines-accepted") {
-            it.draft.acceptOutlines(command.numbers, stores.obstacleWords(), drafts.names, it.current, it.at)
+            it.draft.acceptOutlines(command.numbers, it.basis.words, drafts.names, it.current, it.at)
         }
 }

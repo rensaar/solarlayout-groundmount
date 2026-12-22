@@ -7,8 +7,14 @@ import {
   useRef,
   useState,
 } from "react";
+import { factsAfter } from "@/application/site/changed-facts";
 import { draftShapes } from "@/application/site/shapes";
-import { comparesWithSite, type Review } from "@/application/site/view";
+import {
+  comparesWithSite,
+  hasSteps,
+  type Review,
+  type ReviewNow,
+} from "@/application/site/view";
 import type { SiteShape } from "@solarlayout/ui/site/site-map";
 import type { SiteImport } from "@/domain/site";
 import { rereadReview } from "@/app/(app)/projects/site-actions";
@@ -32,27 +38,39 @@ export function useReview({ now: first, geometry }: Review) {
   const { import: draft, facts } = now;
   const { id } = draft;
   const compares = comparesWithSite(draft);
+  const steps = hasSteps(draft);
 
-  /** Reads what a change may have changed. [changed] is the import that the change answered with, if it did. */
+  /**
+   * Brings the page to what a change made of the draft. [changed] is the
+   * import that the change answered with, if it did. When that says what is
+   * different from the facts that the page has, nothing is read.
+   */
   const reread = useCallback(
     async (changed?: SiteImport) => {
+      const show = (read: ReviewNow) => {
+        lastSeen.set(id, read.import.version);
+        latest.current = read;
+        startTransition(() => setNow(read));
+      };
+      if (changed?.state === "draft") {
+        const facts = factsAfter(latest.current.facts, changed);
+        if (facts) return show({ ...latest.current, import: changed, facts });
+      }
       const next = await rereadReview({
         importId: id,
         also: {
           import: changed === undefined,
           changes: compares,
           outlines: changed === undefined || changed.suggestedOutlines > 0,
+          suggestion: steps,
         },
       });
       const current = changed ?? next.import;
       // A draft that closed meanwhile has no review: the page sends the person on.
       if (current?.state !== "draft") return router.refresh();
-      lastSeen.set(id, current.version);
-      const read = { ...next, import: current };
-      latest.current = read;
-      startTransition(() => setNow(read));
+      show({ ...next, import: current });
     },
-    [id, compares, router],
+    [id, compares, steps, router],
   );
 
   const firstVersion = first.import.version;

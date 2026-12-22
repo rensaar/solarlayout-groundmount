@@ -50,7 +50,8 @@ import java.time.LocalDate
  * [nextRevision], which confirming makes.
  * The changes are null for a project that had no site, as there is nothing to
  * compare with. The next revision is null once the import is closed, as it can
- * no longer make one.
+ * no longer make one. After a change to a draft without a file, the
+ * [changedFacts] are what it made different.
  */
 data class ImportReview(
     val import: SiteImport,
@@ -62,32 +63,26 @@ data class ImportReview(
     val progress: ImportProgress?,
     val areaOfPlots: Area?,
     val nextRevision: Int?,
+    val changedFacts: ChangedFacts? = null,
 )
 
-/** The [import] with what its review shows, against the revision it [startedFrom]. */
-internal fun SiteStores.review(
-    import: SiteImport,
-    startedFrom: SiteRevision? = startOf(import),
-): ImportReview {
-    val site = sites.ofProject(import.projectId)
-    return ImportReview(
-        import = import,
-        overlaps = import.overlaps(),
-        splitPlots = startedFrom?.let(import::splitPlots).orEmpty(),
-        linesToCheck = import.shapes.voltagesToCheck(setbackRules()).keys,
-        changes = startedFrom?.let(import::changesAgainst),
-        readiness = readinessOf(import, startedFrom),
-        progress = import.progress(site?.currentRevision, siteSuggestions()),
-        areaOfPlots = import.areaOfPlots(),
-        nextRevision = if (import.isDraft) site.nextRevision else null,
+/** This import with what its review shows, against its [basis]. */
+internal fun SiteImport.review(basis: ReviewBasis) =
+    ImportReview(
+        import = this,
+        overlaps = overlaps(),
+        splitPlots = basis.startedFrom?.let(::splitPlots).orEmpty(),
+        linesToCheck = shapes.voltagesToCheck(basis.setbacks).keys,
+        changes = basis.startedFrom?.let(::changesAgainst),
+        readiness = readiness(basis),
+        progress = progress(basis.site?.currentRevision, basis.suggestions),
+        areaOfPlots = areaOfPlots(),
+        nextRevision = if (isDraft) basis.site.nextRevision else null,
     )
-}
 
-/** The [import]'s readiness, against the site's current revision and the revision it [startedFrom]. */
-internal fun SiteStores.readinessOf(
-    import: SiteImport,
-    startedFrom: SiteRevision? = startOf(import),
-) = import.readiness(sites.ofProject(import.projectId)?.currentRevision, startedFrom, setbackRules())
+/** This import's readiness, against the site's current revision and the revision it started from. */
+internal fun SiteImport.readiness(basis: ReviewBasis) =
+    readiness(basis.site?.currentRevision, basis.startedFrom, basis.setbacks)
 
 /**
  * Which shapes to show: those with the [blocker] and the [notice] of the
@@ -165,12 +160,12 @@ class StartImportFromFile(
                     surveyDate = command.surveyDate,
                 )
             val land = UploadedLand(uploaded.contents.shapes, uploaded.contents.notShown, source)
-            val current = stores.currentRevisionOf(command.projectId)
+            val basis = stores.basisOfNew(command.projectId)
             val import =
-                NewImports(ports.ids, rules.names).fromFile(project, land, current, now)
+                NewImports(ports.ids, rules.names).fromFile(project, land, basis.startedFrom, now)
             stores.imports.add(import, key, actor.userId)
             ports.events.record(importEvent("started", actor, import))
-            stores.review(import, current)
+            import.review(basis)
         }
     }
 
@@ -183,9 +178,6 @@ class StartImportFromFile(
         return key.getOrThrow() to name
     }
 }
-
-private fun SiteStores.currentRevisionOf(projectId: ProjectId) =
-    sites.ofProject(projectId)?.let { revisions.find(it.id, it.currentRevision) }
 
 /**
  * Starts a draft from the current revision of a project's site, without a
@@ -202,13 +194,14 @@ class StartImportFromCurrentRevision(
         command: ProjectId,
     ): ImportReview =
         stores.starting(actor, command, ports) { project ->
-            val current = stores.currentRevisionOf(command) ?: throw NotFound("site of project $command")
+            val basis = stores.basisOfNew(command)
+            val current = basis.startedFrom ?: throw NotFound("site of project $command")
             val import =
                 NewImports(ports.ids, rules.names)
                     .fromCurrentRevision(project, current, actor.userId, ports.clock.now())
             stores.imports.add(import, file = null, actor.userId)
             ports.events.record(importEvent("started", actor, import))
-            stores.review(import, current)
+            import.review(basis)
         }
 }
 
@@ -246,8 +239,8 @@ class GetSiteImport(
         command: SiteImportId,
     ): ImportReview =
         ports.transactions.read {
-            val import = stores.imports.find(command) ?: throw NotFound("site import $command")
-            stores.review(import)
+            val (import, basis) = stores.importWithBasis(command)
+            import.review(basis)
         }
 }
 
@@ -279,9 +272,8 @@ class ListDraftShapes(
         command: Query,
     ): Result =
         ports.transactions.read {
-            val import = stores.imports.find(command.importId) ?: throw NotFound("site import ${command.importId}")
-            val startedFrom = stores.startOf(import)
-            val readiness = stores.readinessOf(import, startedFrom)
+            val (import, basis) = stores.importWithBasis(command.importId)
+            val readiness = import.readiness(basis)
             val places = command.filter.placesPassing(import) { readiness }
             val after = command.after ?: 0
             val page =
@@ -289,7 +281,7 @@ class ListDraftShapes(
                     import.shapes.filter { it.place > after && (places == null || it.place in places) },
                     command.limit,
                 )
-            Result(page, stores.factsOf(page.items, import, startedFrom, readiness))
+            Result(page, import.factsOf(page.items, basis, readiness))
         }
 }
 
@@ -366,12 +358,11 @@ class GetDraftFacts(
         command: Query,
     ): Result =
         ports.transactions.read {
-            val import = stores.imports.find(command.importId) ?: throw NotFound("site import ${command.importId}")
-            val startedFrom = stores.startOf(import)
-            val readiness = stores.readinessOf(import, startedFrom)
+            val (import, basis) = stores.importWithBasis(command.importId)
+            val readiness = import.readiness(basis)
             val places = command.filter.placesPassing(import) { readiness }
             val shapes = if (places == null) import.shapes else import.shapes.filter { it.place in places }
-            Result(import, shapes, stores.factsOf(shapes, import, startedFrom, readiness))
+            Result(import, shapes, import.factsOf(shapes, basis, readiness))
         }
 }
 

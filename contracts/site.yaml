@@ -3855,6 +3855,33 @@ components:
         version: 1
         createdAt: "2026-12-22T09:30:00Z"
         updatedAt: "2026-12-22T09:31:00Z"
+        changed:
+          fromVersion: 0
+          shapes:
+            - place: 11
+              folder: []
+              kind: point
+              name: Tree 1
+              mark: obstacle
+              joinedFrom: []
+              defects: []
+              marks: [obstacle, left-out]
+              marksOff: [{ mark: plot, cause: point-not-plot }]
+              joinable: false
+              origin: by-hand
+              redrawable: true
+              factsTaken:
+                - { type: tree, facts: [height, canopy-width] }
+              blockers: []
+              notices: []
+              obstacle:
+                type: tree
+                height: { value: 10, unit: m }
+                canopyWidth: { value: 5, unit: m }
+          madeGeometry:
+            - place: 11
+              drawn: { type: Point, coordinates: [75.001, 25.001] }
+          takenAway: []
     AddedTree:
       summary: The first tree, at place 11
       value:
@@ -5121,6 +5148,9 @@ components:
           format: int32
           minimum: 1
           description: The smallest number of points that can be joined into a plot. They must also lie in different places, or joining is refused with too-few-points.
+        changed:
+          description: What the change that this answers did to the facts of the shapes, for a draft that started from the current revision. Absent for an import from a file, whose facts are read again, and when the import is only read.
+          $ref: "#/components/schemas/ChangedFacts"
         nextRevision:
           type: integer
           format: int32
@@ -5392,6 +5422,7 @@ components:
           description: The length on the ground of a line that is not marked as a plot.
           $ref: "./shared.yaml#/components/schemas/Length"
         obstacle:
+          description: The type and facts of an obstacle, and of one that was removed in this draft, as it was. The mark says whether the obstacle is on the site, and this does not.
           $ref: "#/components/schemas/ObstacleDescription"
         match:
           $ref: "#/components/schemas/Match"
@@ -5500,6 +5531,39 @@ components:
           description: The geometry that the import made, for each of these shapes that has any.
           items:
             $ref: "#/components/schemas/MadeGeometry"
+    ChangedFacts:
+      type: object
+      description: >-
+        The facts that 1 change made different. Applied to the facts of the version it was made from, they give the facts of the import's version.
+      additionalProperties: false
+      required:
+        - fromVersion
+        - shapes
+        - madeGeometry
+        - takenAway
+      properties:
+        fromVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The version of the import that the change was made from. A client that holds the facts of another version reads every fact again.
+        shapes:
+          type: array
+          description: Each shape whose facts are not as they were before the change, also when the change was to another shape, and each that the change added, in the order of their places, with their facts now.
+          items:
+            $ref: "#/components/schemas/DraftShape"
+        madeGeometry:
+          type: array
+          description: The geometry that the import made, for each of these shapes that has any. One of these shapes that is not listed here has none now, such as after its redrawing is undone.
+          items:
+            $ref: "#/components/schemas/MadeGeometry"
+        takenAway:
+          type: array
+          description: The places of the shapes that the draft no longer holds, after an added obstacle is undone. A removed obstacle is not one of them, as it stays among the shapes and can be brought back.
+          items:
+            type: integer
+            format: int32
+            minimum: 1
     MadeGeometry:
       type: object
       description: >-
