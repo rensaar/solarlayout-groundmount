@@ -2,7 +2,7 @@
 
 - Status: Proposed
 - Date: 22 Dec 2026
-- Deciders: Arun Patra
+- Deciders: Arun Patra (that a site can be removed, that its revisions are kept, and that a removal is refused when a design uses the site); the DDD session (the technical parts)
 - Supersedes: none
 - Amends: [ADR 040](040-site-has-its-own-identity.md) (what "0 or 1 site" counts), [ADR 039](039-immutable-site-revisions-pinned-by-designs.md) (a second exception to 1 aggregate per transaction) and [ADR 043](043-one-change-in-progress-per-project.md) (a second way for a change in progress to end)
 
@@ -56,6 +56,8 @@ Bad:
 - When Detailed Design is built, an application test proves that a site in use is not removed.
 
 ## More information
+
+[ADR 038](038-site-import-takes-kml-and-kmz-first.md) stays as it is. Drawing a plot by hand is still in the backlog. Drawing an obstacle by hand arrives with the same change to the Site model as this ADR (Q87).
 
 - [The Site model](../domain/site/model.md), [its lifecycle](../domain/site/lifecycle.md#site) and [the flow "Remove a site"](../domain/site/sequences.md#remove-a-site)
 - [The Site interview](../domain/site/interview.md): Q86, Q90, A77 to A79, A92, A93

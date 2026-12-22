@@ -160,7 +160,7 @@ Detailed Design arrives in phase 7. Until then nothing pins a revision, and this
 
 Status: Agreed, 17 Dec 2026, Arun Patra
 
-- **Trigger:** the utility confirms the voltage of a line that was "not known". The same flow changes a name, a type, or the height of a tree, a building or another obstacle.
+- **Trigger:** the utility confirms the voltage of a line that was "not known". The same flow changes a name, a type, a height, or the canopy width of a tree.
 - **Outcome:** the site has a new revision with the same shapes and IDs.
 
 ```mermaid
@@ -218,14 +218,14 @@ sequenceDiagram
   UC->>Rev: read the current revision, N
   Rev-->>UC: its plots and obstacles
   UC->>Imp: start a draft from revision N, without a file
-  Imp-->>Engineer: the draft, and the ways to draw each type
+  Imp-->>Engineer: the draft, with the ways to draw each type and the facts it takes
   loop for each tree
     Engineer->>UC: draw a tree on the map
     UC->>Imp: addObstacle(shape, tree)
     alt the shape is not valid, or not allowed for the type
       Imp-->>Engineer: refused, with the reason
     else valid
-      Imp-->>Engineer: the draft, with "Tree 1" added by hand
+      Imp-->>Engineer: the draft, with "Tree 1" added by hand, 10 m high, its canopy 5 m wide
     end
   end
   Engineer->>UC: remove the pump house
@@ -243,15 +243,15 @@ sequenceDiagram
   end
 ```
 
-| Step   | Rule checked                                                                                                | Comes from           |
-| ------ | ----------------------------------------------------------------------------------------------------------- | -------------------- |
-| 1      | The project has no other open draft.                                                                        | Q58, ADR 043         |
-| 5      | The domain says what each type can be drawn as. The screen holds no such rule.                              | A86                  |
-| 7 to 9 | A shape drawn by hand is valid and fits its type, or it is refused.                                         | A86, A87             |
-| 9      | A new obstacle gets a name and the origin "added by hand".                                                  | A81, A89             |
-| 10     | An obstacle from a file or one added by hand can be removed. No question is asked, and Undo brings it back. | Q87, A84             |
-| 15     | A draft from an older revision, or of a removed site, cannot be confirmed.                                  | DDD review, Q61; A79 |
-| 17     | The new obstacles get their IDs. The others keep theirs. The source records "edited from revision N".       | Q24, Q36             |
+| Step   | Rule checked                                                                                                                                                               | Comes from           |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| 1      | The project has no other open draft.                                                                                                                                       | Q58, ADR 043         |
+| 5      | The domain says what each type can be drawn as, which facts it takes in each form, and where each fact starts. The screen holds no such rule.                              | A86, A95, A94, A96   |
+| 7 to 9 | A shape drawn by hand is valid and fits its type, or it is refused.                                                                                                        | A86, A87             |
+| 9      | A new obstacle gets a name and the origin "added by hand". A tree starts 10 m high, and as a point with a canopy 5 m wide. The user can change both, as in the flow above. | A81, A89, Q93, Q95   |
+| 10     | An obstacle from a file or one added by hand can be removed. No question is asked, and Undo brings it back.                                                                | Q87, A84             |
+| 15     | A draft from an older revision, or of a removed site, cannot be confirmed.                                                                                                 | DDD review, Q61; A79 |
+| 17     | The new obstacles get their IDs. The others keep theirs. The source records "edited from revision N".                                                                      | Q24, Q36             |
 
 ## Remove a site
 
