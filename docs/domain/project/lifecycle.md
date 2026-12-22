@@ -4,7 +4,7 @@ How a project moves from state to state, what moves it, and what is allowed in e
 
 ## Project
 
-Status: Proposed
+Status: Agreed, 22 Dec 2026, Arun Patra
 
 ```mermaid
 stateDiagram-v2

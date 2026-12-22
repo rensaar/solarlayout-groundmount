@@ -45,7 +45,7 @@ Source: [ADR 030](../../adr/030-project-in-the-first-release.md) and `backend/co
 
 ## Where the inputs differ from the repository
 
-Recorded first, then settled by the DDD session's review on 22 Dec 2026. Each new decision waits for its ADR (O1).
+Recorded first, then settled by the DDD session's review on 22 Dec 2026. The decisions are in ADR 046 and ADR 047.
 
 | Topic               | Input                                                            | Repository                                                                                                                                                                                                          |
 | ------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -74,7 +74,7 @@ Suggested answers, 22 Dec 2026. A2 to A8 are the DDD session's design, from issu
 
 ### Review by the DDD session
 
-On 22 Dec 2026 the DDD session accepted A1 to A12 as its design. A13 stays, and is checked again in phase 7, because an issued design may need to stay readable. All 13 are still assumptions until the domain expert agrees the model.
+On 22 Dec 2026 the DDD session accepted A1 to A12 as its design. A13 stays, and is checked again in phase 7, because an issued design may need to stay readable. All 13 stay assumptions.
 
 ## Batch 2: the contract
 
@@ -91,4 +91,4 @@ Suggested by the DDD session, 22 Dec 2026, from B8 to B12.
 
 ## Agreed
 
-Nothing yet.
+Arun Patra agreed 3 diagrams on 22 Dec 2026, after reading each one on GitHub ([pull request 91](https://github.com/rensaar/solarlayout-groundmount/pull/91)): the Project model, the Project lifecycle and the Site lifecycle. The assumptions above stay assumptions.

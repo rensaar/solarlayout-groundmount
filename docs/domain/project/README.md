@@ -1,6 +1,6 @@
 # Project
 
-- **State:** Proposed. The project as built in phase 3 is recorded here for the first time. The contract, and archiving, restoring and deleting, are new and not built.
+- **State:** Agreed, 22 Dec 2026, Arun Patra, in [pull request 91](https://github.com/rensaar/solarlayout-groundmount/pull/91). The assumptions in [interview.md](interview.md) stay assumptions. The project as built in phase 3 is recorded here for the first time. The contract, and archiving, restoring and deleting, are new and not built.
 - **Subdomain:** Supporting (A1), because it names and groups the design work and is not where the product wins.
 - **Domain expert:** Arun Patra
 - **Issue:** [Issue 89](https://github.com/rensaar/solarlayout-groundmount/issues/89), step 3
@@ -23,15 +23,15 @@ There is no `sequences.md`: this is [the light path](../../learn/model-a-domain.
 
 ## Decisions
 
-| ADR                                                                       | Decides                                                                | State    |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------------------- | -------- |
-| [030](../../adr/030-project-in-the-first-release.md)                      | The fields, their limits, the first operations and permissions         | Accepted |
-| [031](../../adr/031-concurrency-idempotency-pagination-and-validation.md) | A change names the version it was made from                            | Accepted |
-| [034](../../adr/034-admin-and-member-roles-only.md)                       | 2 roles: admin and member                                              | Accepted |
-| [040](../../adr/040-site-has-its-own-identity.md)                         | A project has at most 1 site, and a project's site is archived with it | Accepted |
-| [043](../../adr/043-one-change-in-progress-per-project.md)                | A project has at most 1 change in progress                             | Accepted |
-
-2 more ADRs follow once this model is agreed: 1 for archive, restore and delete, which amends ADR 040, and 1 for the contract, which amends ADR 030 (O1).
+| ADR                                                                       | Decides                                                                                | State    |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------- |
+| [030](../../adr/030-project-in-the-first-release.md)                      | The fields, their limits, the first operations and permissions                         | Accepted |
+| [031](../../adr/031-concurrency-idempotency-pagination-and-validation.md) | A change names the version it was made from                                            | Accepted |
+| [034](../../adr/034-admin-and-member-roles-only.md)                       | 2 roles: admin and member                                                              | Accepted |
+| [040](../../adr/040-site-has-its-own-identity.md)                         | A project has at most 1 site                                                           | Accepted |
+| [043](../../adr/043-one-change-in-progress-per-project.md)                | A project has at most 1 change in progress                                             | Accepted |
+| [046](../../adr/046-archive-then-delete-a-project.md)                     | A project is archived first, then deleted, and its record is kept. Amends 030 and 040. | Accepted |
+| [047](../../adr/047-a-project-has-a-contract.md)                          | A project has at most 1 contract, with a kind and the AC capacity. Amends 030.         | Accepted |
 
 ## Relationships
 
@@ -54,5 +54,5 @@ Answered by the DDD session on 22 Dec 2026:
 
 | ID  | Question                                                              | Answer                                                                                                                |
 | --- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| O1  | Does the decision to archive, then delete, get its own ADR?           | Yes. 2 short ADRs once the model is agreed, 1 for archive, restore and delete and 1 for the contract.                 |
+| O1  | Does the decision to archive, then delete, get its own ADR?           | Yes: ADR 046 for archive, restore and delete, and ADR 047 for the contract.                                           |
 | O2  | How does Site's own model record that an archived site can come back? | A site records no state of its own. It follows its project ([Site's lifecycle](../site/lifecycle.md#site), Site A76). |

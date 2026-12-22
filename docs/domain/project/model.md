@@ -4,7 +4,7 @@ What a project holds and the rules it keeps. The words come from [glossary.md](g
 
 ## Project
 
-Status: Proposed
+Status: Agreed, 22 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram
