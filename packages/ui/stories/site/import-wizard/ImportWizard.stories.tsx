@@ -135,7 +135,7 @@ export const GoneBack = meta.story({
   },
   play: async ({ args, canvasElement }) => {
     const bar = within(
-      await within(canvasElement).findByRole("list", { name: say.label }),
+      await within(canvasElement).findByRole("navigation", { name: say.label }),
     );
     for (const id of ["questions", "check"] as const) {
       await userEvent.click(

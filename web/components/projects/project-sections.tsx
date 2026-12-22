@@ -99,7 +99,6 @@ export function ProjectSections({
     id: section,
     refused: refused[section],
     changed: isChanged(section, text, saved),
-    busy: pending,
     saving: pending && sent === section,
     onSave: () => save(section),
     onDiscard: () => discard(section),
@@ -124,12 +123,11 @@ export function ProjectSections({
   );
 }
 
-/** A section's card, with its buttons while it holds unsaved changes. */
+/** A section's card, which saves on its own. */
 function EditSection({
   id,
   refused,
   changed,
-  busy,
   saving,
   onSave,
   onDiscard,
@@ -138,8 +136,6 @@ function EditSection({
   id: Section;
   refused?: NotSaved;
   changed: boolean;
-  /** A save is under way, of this section or the other one. */
-  busy: boolean;
   saving: boolean;
   onSave: () => void;
   onDiscard: () => void;
@@ -147,8 +143,6 @@ function EditSection({
 }) {
   const section = useRef<HTMLElement>(null);
   const form = `${id}-form`;
-  // The buttons leave once nothing is unsaved, so the section takes the focus.
-  const hold = () => section.current?.focus({ preventScroll: true });
   return (
     <FormSection
       ref={section}
@@ -158,40 +152,20 @@ function EditSection({
       card
       title={<span id={`${id}-title`}>{f[id].title}</span>}
       description={f[id].body}
-      footer={
-        changed ? (
-          <div className="flex w-full flex-wrap items-center justify-end gap-2">
-            {saving ? null : (
-              <>
-                <span className="w-full font-sans text-sm text-muted tablet:mr-auto tablet:w-auto">
-                  {m.unsaved}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="flex-1 tablet:flex-none"
-                  onClick={() => {
-                    hold();
-                    onDiscard();
-                  }}
-                >
-                  {m.discard}
-                </Button>
-              </>
-            )}
-            <Button
-              type="submit"
-              form={form}
-              variant="primary"
-              size="sm"
-              className="flex-1 tablet:flex-none"
-              disabled={busy}
-            >
-              {saving ? m.submitting : m.submit}
-            </Button>
-          </div>
-        ) : undefined
-      }
+      save={{
+        unsaved: changed,
+        saving,
+        message: m.unsaved,
+        discardLabel: m.discard,
+        saveLabel: saving ? m.submitting : m.submit,
+        form,
+        onDiscard: () => {
+          // Discard makes the contract's fields again, so the one that had the
+          // focus is gone: the section takes it.
+          section.current?.focus({ preventScroll: true });
+          onDiscard();
+        },
+      }}
     >
       {refused && !saving ? (
         <NotSavedAlert
@@ -212,7 +186,6 @@ function EditSection({
         className="flex flex-col gap-5"
         onSubmit={(e) => {
           e.preventDefault();
-          if (changed) hold();
           onSave();
         }}
       >

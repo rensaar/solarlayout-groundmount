@@ -71,7 +71,8 @@ export function NoProjects() {
 /**
  * The caller's active or archived projects, newest first: a record list on phones and a table
  * from tablet up, as the design system's Record list card asks, with a link
- * to the next page while there is one. A row's menu is in the table only.
+ * to the next page while there is one. Each record and each row has the same
+ * menu.
  */
 export function ProjectList({
   state,
@@ -128,6 +129,7 @@ export function ProjectList({
                 capacityOf(p, m.capacityNotSet),
                 fill(on, { date: formatDate(dateOf(p)) }),
               ]}
+              actions={<ProjectMenu project={p} can={can} />}
             />
           ))}
         </RecordList>
