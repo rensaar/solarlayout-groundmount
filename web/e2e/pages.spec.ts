@@ -350,6 +350,59 @@ test("the site page's import window is closed when the person comes back", async
   await expect(window).toHaveCount(0);
 });
 
+// The answer to an action brings the page that it opens. Asked for again, the
+// page of a large draft costs the backend its memory twice.
+test("an import opens its review once, and the project once when it is discarded", async ({
+  page,
+}) => {
+  await signInAsTestUser(page);
+  const { change, page: site, review, wizard } = messages.site;
+  const id = ownProject();
+  await discardDraft(id);
+  await page.route("https://storage.example.com/**", (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+  await page.goto(`/projects/${id}`);
+  await page.getByRole("button", { name: change.action }).click();
+  await page.getByRole("menuitem", { name: change.replace }).click();
+  const opened: string[] = [];
+  page.on("request", (request) => {
+    const asked = request.headers();
+    if (
+      request.method() === "GET" &&
+      asked.rsc &&
+      !asked["next-router-prefetch"]
+    )
+      opened.push(new URL(request.url()).pathname);
+  });
+  await page
+    .getByRole("dialog", { name: site.importDialog.title })
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "Solapur.kmz",
+      mimeType: "application/vnd.google-earth.kmz",
+      buffer: Buffer.from("PK"),
+    });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    review.title,
+  );
+  await page.waitForLoadState("networkidle");
+  expect(opened).toEqual([]);
+
+  await page.getByRole("button", { name: review.more }).click();
+  await page.getByRole("menuitem", { name: review.discardMenu }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: wizard.discard.action })
+    .click();
+  await expect(page).toHaveURL(`/projects/${id}`);
+  await page.waitForLoadState("networkidle");
+  expect(opened).toEqual([]);
+});
+
 // A message about a change that the person has since put right says nothing true
 // (hand test of #103).
 test("a refused change's message goes when the person makes the next change", async ({

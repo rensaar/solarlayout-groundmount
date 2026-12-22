@@ -16,7 +16,7 @@ import { parse } from "yaml";
 // parameter's own example has the name of a response's example, that value gets
 // that response. A project can also be changed, so that a test can save twice or
 // archive it: see `change`. Its site can be removed, and its draft discarded:
-// see `end`. A site can be edited: see `edit`. An import's undo is refused. Anything else is a 404 problem. It
+// see `end`. A file can be sent and its draft opened: see `draftAt`. A site can be edited: see `edit`. An import's undo is refused. Anything else is a 404 problem. It
 // also signs the session tokens of the run: see `signed`. Run by
 // Playwright (playwright.config.ts) with node's type stripping.
 
@@ -43,7 +43,10 @@ function exampleOf(operation?: Operation, name?: string): Example | undefined {
   return body === undefined ? undefined : { type, body };
 }
 type Contract = {
-  paths?: Record<string, { get?: Operation; parameters?: Parameter[] }>;
+  paths?: Record<
+    string,
+    { get?: Operation; post?: Operation; parameters?: Parameter[] }
+  >;
   components?: { examples?: Record<string, { value: unknown }> };
 };
 
@@ -56,6 +59,8 @@ const contractExample = (path: string) =>
   [...examples].find(([route]) => route.test(path))?.[1].body;
 /** The contract's draft that started from a revision. */
 let editExample: unknown;
+/** The contract's address for a land file. */
+let uploadExample: unknown;
 const pattern = (path: string) =>
   new RegExp(`^${path.replace(/\{[^}]+\}/g, "[^/]+")}$`);
 for (const file of readdirSync(CONTRACTS).filter((f) => f.endsWith(".yaml"))) {
@@ -63,6 +68,10 @@ for (const file of readdirSync(CONTRACTS).filter((f) => f.endsWith(".yaml"))) {
     readFileSync(join(CONTRACTS, file), "utf8"),
   ) as Contract;
   editExample ??= contract.components?.examples?.ChangedSite?.value;
+  uploadExample ??= Object.values(
+    contract.paths?.["/v1/sites/uploads"]?.post?.responses?.["201"]?.content ??
+      {},
+  )[0]?.example;
   for (const [path, item] of Object.entries(contract.paths ?? {})) {
     for (const { examples: values = {} } of item.parameters ?? [])
       for (const [name, { value }] of Object.entries(values)) {
@@ -264,6 +273,23 @@ function landAt(path: string, example?: Example): Example | null | undefined {
   };
 }
 
+/** The contract's import, under the ID that the path names, in the project of that name, open until a test ends it. */
+function draftAt(path: string, example?: Example): Example | undefined {
+  const id = /^\/v1\/site-imports\/simp_([^/]+)$/.exec(path)?.[1];
+  if (id === undefined || example === undefined) return example;
+  return {
+    ...example,
+    body: {
+      ...(example.body as object),
+      id: `simp_${id}`,
+      projectId: `prj_${id}`,
+      ...(ended.has(`simp_${id}`) && {
+        state: saved.has(`simp_${id}`) ? "confirmed" : "discarded",
+      }),
+    },
+  };
+}
+
 /** The archived projects are the ones that the tests archived. */
 const archivedPage = (): Example => ({
   type: "application/json",
@@ -335,7 +361,10 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
   if (path === "/stand-in/session-token")
     return response.end(signed(await sentWith(request)));
   const exampleAt = (at: string) =>
-    projectAt(at, [...examples].find(([route]) => route.test(at))?.[1]);
+    projectAt(
+      at,
+      draftAt(at, [...examples].find(([route]) => route.test(at))?.[1]),
+    );
   const problem = (status: number, title: string) => {
     response.writeHead(status, { "content-type": "application/problem+json" });
     response.end(
@@ -379,9 +408,11 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
     example = next;
   } else if (method === "POST" && ended.delete(draftStartedBy(path))) {
     const draft = draftStartedBy(path);
-    // Another person's import: the test does not read the answer.
-    if (!(await sentWith(request)).includes("fromCurrentRevision"))
-      return response.writeHead(201).end();
+    if (!(await sentWith(request)).includes("fromCurrentRevision")) {
+      const started = exampleAt(`/v1/site-imports/${draft}`);
+      response.writeHead(201, { "content-type": "application/json" });
+      return response.end(JSON.stringify(started?.body));
+    }
     const removed = new Set<number>();
     edits.set(draft, removed);
     response.writeHead(201, { "content-type": "application/json" });
@@ -389,7 +420,13 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
   } else {
     const status = end(path, url.searchParams.get("discards"));
     if (status === 409) return problem(409, "Draft not named");
-    if (status !== undefined) return response.writeHead(status).end();
+    if (status !== undefined && path.endsWith("/discard"))
+      example = exampleAt(path.replace("/discard", ""));
+    else if (status !== undefined) return response.writeHead(status).end();
+  }
+  if (method === "POST" && path === "/v1/sites/uploads") {
+    response.writeHead(201, { "content-type": "application/json" });
+    return response.end(JSON.stringify(uploadExample));
   }
   // An import's changes are refused, as when someone else changed it first.
   if (method === "POST" && /^\/v1\/site-imports\/[^/]+\/undo$/.test(path))

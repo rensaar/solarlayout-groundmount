@@ -11,6 +11,7 @@ import {
 } from "@/app/(app)/projects/site-actions";
 import { useLeaving } from "@/components/leaving";
 import { messages } from "@/lib/messages";
+import { opensPage } from "@/lib/opens-page";
 
 const s = messages.site;
 const u = s.upload;
@@ -114,9 +115,9 @@ export function LandUpload({
         onFiles={(files) => {
           const file = files[0];
           if (!file) return;
-          if (asked) void send(file);
+          if (asked) void opensPage(send(file));
           // Only a refusal comes back, and the person is still here.
-          else askFirst(() => void send(file).then(stay));
+          else askFirst(() => void opensPage(send(file).then(stay)));
         }}
       />
       {busy ? (
