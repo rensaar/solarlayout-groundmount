@@ -37,6 +37,7 @@ export interface ObstacleFactsProps {
 
 interface Cleared {
   from: ObstacleType;
+  to: ObstacleType;
   facts: ShapeFacts;
 }
 
@@ -101,14 +102,16 @@ export function ObstacleFacts({
   const toCheck = brief ? undefined : voltageProblem(shapes, words.fix);
   /** "Voltage not known" was unticked, and the voltage is still to be typed. */
   const [giving, setGiving] = useState(false);
-  const [cleared, setCleared] = useState<Cleared>();
+  const [lastCleared, setCleared] = useState<Cleared>();
+  // An undo elsewhere on the page brings the old type and its facts back.
+  const cleared = type.value === lastCleared?.to ? lastCleared : undefined;
 
   const changeType = (next: ObstacleType) => {
     const gone = shapes.length === 1 ? factsCleared(only) : undefined;
     setGiving(false);
     setCleared(
       gone && only.obstacleType
-        ? { from: only.obstacleType, facts: gone }
+        ? { from: only.obstacleType, to: next, facts: gone }
         : undefined,
     );
     onChange({ obstacleType: next });

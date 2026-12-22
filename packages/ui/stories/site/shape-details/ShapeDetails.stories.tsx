@@ -1,4 +1,5 @@
 import { type ComponentProps, useState } from "react";
+import { Button } from "@rensaar/ui";
 import { expect, fn, mocked, userEvent, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { fill } from "../../../src/lib/words";
@@ -124,6 +125,37 @@ export const ChangingTheType = meta.story({
     await expect(
       c.getByRole("radio", { name: details.currents.DC }),
     ).toBeChecked();
+  },
+});
+
+const undoInBar = "Undo in the bar";
+
+/** The page's own undo brings the type and its facts back, so nothing is cleared any more. */
+export const TypeUndoneByThePage = meta.story({
+  args: { shapes: [POWER_LINE] },
+  render: function Page({ shapes: [line], ...args }) {
+    const [type, setType] = useState(line.obstacleType);
+    return (
+      <>
+        <Button onClick={() => setType(line.obstacleType)}>{undoInBar}</Button>
+        <ShapeDetails
+          {...args}
+          shapes={[{ ...line, obstacleType: type }]}
+          onChange={(facts) => setType(facts.obstacleType)}
+        />
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const note = () => c.queryByRole("button", { name: details.undo });
+    await userEvent.selectOptions(
+      c.getByRole("combobox", { name: details.type }),
+      shapeWords.type.canal,
+    );
+    await expect(note()).toBeVisible();
+    await userEvent.click(c.getByRole("button", { name: undoInBar }));
+    await expect(note()).not.toBeInTheDocument();
   },
 });
 

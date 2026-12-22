@@ -47,6 +47,10 @@ export function useChanges(
     pending: waiting > 0,
     /** [done] runs once the page has the draft as the change left it, with how many shapes it passed over. */
     change(step: Change, done?: (passed: number) => void) {
+      // What the page says of an older change ends with a new one. A change
+      // that only had to wait clears nothing, so no message goes unread.
+      setFailure(undefined);
+      setPassedOver(undefined);
       setWaiting((n) => n + 1);
       const turn = queue.current
         .then(() => run(step, done))
