@@ -1354,6 +1354,8 @@
         "questions": "Questions",
         "check": "Check",
         "done": ", done",
+        "open": ", not finished",
+        "locked": ", locked until the steps before it are finished",
         "at": "Step {number} of {count}",
         "state": {
           "done": "Done",

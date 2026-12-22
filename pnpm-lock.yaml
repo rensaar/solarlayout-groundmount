@@ -187,11 +187,11 @@ catalogs:
       specifier: ^2.2.0
       version: 2.2.0
     '@rensaar/tokens':
-      specifier: ^2.4.6
-      version: 2.4.6
+      specifier: ^2.4.7
+      version: 2.4.7
     '@rensaar/ui':
-      specifier: ^4.1.0
-      version: 4.1.0
+      specifier: ^4.2.0
+      version: 4.2.0
     '@types/node':
       specifier: 26.6.12
       version: 26.6.12
@@ -264,10 +264,10 @@ importers:
         version: 2.2.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(tailwindcss@4.3.5)(typescript@6.0.3)
       '@rensaar/tokens':
         specifier: 'catalog:'
-        version: 2.4.6
+        version: 2.4.7
       '@rensaar/ui':
         specifier: 'catalog:'
-        version: 4.1.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)
+        version: 4.2.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)
       '@storybook/addon-a11y':
         specifier: 11.0.7
         version: 11.0.7(storybook@11.0.7(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
@@ -354,10 +354,10 @@ importers:
         version: 1.47.5(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
       '@rensaar/tokens':
         specifier: 'catalog:'
-        version: 2.4.6
+        version: 2.4.7
       '@rensaar/ui':
         specifier: 'catalog:'
-        version: 4.1.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)
+        version: 4.2.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)
       '@solarlayout/api-client':
         specifier: workspace:*
         version: link:../packages/api-client
@@ -2238,12 +2238,12 @@ packages:
       eslint: ^9.0.0 || ^10.0.0
       tailwindcss: ^4.1.17
 
-  '@rensaar/tokens@2.4.6':
-    resolution: {integrity: sha512-jman1EvZ51srU3sGPJUATP4+ICEpQ2bEj2yAnorOyp9dWMpxf10giiFtuHSVOrtKSGV9YjkaAMH5RTpQCQE5jQ==, tarball: https://npm.pkg.github.com/download/@rensaar/tokens/2.4.6/877e88e172cd0d707cb7c7cd1ea93e655184c36e}
+  '@rensaar/tokens@2.4.7':
+    resolution: {integrity: sha512-dRy0cJmo2vq7wNL/8jPjLcIpU4rwuEtK3oUqlePjvqPkWBDXRa+TopqzR9Acg1lqrHod2Foee7BNqO9zPn7eNQ==, tarball: https://npm.pkg.github.com/download/@rensaar/tokens/2.4.7/42576ccaa484c5580300d31721bd6044ace34b00}
     engines: {node: '>=22.12.0'}
 
-  '@rensaar/ui@4.1.0':
-    resolution: {integrity: sha512-SsjCJy+QHdvVDKpAVVLzEAMafmTdYv70vbzqUiXQ578s92xSkmXOE4rnmISJPPlgbsqMAF5lGHPEjY2kCyATig==, tarball: https://npm.pkg.github.com/download/@rensaar/ui/4.1.0/520eb2a37993f6a2b5854fec74e1a3bb122ea9d4}
+  '@rensaar/ui@4.2.0':
+    resolution: {integrity: sha512-CcByu9Ew1YWkp/taHE46ocT+Vj87AtiFPxeu1xFsC0zuZmQUD1Yd3SqygtuJ3zYYF2UgQbWA8C962XW8Qcll1g==, tarball: https://npm.pkg.github.com/download/@rensaar/ui/4.2.0/d7147b7da83f4a80ec60b9c376932f650ee962ec}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       react: ^19.0.0
@@ -6658,12 +6658,12 @@ snapshots:
       - oxlint
       - typescript
 
-  '@rensaar/tokens@2.4.6': {}
+  '@rensaar/tokens@2.4.7': {}
 
-  '@rensaar/ui@4.1.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)':
+  '@rensaar/ui@4.2.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwindcss@4.3.5)':
     dependencies:
       '@daypicker/react': 10.0.2(@types/react@19.3.3)(react@19.3.1)
-      '@rensaar/tokens': 2.4.6
+      '@rensaar/tokens': 2.4.7
       class-variance-authority: 0.7.1
       clsx: 2.1.1
       date-fns: 4.4.0

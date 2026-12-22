@@ -27,7 +27,7 @@ import { AskToMove, useMove } from "./project-moves";
 
 const m = messages.projects;
 
-/** What a person can do with 1 project of the list, at the end of its row. */
+/** What a person can do with 1 project of the list, at the end of its row or record. */
 export function ProjectMenu({
   project,
   can,

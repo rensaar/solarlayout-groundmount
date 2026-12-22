@@ -10,6 +10,10 @@ export interface WizardFrameWords {
       label: string;
       /** Read after a finished step's name. */
       done: string;
+      /** Read after the name of a step that is open but not finished. */
+      open: string;
+      /** Read after a locked step's name: why it is locked. */
+      locked: string;
       at: string;
       state: { done: string; current: string; locked: string };
       close: string;

@@ -180,6 +180,8 @@ function Steps({ words, steps, current, onStep }: WizardBarProps) {
       }))}
       current={steps.findIndex(({ id }) => id === current)}
       doneLabel={say.done}
+      openLabel={say.open}
+      lockedLabel={say.locked}
       onStepSelect={(index) => {
         const step = steps[index];
         if (step) onStep(step.id);
