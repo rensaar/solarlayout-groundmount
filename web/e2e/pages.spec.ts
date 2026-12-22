@@ -462,7 +462,8 @@ test("each section saves alone and keeps the other's unsaved text", async ({
 
   await notes.fill("Not saved yet.");
   await contract.getByRole("button", save).click();
-  await expect(contract.getByRole("button", save)).toHaveCount(0);
+  // The button changes its name during the save; this text stays until the end.
+  await expect(contract.getByText(edit.unsaved)).toHaveCount(0);
   await expect(notes).toHaveValue("Not saved yet.");
 
   await page.reload();
