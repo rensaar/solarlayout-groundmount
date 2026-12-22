@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import * as commands from "@/application/site/commands";
 import type { DraftRef, Removal } from "@/application/site/ports";
 import * as queries from "@/application/site/queries";
@@ -9,6 +10,7 @@ import type {
   ObstacleDescription,
   ObstacleType,
   Selection,
+  SiteImport,
 } from "@/domain/site";
 import { apiSite } from "@/infrastructure/api-site";
 import { signedInClient } from "./session";
@@ -18,12 +20,13 @@ import { signedInClient } from "./session";
 
 const site = async () => apiSite(await signedInClient());
 
-export async function getImport(importId: string) {
-  return (await site()).findImport(importId);
-}
+/** An import, read once for all of a page that asks for it: each read loads the whole draft. */
+export const getImport = cache(async (importId: string) =>
+  (await site()).findImport(importId),
+);
 
-export async function getReview(importId: string) {
-  return queries.review(await site(), importId);
+export async function getReview(found: SiteImport) {
+  return queries.review(await site(), found);
 }
 
 /** The draft after a change, without the geometry it started with. */

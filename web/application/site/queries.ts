@@ -19,14 +19,12 @@ import {
   type ReviewNow,
 } from "./view";
 
-/** The draft, with every shape, or null when the caller's organisation has no such import. */
+/** The draft that was [found], with every shape. */
 export async function review(
   site: SiteBackend,
-  importId: string,
-): Promise<Review | null> {
-  const found = await site.findImport(importId);
-  if (found === null) return null;
-  const { siteId, startedFrom } = found;
+  found: SiteImport,
+): Promise<Review> {
+  const { id: importId, siteId, startedFrom } = found;
   const compares = comparesWithSite(found);
   const [geometry, from, now] = await Promise.all([
     site.geometry(importId),
