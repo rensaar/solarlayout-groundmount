@@ -153,10 +153,10 @@ function end(path: string, named: string | null): number | undefined {
   return 204;
 }
 
-/** What a test changed in a draft: the places of the obstacles that it removed, and of the trees that it added. */
+/** What a test changed in a draft: the places of the obstacles that it removed, and what it added, with the type of each. */
 interface Edit {
   removed: Set<number>;
-  added: number[];
+  added: { place: number; type: string }[];
 }
 
 /** The drafts that a test opened from a site's current revision, by ID. */
@@ -181,14 +181,24 @@ function editFacts({ removed, added }: Edit) {
     obstacles: { id: string }[];
   };
   const match = { id: revision.obstacles[0]?.id, state: "identical" };
-  // The contract's own added tree, once for each that was added.
+  // The contract's own added tree, once for each that was added. A line has its own facts.
   const { changed } = editExample as {
     changed: { shapes: [Shape]; madeGeometry: [object] };
   };
-  const trees = added.map((place, i) => ({
+  const drawn = added.map(({ place, type }, i) => ({
     ...changed.shapes[0],
     place,
     name: `Tree ${String(i + 1)}`,
+    ...(type === "transmission-line" && {
+      name: "Line 1",
+      obstacle: { type, lineCurrent: "ac" },
+      factsTaken: [{ type, facts: ["line-voltage", "line-current"] }],
+    }),
+    ...(type === "water-body" && {
+      name: "Pond 1",
+      obstacle: { type },
+      factsTaken: [{ type, facts: [] }],
+    }),
   }));
   return {
     ...facts,
@@ -200,9 +210,9 @@ function editFacts({ removed, added }: Edit) {
         blockers: [],
         defects: [],
       })),
-      ...trees,
+      ...drawn,
     ],
-    madeGeometry: added.map((place) => ({
+    madeGeometry: added.map(({ place }) => ({
       ...changed.madeGeometry[0],
       place,
     })),
@@ -239,11 +249,27 @@ function editOf(draft: string, edit: Edit, changed?: number) {
   };
 }
 
+/**
+ * What the contract says of a drawn shape, by how many corners it has: too
+ * few, or none wrong. An area with 5 stands for one that crosses itself.
+ */
+function shapeCheck({ geometry }: { geometry: Drawn }) {
+  if (geometry.type === "LineString")
+    return geometry.coordinates.length < 2 ? { problem: "too-few-points" } : {};
+  const corners = (geometry.coordinates[0]?.length ?? 0) - 1;
+  if (corners < 3) return { problem: "too-few-corners" };
+  return corners === 5 ? { problem: "crosses-itself" } : {};
+}
+
+type Drawn =
+  | { type: "LineString"; coordinates: number[][] }
+  | { type: "Polygon"; coordinates: number[][][] };
+
 /** The first place that no shape of the contract's draft has. */
 const FIRST_ADDED = 1_001;
 
-/** Edit site: the draft, its facts, an added tree, and an obstacle's removal and return. */
-function edit(method: string, path: string): unknown {
+/** Edit site: the draft, its facts, an added obstacle, and an obstacle's removal and return. */
+function edit(method: string, path: string, type?: string): unknown {
   const [draft = "", ...rest] = path
     .replace("/v1/site-imports/", "")
     .split("/");
@@ -258,7 +284,7 @@ function edit(method: string, path: string): unknown {
       return editFacts(now);
     case "POST obstacles": {
       const next = FIRST_ADDED + now.added.length;
-      now.added.push(next);
+      now.added.push({ place: next, type: type ?? "tree" });
       return { import: editOf(draft, now, next), place: next };
     }
     case "POST remove":
@@ -412,7 +438,15 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
     );
   };
   const method = request.method ?? "GET";
-  const edited = edit(method, path);
+  if (path.endsWith("/check-shape")) {
+    const drawn = JSON.parse(await sentWith(request)) as { geometry: Drawn };
+    response.writeHead(200, { "content-type": "application/json" });
+    return response.end(JSON.stringify(shapeCheck(drawn)));
+  }
+  const adds = path.endsWith("/obstacles")
+    ? (JSON.parse((await sentWith(request)) || "{}") as { type?: string })
+    : undefined;
+  const edited = edit(method, path, adds?.type);
   if (edited !== undefined) {
     response.writeHead(200, { "content-type": "application/json" });
     return response.end(JSON.stringify(edited));

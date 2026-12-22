@@ -167,6 +167,10 @@ export async function getObstacleTypes() {
   return (await site()).obstacleTypes();
 }
 
+export async function checkShape(type: ObstacleType, geometry: Geometry) {
+  return (await site()).checkShape(type, geometry);
+}
+
 export async function addObstacle(
   draft: DraftRef,
   type: ObstacleType,

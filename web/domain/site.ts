@@ -428,6 +428,15 @@ export interface ObstacleTypeToDraw {
   }[];
 }
 
+/** Why a drawn shape cannot be used. */
+export type DrawnShapeProblem =
+  | "not-drawn-so"
+  | "too-few-points"
+  | "too-few-corners"
+  | "crosses-itself"
+  /** Only the line that closes the area crosses another: the next corner can put it right. */
+  | "closing-line-crosses";
+
 /** How many shapes inside 1 plot have no mark yet. */
 export interface ShapesInside {
   place: number;

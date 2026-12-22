@@ -1,4 +1,5 @@
 import type { Plural } from "../../lib/words";
+import type { DrawingForm } from "../../map-base";
 import type { ShapeDetailsWords } from "../shape-details/words";
 import type { RecordHeadWords, SiteRecordWords } from "../site-summary/words";
 
@@ -19,6 +20,9 @@ export interface EditSiteWords {
       next: string;
       /** The heading over what this edit added. */
       added: string;
+      /** What a type with more than 1 form is drawn as. */
+      drawAs: string;
+      kinds: Record<DrawingForm, string>;
       /** What an added obstacle got: "10 m high, canopy 5 m wide". */
       facts: { height: string; canopyWidth: string; separator: string };
     };

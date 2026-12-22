@@ -277,6 +277,15 @@ export function apiSite(client: ApiClient): SiteBackend {
       return data.items as ObstacleTypeToDraw[];
     },
 
+    async checkShape(type, geometry) {
+      const { data, error, response } = await api.POST(
+        "/v1/obstacle-types/{type}/check-shape",
+        { params: { path: { type } }, body: { geometry } },
+      );
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data.problem;
+    },
+
     async addObstacle(draft, type, geometry) {
       const answer = await api.POST("/v1/site-imports/{importId}/obstacles", {
         params: ifMatch(draft),

@@ -3,6 +3,7 @@ import type {
   BuildableAreaPreview,
   Download,
   DraftFacts,
+  DrawnShapeProblem,
   Geometry,
   LandFileUpload,
   MapArea,
@@ -198,6 +199,11 @@ export interface SiteBackend {
   ): Promise<ReviewOutcome>;
   /** Every obstacle type with its ways to draw, in the order to list them. */
   obstacleTypes(): Promise<ObstacleTypeToDraw[]>;
+  /** Why a shape, as drawn so far, cannot be used for an obstacle of this type. Undefined when it can. */
+  checkShape(
+    type: ObstacleType,
+    geometry: Geometry,
+  ): Promise<DrawnShapeProblem | undefined>;
   /** Adds an obstacle that a person drew. */
   addObstacle(
     draft: DraftRef,

@@ -24,6 +24,7 @@ export const confirmMatch = sent(actions.confirmMatch);
 export const markAsNew = sent(actions.markAsNew);
 export const describeShape = sent(actions.describeShape);
 export const discardImport = sent(actions.discardImport);
+export const checkShape = read(actions.checkShape);
 export const addObstacle = sent(actions.addObstacle);
 export const removeObstacle = sent(actions.removeObstacle);
 export const bringBackObstacle = sent(actions.bringBackObstacle);
