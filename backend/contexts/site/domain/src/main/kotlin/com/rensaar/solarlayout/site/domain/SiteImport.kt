@@ -32,10 +32,14 @@ data class UploadedLand(
     val source: Source,
 )
 
-/** Gives a name to a plot or an obstacle without 1, such as "Plot 1". The words come from the message catalog. */
+/**
+ * Gives a name to a plot or an obstacle without 1, such as "Plot 1", or
+ * "Tree 1" for a known type. The words come from the message catalog.
+ */
 fun interface DefaultNames {
     fun nameOf(
         mark: Mark,
+        kind: ObstacleKind?,
         number: Int,
     ): String
 }
@@ -173,7 +177,7 @@ data class SiteImport(
             val shape = shapeAt(place)
             refuseUnless(id.mark in shape.marks, Refusal.CANNOT_BE_THAT)
             // An obstacle's type and facts fit only the form it has (A95).
-            val isSameForm = id !is ObstacleId || current.obstacle(id).shape.form == shape.uploaded.form
+            val isSameForm = id !is ObstacleId || current.obstacle(id).shape.form == shape.drawn.form
             refuseUnless(isSameForm, Refusal.CANNOT_BE_THAT)
             shapes.releasing(id).with(shape.matchedAs(Match(id, MatchState.CONFIRMED), current))
         }
@@ -339,7 +343,7 @@ class NewImports(
 
     /**
      * A draft without a file. Each shape is already what it is in the
-     * [current] revision, so that only names and facts are left to change.
+     * [current] revision, so that names, facts and obstacles are left to change.
      * Refused when the project has a change in progress.
      */
     fun fromCurrentRevision(
@@ -351,7 +355,8 @@ class NewImports(
         refuseSecond(project)
         val shapes =
             current.landIds.mapIndexed { i, id ->
-                DraftShape(i + 1, current.nameOf(id), emptyList(), current.shapeOf(id))
+                val origin = if (id is ObstacleId) current.obstacle(id).origin else Origin.FILE
+                DraftShape(i + 1, current.nameOf(id), emptyList(), current.shapeOf(id), origin = origin)
                     .matchedAs(Match(id, MatchState.IDENTICAL), current)
             }
         val source = Source(at, by, editedFrom = current.number)

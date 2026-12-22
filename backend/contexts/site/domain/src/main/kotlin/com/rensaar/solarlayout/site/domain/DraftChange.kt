@@ -44,6 +44,7 @@ data class ShapeChange(
     val facts: BeforeAndAfter<DraftFacts>? = null,
     val boundary: BeforeAndAfter<CheckedBoundary>? = null,
     val match: BeforeAndAfter<Match?>? = null,
+    val redrawn: BeforeAndAfter<Shape?>? = null,
 ) {
     internal fun reversed() =
         ShapeChange(
@@ -53,6 +54,7 @@ data class ShapeChange(
             facts?.reversed(),
             boundary?.reversed(),
             match?.reversed(),
+            redrawn?.reversed(),
         )
 
     internal companion object {
@@ -68,6 +70,7 @@ data class ShapeChange(
                 facts = BeforeAndAfter.of(before.draftFacts, after.draftFacts),
                 boundary = BeforeAndAfter.of(before.checkedBoundary, after.checkedBoundary),
                 match = BeforeAndAfter.of(before.match, after.match),
+                redrawn = BeforeAndAfter.of(before.redrawn, after.redrawn),
             )
         }
     }
@@ -86,6 +89,7 @@ private fun DraftShape.after(change: ShapeChange): DraftShape {
         repaired = boundary.repaired,
         defects = boundary.defects,
         match = change.match.afterOr(match),
+        redrawn = change.redrawn.afterOr(redrawn),
     )
 }
 
@@ -98,7 +102,7 @@ data class DraftChange(
     val action: UserAction,
     /** The shapes that it touched, in the file's order. */
     val shapes: List<ShapeChange>,
-    /** The shapes that it added after the others, such as a joined plot. */
+    /** The shapes that it added after the others, such as a joined plot or an obstacle added by hand. */
     val added: List<DraftShape>,
     val suggestedOutlines: BeforeAndAfter<List<SuggestedOutline>>?,
     val obstaclesChecked: BeforeAndAfter<Boolean>?,

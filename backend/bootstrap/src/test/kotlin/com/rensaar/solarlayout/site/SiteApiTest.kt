@@ -71,7 +71,7 @@ class SiteApiTest {
     }
 
     @Test
-    fun `a corrected file and then an edit make revisions 2 and 3, and the land keeps its IDs`() {
+    fun `a corrected file and then 2 edits make revisions 2 to 4, and the land keeps its IDs`() {
         val member = Caller.new("member")
         val project = project(member)
         val site = confirmedSite(member, project)
@@ -91,13 +91,20 @@ class SiteApiTest {
         val edit = id(post(member, "/v1/projects/$project/site-imports", EDIT))
         val known = line("""{"value": 220000, "unit": "V"}""")
         change(member, edit, 0, "shapes/3/describe", known).first shouldBe OK
-        change(member, edit, 1, "confirm").first shouldBe OK
+        change(member, edit, 1, "obstacles", TREE).first shouldBe OK
+        change(member, edit, 2, "confirm").first shouldBe OK
+        val removal = id(post(member, "/v1/projects/$project/site-imports", EDIT))
+        change(member, removal, 0, "shapes/3/remove").first shouldBe OK
+        change(member, removal, 1, "confirm").first shouldBe OK
 
         for (number in 2..3) {
             val revision = get(member, "/v1/sites/$site/revisions/$number")
             JsonPath.read<List<String>>(revision, "$.plots[*].id") shouldContainExactly listOf(plot1, plot2)
-            JsonPath.read<List<String>>(revision, "$.obstacles[*].id") shouldContainExactly listOf(line)
+            JsonPath.read<List<String>>(revision, "$.obstacles[*].id").first() shouldBe line
         }
+        val (_, tree) = JsonPath.read<List<String>>(get(member, "/v1/sites/$site/revisions/3"), "$.obstacles[*].id")
+        val last = get(member, "/v1/sites/$site/revisions/4")
+        JsonPath.read<List<String>>(last, "$.obstacles[*].id") shouldContainExactly listOf(tree)
         JsonPath.read<Int>(get(member, "/v1/sites/$site/revisions/3"), "$.source.editedFrom") shouldBe 2
         get(member, "/v1/sites/$site/revisions/1") shouldBe first
         // A line of 220 kV takes less land than one whose voltage is not known.
@@ -110,7 +117,12 @@ class SiteApiTest {
                 "site-import.confirmed",
             )
         auditOf(edit) shouldContainExactlyInAnyOrder
-            listOf("site-import.started", "site-import.shape-described", "site-import.confirmed")
+            listOf(
+                "site-import.started",
+                "site-import.shape-described",
+                "site-import.obstacle-added",
+                "site-import.confirmed",
+            )
     }
 
     @Test
@@ -180,6 +192,8 @@ class SiteApiTest {
         mvc
             .post("/v1/projects/$project/site-imports") { json(stranger, EDIT) }
             .andExpect { status { isNotFound() } }
+        val edit = id(post(member, "/v1/projects/$project/site-imports", EDIT))
+        change(stranger, edit, 0, "obstacles", TREE).first shouldBe NOT_FOUND
     }
 
     @Test
@@ -338,6 +352,7 @@ class SiteApiTest {
         private const val NOT_FOUND = 404
         private const val CONFLICT = 409
         private const val EDIT = """{"fromCurrentRevision": true}"""
+        private const val TREE = """{"type": "tree", "geometry": {"type": "Point", "coordinates": [75.0, 25.0]}}"""
         private const val ANY_PLOT = "plot_01kc7v2m3n4p5q6r7s8t9v0w1z"
 
         @JvmStatic

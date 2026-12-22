@@ -107,13 +107,13 @@ internal fun ImportReview.toResponse() =
         progress = progress?.toResponse(),
     )
 
-/** The file's own shapes by kind. A joined plot counts apart, because the file does not hold it. */
+/** The shapes by kind, as they are drawn now. A joined plot counts apart, because no file holds it. */
 private fun SiteImport.shapeCounts(): ShapeCounts {
-    val (inFile, joined) = shapes.partition { it.joinedFrom.isEmpty() }
+    val (drawn, joined) = shapes.partition { it.joinedFrom.isEmpty() }
     return ShapeCounts(
-        points = inFile.count { it.uploaded is PointShape },
-        lines = inFile.count { it.uploaded is LineShape },
-        areas = inFile.count { it.uploaded is AreaShape },
+        points = drawn.count { it.drawn is PointShape },
+        lines = drawn.count { it.drawn is LineShape },
+        areas = drawn.count { it.drawn is AreaShape },
         joinedPlots = joined.size,
     )
 }

@@ -2,6 +2,7 @@ package com.rensaar.solarlayout.site.adapter.web
 
 import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.Mark
+import com.rensaar.solarlayout.site.domain.ObstacleKind
 import org.springframework.context.support.ResourceBundleMessageSource
 import org.springframework.stereotype.Component
 import java.util.Locale
@@ -18,6 +19,10 @@ class CatalogNames : DefaultNames {
 
     override fun nameOf(
         mark: Mark,
+        kind: ObstacleKind?,
         number: Int,
-    ): String = messages.getMessage("name.${mark.name.lowercase()}", arrayOf("$number"), Locale.ROOT)
+    ): String {
+        val key = listOfNotNull("name", mark.name, kind?.name).joinToString(".").lowercase()
+        return messages.getMessage(key, arrayOf("$number"), Locale.ROOT)
+    }
 }

@@ -20,6 +20,7 @@ import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.ObstacleType
 import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.VoltageToCheck
+import com.rensaar.solarlayout.site.domain.WayToDraw
 import com.rensaar.solarlayout.site.adapter.web.api.DraftShape as ApiDraftShape
 import com.rensaar.solarlayout.site.adapter.web.api.FactsTaken as ApiFactsTaken
 import com.rensaar.solarlayout.site.adapter.web.api.LineCurrent as ApiLineCurrent
@@ -30,8 +31,10 @@ import com.rensaar.solarlayout.site.adapter.web.api.NoticeKind as ApiNoticeKind
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescription as ApiObstacleDescription
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleFact as ApiObstacleFact
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleType as ApiObstacleType
+import com.rensaar.solarlayout.site.adapter.web.api.Origin as ApiOrigin
 import com.rensaar.solarlayout.site.adapter.web.api.ProblemKind as ApiProblemKind
 import com.rensaar.solarlayout.site.adapter.web.api.VoltageToCheck as ApiVoltageToCheck
+import com.rensaar.solarlayout.site.adapter.web.api.WayToDraw as ApiWayToDraw
 
 // The contract's shapes of a draft's points, lines and areas, with their
 // facts (contracts/site.yaml).
@@ -39,7 +42,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.VoltageToCheck as ApiVoltage
 /**
  * The shape with the [facts] that the import finds about it:
  * the marks it can take and those it cannot, whether it can be joined, why
- * its voltage is to check, its blockers and notices, and the overlap or the
+ * its voltage is to check, where an obstacle came from, its blockers and notices, and the overlap or the
  * distance of its match when that is known.
  */
 internal fun DraftShape.toResponse(facts: ShapeFacts) =
@@ -53,6 +56,8 @@ internal fun DraftShape.toResponse(facts: ShapeFacts) =
         marks = marks.map { it.toResponse() },
         marksOff = marksOff.map { ApiMarkOff(it.mark.toResponse(), ApiMarkOffCause.valueOf(it.cause.name)) },
         joinable = place in facts.joinable,
+        origin = facts.origins[place]?.let { ApiOrigin.valueOf(it.name) },
+        redrawable = place in facts.redrawable,
         factsTaken =
             factsTaken.map { (kind, taken) ->
                 ApiFactsTaken(ApiObstacleType.valueOf(kind.name), taken.map { ApiObstacleFact.valueOf(it.name) })
@@ -93,8 +98,22 @@ internal fun VoltageToCheck.toResponse() = ApiVoltageToCheck.valueOf(name)
 internal fun Mark.toResponse() = ApiMark.valueOf(name)
 
 private fun DraftShape.kind() =
-    when (uploaded) {
+    when (drawn) {
         is PointShape -> ShapeKind.POINT
         is LineShape -> ShapeKind.LINE
         is AreaShape -> ShapeKind.AREA
     }
+
+/** What a new obstacle drawn this way starts with. Its type is the 1 that it is listed under. */
+internal fun WayToDraw.toResponse() =
+    ApiWayToDraw(
+        ShapeKind.valueOf(form.name),
+        ApiObstacleDescription(
+            lineCurrent = starts.type?.lineCurrent?.let { ApiLineCurrent.valueOf(it.name) },
+            height = starts.height?.let { ObstacleDescriptionHeight(it.metres, ObstacleDescriptionHeight.Unit.M) },
+            canopyWidth =
+                starts.canopyWidth?.let {
+                    ObstacleDescriptionCanopyWidth(it.metres, ObstacleDescriptionCanopyWidth.Unit.M)
+                },
+        ),
+    )

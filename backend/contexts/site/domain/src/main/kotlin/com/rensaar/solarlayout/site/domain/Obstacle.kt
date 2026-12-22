@@ -125,6 +125,7 @@ data class Obstacle(
     val name: String,
     val shape: Shape,
     val facts: ObstacleFacts,
+    val origin: Origin = Origin.FILE,
 ) {
     init {
         val kind = facts.type.kind

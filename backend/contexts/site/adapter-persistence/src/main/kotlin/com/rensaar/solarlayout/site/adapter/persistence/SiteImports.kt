@@ -12,6 +12,7 @@ import com.rensaar.solarlayout.site.domain.DraftFacts
 import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.ImportState
 import com.rensaar.solarlayout.site.domain.Mark
+import com.rensaar.solarlayout.site.domain.Origin
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.SiteId
 import com.rensaar.solarlayout.site.domain.SiteImport
@@ -148,7 +149,7 @@ data class DraftShapeKey(
 }
 
 /**
- * What a file holds of a shape, or what a joined plot was made from. It never
+ * What the draft got a shape as: from a file or a revision, joined, or first drawn. It never
  * changes, so a change to a shape does not send it to the database again.
  */
 @Embeddable
@@ -158,6 +159,14 @@ class UploadedColumns(
     @Column(name = "uploaded", updatable = false) var geometry: Geometry,
     @Column(name = "area_in_file", updatable = false) var areaInFile: String?,
     @Column(name = "joined_from", updatable = false) var joinedFrom: List<Int>,
+    @Enumerated(EnumType.STRING) @Column(updatable = false) var origin: Origin,
+)
+
+/** The shape that the user drew in its place. */
+@Embeddable
+class RedrawnColumns(
+    @Enumerated(EnumType.STRING) @Column(name = "redrawn_kind") var kind: ShapeKind,
+    @Column(name = "redrawn") var geometry: Geometry,
 )
 
 /** A shape of a draft. */
@@ -187,6 +196,9 @@ class DraftShapeEntity(
     @Embedded
     var match: MatchColumns? = null
 
+    @Embedded
+    var redrawn: RedrawnColumns? = null
+
     /** Sets what a review can change. */
     fun set(shape: DraftShape) {
         name = shape.name
@@ -195,6 +207,7 @@ class DraftShapeEntity(
         mark = shape.mark
         facts = FactColumns.of(shape)
         match = shape.match?.let(MatchColumns::of)
+        redrawn = shape.redrawn?.let { RedrawnColumns(ShapeKind.of(it), it.toGeometry()) }
     }
 
     fun toDomain() =
@@ -209,6 +222,8 @@ class DraftShapeEntity(
             defects = defects.map { it.toDomain() },
             mark = mark,
             match = match?.toDomain(),
+            origin = uploaded.origin,
+            redrawn = redrawn?.let { it.geometry.toShape(it.kind) },
         ).withFacts(facts?.toDraftFacts() ?: DraftFacts(type = null))
 
     companion object {
@@ -223,6 +238,7 @@ class DraftShapeEntity(
                     shape.uploaded.toGeometry(),
                     shape.areaInFile,
                     shape.joinedFrom,
+                    shape.origin,
                 )
             return DraftShapeEntity(import.id.uuid, shape.place, import.tenantId.uuid, uploaded).apply { set(shape) }
         }

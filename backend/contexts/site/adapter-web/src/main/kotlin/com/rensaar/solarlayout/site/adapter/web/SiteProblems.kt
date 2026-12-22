@@ -126,7 +126,14 @@ class SiteProblemsAdvice(
 }
 
 /** The refusals that come from the draft's state, and not from what the change asks. */
-private val REFUSED_BY_STATE = setOf(Refusal.SHAPES_ARE_FIXED, Refusal.NOTHING_TO_UNDO, Refusal.NOTHING_TO_REDO)
+private val REFUSED_BY_STATE =
+    setOf(
+        Refusal.SHAPES_ARE_FIXED,
+        Refusal.IMPORT_FROM_A_FILE,
+        Refusal.SHAPE_FROM_A_FILE,
+        Refusal.NOTHING_TO_UNDO,
+        Refusal.NOTHING_TO_REDO,
+    )
 
 private const val BYTES_IN_A_MEGABYTE = 1024.0 * 1024
 

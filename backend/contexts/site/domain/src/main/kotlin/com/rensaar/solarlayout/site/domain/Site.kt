@@ -34,6 +34,7 @@ data class ConfirmedObstacle(
     val name: String,
     val shape: Shape,
     val facts: ObstacleFacts,
+    val origin: Origin = Origin.FILE,
 )
 
 /** What a confirmed draft gives to a site: its next plots and obstacles, and where they came from. */
@@ -161,7 +162,10 @@ data class Site(
                 siteId = id,
                 number = number,
                 plots = land.plots.map { it.measuredOn(measured.plane, it.id ?: PlotId.next(ids)) },
-                obstacles = land.obstacles.map { Obstacle(it.id ?: ObstacleId.next(ids), it.name, it.shape, it.facts) },
+                obstacles =
+                    land.obstacles.map {
+                        Obstacle(it.id ?: ObstacleId.next(ids), it.name, it.shape, it.facts, it.origin)
+                    },
                 centroid = measured.centroid,
                 timeZone = timeZones.at(measured.centroid),
                 area = measured.area,

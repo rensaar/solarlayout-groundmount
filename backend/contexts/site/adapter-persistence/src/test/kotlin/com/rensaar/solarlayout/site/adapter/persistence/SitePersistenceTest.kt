@@ -29,6 +29,7 @@ import com.rensaar.solarlayout.site.domain.ObstacleDescription
 import com.rensaar.solarlayout.site.domain.ObstacleKind
 import com.rensaar.solarlayout.site.domain.ObstacleWordList
 import com.rensaar.solarlayout.site.domain.ObstacleWords
+import com.rensaar.solarlayout.site.domain.Origin
 import com.rensaar.solarlayout.site.domain.OriginalFile
 import com.rensaar.solarlayout.site.domain.OtherReason
 import com.rensaar.solarlayout.site.domain.ProjectId
@@ -37,6 +38,7 @@ import com.rensaar.solarlayout.site.domain.RevisedSite
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.SetbackRules
 import com.rensaar.solarlayout.site.domain.Setbacks
+import com.rensaar.solarlayout.site.domain.Shape
 import com.rensaar.solarlayout.site.domain.Site
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteRevision
@@ -47,9 +49,12 @@ import com.rensaar.solarlayout.site.domain.UploadedShape
 import com.rensaar.solarlayout.site.domain.UserAction
 import com.rensaar.solarlayout.site.domain.acceptObstacles
 import com.rensaar.solarlayout.site.domain.acceptOutlines
+import com.rensaar.solarlayout.site.domain.addObstacle
 import com.rensaar.solarlayout.site.domain.canRedo
 import com.rensaar.solarlayout.site.domain.checkObstacles
 import com.rensaar.solarlayout.site.domain.redo
+import com.rensaar.solarlayout.site.domain.redrawObstacle
+import com.rensaar.solarlayout.site.domain.removeObstacle
 import com.rensaar.solarlayout.site.domain.undo
 import com.rensaar.solarlayout.testing.AdapterDatabase
 import com.rensaar.solarlayout.testing.PostgisTestDatabase
@@ -216,6 +221,43 @@ class SitePersistenceTest {
     }
 
     @Test
+    fun `an obstacle added by hand is stored in each form, drawn again and undone, and keeps its origin`() {
+        val tenant = TenantId.next(ids)
+        val site = newSite(tenant, ProjectId.next(ids))
+        val edit = edit(tenant, site)
+        val area = Drawn.rectangle(5, 5, 9, 9)
+
+        fun add(
+            to: SiteImport,
+            kind: ObstacleKind,
+            shape: Shape,
+        ) = to.addObstacle(kind, shape, Drawn.names, now())
+        val withTree = add(edit, ObstacleKind.TREE, Drawn.point(5, 5))
+        val withRoad = add(withTree, ObstacleKind.ROAD, Drawn.line(0 to 0, 9 to 9))
+        val withPond = add(withRoad, ObstacleKind.WATER_BODY, area)
+        val drawn = withPond.redrawObstacle(withTree.shapes.size, area, now()).removeObstacle(LINE_OF_SITE, now())
+        inTenant(tenant) { sites.add(site, user) }
+        inTenant(tenant) { imports.add(edit, null, user) }
+
+        fun store(import: SiteImport): SiteImport {
+            val stored = inTenant(tenant) { imports.replace(import, user) }
+            return read(tenant) { imports.find(edit.id) }.also { it shouldBe stored } ?: stored
+        }
+        var found = store(drawn)
+        repeat(drawn.changes.size) { found = store(found.undo(now())) }
+        found.shapes shouldBe edit.shapes
+        repeat(drawn.changes.size) { found = store(found.redo(now())) }
+        found.shapes shouldBe drawn.shapes
+
+        val second = site.site.revise(found.confirm(1, now()).land, ids, Drawn.timeZones, now())
+        inTenant(tenant) { sites.revise(second, user) }
+        read(tenant) { revisions.find(site.site.id, 2) } shouldBe second.revision
+        second.revision.obstacles
+            .map { it.origin }
+            .toSet() shouldBe setOf(Origin.BY_HAND)
+    }
+
+    @Test
     fun `a draft keeps its matches with the revision it started from, with or without a file`() {
         val tenant = TenantId.next(ids)
         val project = ProjectId.next(ids)
@@ -223,11 +265,7 @@ class SitePersistenceTest {
         inTenant(tenant) { sites.add(site, user) }
         val corrected = UploadedShape("A", emptyList(), Drawn.rectangle(0, 0, 50, 40))
         val again = draft(tenant, project, listOf(corrected, shape("B")), site.revision)
-        val edit =
-            NewImports(
-                ids,
-                Drawn.names,
-            ).fromCurrentRevision(ProjectToChange(tenant, project, null), site.revision, user, now())
+        val edit = edit(tenant, site)
 
         inTenant(tenant) { imports.add(again, key, user) }
         val confirmed =
@@ -557,6 +595,12 @@ class SitePersistenceTest {
             .describe(LINE, "TL", line, now())
     }
 
+    private fun edit(
+        tenant: TenantId,
+        site: RevisedSite,
+    ) = NewImports(ids, Drawn.names)
+        .fromCurrentRevision(ProjectToChange(tenant, site.site.projectId, null), site.revision, user, now())
+
     private fun newSite(
         tenant: TenantId,
         project: ProjectId,
@@ -578,6 +622,7 @@ class SitePersistenceTest {
         const val TOWER = 4
         const val JOINED = 5
         const val LINE = 4
+        const val LINE_OF_SITE = 3
         const val BOUNDARY = 5
         const val SHA_256_LENGTH = 64
     }

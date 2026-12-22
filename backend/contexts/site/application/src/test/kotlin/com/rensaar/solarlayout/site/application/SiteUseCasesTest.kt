@@ -28,6 +28,7 @@ import com.rensaar.solarlayout.site.domain.ObstacleDescription
 import com.rensaar.solarlayout.site.domain.ObstacleKind
 import com.rensaar.solarlayout.site.domain.PassedOver
 import com.rensaar.solarlayout.site.domain.PlotId
+import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.Position
 import com.rensaar.solarlayout.site.domain.ProblemKind
 import com.rensaar.solarlayout.site.domain.ProjectHasSite
@@ -65,7 +66,7 @@ class SiteUseCasesTest {
             SiteStores(imports, sites, sites, fakeSetbacks, fakeWordList),
             LandFiles(storage, FakeLandFileReader()),
             projects,
-            SiteRules(DefaultNames { mark, number -> "$mark $number" }, TimeZones { ZoneId.of("Asia/Kolkata") }),
+            SiteRules(DefaultNames { mark, _, number -> "$mark $number" }, TimeZones { ZoneId.of("Asia/Kolkata") }),
             ports.common,
         )
     private val limit = LandFileLimit(1_000)
@@ -436,7 +437,7 @@ class SiteUseCasesTest {
             StartImportFromCurrentRevision(
                 gate(),
                 SiteStores(late, sites, sites, fakeSetbacks, fakeWordList),
-                SiteRules({ _, _ -> "" }, { ZoneId.of("UTC") }),
+                SiteRules({ _, _, _ -> "" }, { ZoneId.of("UTC") }),
                 ports.common,
             )
 
@@ -478,7 +479,7 @@ class SiteUseCasesTest {
         site.confirm(member, draft.ref())
         imports.rows[draft.id] = draft
         // The confirmation read the draft and the project's site before the other request stored them.
-        val late = ConfirmSiteImport(gate(), late(), SiteRules({ _, _ -> "" }, { ZoneId.of("UTC") }), ports.common)
+        val late = ConfirmSiteImport(gate(), late(), SiteRules({ _, _, _ -> "" }, { ZoneId.of("UTC") }), ports.common)
 
         shouldThrow<ProjectHasSite> { late(member, draft.ref()) }
         sites.rows.size shouldBe 1
@@ -562,6 +563,15 @@ class SiteUseCasesTest {
         shouldThrow<AccessDenied> { site.startEdit(reader, project) }
         val plot = PlotId.next(ids)
         shouldThrow<AccessDenied> { site.confirmMatch(reader, ConfirmMatch.Command(draft.ref(), 1, plot)) }
+        val tree = PointShape(Position(75.0, 25.0))
+        shouldThrow<AccessDenied> {
+            site.addObstacle(reader, AddObstacle.Command(draft.ref(), ObstacleKind.TREE, tree))
+        }
+        shouldThrow<AccessDenied> { site.redrawObstacle(reader, RedrawObstacle.Command(draft.ref(), 1, tree)) }
+        shouldThrow<AccessDenied> { site.removeObstacle(reader, RemoveObstacle.Command(draft.ref(), 1)) }
+        shouldThrow<AccessDenied> { site.bringBackObstacle(reader, BringBackObstacle.Command(draft.ref(), 1)) }
+        shouldThrow<AccessDenied> { site.checkDrawnShape(reader, CheckDrawnShape.Query(ObstacleKind.TREE, tree)) }
+        shouldThrow<AccessDenied> { site.listObstacleTypes(nobody, Unit) }
         shouldThrow<AccessDenied> { site.markAsNew(reader, MarkAsNew.Command(draft.ref(), 1)) }
         for (change in listOf(site.undo, site.redo, site.checkObstacles, site.discard)) {
             shouldThrow<AccessDenied> { change(reader, draft.ref()) }

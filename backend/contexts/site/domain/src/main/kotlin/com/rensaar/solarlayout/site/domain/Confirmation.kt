@@ -43,7 +43,7 @@ internal fun DraftShape.toPlot(): ConfirmedPlot? =
 
 internal fun DraftShape.toObstacle(): ConfirmedObstacle? =
     if (mark == Mark.OBSTACLE) {
-        ConfirmedObstacle(landId as? ObstacleId, checkNotNull(name), shape, checkNotNull(facts))
+        ConfirmedObstacle(landId as? ObstacleId, checkNotNull(name), shape, checkNotNull(facts), origin)
     } else {
         null
     }

@@ -11,6 +11,7 @@ import com.rensaar.solarlayout.site.application.SiteRevisionSummary
 import com.rensaar.solarlayout.site.domain.Area
 import com.rensaar.solarlayout.site.domain.Obstacle
 import com.rensaar.solarlayout.site.domain.ObstacleId
+import com.rensaar.solarlayout.site.domain.Origin
 import com.rensaar.solarlayout.site.domain.Plot
 import com.rensaar.solarlayout.site.domain.PlotId
 import com.rensaar.solarlayout.site.domain.ProjectId
@@ -192,11 +193,12 @@ class PlotEntity(
     fun toDomain() = Plot(PlotId(id), name, shape.toArea(), Area(size.areaSquareMetres), Length(size.perimeterMetres))
 }
 
-/** The shape of an obstacle. */
+/** The shape of an obstacle, and whether it came from a file or was added by hand. */
 @Embeddable
 class ShapeColumns(
     @Enumerated(EnumType.STRING) @Column(name = "shape_kind") var kind: ShapeKind,
     @Column(name = "shape") var geometry: Geometry,
+    @Enumerated(EnumType.STRING) var origin: Origin,
 )
 
 /** An obstacle in 1 revision. */
@@ -211,7 +213,7 @@ class ObstacleEntity(
     @Embedded var shape: ShapeColumns,
     @Embedded var facts: FactColumns,
 ) : LandRow(checkNotNull(key.siteId), checkNotNull(key.revision), checkNotNull(key.id), place, name) {
-    fun toDomain() = Obstacle(ObstacleId(id), name, shape.geometry.toShape(shape.kind), facts.toFacts())
+    fun toDomain() = Obstacle(ObstacleId(id), name, shape.geometry.toShape(shape.kind), facts.toFacts(), shape.origin)
 }
 
 interface SiteRows : JpaRepository<SiteEntity, UUID> {
@@ -313,7 +315,7 @@ class JpaSiteRepository(
             PlotEntity(tenantId, row.keyOf(plot.id.uuid), i + 1, plot.name, plot.shape.toPolygon(), size)
         }
         revision.obstacles.mapIndexedTo(row.obstacles) { i, obstacle ->
-            val shape = ShapeColumns(ShapeKind.of(obstacle.shape), obstacle.shape.toGeometry())
+            val shape = ShapeColumns(ShapeKind.of(obstacle.shape), obstacle.shape.toGeometry(), obstacle.origin)
             val facts = FactColumns.of(obstacle.facts)
             ObstacleEntity(tenantId, row.keyOf(obstacle.id.uuid), i + 1, obstacle.name, shape, facts)
         }
