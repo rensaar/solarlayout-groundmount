@@ -18,6 +18,10 @@ import { signedInClient } from "./session";
 
 const site = async () => apiSite(await signedInClient());
 
+export async function getImport(importId: string) {
+  return (await site()).findImport(importId);
+}
+
 export async function getReview(importId: string) {
   return queries.review(await site(), importId);
 }

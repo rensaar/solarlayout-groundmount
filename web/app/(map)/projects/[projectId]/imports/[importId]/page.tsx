@@ -7,11 +7,18 @@ import { SiteEdit } from "@/components/site/site-edit";
 import { messages } from "@/lib/messages";
 import { projectPath, sitePath } from "@/lib/routes";
 import { getProject } from "@/server/projects";
-import { getReview } from "@/server/site";
-
-export const metadata: Metadata = { title: messages.site.review.title };
+import { getImport, getReview } from "@/server/site";
 
 const IMPORT_ID = /^simp_[0-9a-z]{26}$/;
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/projects/[projectId]/imports/[importId]">): Promise<Metadata> {
+  const { importId } = await params;
+  const found = IMPORT_ID.test(importId) ? await getImport(importId) : null;
+  const { edit, review } = messages.site;
+  return { title: found && !found.progress ? edit.title : review.title };
+}
 
 export default function ReviewPage({
   params,
