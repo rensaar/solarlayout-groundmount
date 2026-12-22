@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, use, useMemo, useState, type ReactNode } from "react";
+import { useSyncExternalStore } from "react";
 import { Toast } from "@rensaar/ui";
 import { messages } from "@/lib/messages";
 
@@ -10,37 +10,45 @@ export interface Notice {
   text: string;
 }
 
-const Notify = createContext<(notice: Notice) => void>(() => {});
+// Outside React, so that a map page, which has a layout of its own, can
+// confirm a change on the page that it opens next.
+let shown: (Notice & { count: number; open: boolean }) | undefined;
+const listeners = new Set<() => void>();
+
+function show(next: typeof shown) {
+  shown = next;
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
 
 /** Confirms what the person just did, in a toast that a change of page keeps. */
-export const useNotify = () => use(Notify);
+export function notify(notice: Notice) {
+  show({ ...notice, count: (shown?.count ?? 0) + 1, open: true });
+}
 
-export function Notices({ children }: { children: ReactNode }) {
-  const [shown, setShown] = useState<Notice & { count: number }>();
-  const [open, setOpen] = useState(false);
-  const notify = useMemo(
-    () => (notice: Notice) => {
-      setShown((last) => ({ ...notice, count: (last?.count ?? 0) + 1 }));
-      setOpen(true);
-    },
-    [],
+/** The latest notice, inside the layout's ToastProvider. */
+export function Notices() {
+  const notice = useSyncExternalStore(
+    subscribe,
+    () => shown,
+    () => undefined,
   );
+  if (notice === undefined) return null;
   return (
-    <Notify value={notify}>
-      {children}
-      {shown ? (
-        // A new toast for each notice, so that each is read out and timed.
-        <Toast
-          key={shown.count}
-          tone="success"
-          open={open}
-          onOpenChange={setOpen}
-          description={shown.text}
-          dismissLabel={messages.states.close}
-        >
-          {shown.title}
-        </Toast>
-      ) : null}
-    </Notify>
+    // A new toast for each notice, so that each is read out and timed.
+    <Toast
+      key={notice.count}
+      tone="success"
+      open={notice.open}
+      onOpenChange={(open) => show({ ...notice, open })}
+      description={notice.text}
+      dismissLabel={messages.states.close}
+    >
+      {notice.title}
+    </Toast>
   );
 }

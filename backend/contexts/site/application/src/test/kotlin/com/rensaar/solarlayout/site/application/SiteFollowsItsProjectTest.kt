@@ -108,6 +108,7 @@ class SiteFollowsItsProjectTest {
             operation(site.checkObstacles, draft.ref()),
             operation(site.discard, draft.ref()),
             operation(site.confirm, draft.ref()),
+            operation(site.remove, RemoveSite.Command(confirmed.id, confirmed.version, draft.id)),
         )
 
     @Test

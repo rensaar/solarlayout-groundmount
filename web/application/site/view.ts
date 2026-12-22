@@ -216,3 +216,7 @@ export interface Review {
   /** The revision that the draft started from, to compare with. */
   from?: { number: number; area: Area };
 }
+
+/** Whether a person with these permissions may change or remove a project's site. The API checks again. */
+export const mayChangeSite = (permissions: readonly string[]) =>
+  permissions.includes("site:manage");

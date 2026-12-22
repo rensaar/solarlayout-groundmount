@@ -311,6 +311,30 @@ export function apiSite(client: ApiClient): SiteBackend {
       return data as Site;
     },
 
+    async remove({ siteId, version, discards }) {
+      const { error, response } = await api.DELETE("/v1/sites/{siteId}", {
+        params: {
+          path: { siteId },
+          header: { "If-Match": `"${String(version)}"` },
+          query: { discards },
+        },
+      });
+      if (response.ok) return { ok: true };
+      const code = problemCode(error);
+      if (
+        response.status === 412 ||
+        (response.status === 409 && code === "draft-not-named")
+      )
+        return { ok: false, reason: "changed" };
+      if (
+        response.status === 404 ||
+        (response.status === 409 && code === "project-archived")
+      )
+        return { ok: false, reason: "closed" };
+      if (response.status === 403) return { ok: false, reason: "denied" };
+      throw new ApiError(response.status, error);
+    },
+
     async revisions(siteId) {
       const items: SiteRevisionSummary[] = [];
       let cursor: string | undefined;

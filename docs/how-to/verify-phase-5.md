@@ -88,7 +88,7 @@ Press **Change points**. The joined plot is left out and its 12 points are selec
 
 In a new project, import `synthetic-corrected-before.kml`. Mark **Plot 1** and **Plot 2** as plots. Mark **TL** as an obstacle, with the type **Transmission line** and a height of 30 m. Confirm: revision 1.
 
-On the site page, press **Import a new file** and drop `synthetic-corrected-after.kml`. **Plot 1** is identical and starts marked as before. **Plot 2** and **TL** show **Match to answer**.
+On the site page, open **Change site**, press **Replace with a new file** and drop `synthetic-corrected-after.kml`. **Plot 1** is identical and starts marked as before. **Plot 2** and **TL** show **Match to answer**.
 
 Select **TL**: **Proposed: TL, corrected.** It lies within 5 m of the current TL, as the file moves it about 5 m east. Press **Choose another**: the tag on **TL** says **TL · 5 m**, and on each plot **an area, and TL is a line**. Press **Cancel**, then **Confirm match**: TL is marked as an obstacle, with its type and height kept.
 
@@ -112,7 +112,11 @@ TL has the same ID, `TRANSMISSION_LINE` and a height of `30` in both revisions. 
 
 ### 1 change in progress
 
-On the site page, press **Edit names and facts**, then go back in the browser. The page says **Import in review**, with the revision it started from and the date, and its 1 action is **Continue review**. **Import a new file** and **Edit names and facts** are gone, and the project page offers **Continue review** too ([ADR 043](../adr/043-one-change-in-progress-per-project.md)). Press it, then **Discard** and **Discard import**: the project page opens, and the site page offers both again.
+On the site page, open **Change site** and press **Edit names and facts**, then go back in the browser. The page says **Import in review**, with the revision it started from and the date, and its 1 action is **Continue review**. **Change site** is gone, and the project page offers **Continue review** too, with **Remove site** as the only change ([ADR 043](../adr/043-one-change-in-progress-per-project.md)). Press it, then **Discard** and **Discard import**: the project page opens, and **Change site** offers all 3 changes again.
+
+### Remove the site
+
+Import `synthetic-corrected-after.kml` again and leave its review with **Back**. On the project page, open **Change site** and press **Remove site**. The question says how many revisions stay in the record, and that the import in review, `synthetic-corrected-after.kml`, is discarded. Press **Remove site**: a message says **Site removed**, and the project page has **Add the site** again. The site, its revisions and its imports stay in the database, with the site `REMOVED` ([ADR 049](../adr/049-a-site-can-be-removed.md)). A new import makes a new site, at revision 1.
 
 ### A match moved from another plot
 

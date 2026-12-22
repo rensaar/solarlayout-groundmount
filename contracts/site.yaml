@@ -3085,6 +3085,52 @@ paths:
           $ref: "./shared.yaml#/components/responses/ValidationProblem"
         default:
           $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/sites/{siteId}:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        description: The site's ID.
+        schema:
+          $ref: "#/components/schemas/SiteId"
+    delete:
+      operationId: removeSite
+      tags:
+        - sites
+      summary: Remove a site
+      description: >-
+        Removes a project's site, from the version in If-Match. An open draft of the project is discarded with it, so the request names that draft in discards. When a draft is open that it does not name, such as 1 that a colleague started after the question was shown, the removal is refused, and the question can be asked again. The project then has no site, the next import makes a new one at revision 1, and nobody in the tenant can find, open or bring back the removed one. Its revisions are kept. If-Match makes a retry safe, so it takes no Idempotency-Key. Needs site:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+        - name: discards
+          in: query
+          description: The draft that the person was told is discarded with the site. Absent when none was open.
+          schema:
+            $ref: "#/components/schemas/SiteImportId"
+      responses:
+        "204":
+          description: The site is removed.
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The project is archived (project-archived), or a draft is open that discards does not name (draft-not-named).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
   /v1/sites/{siteId}/revisions:
     parameters:
       - name: siteId

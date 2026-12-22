@@ -19,6 +19,7 @@ import com.rensaar.solarlayout.site.domain.ChangeKind
 import com.rensaar.solarlayout.site.domain.ConfirmationRefused
 import com.rensaar.solarlayout.site.domain.Correction
 import com.rensaar.solarlayout.site.domain.DefaultNames
+import com.rensaar.solarlayout.site.domain.DraftNotNamed
 import com.rensaar.solarlayout.site.domain.ImportState
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.NoUsableShape
@@ -505,6 +506,30 @@ class SiteUseCasesTest {
         discarded.import.state shouldBe ImportState.DISCARDED
         discarded.nextRevision shouldBe null
         events.last().action shouldBe "site-import.discarded"
+    }
+
+    @Test
+    fun `a site is removed with its open draft, and the next import makes a new site at revision 1`() {
+        val first = site.confirm(member, readyDraft().ref()).site
+        val open = readyDraft()
+        events.clear()
+        val removal = RemoveSite.Command(first.id, first.version, open.id)
+
+        shouldThrow<StaleVersion> { site.remove(member, removal.copy(version = first.version + 1)) }
+        shouldThrow<DraftNotNamed> { site.remove(member, removal.copy(toldOf = null)) }
+        imports.rows[open.id] shouldBe open
+        events.shouldBeEmpty()
+
+        site.remove(member, removal)
+
+        events.map { it.action } shouldBe listOf("site-import.discarded", "site.removed")
+        imports.rows.getValue(open.id).state shouldBe ImportState.DISCARDED
+        shouldThrow<NotFound> { site.getSite(member, project) }
+        shouldThrow<NotFound> { site.getRevision(member, GetSiteRevision.Query(first.id, 1)) }
+        sites.revisions.map { it.siteId } shouldBe listOf(first.id)
+        val next = site.confirm(member, readyDraft().ref()).site
+        next.currentRevision shouldBe 1
+        site.getSite(member, project).site.id shouldBe next.id
     }
 
     @Test

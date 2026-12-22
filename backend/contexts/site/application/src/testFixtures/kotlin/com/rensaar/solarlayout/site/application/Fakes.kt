@@ -26,6 +26,7 @@ import com.rensaar.solarlayout.site.domain.SiteId
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteRevision
+import com.rensaar.solarlayout.site.domain.SiteState
 import com.rensaar.solarlayout.site.domain.UploadedShape
 
 /**
@@ -81,8 +82,8 @@ val fakeWordList =
 
 /**
  * Sites and their revisions in memory, with the checks that the tables make:
- * 1 site for a project, and the version. [tenant] stands in for the tenant
- * filter.
+ * 1 site for a project that is not removed, and the version. [tenant] stands
+ * in for the tenant filter.
  */
 class FakeSites :
     SiteRepository,
@@ -91,16 +92,18 @@ class FakeSites :
     val revisions = mutableListOf<SiteRevision>()
     var tenant: TenantId? = null
 
-    override fun find(id: SiteId) = rows[id]?.takeIf { it.tenantId == tenant }
+    private val active get() = rows.values.filter { it.state == SiteState.ACTIVE }
+
+    override fun find(id: SiteId) = active.singleOrNull { it.id == id && it.tenantId == tenant }
 
     override fun ofProject(projectId: ProjectId) =
-        rows.values.singleOrNull { it.projectId == projectId && it.tenantId == tenant }
+        active.singleOrNull { it.projectId == projectId && it.tenantId == tenant }
 
     override fun add(
         revised: RevisedSite,
         by: UserId,
     ) {
-        val taken = rows.values.any { it.projectId == revised.site.projectId }
+        val taken = active.any { it.projectId == revised.site.projectId }
         if (taken) throw DuplicateKey(IllegalStateException("${revised.site.projectId}"))
         rows[revised.site.id] = revised.site
         revisions += revised.revision
@@ -110,16 +113,30 @@ class FakeSites :
         revised: RevisedSite,
         by: UserId,
     ): Site {
-        val site = revised.site
-        if (rows.getValue(site.id).version != site.version) throw StaleVersion("${site.id}")
+        val stored = store(revised.site)
         revisions += revised.revision
+        return stored
+    }
+
+    override fun remove(
+        removed: Site,
+        by: UserId,
+    ) {
+        store(removed)
+    }
+
+    private fun store(site: Site): Site {
+        if (rows.getValue(site.id).version != site.version) throw StaleVersion("${site.id}")
         return site.copy(version = site.version + 1).also { rows[site.id] = it }
     }
+
+    // As in the table, a removed site's revisions stay: the use cases find the site first.
+    private fun isOfTenant(id: SiteId) = rows[id]?.tenantId == tenant
 
     override fun find(
         siteId: SiteId,
         number: Int,
-    ) = revisions.singleOrNull { it.siteId == siteId && it.number == number && find(siteId) != null }
+    ) = revisions.singleOrNull { it.siteId == siteId && it.number == number && isOfTenant(siteId) }
 
     override fun summary(
         siteId: SiteId,
@@ -131,7 +148,7 @@ class FakeSites :
         after: Int?,
         limit: Int,
     ): Page<SiteRevisionSummary> {
-        val ofSite = revisions.filter { it.siteId == siteId && find(siteId) != null }.sortedByDescending { it.number }
+        val ofSite = revisions.filter { it.siteId == siteId && isOfTenant(siteId) }.sortedByDescending { it.number }
         return Page.of(ofSite.filter { after == null || it.number < after }.map(SiteRevisionSummary::of), limit)
     }
 }

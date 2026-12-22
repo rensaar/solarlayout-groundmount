@@ -285,10 +285,10 @@ sequenceDiagram
   end
 ```
 
-| Step   | Rule checked                                                                                               | Comes from   |
-| ------ | ---------------------------------------------------------------------------------------------------------- | ------------ |
-| 1      | The user may change the site (`site:manage`), and the project is active.                                   | A78, A76     |
-| 2      | Removing asks first.                                                                                       | Q86          |
-| 4 to 6 | A site that a design uses is not removed. Detailed Design arrives in phase 7. Until then the answer is no. | Q86, A93     |
-| 7, 8   | The open draft is discarded and the site is removed in 1 transaction.                                      | A79, ADR 049 |
-| 9      | The revisions do not change.                                                                               | Q86, B4      |
+| Step   | Rule checked                                                                                                                            | Comes from         |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| 1      | The user may change the site (`site:manage`), and the project is active.                                                                | A78, A76           |
+| 2      | Removing asks first.                                                                                                                    | Q86                |
+| 4 to 6 | A site that a design uses is not removed. Detailed Design arrives in phase 7. Until then the answer is no.                              | Q86, A93           |
+| 7, 8   | The open draft is discarded and the site is removed in 1 transaction. It is refused when the question in step 2 did not name the draft. | A79, A105, ADR 049 |
+| 9      | The revisions do not change.                                                                                                            | Q86, B4            |

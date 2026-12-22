@@ -7,8 +7,10 @@ import {
   expectImagery,
   expectNoSidewaysScroll,
   archive,
+  discardDraft,
   imageryRequests,
   ownProject,
+  startDraft,
   useTheme,
   valueOf,
 } from "./helpers";
@@ -159,9 +161,7 @@ for (const theme of ["light", "dark"] as const) {
         page.getByRole("button", { name: messages.site.inReview.action }),
       ).toBeVisible();
       await expect(
-        page
-          .getByRole("button", { name: p.import })
-          .or(page.getByRole("button", { name: p.edit })),
+        page.getByRole("button", { name: messages.site.change.action }),
       ).toHaveCount(0);
       await expectImagery(tiles);
       await expectAccessible(page);
@@ -335,7 +335,14 @@ test("the site page's import window is closed when the person comes back", async
   await page.goto("/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w2a");
   const site = page.getByRole("link", { name: messages.site.open });
   await site.click();
-  await page.getByRole("button", { name: messages.site.page.import }).click();
+  await expect(page).toHaveURL(/\/site$/);
+  await page
+    .getByRole("button", { name: messages.site.change.action })
+    .filter({ visible: true })
+    .click();
+  await page
+    .getByRole("menuitem", { name: messages.site.change.replace })
+    .click();
   const window = page.getByRole("dialog", {
     name: messages.site.page.importDialog.title,
   });
@@ -507,6 +514,94 @@ test("a project is archived, restored, and archived again to delete it", async (
   await expect(page).toHaveURL("/projects?state=archived");
   await expect(page.getByText(m.delete.done, { exact: true })).toBeVisible();
   await expect(inList).toHaveCount(0);
+});
+
+// The person is asked by a link and by Back alike, and nothing is lost until
+// they agree.
+test("a page with unsaved changes asks before the person leaves it", async ({
+  page,
+}) => {
+  await setupClerkTestingToken({ page });
+  await signInAsTestUser(page);
+  const m = messages.projects;
+  const { leave } = messages;
+  await page.goto("/projects");
+  await page
+    .getByRole("link", { name: "Bhadla Phase 2" })
+    .filter({ visible: true })
+    .first()
+    .click();
+  const name = page.getByRole("textbox", { name: m.form.name });
+  await name.fill("Bhadla Phase 3");
+  const address = page.url();
+  const question = page.getByRole("dialog", { name: leave.title });
+  const answer = (label: string) =>
+    question.getByRole("button", { name: label }).click();
+
+  await page
+    .getByRole("navigation", { name: messages.nav.breadcrumb })
+    .getByRole("link", { name: m.title })
+    .filter({ visible: true })
+    .click();
+  await expect(question).toContainText(m.form.details.title);
+  await answer(leave.stay);
+  await expect(name).toHaveValue("Bhadla Phase 3");
+
+  // Not page.goBack, which waits for a navigation that is stopped here.
+  await page.evaluate(() => window.history.back());
+  await expect(question).toBeVisible();
+  expect(page.url()).toBe(address);
+  await answer(leave.action);
+  await expect(page).toHaveURL("/projects");
+
+  await page.goForward();
+  await expect(name).toHaveValue("Bhadla Phase 2");
+});
+
+test("a removed site leaves with the import that the question names", async ({
+  page,
+}) => {
+  await setupClerkTestingToken({ page });
+  await signInAsTestUser(page);
+  const { change, remove, add } = messages.site;
+  await page.goto(`/projects/${ownProject()}`);
+  await page.getByRole("button", { name: change.action }).click();
+  // An import is in review, so the site cannot change in another way.
+  await expect(page.getByRole("menuitem")).toHaveText([change.remove]);
+  await page.getByRole("menuitem", { name: change.remove }).click();
+  const question = page.getByRole("dialog");
+  await expect(question).toContainText("Solapur.kmz");
+  await question.getByRole("button", { name: change.remove }).click();
+  await expect(page.getByText(remove.done, { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: add.title })).toBeVisible();
+});
+
+test("a removal asks again when a colleague started an import after the question", async ({
+  page,
+}) => {
+  await setupClerkTestingToken({ page });
+  await signInAsTestUser(page);
+  const { change, remove, add } = messages.site;
+  const id = ownProject();
+  await discardDraft(id);
+  await page.goto(`/projects/${id}/site`);
+  await page
+    .getByRole("button", { name: change.action })
+    .filter({ visible: true })
+    .click();
+  await page.getByRole("menuitem", { name: change.remove }).click();
+  const question = page.getByRole("dialog");
+  const agree = question.getByRole("button", { name: change.remove });
+  await expect(question).not.toContainText("Solapur.kmz");
+  await startDraft(id);
+  await agree.click();
+  await expect(question.getByRole("alert")).toBeVisible();
+  await expect(question).toContainText("Solapur.kmz");
+  await agree.click();
+  // The site's own page is gone with the site.
+  await expect(page).toHaveURL(`/projects/${id}`);
+  await expect(page.getByText(remove.done, { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: add.title })).toBeVisible();
 });
 
 // Next.js keeps the page of a project while the person is in the list, so it

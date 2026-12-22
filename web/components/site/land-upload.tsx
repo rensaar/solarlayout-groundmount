@@ -9,6 +9,7 @@ import {
   startLandImport,
   startLandUpload,
 } from "@/app/(app)/projects/site-actions";
+import { useLeaving } from "@/components/leaving";
 import { messages } from "@/lib/messages";
 
 const s = messages.site;
@@ -51,12 +52,16 @@ function words(failure: UploadFailure): { title: string; body: string } {
 export function LandUpload({
   projectId,
   limit,
+  asked = false,
 }: {
   projectId: string;
   /** The largest land file accepted, in bytes, as the API gives it. */
   limit: number;
+  /** The person was already asked about changes that are not saved. */
+  asked?: boolean;
 }) {
   const [step, setStep] = useState<Step>({ state: "idle" });
+  const { askFirst, stay } = useLeaving();
   const key = useRef<{ file: File; value: string } | null>(null);
 
   async function send(file: File) {
@@ -108,7 +113,10 @@ export function LandUpload({
         }
         onFiles={(files) => {
           const file = files[0];
-          if (file) void send(file);
+          if (!file) return;
+          if (asked) void send(file);
+          // Only a refusal comes back, and the person is still here.
+          else askFirst(() => void send(file).then(stay));
         }}
       />
       {busy ? (

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   Button,
   DescriptionDetails,
@@ -15,7 +14,9 @@ import { formatArea, formatLength } from "@/application/site/view";
 import { messages } from "@/lib/messages";
 import { reviewPath, sitePath } from "@/lib/routes";
 import { getLand } from "@/server/site";
+import { Link } from "@/components/leaving";
 import { ChangeInProgress } from "./change-in-progress";
+import { ChangeSite } from "./change-site";
 import { LandUpload } from "./land-upload";
 
 const s = messages.site;
@@ -27,9 +28,14 @@ const s = messages.site;
  */
 export async function SiteSection({
   projectId,
+  projectName,
+  mayChange,
   archived,
 }: {
   projectId: string;
+  projectName: string;
+  /** The person's role may change the site. */
+  mayChange: boolean;
   /** The site is read only, and its change in progress waits. */
   archived: boolean;
 }) {
@@ -78,7 +84,7 @@ export async function SiteSection({
     );
   }
 
-  const { revision } = current;
+  const { site, revision } = current;
   const file = revision.source.file;
   const made = formatDate(revision.createdAt);
   return (
@@ -88,12 +94,23 @@ export async function SiteSection({
       title={<span id="site-title">{s.title}</span>}
       description={s.about}
       footer={
-        <Button size="sm" asChild>
-          <Link href={sitePath(projectId)}>
-            <Icon icon={Map} />
-            {s.open}
-          </Link>
-        </Button>
+        <>
+          <Button size="sm" asChild>
+            <Link href={sitePath(projectId)}>
+              <Icon icon={Map} />
+              {s.open}
+            </Link>
+          </Button>
+          {mayChange && !archived ? (
+            <ChangeSite
+              project={{ id: projectId, name: projectName }}
+              site={{ id: site.id, version: site.version }}
+              revisions={site.currentRevision.number}
+              inProgress={inProgress}
+              limit={limit}
+            />
+          ) : null}
+        </>
       }
     >
       {change}

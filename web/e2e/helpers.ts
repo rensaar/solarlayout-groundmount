@@ -58,6 +58,22 @@ export async function archive(projectId: string) {
   expect(answer.status).toBe(200);
 }
 
+/** Discards a project's draft behind the page's back, as another person would. */
+export async function discardDraft(projectId: string) {
+  const draft = projectId.replace("prj_", "simp_");
+  const answer = await fetch(`${API_URL}/v1/site-imports/${draft}/discard`, {
+    method: "POST",
+  });
+  expect(answer.status).toBe(204);
+}
+
+/** Starts an import in a project behind the page's back, as another person would. */
+export async function startDraft(projectId: string) {
+  const imports = `${API_URL}/v1/projects/${projectId}/site-imports`;
+  const answer = await fetch(imports, { method: "POST" });
+  expect(answer.status).toBe(201);
+}
+
 const IMAGERY = "https://ibasemaps-api.arcgis.com/**";
 
 /**

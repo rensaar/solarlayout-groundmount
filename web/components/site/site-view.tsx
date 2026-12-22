@@ -1,20 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useRef, useState, useTransition } from "react";
-import { FileUp } from "lucide-react";
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  ToastViewport,
-} from "@rensaar/ui";
+import { useRef, useState } from "react";
+import { ToastViewport } from "@rensaar/ui";
 import { ReviewBar, ReviewLayout } from "@solarlayout/ui/site/review-layout";
 import {
   SiteMap,
@@ -27,16 +15,13 @@ import {
   SiteRevisions,
 } from "@solarlayout/ui/site/site-revisions";
 import { SiteSummary } from "@solarlayout/ui/site/site-summary";
-import {
-  originalFileOf,
-  startSiteEdit,
-} from "@/app/(app)/projects/site-actions";
+import { originalFileOf } from "@/app/(app)/projects/site-actions";
 import { siteImagery } from "@/lib/imagery";
 import type { SiteImportOverview } from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { projectPath, reviewPath } from "@/lib/routes";
 import { ChangeInProgress } from "./change-in-progress";
-import { LandUpload } from "./land-upload";
+import { ChangeSite, useSiteEdit } from "./change-site";
 
 const p = messages.site.page;
 
@@ -48,10 +33,10 @@ const LAYERS: SiteMapLayers = {
 };
 
 export interface SiteViewProps {
-  projectId: string;
+  project: { id: string; name: string };
   /** "[Project name] · revision 1 · 112.4 ha". */
   description: string;
-  siteId: string;
+  site: { id: string; version: number };
   shapes: SiteShape[];
   /** In square metres. */
   area: number;
@@ -67,20 +52,21 @@ export interface SiteViewProps {
   inProgress: SiteImportOverview | null;
   /** The project is archived, so the page offers no change. */
   archived: boolean;
+  /** The person's role may change the site. */
+  mayChange: boolean;
 }
 
 /**
  * A project's site on its map: the current revision's plots and obstacles,
  * with its figures and its history beside the map. From here a person
- * imports a new file or edits names and facts; each opens a review, and
- * the site changes only when that review is confirmed. Until then the page
- * offers only the way back to the review. The site of an archived project is
- * read only.
+ * changes the site or removes it. While an import is in review, the page
+ * offers only the way back to it. The site of an archived project is read
+ * only.
  */
 export function SiteView({
-  projectId,
+  project,
   description,
-  siteId,
+  site,
   shapes,
   area,
   sumOfPlotAreas,
@@ -90,28 +76,20 @@ export function SiteView({
   limit,
   inProgress,
   archived,
+  mayChange,
 }: SiteViewProps) {
   const router = useRouter();
   const mapRef = useRef<SiteMapHandle>(null);
-  const editKey = useRef(crypto.randomUUID());
-  const [, startTransition] = useTransition();
+  const edit = useSiteEdit(project.id);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [panel, setPanel] = useState("site");
   const [layers, setLayers] = useState(LAYERS);
-  const [importing, setImporting] = useState(false);
-  // Next.js keeps this page's state while it is hidden (Cache Components), and
-  // an import leaves it by a redirect, mid-upload. The window closes as the
-  // page hides, so a person who comes back finds the site, not a stale upload.
-  useLayoutEffect(() => () => setImporting(false), []);
-
-  function edit() {
-    startTransition(() =>
-      startSiteEdit({ projectId, idempotencyKey: editKey.current }),
-    );
-  }
 
   async function download(revision: SiteRevision) {
-    const url = await originalFileOf({ siteId, number: revision.number });
+    const url = await originalFileOf({
+      siteId: site.id,
+      number: revision.number,
+    });
     if (url !== null) window.location.assign(url);
   }
 
@@ -125,31 +103,29 @@ export function SiteView({
             words={messages.site}
             title={p.title}
             description={description}
-            onBack={() => router.push(projectPath(projectId))}
+            onBack={() => router.push(projectPath(project.id))}
             backLabel={p.back}
-            {...(archived
-              ? {}
-              : inProgress
-                ? {
-                    primary: {
-                      label: messages.site.inReview.action,
-                      onClick: () =>
-                        router.push(reviewPath(projectId, inProgress.id)),
-                    },
-                  }
-                : {
-                    secondary: {
-                      label: p.edit,
-                      menuLabel: p.edit,
-                      onClick: edit,
-                    },
-                    primary: {
-                      label: p.import,
-                      shortLabel: p.importShort,
-                      icon: FileUp,
-                      onClick: () => setImporting(true),
-                    },
-                  })}
+            {...(inProgress && !archived
+              ? {
+                  primary: {
+                    label: messages.site.inReview.action,
+                    onClick: () =>
+                      router.push(reviewPath(project.id, inProgress.id)),
+                  },
+                }
+              : {})}
+            actions={
+              mayChange && !archived ? (
+                <ChangeSite
+                  inBar
+                  project={project}
+                  site={site}
+                  revisions={revisions.length}
+                  inProgress={inProgress}
+                  limit={limit}
+                />
+              ) : undefined
+            }
           />
         }
         map={
@@ -195,7 +171,9 @@ export function SiteView({
                   onSelect={(id) => setSelectedIds([id])}
                   onClear={() => setSelectedIds([])}
                   onShow={(id) => mapRef.current?.zoomTo([id])}
-                  onEditFacts={inProgress || archived ? undefined : edit}
+                  onEditFacts={
+                    inProgress || archived || !mayChange ? undefined : edit
+                  }
                 />
               </>
             ),
@@ -216,28 +194,6 @@ export function SiteView({
         panel={panel}
         onPanelChange={setPanel}
       />
-      <Dialog open={importing} onOpenChange={setImporting}>
-        <DialogContent>
-          <DialogHeader closeLabel={messages.states.close}>
-            <DialogTitle>{p.importDialog.title}</DialogTitle>
-          </DialogHeader>
-          <DialogBody className="flex flex-col gap-4">
-            <DialogDescription>{p.importDialog.body}</DialogDescription>
-            {limit === null ? (
-              <Alert tone="danger" title={messages.site.upload.failed}>
-                {messages.site.upload.denied}
-              </Alert>
-            ) : (
-              <LandUpload projectId={projectId} limit={limit} />
-            )}
-          </DialogBody>
-          <DialogActions>
-            <Button variant="secondary" onClick={() => setImporting(false)}>
-              {p.importDialog.cancel}
-            </Button>
-          </DialogActions>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
