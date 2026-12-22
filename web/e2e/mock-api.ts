@@ -1,5 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { createServer } from "node:http";
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
 import { join } from "node:path";
 import { parse } from "yaml";
 
@@ -9,8 +13,9 @@ import { parse } from "yaml";
 // contract, never against data invented here. A path with a parameter, such as
 // /v1/projects/{projectId}, answers its example for any value. Where the
 // parameter's own example has the name of a response's example, that value gets
-// that response. Anything else is a 404 problem. Run by Playwright (playwright.config.ts) with node's type
-// stripping.
+// that response. A project can also be replaced (PUT), so that a test can save
+// twice: see `replace`. Anything else is a 404 problem. Run by Playwright
+// (playwright.config.ts) with node's type stripping.
 
 type Content = {
   example?: unknown;
@@ -60,28 +65,86 @@ for (const file of readdirSync(CONTRACTS).filter((f) => f.endsWith(".yaml"))) {
   }
 }
 
+// The projects that a test replaced, by path. A test that saves uses an ID of
+// its own, so no other test sees its changes.
+const replaced = new Map<string, Example>();
+
+type Versioned = { version: number };
+
+/**
+ * What the contract says of PUT /v1/projects/{projectId}: the body replaces
+ * each field, a field left out is cleared, and If-Match must name the
+ * project's version. undefined when it names another one.
+ */
+function replace(
+  path: string,
+  now: Example,
+  ifMatch: string | undefined,
+  input: object,
+): Example | undefined {
+  const { version } = now.body as Versioned;
+  if (ifMatch !== `"${String(version)}"`) return undefined;
+  const { id, createdAt, updatedAt } = now.body as Record<string, unknown>;
+  const body = { id, createdAt, updatedAt, ...input, version: version + 1 };
+  const next = { type: now.type, body };
+  replaced.set(path, next);
+  return next;
+}
+
+// The example of a project, under the ID that the path names.
+function projectAt(path: string, example?: Example): Example | undefined {
+  const id = /^\/v1\/projects\/([^/]+)$/.exec(path)?.[1];
+  if (id === undefined || example === undefined) return example;
+  return (
+    replaced.get(path) ?? {
+      ...example,
+      body: { ...(example.body as object), id },
+    }
+  );
+}
+
 createServer((request, response) => {
-  const path = new URL(request.url ?? "/", "http://localhost").pathname;
-  const example =
-    request.method === "GET"
-      ? [...examples].find(([route]) => route.test(path))?.[1]
-      : undefined;
-  if (example === undefined) {
-    response.writeHead(404, { "content-type": "application/problem+json" });
-    response.end(
-      JSON.stringify({
-        type: "urn:solarlayout:problem:not-found",
-        title: "Not found",
-        status: 404,
-        detail: path,
-      }),
-    );
-    return;
-  }
-  response.writeHead(200, { "content-type": example.type });
-  response.end(JSON.stringify(example.body));
+  void answer(request, response);
 }).listen(port, () => {
   console.log(
     `Mock API on port ${String(port)}: ${[...examples.keys()].map((r) => r.source).join(", ")}`,
   );
 });
+
+async function answer(request: IncomingMessage, response: ServerResponse) {
+  const path = new URL(request.url ?? "/", "http://localhost").pathname;
+  const found = projectAt(
+    path,
+    [...examples].find(([route]) => route.test(path))?.[1],
+  );
+  const problem = (status: number, title: string) => {
+    response.writeHead(status, { "content-type": "application/problem+json" });
+    response.end(
+      JSON.stringify({
+        type: `urn:solarlayout:problem:${title.toLowerCase().replaceAll(" ", "-")}`,
+        title,
+        status,
+        detail: path,
+      }),
+    );
+  };
+  let example = request.method === "GET" ? found : undefined;
+  if (
+    request.method === "PUT" &&
+    found !== undefined &&
+    /^\/v1\/projects\/[^/]+$/.test(path)
+  ) {
+    let sent = "";
+    for await (const chunk of request) sent += String(chunk);
+    example = replace(
+      path,
+      found,
+      request.headers["if-match"],
+      JSON.parse(sent) as object,
+    );
+    if (example === undefined) return problem(412, "Precondition failed");
+  }
+  if (example === undefined) return problem(404, "Not found");
+  response.writeHead(200, { "content-type": example.type });
+  response.end(JSON.stringify(example.body));
+}

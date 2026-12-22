@@ -36,8 +36,6 @@ const capacityOf = (p: Project, notSet: string) =>
  * from tablet up, as the design system's Record list card asks, with a link
  * to the next page while there is one. A row's menu is in the table only.
  */
-// TODO(rensaar-ui#113): give a record the row's menu when RecordList has a
-// place for it.
 export function ProjectList({
   page,
   paged,

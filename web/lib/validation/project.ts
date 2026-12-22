@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { figureOf } from "@/application/projects/sections";
 import { messages } from "@/lib/messages";
 
 // The shape of what the project form sends. Server Actions check it, as
@@ -6,13 +7,6 @@ import { messages } from "@/lib/messages";
 // what capacity may be) are the backend's: it answers with field errors.
 
 const e = messages.projects.form.errors;
-
-/** "1,234.5" → 1234.5; empty → undefined; anything else → NaN. */
-function figure(value: unknown): unknown {
-  if (typeof value !== "string") return value;
-  const cleaned = value.replace(/[,\s]/g, "");
-  return cleaned === "" ? undefined : Number(cleaned);
-}
 
 /** Empty text is absent, as the backend stores it. */
 const optionalText = z
@@ -25,7 +19,7 @@ export const projectFormSchema = z.object({
   description: optionalText,
   notes: optionalText,
   contractedCapacityAc: z.preprocess(
-    figure,
+    (text) => (typeof text === "string" ? (figureOf(text) ?? undefined) : text),
     z.number({ error: e.invalid }).finite({ error: e.invalid }).optional(),
   ),
 });
@@ -37,7 +31,20 @@ export const idempotencyKeySchema = z.string().regex(/^[\x21-\x7E]{1,255}$/);
 
 export const projectIdSchema = z.string().regex(/^prj_[0-9a-z]{26}$/);
 
-export const versionSchema = z.coerce.number().int().min(0);
+const versionSchema = z.number().int().min(0);
+
+/** A new project: its fields, and the key that makes a retry create nothing more. */
+export const newProjectSchema = z.object({
+  fields: z.unknown(),
+  idempotencyKey: idempotencyKeySchema,
+});
+
+/** A change to a project, made from the version the page read. */
+export const projectChangeSchema = z.object({
+  id: projectIdSchema,
+  version: versionSchema,
+  fields: z.unknown(),
+});
 
 /** The first message per field, for showing next to that field. */
 export function firstErrors<K extends string>(

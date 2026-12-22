@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
 import {
   AppShellBody,
   AppShellHeader,
@@ -8,6 +9,7 @@ import {
   Breadcrumb,
   BreadcrumbLink,
   BreadcrumbPage,
+  Icon,
   PageHeader,
   SystemPage,
   type SystemPageProps,
@@ -58,6 +60,7 @@ export function Page({
   description,
   badge,
   actions,
+  backOnPhone = false,
   children,
 }: Place & {
   description?: string;
@@ -65,8 +68,11 @@ export function Page({
   badge?: ReactNode;
   /** The page's buttons, the primary one last. */
   actions?: ReactNode;
+  /** On a phone, whose bar has no breadcrumb, link the level above. */
+  backOnPhone?: boolean;
   children?: ReactNode;
 }) {
+  const above = backOnPhone ? trail?.at(-1) : undefined;
   return (
     <>
       <PageBar title={title} trail={trail} />
@@ -76,6 +82,24 @@ export function Page({
           description={description}
           badge={badge}
           actions={actions}
+          breadcrumb={
+            above ? (
+              <Breadcrumb
+                label={messages.nav.breadcrumb}
+                className="tablet:hidden"
+              >
+                <BreadcrumbLink asChild>
+                  <Link
+                    href={above.href}
+                    className="inline-flex items-center gap-1"
+                  >
+                    <Icon icon={ArrowLeft} size="sm" />
+                    {above.label}
+                  </Link>
+                </BreadcrumbLink>
+              </Breadcrumb>
+            ) : undefined
+          }
         />
         {children}
       </AppShellBody>

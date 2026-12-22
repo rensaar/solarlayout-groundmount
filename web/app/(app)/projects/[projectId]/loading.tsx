@@ -1,5 +1,5 @@
 import { Page } from "@/components/page";
-import { FormSkeleton } from "@/components/skeletons";
+import { SectionsSkeleton } from "@/components/skeletons";
 import { messages } from "@/lib/messages";
 
 // The same frame as the page, so nothing jumps when it arrives.
@@ -8,8 +8,9 @@ export default function Loading() {
     <Page
       title={messages.projects.edit.title}
       trail={[{ label: messages.projects.title, href: "/projects" }]}
+      backOnPhone
     >
-      <FormSkeleton />
+      <SectionsSkeleton fields={[2, 3, 1]} />
     </Page>
   );
 }

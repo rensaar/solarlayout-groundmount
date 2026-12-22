@@ -1,4 +1,4 @@
-import { AppShell } from "@rensaar/ui";
+import { AppShell, ToastProvider, ToastViewport } from "@rensaar/ui";
 import { AccountControl } from "@/components/account-control";
 import { AppSidebar } from "@/components/app-sidebar";
 import { messages } from "@/lib/messages";
@@ -8,14 +8,17 @@ import { messages } from "@/lib/messages";
 // bar. proxy.ts keeps signed-out people out.
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
-    <AppShell
-      sidebar={<AppSidebar />}
-      account={<AccountControl />}
-      navLabel={messages.nav.main}
-      closeLabel={messages.nav.closeMenu}
-      skipLinkLabel={messages.nav.skipToContent}
-    >
-      {children}
-    </AppShell>
+    <ToastProvider>
+      <AppShell
+        sidebar={<AppSidebar />}
+        account={<AccountControl />}
+        navLabel={messages.nav.main}
+        closeLabel={messages.nav.closeMenu}
+        skipLinkLabel={messages.nav.skipToContent}
+      >
+        {children}
+      </AppShell>
+      <ToastViewport />
+    </ToastProvider>
   );
 }

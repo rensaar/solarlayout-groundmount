@@ -205,19 +205,31 @@
     "create": {
       "title": "New project",
       "submit": "Create project",
-      "submitting": "Creating project…"
+      "submitting": "Creating project…",
+      "notCreated": "Project not created"
     },
     "edit": {
       "title": "Project",
+      "lastSaved": "Last saved {date}",
       "submit": "Save changes",
       "submitting": "Saving changes…",
-      "saved": "The project is saved.",
+      "saved": "Changes saved",
+      "unsaved": "Changes not saved",
+      "discard": "Discard",
+      "reload": "Reload the page",
       "notFound": "Project not found",
       "notFoundDetail": "The address may be mistyped, or the project belongs to another organisation.",
       "backToProjects": "Go to projects"
     },
     "form": {
-      "label": "Project",
+      "details": {
+        "title": "Basic information",
+        "body": "The name, description and notes."
+      },
+      "contract": {
+        "title": "Contract",
+        "body": "The AC capacity that was agreed."
+      },
       "name": "Name",
       "capacity": "Contracted capacity (AC)",
       "capacityHelp": "The AC power in the grid connection agreement, in megawatts.",
@@ -431,14 +443,15 @@
   },
   "site": {
     "title": "Site",
-    "noSite": {
-      "title": "No site yet",
-      "body": "The site is the land this project can use: its plots and the obstacles on them. Import a land file to check its shapes on a map before you confirm them."
+    "about": "The land this project can use: its plots and the obstacles on them.",
+    "add": {
+      "title": "Add the site",
+      "body": "Import a KML or KMZ file of the land. You check it on a map before it is saved."
     },
     "upload": {
       "action": "Upload a file",
       "drag": "or drag and drop",
-      "help": "KML or KMZ land file, up to {limit}",
+      "help": "KML or KMZ, up to {limit}",
       "over": "Drop to upload",
       "wrongType": "KML or KMZ only",
       "files": "Land file",
