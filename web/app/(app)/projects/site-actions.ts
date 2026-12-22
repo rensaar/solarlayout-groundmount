@@ -32,6 +32,7 @@ import {
   markSchema,
   matchSchema,
   originalFileSchema,
+  removeSiteSchema,
   rereadSchema,
   resolveSchema,
   shapeSchema,
@@ -301,6 +302,27 @@ export async function startSiteEdit(request: unknown): Promise<void> {
   if (outcome.reason === "change-in-progress" || outcome.reason === "archived")
     leaveFor(projectPath(projectId), projectId);
   throw new Error(`The site of ${projectId} gave no draft to edit.`);
+}
+
+/**
+ * Removes the project's site. When the site or its draft changed first, the
+ * page is read again, so that its question is about what is there now.
+ */
+export async function removeSite(
+  request: unknown,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const { projectId, ...removal } = removeSiteSchema.parse(request);
+  const outcome = await site.removeSite(removal);
+  if (!outcome.ok && outcome.reason === "denied")
+    return { ok: false, message: messages.site.remove.denied };
+  // Someone removed the site, or archived the project: its page shows it.
+  if (!outcome.ok && outcome.reason === "closed")
+    leaveFor(projectPath(projectId), projectId);
+  revalidatePath(projectPath(projectId));
+  revalidatePath(sitePath(projectId));
+  return outcome.ok
+    ? { ok: true }
+    : { ok: false, message: messages.site.remove.changed };
 }
 
 /** A short-lived address of the file a revision came from, or null when it came from none. */

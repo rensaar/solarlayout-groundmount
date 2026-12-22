@@ -42,6 +42,9 @@ enum class NotCandidateCause {
 
     /** It can only be left out (Q56). */
     ONLY_LEFT_OUT,
+
+    /** It can be an obstacle, but not of the type asked for, such as a point as a road (A71, A102). */
+    NOT_THAT_TYPE,
 }
 
 /**
@@ -134,7 +137,7 @@ internal class MatchOverlaps(
         current
             .shapeOf(id)
             .takeIf { it !is AreaShape && isOnPlane(draft) }
-            ?.let { Length(plane.apart(it, draft.uploaded)) }
+            ?.let { Length(plane.apart(it, draft.drawn)) }
 
     /**
      * Every shape of the draft, for [id], in 1 pass: the candidates, the
@@ -153,9 +156,9 @@ internal class MatchOverlaps(
             fun not(cause: NotCandidateCause) = notCandidate(draft.place, cause)
             draft.cannotBe(id.mark)?.let { return not(it) }
             return when {
-                shape is AreaShape && id !is PlotId && draft.uploaded !is AreaShape -> not(NotCandidateCause.KIND)
+                shape is AreaShape && id !is PlotId && draft.drawn !is AreaShape -> not(NotCandidateCause.KIND)
                 shape is AreaShape -> land?.let { areaCandidate(id, draft, it) } ?: not(NotCandidateCause.NO_OVERLAP)
-                draft.uploaded::class != shape::class -> not(NotCandidateCause.KIND)
+                draft.drawn::class != shape::class -> not(NotCandidateCause.KIND)
                 else -> nearCandidate(id, draft) ?: not(NotCandidateCause.TOO_FAR)
             }
         }
@@ -186,9 +189,9 @@ internal class MatchOverlaps(
         draft: DraftShape,
     ): MatchCandidate? {
         val shape = current.shapeOf(id)
-        if (draft.uploaded::class != shape::class || !isOnPlane(draft)) return null
+        if (draft.drawn::class != shape::class || !isOnPlane(draft)) return null
         return plane
-            .apart(shape, draft.uploaded)
+            .apart(shape, draft.drawn)
             .takeIf { it <= Matching.NEAR }
             ?.let { MatchCandidate(draft.place, distance = Length(it)) }
     }
@@ -202,7 +205,7 @@ internal class MatchOverlaps(
         draft: DraftShape,
         land: Polygon,
     ): Polygon? {
-        val comparable = id is PlotId || draft.uploaded is AreaShape
+        val comparable = id is PlotId || draft.drawn is AreaShape
         if (!comparable || !extentOf(draft).intersects(land.envelopeInternal)) return null
         return draft.markedAs(Mark.PLOT).plotShape?.let(plane::polygonOf)
     }

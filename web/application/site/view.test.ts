@@ -39,6 +39,16 @@ describe("a shape's description, as the API replaces it", () => {
     });
   });
 
+  it("sends no fact of the old type with a new one, which starts with its own", () => {
+    expect(descriptionOf(line, { obstacleType: "road" })).toEqual({
+      name: "TL",
+      obstacle: { type: "road" },
+    });
+    expect(
+      descriptionOf(line, { obstacleType: "road", width: 8 }).obstacle,
+    ).toEqual({ type: "road", width: { value: 8, unit: "m" } });
+  });
+
   it("clears a fact the change sets to nothing", () => {
     const { obstacle } = descriptionOf(line, { voltage: undefined });
 

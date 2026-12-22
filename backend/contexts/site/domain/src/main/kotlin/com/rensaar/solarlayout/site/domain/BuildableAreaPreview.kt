@@ -27,12 +27,12 @@ data class BuildableAreaPreview(
             return BuildableAreaPreview(Area(left.area), land.plane.areasOf(left))
         }
 
-        /** An obstacle's shape, widened by half its width if it has one, and by its setback. */
+        /** An obstacle's shape, widened by its setback and by half its width or canopy width, if it has one (Q98). */
         private fun Obstacle.withSetback(
             setback: Length,
             plane: LocalPlane,
         ): Geometry {
-            val halfWidth = (facts.width ?: Length(0.0)) * HALF
+            val halfWidth = (facts.width ?: facts.canopyWidth ?: Length(0.0)) * HALF
             return plane.geometryOf(shape).grown((setback + halfWidth).metres)
         }
 

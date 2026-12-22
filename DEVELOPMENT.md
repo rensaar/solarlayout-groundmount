@@ -171,7 +171,7 @@ newer stable releases where one exists.
 | ---------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Next.js, `eslint-config-next`                              | 16.5.1                 | As the reference app                                                                                                                              |
 | React                                                      | 19.3.1                 | As the reference app                                                                                                                              |
-| `@rensaar/ui`, `@rensaar/tokens`, `@rensaar/eslint-config` | ^4.2.0, ^2.4.7, ^2.2.0 | From GitHub Packages only ([ADR 019](docs/adr/019-rensaar-ui-and-voice-enforced.md), [ADR 035](docs/adr/035-web-design-system-and-clerk-look.md)) |
+| `@rensaar/ui`, `@rensaar/tokens`, `@rensaar/eslint-config` | ^4.2.1, ^2.5.0, ^2.2.0 | From GitHub Packages only ([ADR 019](docs/adr/019-rensaar-ui-and-voice-enforced.md), [ADR 035](docs/adr/035-web-design-system-and-clerk-look.md)) |
 | Tailwind CSS                                               | 4.3.5                  | With `@rensaar/ui/theme.css`                                                                                                                      |
 | TypeScript                                                 | 6.0.3                  | 7.0.2 exists, but `typescript-eslint` (through `eslint-config-next`) supports only versions below 6.1                                             |
 | ESLint                                                     | 10.17.0                | The library's `app()` preset and the reference app's layers                                                                                       |
@@ -276,6 +276,7 @@ skipped (`CLAUDE.md`, "Never weaken a check").
 | [Add a migration](docs/how-to/add-a-migration.md)                 | A schema change                                                                |
 | [Add a string](docs/how-to/add-a-string.md)                       | Any word a person or an API client reads                                       |
 | [Add a product component](docs/how-to/add-a-product-component.md) | A component that knows about plots, obstacles or anything else of this product |
+| [Keep geometry fast](docs/how-to/keep-geometry-fast.md)           | An algorithm on shapes: how its time and memory may grow, and its checks       |
 | [Model a domain](docs/learn/model-a-domain.md)                    | A context's domain model, from issue to agreed model, before its code          |
 
 ### Product components

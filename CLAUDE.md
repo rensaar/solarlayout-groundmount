@@ -60,6 +60,12 @@ the code differs, stop and ask.
 - **Quantities in SI** as value classes. Timestamps in UTC.
 - **Contract first.** Change the OpenAPI file in `contracts/` before the
   controller or the client.
+- **Time and memory.** Work grows at most as n log n, and 1 request at the
+  size of `lakhusar_input.kmz` works in 1 GB of heap
+  ([ADR 050](docs/adr/050-time-and-memory-have-limits.md)). Before writing or
+  changing an algorithm, read
+  [Keep geometry fast](docs/how-to/keep-geometry-fast.md). Its checks add at
+  most 10 seconds to `make verify`.
 
 ## Domain models
 

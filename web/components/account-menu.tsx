@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useClerk, useUser } from "@clerk/nextjs";
 import {
   AccountMenu as Menu,
@@ -12,6 +11,7 @@ import { LogOut, Settings, ShieldCheck } from "lucide-react";
 import { fill } from "@/application/projects/view";
 import { messages } from "@/lib/messages";
 import { ADMIN_HOME } from "@/lib/routes";
+import { Link } from "./leaving";
 
 const n = messages.nav;
 

@@ -11,6 +11,7 @@ import com.rensaar.solarlayout.site.application.SiteRevisionSummary
 import com.rensaar.solarlayout.site.domain.Area
 import com.rensaar.solarlayout.site.domain.Obstacle
 import com.rensaar.solarlayout.site.domain.ObstacleId
+import com.rensaar.solarlayout.site.domain.Origin
 import com.rensaar.solarlayout.site.domain.Plot
 import com.rensaar.solarlayout.site.domain.PlotId
 import com.rensaar.solarlayout.site.domain.ProjectId
@@ -18,6 +19,7 @@ import com.rensaar.solarlayout.site.domain.RevisedSite
 import com.rensaar.solarlayout.site.domain.Site
 import com.rensaar.solarlayout.site.domain.SiteId
 import com.rensaar.solarlayout.site.domain.SiteRevision
+import com.rensaar.solarlayout.site.domain.SiteState
 import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
 import jakarta.persistence.Embeddable
@@ -46,7 +48,7 @@ import java.time.ZoneId
 import java.util.UUID
 import com.rensaar.solarlayout.sharedkernel.TenantId as OwnerId
 
-/** The site of a project. */
+/** The site of a project, or one that was removed from it. */
 @Entity
 @Table(name = "site")
 class SiteEntity(
@@ -58,11 +60,15 @@ class SiteEntity(
     @Version var version: Long?,
     @Embedded var stamp: Stamp,
 ) {
+    @Enumerated(EnumType.STRING)
+    var state: SiteState = SiteState.ACTIVE
+
     fun toDomain() =
         Site(
             id = SiteId(id),
             tenantId = OwnerId(tenantId),
             projectId = ProjectId(projectId),
+            state = state,
             currentRevision = currentRevision,
             version = checkNotNull(version) { "A stored site has no version" },
             createdAt = stamp.createdAt,
@@ -187,11 +193,12 @@ class PlotEntity(
     fun toDomain() = Plot(PlotId(id), name, shape.toArea(), Area(size.areaSquareMetres), Length(size.perimeterMetres))
 }
 
-/** The shape of an obstacle. */
+/** The shape of an obstacle, and whether it came from a file or was added by hand. */
 @Embeddable
 class ShapeColumns(
     @Enumerated(EnumType.STRING) @Column(name = "shape_kind") var kind: ShapeKind,
     @Column(name = "shape") var geometry: Geometry,
+    @Enumerated(EnumType.STRING) var origin: Origin,
 )
 
 /** An obstacle in 1 revision. */
@@ -206,11 +213,19 @@ class ObstacleEntity(
     @Embedded var shape: ShapeColumns,
     @Embedded var facts: FactColumns,
 ) : LandRow(checkNotNull(key.siteId), checkNotNull(key.revision), checkNotNull(key.id), place, name) {
-    fun toDomain() = Obstacle(ObstacleId(id), name, shape.geometry.toShape(shape.kind), facts.toFacts())
+    fun toDomain() = Obstacle(ObstacleId(id), name, shape.geometry.toShape(shape.kind), facts.toFacts(), shape.origin)
 }
 
 interface SiteRows : JpaRepository<SiteEntity, UUID> {
-    fun findByProjectId(projectId: UUID): SiteEntity?
+    fun findByIdAndState(
+        id: UUID,
+        state: SiteState,
+    ): SiteEntity?
+
+    fun findByProjectIdAndState(
+        projectId: UUID,
+        state: SiteState,
+    ): SiteEntity?
 }
 
 interface SiteRevisionRows : JpaRepository<SiteRevisionEntity, SiteRevisionKey> {
@@ -232,9 +247,10 @@ class JpaSiteRepository(
     private val rows: SiteRows,
     private val revisions: SiteRevisionRows,
 ) : SiteRepository {
-    override fun find(id: SiteId) = rows.findById(id.uuid).orElse(null)?.toDomain()
+    override fun find(id: SiteId) = rows.findByIdAndState(id.uuid, SiteState.ACTIVE)?.toDomain()
 
-    override fun ofProject(projectId: ProjectId) = rows.findByProjectId(projectId.uuid)?.toDomain()
+    override fun ofProject(projectId: ProjectId) =
+        rows.findByProjectIdAndState(projectId.uuid, SiteState.ACTIVE)?.toDomain()
 
     override fun add(
         revised: RevisedSite,
@@ -252,15 +268,29 @@ class JpaSiteRepository(
         revised: RevisedSite,
         by: UserId,
     ): Site {
-        val site = revised.site
+        val stored = store(revised.site, by)
+        revisions.save(rowOf(revised, by))
+        return stored
+    }
+
+    override fun remove(
+        removed: Site,
+        by: UserId,
+    ) {
+        store(removed, by)
+    }
+
+    private fun store(
+        site: Site,
+        by: UserId,
+    ): Site {
         val row = rows.findById(site.id.uuid).orElseThrow { StaleVersion("${site.id} is gone") }
         if (row.version != site.version) throw StaleVersion("${site.id} is at ${row.version}")
+        row.state = site.state
         row.currentRevision = site.currentRevision
         row.stamp.updatedAt = site.updatedAt
         row.stamp.updatedBy = by.uuid
-        val stored = rows.saveAndFlush(row).toDomain()
-        revisions.save(rowOf(revised, by))
-        return stored
+        return rows.saveAndFlush(row).toDomain()
     }
 
     private fun rowOf(
@@ -285,8 +315,8 @@ class JpaSiteRepository(
             PlotEntity(tenantId, row.keyOf(plot.id.uuid), i + 1, plot.name, plot.shape.toPolygon(), size)
         }
         revision.obstacles.mapIndexedTo(row.obstacles) { i, obstacle ->
-            val shape = ShapeColumns(ShapeKind.of(obstacle.shape), obstacle.shape.toGeometry())
-            val facts = FactColumns.of(obstacle.facts.type, obstacle.facts.height, obstacle.facts.width)
+            val shape = ShapeColumns(ShapeKind.of(obstacle.shape), obstacle.shape.toGeometry(), obstacle.origin)
+            val facts = FactColumns.of(obstacle.facts)
             ObstacleEntity(tenantId, row.keyOf(obstacle.id.uuid), i + 1, obstacle.name, shape, facts)
         }
         return row

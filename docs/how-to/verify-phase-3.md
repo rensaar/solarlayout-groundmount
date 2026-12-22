@@ -59,6 +59,8 @@ Open the project from the list. Its page, `/projects/prj_01m9tm9mmcehtsa7ytjjs4k
 
 To see that the sections are independent, change the name and the capacity, then save only the name. The capacity keeps what you typed, and its own **Save changes** still shows.
 
+Now leave the page by a link or the browser's Back. The app asks **Leave without saving?** and names the sections with changes. **Keep editing** changes nothing. **Leave page** leaves, and the changes are gone. **New project** asks in the same way once something is typed. When you close the tab or reload it, the browser asks in its own words.
+
 A mistyped address, such as `/projects/prj_00000000000000000000000000`, shows the not-found page.
 
 A list longer than 1 page ends with the pager: first page and next page, the 2 steps a list paged by cursor has. The first is disabled on the first page, the next on the last.

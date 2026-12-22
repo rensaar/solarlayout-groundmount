@@ -131,6 +131,28 @@ describe("apiSite", () => {
     });
   });
 
+  it("tells a site that changed from one that is gone, so the page asks again or leaves", async () => {
+    const { site, sent } = answering(
+      { status: 412, body: problem(412, "precondition-failed") },
+      { status: 409, body: problem(409, "draft-not-named") },
+      { status: 409, body: problem(409, "project-archived") },
+      { status: 404, body: problem(404, "not-found") },
+    );
+    const removal = { siteId: "site_01", version: 2, discards: "simp_01" };
+
+    const reasons = [];
+    for (let i = 0; i < 4; i++) reasons.push(await site.remove(removal));
+
+    expect(reasons).toEqual(
+      ["changed", "changed", "closed", "closed"].map((reason) => ({
+        ok: false,
+        reason,
+      })),
+    );
+    expect(sent[0]?.headers.get("If-Match")).toBe('"2"');
+    expect(new URL(sent[0]!.url).searchParams.get("discards")).toBe("simp_01");
+  });
+
   it("tells a closed draft from a change the draft refuses", async () => {
     const { site } = answering(
       { status: 409, body: problem(409, "site-import-closed") },
@@ -145,6 +167,21 @@ describe("apiSite", () => {
       ok: false,
       reason: "refused",
       problem: "cannot-be-that",
+    });
+  });
+
+  it("says which rule a refused fact breaks", async () => {
+    const { site } = answering({
+      status: 422,
+      body: problem(422, "validation-failed", {
+        errors: [{ field: "obstacle.canopyWidth", code: "not-positive" }],
+      }),
+    });
+
+    await expect(site.describe(draft, 3, "Tree")).resolves.toEqual({
+      ok: false,
+      reason: "refused",
+      problem: "not-positive",
     });
   });
 

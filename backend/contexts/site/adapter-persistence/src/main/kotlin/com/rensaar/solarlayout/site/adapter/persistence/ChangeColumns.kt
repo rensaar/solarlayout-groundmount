@@ -9,14 +9,20 @@ import com.rensaar.solarlayout.site.domain.CheckedBoundary
 import com.rensaar.solarlayout.site.domain.DraftFacts
 import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.LineCurrent
+import com.rensaar.solarlayout.site.domain.LineShape
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.Match
 import com.rensaar.solarlayout.site.domain.MatchState
 import com.rensaar.solarlayout.site.domain.ObstacleKind
 import com.rensaar.solarlayout.site.domain.ObstacleType
+import com.rensaar.solarlayout.site.domain.Origin
+import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.Position
 import com.rensaar.solarlayout.site.domain.Question
+import com.rensaar.solarlayout.site.domain.Shape
 import com.rensaar.solarlayout.site.domain.ShapeChange
+import com.rensaar.solarlayout.site.domain.draftFacts
+import com.rensaar.solarlayout.site.domain.withFacts
 import java.util.UUID
 
 // What a change touched, as JSON (DraftChanges.kt). A value that was not
@@ -39,6 +45,7 @@ data class ShapeChangeJson(
     var facts: List<FactsJson>?,
     var boundary: List<BoundaryJson>?,
     var match: List<MatchJson?>?,
+    var redrawn: List<ShapeJson?>?,
 ) {
     fun toDomain() =
         ShapeChange(
@@ -48,6 +55,7 @@ data class ShapeChangeJson(
             facts = facts?.toDomain { it.toDomain() },
             boundary = boundary?.toDomain { it.toDomain() },
             match = match?.toDomain { it?.toDomain() },
+            redrawn = redrawn?.toDomain { it?.toDomain() },
         )
 
     companion object {
@@ -59,6 +67,7 @@ data class ShapeChangeJson(
                 facts = change.facts?.toJson(FactsJson::of),
                 boundary = change.boundary?.toJson(BoundaryJson::of),
                 match = change.match?.toJson { it?.let(MatchJson::of) },
+                redrawn = change.redrawn?.toJson { it?.let(ShapeJson::of) },
             )
     }
 }
@@ -75,12 +84,14 @@ data class FactsJson(
     var lineCurrent: LineCurrent?,
     var heightMetres: Double?,
     var widthMetres: Double?,
+    var canopyWidthMetres: Double?,
 ) {
     fun toDomain() =
         DraftFacts(
             type = kind?.let { ObstacleType.of(it, lineVoltageVolts?.let(::Voltage), lineCurrent) },
             height = heightMetres?.let(::Length),
             width = widthMetres?.let(::Length),
+            canopyWidth = canopyWidthMetres?.let(::Length),
         )
 
     companion object {
@@ -91,16 +102,41 @@ data class FactsJson(
                 facts.type?.lineCurrent,
                 facts.height?.metres,
                 facts.width?.metres,
+                facts.canopyWidth?.metres,
             )
     }
 }
 
 /** The boundaries of an area, the outer one first, each as longitude, latitude, longitude and so on. */
-private fun AreaShape.toNumbers() = boundaries.map { it.flatMap { at -> listOf(at.longitude, at.latitude) } }
+private fun AreaShape.toNumbers() = boundaries.map(::numbersOf)
 
-private fun List<List<Double>>.toArea(): AreaShape {
-    val boundaries = map { numbers -> numbers.chunked(2) { (longitude, latitude) -> Position(longitude, latitude) } }
-    return AreaShape(boundaries.first(), boundaries.drop(1))
+private fun numbersOf(positions: List<Position>) = positions.flatMap { listOf(it.longitude, it.latitude) }
+
+private fun List<List<Double>>.toPositions() =
+    map { numbers -> numbers.chunked(2) { (longitude, latitude) -> Position(longitude, latitude) } }
+
+private fun List<List<Double>>.toArea() = toPositions().let { AreaShape(it.first(), it.drop(1)) }
+
+/** A shape of any [kind]. A point or a line has 1 list of positions, and an area has 1 for each boundary. */
+@JsonDocument
+data class ShapeJson(
+    var kind: ShapeKind,
+    var positions: List<List<Double>>,
+) {
+    fun toDomain(): Shape =
+        when (kind) {
+            ShapeKind.POINT -> PointShape(positions.toPositions().single().single())
+            ShapeKind.LINE -> LineShape(positions.toPositions().single())
+            ShapeKind.AREA -> positions.toArea()
+        }
+
+    companion object {
+        fun of(shape: Shape) =
+            ShapeJson(
+                ShapeKind.of(shape),
+                if (shape is AreaShape) shape.toNumbers() else listOf(numbersOf(shape.positions)),
+            )
+    }
 }
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -130,13 +166,15 @@ data class MatchJson(
     }
 }
 
-/** A shape that a change added: an area joined from lines, areas or points, which no file holds. */
+/** A shape that a change added, which no file holds: a joined plot, or an obstacle added by hand. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonDocument
 data class AddedShapeJson(
     var place: Int,
     var name: String?,
     var folder: List<String>,
+    var kind: ShapeKind,
+    var origin: Origin,
     var boundaries: List<List<Double>>,
     var joinedFrom: List<Int>,
     var mark: Mark?,
@@ -145,37 +183,38 @@ data class AddedShapeJson(
     var match: MatchJson?,
 ) {
     fun toDomain(): DraftShape {
-        val facts = facts.toDomain()
         val checked = boundary.toDomain()
         return DraftShape(
             place = place,
             name = name,
             folder = folder,
-            uploaded = boundaries.toArea(),
+            uploaded = ShapeJson(kind, boundaries).toDomain(),
+            origin = origin,
             joinedFrom = joinedFrom,
             repaired = checked.repaired,
             defects = checked.defects,
             mark = mark,
-            type = facts.type,
-            height = facts.height,
-            width = facts.width,
             match = match?.toDomain(),
-        )
+        ).withFacts(facts.toDomain())
     }
 
     companion object {
-        fun of(shape: DraftShape) =
-            AddedShapeJson(
+        fun of(shape: DraftShape): AddedShapeJson {
+            val uploaded = ShapeJson.of(shape.uploaded)
+            return AddedShapeJson(
                 place = shape.place,
                 name = shape.name,
                 folder = shape.folder,
-                boundaries = (shape.uploaded as AreaShape).toNumbers(),
+                kind = uploaded.kind,
+                origin = shape.origin,
+                boundaries = uploaded.positions,
                 joinedFrom = shape.joinedFrom,
                 mark = shape.mark,
-                facts = FactsJson.of(DraftFacts(shape.type, shape.height, shape.width)),
+                facts = FactsJson.of(shape.draftFacts),
                 boundary = BoundaryJson.of(CheckedBoundary(shape.repaired, shape.defects)),
                 match = shape.match?.let(MatchJson::of),
             )
+        }
     }
 }
 

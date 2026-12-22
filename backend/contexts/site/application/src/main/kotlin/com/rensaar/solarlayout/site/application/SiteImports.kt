@@ -189,7 +189,7 @@ private fun SiteStores.currentRevisionOf(projectId: ProjectId) =
 
 /**
  * Starts a draft from the current revision of a project's site, without a
- * file, to change names and facts. A project without a site is not found.
+ * file, to change names, facts and obstacles. A project without a site is not found.
  */
 class StartImportFromCurrentRevision(
     gate: ProjectGate,
@@ -326,8 +326,8 @@ class ListSiteChanges(
 
 /**
  * The shapes that an import started with, for a map to draw. Their uploaded
- * geometry never changes; a joined plot, which the import made, comes with
- * the facts ([GetDraftFacts]).
+ * geometry never changes; a joined plot and an obstacle that was drawn in the
+ * draft come with the facts ([GetDraftFacts]).
  */
 class GetDraftGeometry(
     gate: ProjectGate,
@@ -339,7 +339,7 @@ class GetDraftGeometry(
         command: SiteImportId,
     ): List<DraftShape> {
         val import = ports.transactions.read { stores.imports.find(command) } ?: throw NotFound("site import $command")
-        return import.shapes.filter { it.joinedFrom.isEmpty() }
+        return import.shapes.filter { it.wasThereAtStart }
     }
 }
 

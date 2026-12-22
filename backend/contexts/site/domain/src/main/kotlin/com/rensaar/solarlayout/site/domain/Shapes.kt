@@ -23,17 +23,24 @@ data class Position(
 sealed interface Shape {
     /** Every position of the shape, in order. */
     val positions: List<Position>
+    val form: Form
 }
+
+/** How a shape is drawn. */
+enum class Form { POINT, LINE, AREA }
 
 data class PointShape(
     val position: Position,
 ) : Shape {
     override val positions get() = listOf(position)
+    override val form get() = Form.POINT
 }
 
 data class LineShape(
     override val positions: List<Position>,
 ) : Shape {
+    override val form get() = Form.LINE
+
     init {
         require(positions.isNotEmpty()) { "A line has positions" }
     }
@@ -51,4 +58,5 @@ data class AreaShape(
     val boundaries: List<List<Position>> get() = listOf(outer) + holes
 
     override val positions get() = boundaries.flatten()
+    override val form get() = Form.AREA
 }

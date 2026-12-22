@@ -50,7 +50,8 @@ export type ObstacleType =
 export type VoltageToCheck = "not-known" | "above-table";
 
 /** A fact that only some obstacle types take. */
-export type ObstacleFact = "height" | "line-voltage" | "line-current" | "width";
+export type ObstacleFact =
+  "height" | "canopy-width" | "line-voltage" | "line-current" | "width";
 export type LineCurrent = "ac" | "dc";
 export type DefectKind = "gap" | "self-crossing" | "crossing-hole" | "other";
 export type OtherReason =
@@ -123,6 +124,8 @@ export interface ObstacleDescription {
   lineVoltage?: Voltage;
   lineCurrent?: LineCurrent;
   height?: Length;
+  /** For a tree that is a point. */
+  canopyWidth?: Length;
   width?: Length;
 }
 
@@ -308,7 +311,7 @@ export interface DraftShape {
   voltageToCheck?: VoltageToCheck;
   /** Whether it can be joined with others into a plot. */
   joinable: boolean;
-  /** The facts each obstacle type takes on it. A type that is absent takes none. */
+  /** Each obstacle type it can be, with the facts it then takes. */
   factsTaken: { type: ObstacleType; facts: ObstacleFact[] }[];
   /** Why it stops the confirmation. */
   blockers: BlockerKind[];
@@ -358,7 +361,7 @@ export type Selection =
 
 /** Shapes of a selection that could not take the mark, for 1 cause. */
 export interface PassedOver {
-  cause: MarkOff["cause"];
+  cause: MarkOff["cause"] | "not-that-type";
   count: number;
 }
 
@@ -419,6 +422,8 @@ export interface Obstacle {
   lineCurrent?: LineCurrent;
   /** Only a tree, a building or another obstacle has one. */
   height?: Length;
+  /** For a tree that is a point. */
+  canopyWidth?: Length;
   width?: Length;
   /** For an obstacle drawn as an area. */
   area?: Area;

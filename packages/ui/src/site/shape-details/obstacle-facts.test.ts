@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SiteShape } from "../site-map";
-import { factsCleared } from "./obstacle-facts";
+import { factsCleared, typesOf } from "./obstacle-facts";
 
 // The API's list, made up: no rule of the product is repeated here.
 const shape: SiteShape = {
@@ -18,21 +18,32 @@ const shape: SiteShape = {
   ],
 };
 
-describe("the facts that a new type clears", () => {
-  it("are those the API lists for the old type and not for the new one", () => {
-    expect(factsCleared(shape, "building")).toEqual({
-      height: 4,
-      width: 6,
-    });
-    expect(factsCleared(shape, "tree")).toBeUndefined();
+describe("the facts that go with the type", () => {
+  it("are those the API lists for it, also when the new type takes them too", () => {
+    expect(factsCleared(shape)).toEqual({ height: 4, width: 6 });
   });
 
   it("leave out one that was never given, such as a height of 0, except a voltage, which was not known", () => {
     expect(
-      factsCleared({ ...shape, height: 0, width: undefined }, "building"),
+      factsCleared({ ...shape, height: 0, width: undefined }),
     ).toBeUndefined();
-    expect(
-      factsCleared({ ...shape, obstacleType: "canal" }, "building"),
-    ).toEqual({ voltage: undefined });
+    expect(factsCleared({ ...shape, obstacleType: "canal" })).toEqual({
+      voltage: undefined,
+    });
+  });
+});
+
+describe("the types to choose from", () => {
+  it("are those that every selected shape can be", () => {
+    const other: SiteShape = {
+      ...shape,
+      factsTaken: [
+        { type: "canal", facts: [] },
+        { type: "other", facts: [] },
+        { type: "road", facts: [] },
+      ],
+    };
+
+    expect(typesOf([shape, other])).toEqual(["road", "canal"]);
   });
 });

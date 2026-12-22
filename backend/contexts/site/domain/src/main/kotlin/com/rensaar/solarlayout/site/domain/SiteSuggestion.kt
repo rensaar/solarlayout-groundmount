@@ -43,33 +43,28 @@ class SiteSuggestions(
         if (plots.isEmpty()) return emptyList()
         val shapes = plots.mapNotNull { it.plotShape }
         val plane = LocalPlane.centredOn(shapes)
-        val land = union(shapes.map(plane::polygonOf))
+        val land = NearbyLand(union(shapes.map(plane::polygonOf)), setbacks.largest)
         val corners = plots.flatMap { it.joinedFrom }.toSet()
         return import.shapes
             .filter { it.mark == null && it.match == null && it.cannotBe(Mark.OBSTACLE) == null }
             // A point that the boundary is joined from is a corner of it, whatever it is called.
             .filterNot { it.uploaded is PointShape && it.place in corners }
             .mapNotNull { shape -> typeOf(shape)?.let { shape to it } }
-            .filter { (shape) -> land.isWithinDistance(plane.geometryOf(shape.shape), setbacks.largest.metres) }
+            .filter { (shape) -> land.isNear(plane.geometryOf(shape.shape)) }
             .map { (shape, type) -> SuggestedObstacle(shape.place, shape.name.orEmpty(), type) }
     }
 
     /** What the name and the drawing say together. A stream with an area is a water body. */
     private fun typeOf(shape: DraftShape): ObstacleType? {
         val type = shape.name?.let(words::typeOf)
-        return when {
-            shape.uploaded is PointShape -> type?.takeIf { it.kind in ON_A_POINT }
-            shape.uploaded is AreaShape && type?.kind == ObstacleKind.STREAM -> ObstacleType.of(ObstacleKind.WATER_BODY)
-            else -> type
-        }
+        val form = shape.uploaded.form
+        if (form == Form.AREA && type?.kind == ObstacleKind.STREAM) return ObstacleType.of(ObstacleKind.WATER_BODY)
+        return type?.takeIf { it.kind.canBe(form) }
     }
 
     private companion object {
         /** The smallest outline that is suggested, as a part of the largest. */
         const val SMALLEST_PART = 0.01
-
-        /** What a single point can stand for. Anything else has a length or an area that a point does not show. */
-        val ON_A_POINT = setOf(ObstacleKind.TREE, ObstacleKind.BUILDING, ObstacleKind.OTHER)
     }
 }
 
@@ -92,9 +87,10 @@ fun SiteImport.acceptObstacles(
     changeShapes(at, UserAction.ACCEPT_OBSTACLES) {
         val suggested = suggestions.obstaclesOf(this)
         refuseUnless(suggested.map { it.place }.containsAll(places), Refusal.NO_SUCH_SUGGESTION)
+        val byPlace = shapes.associateBy { it.place }
         val answered =
             suggested.map { (place, name, type) ->
-                val shape = shapeAt(place)
+                val shape = byPlace.getValue(place)
                 if (place in places) {
                     shape
                         .markedAs(Mark.OBSTACLE)

@@ -82,9 +82,17 @@ class SiteUseCases(
     val discard = DiscardSiteImport(gate, drafts)
     val confirm = ConfirmSiteImport(gate, stores, rules, ports)
 
+    val addObstacle = AddObstacle(gate, drafts)
+    val redrawObstacle = RedrawObstacle(gate, drafts)
+    val removeObstacle = RemoveObstacle(gate, drafts)
+    val bringBackObstacle = BringBackObstacle(gate, drafts)
+    val listObstacleTypes = ListObstacleTypes()
+    val checkDrawnShape = CheckDrawnShape()
+
     val getSite = GetProjectSite(gate, stores, ports)
     val listRevisions = ListSiteRevisions(gate, stores, ports)
     val getRevision = GetSiteRevision(gate, stores, ports)
+    val remove = RemoveSite(gate, stores, ports)
     val getPreview = GetBuildableAreaPreview(gate, stores, ports)
     val getOriginalFile = GetOriginalFile(gate, stores, files, ports)
 }

@@ -56,6 +56,7 @@ import java.time.ZoneId
     SiteReviewController::class,
     SiteUndoController::class,
     SiteOutlinesController::class,
+    SiteObstaclesController::class,
     SitesController::class,
 )
 @Import(
@@ -63,6 +64,7 @@ import java.time.ZoneId
     BlockerConverter::class,
     NoticeConverter::class,
     ImportStateConverter::class,
+    ObstacleTypeConverter::class,
     SiteProblems::class,
     CatalogNames::class,
     ProblemDetailsAdvice::class,

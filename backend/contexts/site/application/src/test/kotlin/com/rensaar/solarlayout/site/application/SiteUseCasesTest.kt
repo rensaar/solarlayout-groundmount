@@ -19,6 +19,7 @@ import com.rensaar.solarlayout.site.domain.ChangeKind
 import com.rensaar.solarlayout.site.domain.ConfirmationRefused
 import com.rensaar.solarlayout.site.domain.Correction
 import com.rensaar.solarlayout.site.domain.DefaultNames
+import com.rensaar.solarlayout.site.domain.DraftNotNamed
 import com.rensaar.solarlayout.site.domain.ImportState
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.NoUsableShape
@@ -27,6 +28,7 @@ import com.rensaar.solarlayout.site.domain.ObstacleDescription
 import com.rensaar.solarlayout.site.domain.ObstacleKind
 import com.rensaar.solarlayout.site.domain.PassedOver
 import com.rensaar.solarlayout.site.domain.PlotId
+import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.Position
 import com.rensaar.solarlayout.site.domain.ProblemKind
 import com.rensaar.solarlayout.site.domain.ProjectHasSite
@@ -64,7 +66,7 @@ class SiteUseCasesTest {
             SiteStores(imports, sites, sites, fakeSetbacks, fakeWordList),
             LandFiles(storage, FakeLandFileReader()),
             projects,
-            SiteRules(DefaultNames { mark, number -> "$mark $number" }, TimeZones { ZoneId.of("Asia/Kolkata") }),
+            SiteRules(DefaultNames { mark, _, number -> "$mark $number" }, TimeZones { ZoneId.of("Asia/Kolkata") }),
             ports.common,
         )
     private val limit = LandFileLimit(1_000)
@@ -435,7 +437,7 @@ class SiteUseCasesTest {
             StartImportFromCurrentRevision(
                 gate(),
                 SiteStores(late, sites, sites, fakeSetbacks, fakeWordList),
-                SiteRules({ _, _ -> "" }, { ZoneId.of("UTC") }),
+                SiteRules({ _, _, _ -> "" }, { ZoneId.of("UTC") }),
                 ports.common,
             )
 
@@ -477,7 +479,7 @@ class SiteUseCasesTest {
         site.confirm(member, draft.ref())
         imports.rows[draft.id] = draft
         // The confirmation read the draft and the project's site before the other request stored them.
-        val late = ConfirmSiteImport(gate(), late(), SiteRules({ _, _ -> "" }, { ZoneId.of("UTC") }), ports.common)
+        val late = ConfirmSiteImport(gate(), late(), SiteRules({ _, _, _ -> "" }, { ZoneId.of("UTC") }), ports.common)
 
         shouldThrow<ProjectHasSite> { late(member, draft.ref()) }
         sites.rows.size shouldBe 1
@@ -505,6 +507,30 @@ class SiteUseCasesTest {
         discarded.import.state shouldBe ImportState.DISCARDED
         discarded.nextRevision shouldBe null
         events.last().action shouldBe "site-import.discarded"
+    }
+
+    @Test
+    fun `a site is removed with its open draft, and the next import makes a new site at revision 1`() {
+        val first = site.confirm(member, readyDraft().ref()).site
+        val open = readyDraft()
+        events.clear()
+        val removal = RemoveSite.Command(first.id, first.version, open.id)
+
+        shouldThrow<StaleVersion> { site.remove(member, removal.copy(version = first.version + 1)) }
+        shouldThrow<DraftNotNamed> { site.remove(member, removal.copy(toldOf = null)) }
+        imports.rows[open.id] shouldBe open
+        events.shouldBeEmpty()
+
+        site.remove(member, removal)
+
+        events.map { it.action } shouldBe listOf("site-import.discarded", "site.removed")
+        imports.rows.getValue(open.id).state shouldBe ImportState.DISCARDED
+        shouldThrow<NotFound> { site.getSite(member, project) }
+        shouldThrow<NotFound> { site.getRevision(member, GetSiteRevision.Query(first.id, 1)) }
+        sites.revisions.map { it.siteId } shouldBe listOf(first.id)
+        val next = site.confirm(member, readyDraft().ref()).site
+        next.currentRevision shouldBe 1
+        site.getSite(member, project).site.id shouldBe next.id
     }
 
     @Test
@@ -537,6 +563,15 @@ class SiteUseCasesTest {
         shouldThrow<AccessDenied> { site.startEdit(reader, project) }
         val plot = PlotId.next(ids)
         shouldThrow<AccessDenied> { site.confirmMatch(reader, ConfirmMatch.Command(draft.ref(), 1, plot)) }
+        val tree = PointShape(Position(75.0, 25.0))
+        shouldThrow<AccessDenied> {
+            site.addObstacle(reader, AddObstacle.Command(draft.ref(), ObstacleKind.TREE, tree))
+        }
+        shouldThrow<AccessDenied> { site.redrawObstacle(reader, RedrawObstacle.Command(draft.ref(), 1, tree)) }
+        shouldThrow<AccessDenied> { site.removeObstacle(reader, RemoveObstacle.Command(draft.ref(), 1)) }
+        shouldThrow<AccessDenied> { site.bringBackObstacle(reader, BringBackObstacle.Command(draft.ref(), 1)) }
+        shouldThrow<AccessDenied> { site.checkDrawnShape(reader, CheckDrawnShape.Query(ObstacleKind.TREE, tree)) }
+        shouldThrow<AccessDenied> { site.listObstacleTypes(nobody, Unit) }
         shouldThrow<AccessDenied> { site.markAsNew(reader, MarkAsNew.Command(draft.ref(), 1)) }
         for (change in listOf(site.undo, site.redo, site.checkObstacles, site.discard)) {
             shouldThrow<AccessDenied> { change(reader, draft.ref()) }

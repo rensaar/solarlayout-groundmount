@@ -55,6 +55,7 @@ export function draftShapes(
       areaInFile: shape.areaInFile,
       obstacleType: obstacle?.type,
       height: obstacle?.height?.value,
+      canopyWidth: obstacle?.canopyWidth?.value,
       width: obstacle?.width?.value,
       voltage:
         obstacle?.lineVoltage === undefined

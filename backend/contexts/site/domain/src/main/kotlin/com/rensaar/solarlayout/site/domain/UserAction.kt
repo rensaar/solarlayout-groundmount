@@ -17,13 +17,17 @@ enum class UserAction(
     CONFIRM_MATCH,
     MARK_AS_NEW,
     CHECK_OBSTACLES(checksObstacles = true),
+    ADD_OBSTACLE,
+    REDRAW_OBSTACLE,
+    REMOVE_OBSTACLE,
+    BRING_BACK_OBSTACLE,
 }
 
 internal fun SiteImport.refuseClosed() {
     if (!isDraft) throw ImportClosed(id)
 }
 
-/** A draft that started from the current revision changes only names and facts (Q36). */
+/** A draft that started from the current revision changes no plot, and an obstacle only by hand (Q36, Q87). */
 internal fun SiteImport.refuseFixedShapes() = refuseUnless(source.editedFrom == null, Refusal.SHAPES_ARE_FIXED)
 
 /** The import closed, without the changes, which are no longer needed. */

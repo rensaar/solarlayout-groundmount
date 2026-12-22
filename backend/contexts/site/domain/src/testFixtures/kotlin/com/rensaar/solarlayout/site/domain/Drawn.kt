@@ -60,11 +60,14 @@ object Drawn {
         vararg holes: List<Position>,
     ) = AreaShape(corners(east, north, width, height), holes.toList())
 
+    /** The facts that a new obstacle of this [kind] starts with as [shape], with this [width]. */
     fun facts(
         kind: ObstacleKind,
-        height: Double? = if (kind.hasHeight) 0.0 else null,
+        shape: Shape,
         width: Double? = null,
-    ) = ObstacleFacts(ObstacleType.of(kind), height?.let(::Length), width?.let(::Length))
+    ) = kind.startsAs(shape.form).let {
+        ObstacleFacts(ObstacleType.of(kind), it.height, width?.let(::Length), it.canopyWidth)
+    }
 
     fun land(
         vararg plots: AreaShape,
@@ -74,7 +77,20 @@ object Drawn {
     fun newSite(land: ConfirmedLand): RevisedSite =
         NewSites(ids, timeZones).add(tenant, project, existing = null, land, now)
 
-    val names = DefaultNames { mark, number -> "${if (mark == Mark.PLOT) "Plot" else "Obstacle"} $number" }
+    /** "Plot 1" and "Obstacle 1", and "ROAD 1" for a known type. */
+    val names =
+        DefaultNames { mark, kind, number ->
+            "${if (mark == Mark.PLOT) "Plot" else kind ?: "Obstacle"} $number"
+        }
+
+    /** A draft without a file, from this [current] revision. */
+    fun edit(current: SiteRevision): SiteImport =
+        NewImports(ids, names).fromCurrentRevision(
+            ProjectToChange(tenant, project, inProgress = null),
+            current,
+            user,
+            now,
+        )
 
     /** A draft from a file with these [shapes], in this order, each named after its place: "Shape 1". */
     fun draft(

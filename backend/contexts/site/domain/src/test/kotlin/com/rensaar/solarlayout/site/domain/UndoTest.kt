@@ -125,13 +125,7 @@ class UndoTest {
     @Test
     fun `undo and redo work on names and facts in a draft from the current revision`() {
         val current = Drawn.newSite(Drawn.land(field)).revision
-        val draft =
-            NewImports(Drawn.ids, names).fromCurrentRevision(
-                ProjectToChange(Drawn.tenant, Drawn.project, inProgress = null),
-                current,
-                Drawn.user,
-                now,
-            )
+        val draft = Drawn.edit(current)
         val renamed = draft.describe(1, "North field", null, now)
 
         renamed.undo(now)[1].name shouldBe "Plot 1"

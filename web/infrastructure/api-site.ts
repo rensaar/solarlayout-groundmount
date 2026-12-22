@@ -311,6 +311,30 @@ export function apiSite(client: ApiClient): SiteBackend {
       return data as Site;
     },
 
+    async remove({ siteId, version, discards }) {
+      const { error, response } = await api.DELETE("/v1/sites/{siteId}", {
+        params: {
+          path: { siteId },
+          header: { "If-Match": `"${String(version)}"` },
+          query: { discards },
+        },
+      });
+      if (response.ok) return { ok: true };
+      const code = problemCode(error);
+      if (
+        response.status === 412 ||
+        (response.status === 409 && code === "draft-not-named")
+      )
+        return { ok: false, reason: "changed" };
+      if (
+        response.status === 404 ||
+        (response.status === 409 && code === "project-archived")
+      )
+        return { ok: false, reason: "closed" };
+      if (response.status === 403) return { ok: false, reason: "denied" };
+      throw new ApiError(response.status, error);
+    },
+
     async revisions(siteId) {
       const items: SiteRevisionSummary[] = [];
       let cursor: string | undefined;
@@ -393,7 +417,8 @@ function reviewOutcome(answer: {
 }): ReviewOutcome {
   const { data, error, response } = answer;
   if (data !== undefined) return { ok: true, import: data as SiteImport };
-  const code = problemCode(error);
+  // A validation problem's own code says too little: its first field's says why.
+  const code = fieldProblemCode(error) ?? problemCode(error);
   if (response.status === 412) return { ok: false, reason: "stale" };
   if (response.status === 409 && isOneOf(CLOSED, code))
     return { ok: false, reason: "closed" };
@@ -415,6 +440,13 @@ function confirmOutcome(error: unknown, response: Response): ConfirmOutcome {
   if (response.status === 412) return { ok: false, reason: "stale" };
   if (response.status === 403) return { ok: false, reason: "denied" };
   throw new ApiError(response.status, error);
+}
+
+/** The rule that the first refused field breaks, when the problem names fields. */
+function fieldProblemCode(error: unknown): string | undefined {
+  const errors = (error as { errors?: { code?: string }[] } | undefined)
+    ?.errors;
+  return Array.isArray(errors) ? errors[0]?.code : undefined;
 }
 
 /** Whether a code is 1 of these: a code the app has no words for is an error. */

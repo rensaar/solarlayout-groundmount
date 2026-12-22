@@ -12,6 +12,8 @@ import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.DefectKind
 import com.rensaar.solarlayout.site.domain.Mark
+import com.rensaar.solarlayout.site.domain.ObstacleKind
+import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.Position
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.Resolution
@@ -48,7 +50,7 @@ class SiteFollowsItsProjectTest {
             SiteStores(imports, sites, sites, fakeSetbacks, fakeWordList),
             LandFiles(storage, FakeLandFileReader()),
             { _, _ -> standing },
-            SiteRules(DefaultNames { mark, number -> "$mark $number" }, TimeZones { ZoneId.of("Asia/Kolkata") }),
+            SiteRules(DefaultNames { mark, _, number -> "$mark $number" }, TimeZones { ZoneId.of("Asia/Kolkata") }),
             ports.common,
         )
     private val member =
@@ -103,11 +105,16 @@ class SiteFollowsItsProjectTest {
             operation(site.describe, DescribeShape.Command(draft.ref(), 1, "P2")),
             operation(site.confirmMatch, ConfirmMatch.Command(draft.ref(), 1, plot)),
             operation(site.markAsNew, MarkAsNew.Command(draft.ref(), 1)),
+            operation(site.addObstacle, AddObstacle.Command(draft.ref(), ObstacleKind.TREE, TREE)),
+            operation(site.redrawObstacle, RedrawObstacle.Command(draft.ref(), 1, TREE)),
+            operation(site.removeObstacle, RemoveObstacle.Command(draft.ref(), 1)),
+            operation(site.bringBackObstacle, BringBackObstacle.Command(draft.ref(), 1)),
             operation(site.undo, draft.ref()),
             operation(site.redo, draft.ref()),
             operation(site.checkObstacles, draft.ref()),
             operation(site.discard, draft.ref()),
             operation(site.confirm, draft.ref()),
+            operation(site.remove, RemoveSite.Command(confirmed.id, confirmed.version, draft.id)),
         )
 
     @Test
@@ -163,8 +170,18 @@ class SiteFollowsItsProjectTest {
         }
 
     private companion object {
-        /** An upload is for no project yet: the import that names it is refused instead. */
-        val NAME_NO_PROJECT = listOf(StartLandFileUpload::class.simpleName!!, GetLandFileLimits::class.simpleName!!)
+        /**
+         * An upload is for no project yet: the import that names it is refused
+         * instead. The obstacle types are the same for every project.
+         */
+        val NAME_NO_PROJECT =
+            listOf(
+                StartLandFileUpload::class,
+                GetLandFileLimits::class,
+                ListObstacleTypes::class,
+                CheckDrawnShape::class,
+            ).map { it.simpleName!! }
+        val TREE = PointShape(Position(75.0, 25.0))
         val EVERYWHERE = Selection.MapArea(Position(-180.0, -90.0), Position(180.0, 90.0))
     }
 }

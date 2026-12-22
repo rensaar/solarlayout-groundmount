@@ -561,10 +561,10 @@ paths:
                     marksOff: []
                     joinable: false
                     factsTaken:
-                      - type: tree
-                        facts: [height]
                       - type: building
-                        facts: [height]
+                        facts: []
+                      - type: water-body
+                        facts: []
                       - type: stream
                         facts: [width]
                       - type: canal
@@ -574,7 +574,7 @@ paths:
                       - type: transmission-line
                         facts: [line-voltage, line-current]
                       - type: other
-                        facts: [height]
+                        facts: []
                     blockers: []
                     notices: [line-to-check]
                     defects: []
@@ -599,6 +599,14 @@ paths:
                         facts: [height]
                       - type: building
                         facts: [height]
+                      - type: water-body
+                        facts: []
+                      - type: stream
+                        facts: []
+                      - type: canal
+                        facts: []
+                      - type: road
+                        facts: []
                       - type: transmission-line
                         facts: [line-voltage, line-current]
                       - type: other
@@ -629,6 +637,14 @@ paths:
                         facts: [height]
                       - type: building
                         facts: [height]
+                      - type: water-body
+                        facts: []
+                      - type: stream
+                        facts: []
+                      - type: canal
+                        facts: []
+                      - type: road
+                        facts: []
                       - type: transmission-line
                         facts: [line-voltage, line-current]
                       - type: other
@@ -761,14 +777,20 @@ paths:
                     marksOff: []
                     joinable: false
                     factsTaken:
-                      - type: tree
-                        facts: [height]
                       - type: building
-                        facts: [height]
+                        facts: []
+                      - type: water-body
+                        facts: []
+                      - type: stream
+                        facts: [width]
+                      - type: canal
+                        facts: [width]
+                      - type: road
+                        facts: [width]
                       - type: transmission-line
                         facts: [line-voltage, line-current]
                       - type: other
-                        facts: [height]
+                        facts: []
                     blockers: []
                     notices: [line-to-check]
                     defects: []
@@ -787,6 +809,14 @@ paths:
                         facts: [height]
                       - type: building
                         facts: [height]
+                      - type: water-body
+                        facts: []
+                      - type: stream
+                        facts: []
+                      - type: canal
+                        facts: []
+                      - type: road
+                        facts: []
                       - type: transmission-line
                         facts: [line-voltage, line-current]
                       - type: other
@@ -2443,7 +2473,6 @@ paths:
           $ref: "#/components/schemas/SiteImportId"
     post:
       operationId: addObstacle
-      x-internal: true
       tags:
         - site-obstacles
       summary: Add an obstacle
@@ -2519,7 +2548,6 @@ paths:
           minimum: 1
     post:
       operationId: redrawObstacle
-      x-internal: true
       tags:
         - site-obstacles
       summary: Move or redraw an obstacle
@@ -2594,7 +2622,6 @@ paths:
           minimum: 1
     post:
       operationId: removeObstacle
-      x-internal: true
       tags:
         - site-obstacles
       summary: Remove an obstacle
@@ -2659,7 +2686,6 @@ paths:
           minimum: 1
     post:
       operationId: bringBackObstacle
-      x-internal: true
       tags:
         - site-obstacles
       summary: Bring back a removed obstacle
@@ -3363,7 +3389,6 @@ paths:
   /v1/obstacle-types:
     get:
       operationId: listObstacleTypes
-      x-internal: true
       tags:
         - site-obstacles
       summary: List the obstacle types
@@ -3444,7 +3469,6 @@ paths:
           $ref: "#/components/schemas/ObstacleType"
     post:
       operationId: checkDrawnShape
-      x-internal: true
       tags:
         - site-obstacles
       summary: Check a shape while it is drawn
@@ -3510,7 +3534,6 @@ paths:
           $ref: "#/components/schemas/SiteId"
     delete:
       operationId: removeSite
-      x-internal: true
       tags:
         - sites
       summary: Remove a site
@@ -3534,7 +3557,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "409":
           description: >-
-            The project is archived (project-archived), a design uses a revision of the site (site-in-use), or a draft is open that discards does not name (draft-not-named).
+            The project is archived (project-archived), or a draft is open that discards does not name (draft-not-named).
           content:
             application/problem+json:
               schema:
@@ -4440,11 +4463,12 @@ components:
     MarkOffCause:
       type: string
       description: >-
-        Why a shape cannot take a mark, as for a shape that is not a candidate. point-not-plot: a point is not a plot. joined-not-obstacle: a shape joined from other shapes makes a plot only. only-left-out: it can only be left out (Q56).
+        Why a shape cannot take a mark, as for a shape that is not a candidate. point-not-plot: a point is not a plot. joined-not-obstacle: a shape joined from other shapes makes a plot only. only-left-out: it can only be left out (Q56). not-that-type: it can be an obstacle, but not of the type asked for, such as a point as a road. Only a mark with a type passes shapes over for it, so it is never in marksOff.
       enum:
         - point-not-plot
         - joined-not-obstacle
         - only-left-out
+        - not-that-type
     MarkOff:
       type: object
       description: >-
@@ -4709,8 +4733,7 @@ components:
           $ref: "#/components/schemas/SiteImport"
         passedOver:
           type: array
-          description: >-
-            The shapes of the selection that could not take the mark, 1 item for each cause. Empty when each took it. A shape that can be an obstacle but not of the type asked for, such as a point as a road, is passed over too, with the cause not-that-type. That cause joins the list of causes together with the code that sends it.
+          description: The shapes of the selection that could not take the mark, 1 item for each cause. Empty when each took it.
           items:
             $ref: "#/components/schemas/PassedOver"
     ShapesInMapArea:

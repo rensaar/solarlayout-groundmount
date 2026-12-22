@@ -1,19 +1,20 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { Button, FormSection } from "@rensaar/ui";
 import {
   createProject,
   type ProjectFormErrors,
 } from "@/app/(app)/projects/actions";
-import { NO_TEXT } from "@/application/projects/sections";
+import { NO_TEXT, isChanged } from "@/application/projects/sections";
+import { Link, useUnsaved } from "@/components/leaving";
 import { messages } from "@/lib/messages";
 import { ContractFields, DetailsFields, NotSavedAlert } from "./project-fields";
 import { useStartIn } from "./use-start-in";
 
 const m = messages.projects.create;
 const f = messages.projects.form;
+const l = messages.leave;
 
 /**
  * A new project: its basic information and its contract, with 1 button for
@@ -26,7 +27,15 @@ export function NewProjectForm() {
   const [errors, setErrors] = useState<ProjectFormErrors>();
   const [pending, startTransition] = useTransition();
   const key = useRef<string | null>(null);
+  const [resets, setResets] = useState(0);
   const nameField = useStartIn(true);
+  const typed =
+    isChanged("details", text, NO_TEXT) || isChanged("contract", text, NO_TEXT);
+  useUnsaved(typed ? { ...l.create, action: l.action } : undefined, () => {
+    setText(NO_TEXT);
+    setErrors(undefined);
+    setResets((n) => n + 1);
+  });
 
   function create() {
     startTransition(async () => {
@@ -69,7 +78,8 @@ export function NewProjectForm() {
           title={f.contract.title}
           description={f.contract.body}
         >
-          <ContractFields {...fields} />
+          {/* A new field after leaving: it drops text that is not a number. */}
+          <ContractFields key={resets} {...fields} />
         </FormSection>
       </div>
       <div className="flex flex-col-reverse gap-2 tablet:flex-row tablet:justify-end">

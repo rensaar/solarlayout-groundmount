@@ -317,7 +317,7 @@ Every test must fail for a reason a user or the business would care about. Tests
 **Rules:**
 
 - **No tests of trivial code:** getters, data classes, mappers without logic, framework behaviour, UI label text or snapshot tests of markup.
-- **Mutation testing** (Pitest) on domain modules only, run nightly, to prove that tests detect broken logic.
+- **Mutation testing** (Pitest) on domain modules only, run by hand, to prove that tests detect broken logic.
 - **Test data builders** per aggregate, in a test fixtures source set; no shared mutable fixtures.
 - **Flaky tests are fixed or deleted** within 1 working day; no retry-until-green in CI.
 - **Architecture tests** (next section) are part of the test suite and fail the build.
@@ -345,7 +345,7 @@ The build, not memory or goodwill, keeps the architecture intact. Each rule belo
 
 - Only changed modules and their dependents are built and tested; Gradle build cache and configuration cache on.
 - Testcontainers reused within a CI job; 1 Postgres container per job.
-- End-to-end tests and mutation testing run on main and nightly, not on every pull request.
+- End-to-end tests run on main, not on every pull request. Mutation testing is run by hand. No check runs nightly.
 - Target: a pull request build under 10 minutes.
 
 **Working agreement:** trunk-based development with short-lived branches, every change by pull request, and 1 ADR per significant decision, stored in the repository.
@@ -461,7 +461,7 @@ solarlayout-groundmount/
 
 ## Architecture decision records
 
-20 decisions are accepted. Each becomes a separate ADR file in the repository, with context, decision, alternatives and consequences.
+The first 20 decisions, and ADR 050, which binds all later work. Each is an ADR file in the repository, with context, decision, alternatives and consequences. [`docs/adr/`](../adr/README.md) lists them all.
 
 | ADR | Decision                                                                                                                                    | Main alternative rejected                             |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
@@ -485,6 +485,7 @@ solarlayout-groundmount/
 | 018 | REST contract-first with OpenAPI 3.1, RFC 9457 errors, ETags, idempotency keys, cursor pagination                                           | Code-first API                                        |
 | 019 | `@rensaar/ui` as the only UI source; Rensaar Voice V1 on every product surface, enforced by `make verify`                                   | Guidelines without enforcement                        |
 | 020 | Local-first build in 10 phases; 1 verify command enforced by a pre-push hook; CI, infrastructure and deployment last                        | CI and cloud environments from day one                |
+| 050 | [Time and memory have limits that every algorithm keeps](../adr/050-time-and-memory-have-limits.md): growth of n log n, 1 GB of heap        | A guide only; tests of speed at the largest size      |
 
 ## Deferred decisions and open items
 

@@ -1,6 +1,6 @@
 import "server-only";
 import * as commands from "@/application/site/commands";
-import type { DraftRef } from "@/application/site/ports";
+import type { DraftRef, Removal } from "@/application/site/ports";
 import type { ListFilter } from "@/application/site/queries";
 import * as queries from "@/application/site/queries";
 import type {
@@ -170,4 +170,8 @@ export async function confirmImport(draft: DraftRef) {
 
 export async function discardImport(draft: DraftRef) {
   return commands.discard(await site(), draft);
+}
+
+export async function removeSite(removal: Removal) {
+  return commands.remove(await site(), removal);
 }

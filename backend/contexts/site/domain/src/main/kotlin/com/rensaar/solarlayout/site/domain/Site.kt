@@ -34,6 +34,7 @@ data class ConfirmedObstacle(
     val name: String,
     val shape: Shape,
     val facts: ObstacleFacts,
+    val origin: Origin = Origin.FILE,
 )
 
 /** What a confirmed draft gives to a site: its next plots and obstacles, and where they came from. */
@@ -74,7 +75,11 @@ data class SiteRevision(
     /** The areas of the plots added up, so land that they share counts for each of them (Q28). */
     val sumOfPlotAreas: Area get() = Area(plots.sumOf { it.area.squareMetres })
 
-    /** Whether 2 plots share land, more than an error of drawing (A30). */
+    /**
+     * Whether 2 plots share land, more than an error of drawing (A30). It
+     * compares each plot with each other one, because a site has few plots:
+     * 400 of them took about 0.05 s.
+     */
     val plotsShareLand: Boolean
         get() {
             val drawn = plots.map { plane.polygonOf(it.shape) }
@@ -110,16 +115,38 @@ data class RevisedSite(
     val revision: SiteRevision,
 )
 
+/** The states of a site (lifecycle.md). A removed site never changes again, and its revisions are kept (ADR 049). */
+enum class SiteState { ACTIVE, REMOVED }
+
 /** The land available to 1 project. It decides which revision comes next, and holds no land itself. */
 data class Site(
     val id: SiteId,
     val tenantId: TenantId,
     val projectId: ProjectId,
+    val state: SiteState,
     val currentRevision: Int,
     val version: Long,
     val createdAt: Instant,
     val updatedAt: Instant,
 ) {
+    private fun refuseIfRemoved() {
+        if (state == SiteState.REMOVED) throw SiteRemoved(id)
+    }
+
+    /**
+     * The site, removed. Its project's [openDraft] ends with it, so the person
+     * must have been told of that draft: [toldOf] names it (A105).
+     */
+    fun remove(
+        openDraft: SiteImportId?,
+        toldOf: SiteImportId?,
+        at: Instant,
+    ): Site {
+        refuseIfRemoved()
+        if (openDraft != null && openDraft != toldOf) throw DraftNotNamed(openDraft)
+        return copy(state = SiteState.REMOVED, updatedAt = at)
+    }
+
     /** The site with [land] as its next revision. Land without an ID gets a new one from [ids]. */
     fun revise(
         land: ConfirmedLand,
@@ -127,6 +154,7 @@ data class Site(
         timeZones: TimeZones,
         at: Instant,
     ): RevisedSite {
+        refuseIfRemoved()
         val measured = Land(land.plots.map { it.shape })
         val number = nextRevision
         val revision =
@@ -134,7 +162,10 @@ data class Site(
                 siteId = id,
                 number = number,
                 plots = land.plots.map { it.measuredOn(measured.plane, it.id ?: PlotId.next(ids)) },
-                obstacles = land.obstacles.map { Obstacle(it.id ?: ObstacleId.next(ids), it.name, it.shape, it.facts) },
+                obstacles =
+                    land.obstacles.map {
+                        Obstacle(it.id ?: ObstacleId.next(ids), it.name, it.shape, it.facts, it.origin)
+                    },
                 centroid = measured.centroid,
                 timeZone = timeZones.at(measured.centroid),
                 area = measured.area,
@@ -149,17 +180,27 @@ data class Site(
 /** The number that the site's next revision gets: 1 for a project that has no site (B4). */
 val Site?.nextRevision: Int get() = (this?.currentRevision ?: 0) + 1
 
+/** The site is removed, so nothing about it changes (ADR 049). */
+class SiteRemoved(
+    val siteId: SiteId,
+) : RuntimeException("The site is removed: $siteId")
+
+/** A removal would end [importId], a draft that the person was not told of (A105). */
+class DraftNotNamed(
+    val importId: SiteImportId,
+) : RuntimeException("The removal does not name the open draft: $importId")
+
 /** A project already has a site, so a second is refused (ADR 040). */
 class ProjectHasSite(
     val projectId: ProjectId,
 ) : RuntimeException("The project has a site: $projectId")
 
-/** Adds the first site to a project: a project has at most 1 (ADR 040). */
+/** Adds a site to a project: a project has at most 1 that is not removed (ADR 040, ADR 049). */
 class NewSites(
     private val ids: IdGenerator,
     private val timeZones: TimeZones,
 ) {
-    /** A new site at revision 1, unless the project has an [existing] one. */
+    /** A new site at revision 1, unless the project has an [existing] one that is not removed. */
     fun add(
         tenantId: TenantId,
         projectId: ProjectId,
@@ -167,12 +208,13 @@ class NewSites(
         land: ConfirmedLand,
         at: Instant,
     ): RevisedSite {
-        if (existing != null) throw ProjectHasSite(projectId)
+        if (existing?.state == SiteState.ACTIVE) throw ProjectHasSite(projectId)
         val site =
             Site(
                 SiteId.next(ids),
                 tenantId,
                 projectId,
+                SiteState.ACTIVE,
                 currentRevision = 0,
                 version = 0,
                 createdAt = at,

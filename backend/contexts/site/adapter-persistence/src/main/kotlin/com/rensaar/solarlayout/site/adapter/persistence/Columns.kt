@@ -8,6 +8,8 @@ import com.rensaar.solarlayout.site.domain.AreaShape
 import com.rensaar.solarlayout.site.domain.Defect
 import com.rensaar.solarlayout.site.domain.DefectKind
 import com.rensaar.solarlayout.site.domain.DefectState
+import com.rensaar.solarlayout.site.domain.DraftFacts
+import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.LandId
 import com.rensaar.solarlayout.site.domain.LineCurrent
 import com.rensaar.solarlayout.site.domain.LineShape
@@ -117,20 +119,36 @@ class FactColumns(
     @Enumerated(EnumType.STRING) @Column(name = "line_current") var lineCurrent: LineCurrent?,
     @Column(name = "height_m") var heightMetres: Double?,
     @Column(name = "width_m") var widthMetres: Double?,
+    @Column(name = "canopy_width_m") var canopyWidthMetres: Double?,
 ) {
-    val type get() = kind?.let { ObstacleType.of(it, lineVoltageVolts?.let(::Voltage), lineCurrent) }
-    val height get() = heightMetres?.let(::Length)
-    val width get() = widthMetres?.let(::Length)
+    private val type get() = kind?.let { ObstacleType.of(it, lineVoltageVolts?.let(::Voltage), lineCurrent) }
+    private val height get() = heightMetres?.let(::Length)
+    private val width get() = widthMetres?.let(::Length)
+    private val canopyWidth get() = canopyWidthMetres?.let(::Length)
 
     /** The facts of a confirmed obstacle, which has a type. */
-    fun toFacts() = ObstacleFacts(checkNotNull(type), height, width)
+    fun toFacts() = ObstacleFacts(checkNotNull(type), height, width, canopyWidth)
+
+    fun toDraftFacts() = DraftFacts(type, height, width, canopyWidth)
 
     companion object {
-        fun of(
+        fun of(facts: ObstacleFacts) = of(facts.type, facts.height, facts.width, facts.canopyWidth)
+
+        fun of(shape: DraftShape) = of(shape.type, shape.height, shape.width, shape.canopyWidth)
+
+        private fun of(
             type: ObstacleType?,
             height: Length?,
             width: Length?,
-        ) = FactColumns(type?.kind, type?.lineVoltage?.volts, type?.lineCurrent, height?.metres, width?.metres)
+            canopyWidth: Length?,
+        ) = FactColumns(
+            type?.kind,
+            type?.lineVoltage?.volts,
+            type?.lineCurrent,
+            height?.metres,
+            width?.metres,
+            canopyWidth?.metres,
+        )
     }
 }
 

@@ -6,6 +6,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.BuildableAreaPreview
 import com.rensaar.solarlayout.site.adapter.web.api.BuildableAreaPreviewArea
 import com.rensaar.solarlayout.site.adapter.web.api.Download
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleArea
+import com.rensaar.solarlayout.site.adapter.web.api.ObstacleCanopyWidth
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleHeight
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleLength
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleWidth
@@ -108,6 +109,7 @@ private fun Obstacle.toResponse(
     lineVoltage = facts.type.lineVoltage?.toResponse(),
     lineCurrent = facts.type.lineCurrent?.let { ApiLineCurrent.valueOf(it.name) },
     width = facts.width?.let { ObstacleWidth(it.metres, ObstacleWidth.Unit.M) },
+    canopyWidth = facts.canopyWidth?.let { ObstacleCanopyWidth(it.metres, ObstacleCanopyWidth.Unit.M) },
     area = revision.areaOf(this)?.let { ObstacleArea(it.squareMetres, ObstacleArea.Unit.M2) },
     length = revision.lengthOf(this)?.let { ObstacleLength(it.metres, ObstacleLength.Unit.M) },
 )

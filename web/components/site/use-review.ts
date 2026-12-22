@@ -4,10 +4,12 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { draftShapes } from "@/application/site/shapes";
 import type { Review } from "@/application/site/view";
+import type { SiteShape } from "@solarlayout/ui/site/site-map";
 import type { SiteImport } from "@/domain/site";
 import { rereadReview } from "@/app/(app)/projects/site-actions";
 
@@ -25,6 +27,8 @@ const lastSeen = new Map<string, number>();
 export function useReview({ now: first, geometry }: Review) {
   const router = useRouter();
   const [now, setNow] = useState(first);
+  /** What was read last. The page may not show it yet. */
+  const latest = useRef(first);
   const { import: draft, facts } = now;
   const { id, startedFrom } = draft;
 
@@ -43,7 +47,9 @@ export function useReview({ now: first, geometry }: Review) {
       // A draft that closed meanwhile has no review: the page sends the person on.
       if (current?.state !== "draft") return router.refresh();
       lastSeen.set(id, current.version);
-      startTransition(() => setNow({ ...next, import: current }));
+      const read = { ...next, import: current };
+      latest.current = read;
+      startTransition(() => setNow(read));
     },
     [id, startedFrom, router],
   );
@@ -61,6 +67,12 @@ export function useReview({ now: first, geometry }: Review) {
     () => new Map(shapes.map((it) => [it.id, it])),
     [shapes],
   );
+  /** The [shape] as the last answer left it, for a change that sends what it leaves alone too. */
+  const shapeNow = (shape: SiteShape): SiteShape => {
+    const { facts, import: draft } = latest.current;
+    const read = draftShapes(geometry, facts, draft.overlaps);
+    return read.find((it) => it.id === shape.id) ?? shape;
+  };
   const factsById = useMemo(
     () => Object.fromEntries(facts.shapes.map((it) => [String(it.place), it])),
     [facts],
@@ -79,6 +91,7 @@ export function useReview({ now: first, geometry }: Review) {
     shapes,
     /** Each shape, by its id on the map. */
     byId,
+    shapeNow,
     /** Each shape's facts, by its id on the map. */
     facts: factsById,
     /** The parts of each boundary that crosses itself, by its id on the map. */

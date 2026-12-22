@@ -14,8 +14,9 @@ import { parse } from "yaml";
 // /v1/projects/{projectId}, answers its example for any value. Where the
 // parameter's own example has the name of a response's example, that value gets
 // that response. A project can also be changed, so that a test can save twice or
-// archive it: see `change`. Anything else is a 404 problem. Run by Playwright
-// (playwright.config.ts) with node's type stripping.
+// archive it: see `change`. Its site can be removed, and its draft discarded:
+// see `end`. An import's undo is refused. Anything else is a 404 problem. Run by
+// Playwright (playwright.config.ts) with node's type stripping.
 
 type Content = {
   example?: unknown;
@@ -112,6 +113,52 @@ function change(
   return next;
 }
 
+// The sites and drafts that a test ended, by project. A project's site and
+// draft carry the project's ID with their own prefix, so 1 test's removal
+// leaves the others' sites.
+const ended = new Set<string>();
+
+const END =
+  /^\/v1\/(?:sites\/(site)|site-imports\/(simp))_([^/]+?)(\/discard)?$/;
+
+/**
+ * Removes a site, or discards a draft. A site's open draft goes with it, and
+ * the request has to name it (ADR 049).
+ */
+function end(path: string, named: string | null): number | undefined {
+  const [, site, , id] = END.exec(path) ?? [];
+  if (id === undefined) return undefined;
+  const draft = `simp_${id}`;
+  if (site !== undefined && !ended.has(draft) && named !== draft) return 409;
+  ended.add(draft);
+  if (site !== undefined) ended.add(`site_${id}`);
+  return 204;
+}
+
+/** The draft that a new import of a project opens. */
+const draftStartedBy = (path: string) =>
+  path.replace(/^\/v1\/projects\/prj_([^/]+)\/site-imports$/, "simp_$1");
+
+/** A project's site or imports, under IDs of its own, as `end` left them. */
+function landAt(path: string, example?: Example): Example | null | undefined {
+  const [, id, part] =
+    /^\/v1\/projects\/prj_([^/]+)\/(site|site-imports)$/.exec(path) ?? [];
+  if (id === undefined || example === undefined) return example;
+  if (part === "site")
+    return ended.has(`site_${id}`)
+      ? null
+      : { ...example, body: { ...(example.body as object), id: `site_${id}` } };
+  const { items } = example.body as { items: object[] };
+  return {
+    ...example,
+    body: {
+      items: ended.has(`simp_${id}`)
+        ? []
+        : items.map((item) => ({ ...item, id: `simp_${id}` })),
+    },
+  };
+}
+
 /** The archived projects are the ones that the tests archived. */
 const archivedPage = (): Example => ({
   type: "application/json",
@@ -163,7 +210,7 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
     example =
       path === "/v1/projects" && url.searchParams.get("state") === "archived"
         ? archivedPage()
-        : exampleAt(path);
+        : (landAt(path, exampleAt(path)) ?? undefined);
   else if (project !== undefined && now !== undefined) {
     let sent = "";
     for await (const chunk of request) sent += String(chunk);
@@ -179,7 +226,17 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
     if (typeof next === "string") return problem(409, next);
     if (next === null) return response.writeHead(204).end();
     example = next;
+  } else if (method === "POST" && ended.delete(draftStartedBy(path))) {
+    // Another person's import: the test does not read the answer.
+    return response.writeHead(201).end();
+  } else {
+    const status = end(path, url.searchParams.get("discards"));
+    if (status === 409) return problem(409, "Draft not named");
+    if (status !== undefined) return response.writeHead(status).end();
   }
+  // An import's changes are refused, as when someone else changed it first.
+  if (method === "POST" && /^\/v1\/site-imports\/[^/]+\/undo$/.test(path))
+    return problem(412, "Precondition failed");
   if (example === undefined) return problem(404, "Not found");
   response.writeHead(200, { "content-type": example.type });
   response.end(JSON.stringify(example.body));

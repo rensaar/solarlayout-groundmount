@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Field, Select } from "@rensaar/ui";
 import {
   type ObstacleGroup,
@@ -8,10 +8,7 @@ import {
   type StepPanelProps,
   useWizardSize,
 } from "@solarlayout/ui/site/import-wizard";
-import {
-  ObstacleFacts,
-  type ShapeFacts,
-} from "@solarlayout/ui/site/shape-details";
+import { ObstacleFacts } from "@solarlayout/ui/site/shape-details";
 import { type ShapeChoosing, ShapeList } from "@solarlayout/ui/site/shape-list";
 import type { ObstacleType, SiteShape } from "@solarlayout/ui/site/site-map";
 import { fill, plural } from "@/application/projects/view";
@@ -71,11 +68,6 @@ export function useObstacles(w: Wizard): Stage & {
     [],
   );
   const [cleared, setCleared] = useChoice<readonly string[]>(draft.version, []);
-  /** What was typed and is on its way: a change sends every fact of the obstacle. */
-  const unsaved = useRef<{ id?: string; facts: ShapeFacts; waiting: number }>({
-    facts: {},
-    waiting: 0,
-  });
   const isFree = (id: string) => {
     const use = w.byId.get(id)?.use;
     return use !== "plot" && use !== "obstacle";
@@ -154,27 +146,16 @@ export function useObstacles(w: Wizard): Stage & {
             key={shape.id}
             words={words}
             shapes={[shape]}
-            onChange={(changed) => {
-              const now = unsaved.current;
-              const before =
-                now.id === shape.id && now.waiting > 0 ? now.facts : {};
-              const sent = { ...before, ...changed };
-              unsaved.current = {
-                id: shape.id,
-                facts: sent,
-                waiting: now.waiting + 1,
-              };
-              w.change(async (version) => {
-                const step = await describeShape({
+            onChange={(changed) =>
+              w.change((version) =>
+                describeShape({
                   ...w.ref,
                   version,
                   place: Number(shape.id),
-                  ...descriptionOf(shape, sent),
-                });
-                unsaved.current.waiting -= 1;
-                return step;
-              });
-            }}
+                  ...descriptionOf(w.shapeNow(shape), changed),
+                }),
+              )
+            }
           />
         </StepPanel>
       ),

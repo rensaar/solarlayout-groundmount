@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import {
   buildableShown,
   formatArea,
+  mayChangeSite,
   revisionsShown,
   siteShapes,
 } from "@/application/site/view";
@@ -50,13 +51,13 @@ async function Site({
   const { site, revision, revisions, preview } = page;
   return (
     <SiteView
-      projectId={projectId}
+      project={{ id: projectId, name: project.name }}
       description={fill(messages.site.page.description, {
         project: project.name,
         revision: revision.number,
         area: formatArea(revision.area),
       })}
-      siteId={site.id}
+      site={{ id: site.id, version: site.version }}
       shapes={siteShapes(revision)}
       area={revision.area.value}
       sumOfPlotAreas={
@@ -71,6 +72,7 @@ async function Site({
       limit={limit}
       inProgress={inProgress}
       archived={project.state === "archived"}
+      mayChange={mayChangeSite(me.permissions)}
     />
   );
 }

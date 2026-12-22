@@ -31,8 +31,9 @@ data class CheckedBoundary(
 /** The facts of an obstacle in a draft, where each may be missing. */
 data class DraftFacts(
     val type: ObstacleType?,
-    val height: Length?,
-    val width: Length?,
+    val height: Length? = null,
+    val width: Length? = null,
+    val canopyWidth: Length? = null,
 )
 
 /** What a change did to the shape at [place]. What it did not touch is null. */
@@ -43,6 +44,7 @@ data class ShapeChange(
     val facts: BeforeAndAfter<DraftFacts>? = null,
     val boundary: BeforeAndAfter<CheckedBoundary>? = null,
     val match: BeforeAndAfter<Match?>? = null,
+    val redrawn: BeforeAndAfter<Shape?>? = null,
 ) {
     internal fun reversed() =
         ShapeChange(
@@ -52,6 +54,7 @@ data class ShapeChange(
             facts?.reversed(),
             boundary?.reversed(),
             match?.reversed(),
+            redrawn?.reversed(),
         )
 
     internal companion object {
@@ -67,27 +70,26 @@ data class ShapeChange(
                 facts = BeforeAndAfter.of(before.draftFacts, after.draftFacts),
                 boundary = BeforeAndAfter.of(before.checkedBoundary, after.checkedBoundary),
                 match = BeforeAndAfter.of(before.match, after.match),
+                redrawn = BeforeAndAfter.of(before.redrawn, after.redrawn),
             )
         }
     }
 }
 
-private val DraftShape.draftFacts get() = DraftFacts(type, height, width)
+/** What is known of it as an obstacle. */
+val DraftShape.draftFacts get() = DraftFacts(type, height, width, canopyWidth)
 
 private val DraftShape.checkedBoundary get() = CheckedBoundary(repaired, defects)
 
 private fun DraftShape.after(change: ShapeChange): DraftShape {
-    val facts = change.facts.afterOr(draftFacts)
     val boundary = change.boundary.afterOr(checkedBoundary)
-    return copy(
+    return withFacts(change.facts.afterOr(draftFacts)).copy(
         name = change.name.afterOr(name),
         mark = change.mark.afterOr(mark),
-        type = facts.type,
-        height = facts.height,
-        width = facts.width,
         repaired = boundary.repaired,
         defects = boundary.defects,
         match = change.match.afterOr(match),
+        redrawn = change.redrawn.afterOr(redrawn),
     )
 }
 
@@ -100,7 +102,7 @@ data class DraftChange(
     val action: UserAction,
     /** The shapes that it touched, in the file's order. */
     val shapes: List<ShapeChange>,
-    /** The shapes that it added after the others, such as a joined plot. */
+    /** The shapes that it added after the others, such as a joined plot or an obstacle added by hand. */
     val added: List<DraftShape>,
     val suggestedOutlines: BeforeAndAfter<List<SuggestedOutline>>?,
     val obstaclesChecked: BeforeAndAfter<Boolean>?,

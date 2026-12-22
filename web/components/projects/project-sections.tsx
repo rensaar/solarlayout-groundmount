@@ -13,7 +13,9 @@ import {
   withSection,
   type Section,
 } from "@/application/projects/sections";
-import { useNotify } from "@/components/notices";
+import { fill } from "@/application/projects/view";
+import { useLeaving, useUnsaved } from "@/components/leaving";
+import { notify } from "@/components/notices";
 import type { Project, ProjectField } from "@/domain/project";
 import { messages } from "@/lib/messages";
 import { ContractFields, DetailsFields, NotSavedAlert } from "./project-fields";
@@ -22,6 +24,18 @@ import { useStartIn } from "./use-start-in";
 
 const m = messages.projects.edit;
 const f = messages.projects.form;
+const l = messages.leave;
+
+/** What leaving loses, by the names of the sections with changes. */
+function lost(
+  words: { one: string; both: string },
+  changed: Section[],
+): string {
+  const [first = "", second] = changed.map((section) => f[section].title);
+  return second === undefined
+    ? fill(words.one, { section: first })
+    : fill(words.both, { first, second });
+}
 
 const SAVE = { details: updateDetails, contract: updateContract };
 
@@ -48,8 +62,8 @@ export function ProjectSections({
   const [discards, setDiscards] = useState(0);
   const [pending, startTransition] = useTransition();
   const nameField = useStartIn(startInName);
-  const notify = useNotify();
   const refuse = useRefuse();
+  const { leave } = useLeaving();
 
   const saved = textOf(current);
   // The page stays while the person is elsewhere, and can get a newer project
@@ -95,6 +109,23 @@ export function ProjectSections({
     setDiscards((n) => n + 1);
   }
 
+  const changed = (["details", "contract"] as const).filter((section) =>
+    isChanged(section, text, saved),
+  );
+  useUnsaved(
+    changed.length > 0
+      ? { title: l.title, text: lost(l, changed), action: l.action }
+      : undefined,
+    () => changed.forEach(discard),
+  );
+
+  const reload = () =>
+    leave(() => window.location.reload(), {
+      title: l.reload.title,
+      text: lost(l.reload, changed),
+      action: l.reload.action,
+    });
+
   const sectionProps = (section: Section) => ({
     id: section,
     refused: refused[section],
@@ -102,6 +133,7 @@ export function ProjectSections({
     saving: pending && sent === section,
     onSave: () => save(section),
     onDiscard: () => discard(section),
+    onReload: reload,
   });
   const fieldProps = (section: Section) => ({
     text,
@@ -131,6 +163,7 @@ function EditSection({
   saving,
   onSave,
   onDiscard,
+  onReload,
   children,
 }: {
   id: Section;
@@ -139,6 +172,7 @@ function EditSection({
   saving: boolean;
   onSave: () => void;
   onDiscard: () => void;
+  onReload: () => void;
   children: ReactNode;
 }) {
   const section = useRef<HTMLElement>(null);
@@ -173,7 +207,7 @@ function EditSection({
           errors={refused.errors}
           actions={
             refused.stale ? (
-              <Button size="sm" onClick={() => window.location.reload()}>
+              <Button size="sm" onClick={onReload}>
                 {m.reload}
               </Button>
             ) : undefined

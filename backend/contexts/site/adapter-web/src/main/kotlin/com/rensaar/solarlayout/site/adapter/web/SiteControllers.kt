@@ -34,6 +34,7 @@ import com.rensaar.solarlayout.site.application.ListShapesInMapArea
 import com.rensaar.solarlayout.site.application.ListSiteChanges
 import com.rensaar.solarlayout.site.application.ListSiteImports
 import com.rensaar.solarlayout.site.application.ListSiteRevisions
+import com.rensaar.solarlayout.site.application.RemoveSite
 import com.rensaar.solarlayout.site.application.SiteOverview
 import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.application.StartLandFileUpload
@@ -246,6 +247,16 @@ class SitesController(
 ) : SitesApi {
     override fun getProjectSite(projectId: String): ResponseEntity<ApiSite> =
         ok(site.getSite(CurrentActor.get(), ProjectId.parse(projectId)))
+
+    override fun removeSite(
+        ifMatch: String,
+        siteId: String,
+        discards: String?,
+    ): ResponseEntity<Unit> {
+        val toldOf = discards?.let(SiteImportId::parse)
+        site.remove(CurrentActor.get(), RemoveSite.Command(SiteId.parse(siteId), ETags.versionIn(ifMatch), toldOf))
+        return ResponseEntity.noContent().build()
+    }
 
     override fun listSiteRevisions(
         siteId: String,
