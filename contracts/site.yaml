@@ -23,6 +23,8 @@ tags:
     description: Start a draft from a land file or from the current revision, and read it.
   - name: site-review
     description: Review a draft, then confirm or discard it.
+  - name: site-obstacles
+    description: Add, redraw and remove obstacles by hand, without a file.
   - name: site-undo
     description: Undo what the user did in a draft, and bring it back.
   - name: site-outlines
@@ -167,7 +169,7 @@ paths:
         - site-imports
       summary: Start a site import
       description: >-
-        Starts a draft to review, from 1 of 2 things. From an uploaded KML or KMZ file: the file must be an upload of the tenant's (POST /v1/sites/uploads), and 1 that cannot be read, or that holds no point, line or area, makes no draft. When the project has a site, the file's shapes are matched with its plots and obstacles. From the site's current revision, without a file: only names and obstacle facts can then change, and a project without a site gets 404. A project has at most 1 change in progress (ADR 043), so while it has a draft, a second is refused with 409. The response is a summary; the shapes have their own addresses. Needs site:manage.
+        Starts a draft to review, from 1 of 2 things. From an uploaded KML or KMZ file: the file must be an upload of the tenant's (POST /v1/sites/uploads), and 1 that cannot be read, or that holds no point, line or area, makes no draft. When the project has a site, the file's shapes are matched with its plots and obstacles. From the site's current revision, without a file: names and obstacle facts can then change, and obstacles can be added, redrawn and removed by hand, but no plot changes, and a project without a site gets 404. A project has at most 1 change in progress (ADR 043), so while it has a draft, a second is refused with 409. The response is a summary; the shapes have their own addresses. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IdempotencyKey"
       requestBody:
@@ -188,7 +190,7 @@ paths:
                       unit: m
                     surveyDate: "2026-11-30"
               fromCurrentRevision:
-                summary: Without a file, to change names and facts
+                summary: Without a file, to change names, facts and obstacles
                 value:
                   fromCurrentRevision: true
       responses:
@@ -2461,6 +2463,275 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         default:
           $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/obstacles:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+    post:
+      operationId: addObstacle
+      tags:
+        - site-obstacles
+      summary: Add an obstacle
+      description: >-
+        Adds an obstacle drawn by hand to a draft that started from the current revision. It gets a name from its type and the next free number, such as Tree 1, and each fact that it takes at its start, as GET /v1/obstacle-types gives them. It may lie anywhere. It is 1 change to undo. If-Match makes a retry safe, so it takes no Idempotency-Key. Needs site:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DrawObstacle"
+            example:
+              type: tree
+              geometry:
+                type: Point
+                coordinates: [75.9141, 17.6612]
+      responses:
+        "200":
+          description: The import's summary after the change, and where the new obstacle is.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddedObstacle"
+              examples:
+                tree:
+                  $ref: "#/components/examples/AddedTree"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed), or started from a file (import-from-a-file).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), the type is not drawn that way (cannot-be-that), or the shape cannot be used (shape-not-usable).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ReviewProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/shapes/{place}/redraw:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+      - name: place
+        in: path
+        required: true
+        description: The obstacle's place among the draft's shapes, from 1.
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+    post:
+      operationId: redrawObstacle
+      tags:
+        - site-obstacles
+      summary: Move or redraw an obstacle
+      description: >-
+        Replaces the shape of an obstacle that was added by hand, in a draft that started from the current revision. The obstacle keeps its ID, name and type. A fact that the new form does not take is cleared, 1 that it now takes starts at its start, and the others stay. It is 1 change to undo. Needs site:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RedrawObstacle"
+            example:
+              geometry:
+                type: Point
+                coordinates: [75.9143, 17.6613]
+      responses:
+        "200":
+          description: The import's summary after the change.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteImport"
+              examples:
+                changedSite:
+                  $ref: "#/components/examples/ChangedSite"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed), started from a file (import-from-a-file), or the obstacle's shape came from a file (shape-from-a-file).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), the shape is not an obstacle (not-an-obstacle), its type is not drawn that way (cannot-be-that), or the new shape cannot be used (shape-not-usable).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ReviewProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/shapes/{place}/remove:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+      - name: place
+        in: path
+        required: true
+        description: The obstacle's place among the draft's shapes, from 1.
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+    post:
+      operationId: removeObstacle
+      tags:
+        - site-obstacles
+      summary: Remove an obstacle
+      description: >-
+        Removes an obstacle from the draft: any obstacle in a draft that started from the current revision, or 1 added by hand that an import from a file keeps. The obstacle stays among the draft's shapes with the mark left-out, so it can be brought back until the import is confirmed. The last obstacle can be removed too. It is 1 change to undo. Needs site:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: The import's summary after the change.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteImport"
+              examples:
+                changedSite:
+                  $ref: "#/components/examples/ChangedSite"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed), or the obstacle is a shape of the import's file, which is marked as left out instead (shape-from-a-file).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), or the shape is not an obstacle (not-an-obstacle).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ReviewProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/shapes/{place}/bring-back:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+      - name: place
+        in: path
+        required: true
+        description: The obstacle's place among the draft's shapes, from 1.
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+    post:
+      operationId: bringBackObstacle
+      tags:
+        - site-obstacles
+      summary: Bring back a removed obstacle
+      description: >-
+        Brings back 1 obstacle that was removed in this draft, with the name and facts it had, whatever changed after its removal. It is a change of its own, so it can be undone. Needs site:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: The import's summary after the change.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteImport"
+              examples:
+                changedSite:
+                  $ref: "#/components/examples/ChangedSite"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), or the shape is not a removed obstacle (not-an-obstacle).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ReviewProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
   /v1/site-imports/{importId}/confirm:
     parameters:
       - name: importId
@@ -3115,6 +3386,144 @@ paths:
           $ref: "./shared.yaml#/components/responses/ValidationProblem"
         default:
           $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/obstacle-types:
+    get:
+      operationId: listObstacleTypes
+      tags:
+        - site-obstacles
+      summary: List the obstacle types
+      description: >-
+        Each obstacle type with its ways to draw, and where the facts of each start. It is the same for every project, so a client reads it once. A shape from a file keeps the form it has: what it can be comes with its factsTaken. Needs site:read.
+      responses:
+        "200":
+          description: The obstacle types, in the order to list them.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ObstacleTypes"
+              example:
+                items:
+                  - type: tree
+                    waysToDraw:
+                      - kind: point
+                        starts:
+                          height: { value: 10, unit: m }
+                          canopyWidth: { value: 5, unit: m }
+                      - kind: area
+                        starts:
+                          height: { value: 10, unit: m }
+                  - type: building
+                    waysToDraw:
+                      - kind: area
+                        starts:
+                          height: { value: 0, unit: m }
+                  - type: water-body
+                    waysToDraw:
+                      - kind: area
+                        starts: {}
+                  - type: stream
+                    waysToDraw:
+                      - kind: line
+                        starts: {}
+                      - kind: area
+                        starts: {}
+                  - type: canal
+                    waysToDraw:
+                      - kind: line
+                        starts: {}
+                      - kind: area
+                        starts: {}
+                  - type: road
+                    waysToDraw:
+                      - kind: line
+                        starts: {}
+                      - kind: area
+                        starts: {}
+                  - type: transmission-line
+                    waysToDraw:
+                      - kind: line
+                        starts:
+                          lineCurrent: ac
+                  - type: other
+                    waysToDraw:
+                      - kind: point
+                        starts: {}
+                      - kind: line
+                        starts: {}
+                      - kind: area
+                        starts:
+                          height: { value: 0, unit: m }
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/obstacle-types/{type}/check-shape:
+    parameters:
+      - name: type
+        in: path
+        required: true
+        description: The obstacle's type.
+        schema:
+          $ref: "#/components/schemas/ObstacleType"
+    post:
+      operationId: checkDrawnShape
+      tags:
+        - site-obstacles
+      summary: Check a shape while it is drawn
+      description: >-
+        Says whether a shape, as drawn so far, can be used for an obstacle of this type. It changes nothing. Adding or redrawing an obstacle checks the same. Needs site:manage.
+
+        An unfinished shape is sent as it is. A line has its points so far, also when there is only 1. An area is a Polygon with 1 ring: its corners in the order drawn, then the first corner again, also when there are only 1 or 2 corners. The last line of the ring is always the one that closes it. Both answer 200 with too-few-points or too-few-corners, not 422.
+
+        An answer is for the shape in its own request. A screen that checks after each corner uses only the answer to its last request, and keeps Finish off until it has that answer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RedrawObstacle"
+            example:
+              geometry:
+                type: Polygon
+                coordinates:
+                  - - [75.921, 17.661]
+                    - [75.927, 17.667]
+                    - [75.927, 17.661]
+                    - [75.921, 17.667]
+                    - [75.921, 17.661]
+      responses:
+        "200":
+          description: Whether the shape can be used.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShapeCheck"
+              examples:
+                usable:
+                  summary: The shape can be used
+                  value: {}
+                crossesItself:
+                  summary: The area crosses itself
+                  value:
+                    problem: crosses-itself
+                closingLineCrosses:
+                  summary: Only the line that closes the area crosses another
+                  value:
+                    problem: closing-line-crosses
+                tooFewCorners:
+                  summary: An area with 2 corners so far
+                  value:
+                    problem: too-few-corners
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
   /v1/sites/{siteId}:
     parameters:
       - name: siteId
@@ -3415,6 +3824,42 @@ paths:
         default:
           $ref: "./shared.yaml#/components/responses/Problem"
 components:
+  examples:
+    ChangedSite:
+      summary: A draft from revision 3, with 1 tree added
+      value: &changedSite
+        id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
+        projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+        siteId: site_01kc7v2m3n4p5q6r7s8t9v0w21
+        startedFrom: 3
+        state: draft
+        source:
+          date: "2026-12-22T09:30:00Z"
+          addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+          editedFrom: 3
+        shapes: { points: 1, lines: 3, areas: 7, joinedPlots: 0 }
+        marked: { plots: 2, obstacles: 9, leftOut: 0 }
+        changes: { added: 1, removed: 0, corrected: 0, unchanged: 10 }
+        defects: []
+        notShown: []
+        overlaps: []
+        splitPlots: []
+        shapesInside: []
+        suggestedOutlines: 0
+        linesToCheck: []
+        fewestPointsToJoin: 3
+        nextRevision: 4
+        canUndo: true
+        canRedo: false
+        readiness: { blockers: [], notices: [] }
+        version: 1
+        createdAt: "2026-12-22T09:30:00Z"
+        updatedAt: "2026-12-22T09:31:00Z"
+    AddedTree:
+      summary: The first tree, at place 11
+      value:
+        import: *changedSite
+        place: 11
   securitySchemes:
     clerkSession:
       type: http
@@ -3636,6 +4081,116 @@ components:
       enum:
         - ac
         - dc
+    ObstacleTypes:
+      type: object
+      description: >-
+        The obstacle types, with how each is drawn by hand.
+      additionalProperties: false
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          description: Each type once, in the order to list them.
+          items:
+            $ref: "#/components/schemas/DrawableType"
+    DrawableType:
+      type: object
+      description: >-
+        1 obstacle type, with its ways to draw.
+      additionalProperties: false
+      required:
+        - type
+        - waysToDraw
+      properties:
+        type:
+          $ref: "#/components/schemas/ObstacleType"
+        waysToDraw:
+          type: array
+          description: What it can be drawn as. The first is the usual one. With only 1 there is nothing to choose.
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/WayToDraw"
+    WayToDraw:
+      type: object
+      description: >-
+        1 form that a type can be drawn in, with the facts that a new obstacle of it starts with.
+      additionalProperties: false
+      required:
+        - kind
+        - starts
+      properties:
+        kind:
+          $ref: "#/components/schemas/ShapeKind"
+        starts:
+          description: >-
+            Each fact that has a start, with its value: the height, the canopy width and the line current. A line voltage starts as not known, and a width is optional, so neither is here.
+          $ref: "#/components/schemas/ObstacleDescription"
+    DrawObstacle:
+      type: object
+      description: >-
+        An obstacle drawn on the map.
+      additionalProperties: false
+      required:
+        - type
+        - geometry
+      properties:
+        type:
+          $ref: "#/components/schemas/ObstacleType"
+        geometry:
+          description: A Point, a LineString, or a Polygon without holes.
+          $ref: "#/components/schemas/Geometry"
+    RedrawObstacle:
+      type: object
+      description: >-
+        A shape drawn on the map.
+      additionalProperties: false
+      required:
+        - geometry
+      properties:
+        geometry:
+          description: A Point, a LineString, or a Polygon without holes.
+          $ref: "#/components/schemas/Geometry"
+    ShapeCheck:
+      type: object
+      description: >-
+        Whether a drawn shape can be used. It can when there is no problem.
+      additionalProperties: false
+      properties:
+        problem:
+          $ref: "#/components/schemas/DrawnShapeProblem"
+    DrawnShapeProblem:
+      type: string
+      description: >-
+        Why a drawn shape cannot be used. not-drawn-so: the type is not drawn in this form. too-few-points: a line needs 2 different points. too-few-corners: an area needs 3 different corners. crosses-itself: 2 lines that the person drew cross. closing-line-crosses: only the line that closes the area crosses another, which the next corner can put right, so it is not a mistake.
+      enum:
+        - not-drawn-so
+        - too-few-points
+        - too-few-corners
+        - crosses-itself
+        - closing-line-crosses
+    AddedObstacle:
+      type: object
+      description: >-
+        What adding did: the import's new summary, and the place of the new obstacle.
+      additionalProperties: false
+      required:
+        - import
+        - place
+      properties:
+        import:
+          $ref: "#/components/schemas/SiteImport"
+        place:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The new obstacle's place among the draft's shapes, to open its details.
+    Origin:
+      type: string
+      description: Whether an obstacle came from a file or was added by hand.
+      enum:
+        - file
+        - by-hand
     ObstacleFact:
       type: string
       description: >-
@@ -4581,7 +5136,7 @@ components:
           description: The total area of the draft's plots, with shared land counted once, as for a site revision (Q28). Absent while there is no plot, or a plot has an open defect, because its land is not known yet (A64).
           $ref: "./shared.yaml#/components/schemas/Area"
         progress:
-          description: What is done and what is left. Absent for an import that started from the current revision, which only changes names and facts.
+          description: What is done and what is left. Absent for an import that started from the current revision, which has no steps.
           $ref: "#/components/schemas/ImportProgress"
         readiness:
           $ref: "#/components/schemas/Readiness"
@@ -4808,6 +5363,12 @@ components:
           $ref: "#/components/schemas/ShapeKind"
         mark:
           $ref: "#/components/schemas/Mark"
+        origin:
+          description: For an obstacle, where it came from. An import from a file holds the obstacles added by hand that it keeps, after the file's shapes.
+          $ref: "#/components/schemas/Origin"
+        redrawable:
+          type: boolean
+          description: True for an obstacle whose shape can be moved or redrawn, which is 1 added by hand in a draft that started from the current revision.
         joinedFrom:
           type: array
           description: The places of the points or lines that a joined plot was made from.
@@ -4942,7 +5503,7 @@ components:
     MadeGeometry:
       type: object
       description: >-
-        What an import made of 1 shape. At least 1 of joined, repaired and parts is given.
+        What an import made of 1 shape. At least 1 of joined, repaired, parts and drawn is given.
       additionalProperties: false
       required:
         - place
@@ -4963,6 +5524,9 @@ components:
           description: For a boundary that crosses itself, the parts to choose from, largest first.
           items:
             $ref: "#/components/schemas/Part"
+        drawn:
+          description: For an obstacle added by hand, its shape, when the draft did not start with it or it was drawn again.
+          $ref: "#/components/schemas/Geometry"
     Part:
       type: object
       description: >-
