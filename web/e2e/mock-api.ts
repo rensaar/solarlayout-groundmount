@@ -15,8 +15,8 @@ import { parse } from "yaml";
 // parameter's own example has the name of a response's example, that value gets
 // that response. A project can also be changed, so that a test can save twice or
 // archive it: see `change`. Its site can be removed, and its draft discarded:
-// see `end`. Anything else is a 404 problem. Run by Playwright
-// (playwright.config.ts) with node's type stripping.
+// see `end`. An import's undo is refused. Anything else is a 404 problem. Run by
+// Playwright (playwright.config.ts) with node's type stripping.
 
 type Content = {
   example?: unknown;
@@ -234,6 +234,9 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
     if (status === 409) return problem(409, "Draft not named");
     if (status !== undefined) return response.writeHead(status).end();
   }
+  // An import's changes are refused, as when someone else changed it first.
+  if (method === "POST" && /^\/v1\/site-imports\/[^/]+\/undo$/.test(path))
+    return problem(412, "Precondition failed");
   if (example === undefined) return problem(404, "Not found");
   response.writeHead(200, { "content-type": example.type });
   response.end(JSON.stringify(example.body));
