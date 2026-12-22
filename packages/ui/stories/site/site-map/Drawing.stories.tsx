@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { type ComponentProps, useCallback, useMemo, useState } from "react";
 import { Info } from "lucide-react";
 import {
   expect,
@@ -9,6 +9,7 @@ import {
   waitFor,
   within,
 } from "storybook/test";
+import { Button } from "@rensaar/ui";
 import type { MapPosition } from "../../../src/map-base";
 import {
   SiteMap,
@@ -19,7 +20,7 @@ import preview from "../../../.storybook/preview";
 import { atMobile } from "../../viewports";
 import { words } from "../../words";
 import { drag, named, readMap } from "./map-play";
-import { at, SITE } from "./site-demo";
+import { at, PLOT_2, SITE } from "./site-demo";
 
 const { draw, hideMessage, showMessage } = words.edit;
 
@@ -103,6 +104,19 @@ const cornersOf = () =>
 /** Press and let go at a place given in parts of the map's size. */
 const click = (map: HTMLElement, x: number, y: number) =>
   drag(map, [x, y], [x, y]);
+
+/** 2 quick clicks on a plot, as a browser counts them. */
+const doubleClick = async (map: HTMLElement) => {
+  const box = map.getBoundingClientRect();
+  const coords = {
+    clientX: box.x + box.width * 0.4,
+    clientY: box.y + box.height * 0.5,
+  };
+  await userEvent.pointer([
+    { target: map, coords, keys: "[MouseLeft]" },
+    { target: map, coords, keys: "[MouseLeft]" },
+  ]);
+};
 
 /** With a mouse: each click places a corner, and 2 quick ones finish. */
 export const AnArea = meta.story({
@@ -210,9 +224,88 @@ export const APoint = meta.story({
       circle: 40,
       words: TREE,
     },
-    message: message(draw.point.next),
+    message: message(draw.point.next.tree),
   },
   tags: ["!test"],
+});
+
+/**
+ * A page that stops drawing with the first point, and starts again with the
+ * button. The second click of a double-click then has the map to itself.
+ */
+function OnePoint({ drawing, ...props }: ComponentProps<typeof Page>) {
+  const [on, setOn] = useState(true);
+  const now = useMemo(
+    () => ({
+      ...drawing,
+      onCornersChange: (corners: MapPosition[]) => {
+        drawing.onCornersChange(corners);
+        setOn(false);
+      },
+    }),
+    [drawing],
+  );
+  return (
+    <>
+      <Button onClick={() => setOn(true)}>{words.edit.title}</Button>
+      <SiteMap {...props} drawing={on ? now : undefined} />
+    </>
+  );
+}
+
+const POINT: SiteMapDrawing = {
+  ...drawing,
+  form: "point",
+  obstacleType: "tree",
+  corners: [],
+  words: TREE,
+};
+
+/** 2 quick clicks place 1 point, whether the page goes on drawing or not, and select nothing. */
+export const ADoubleClickPlacesOne = meta.story({
+  args: { drawing: POINT },
+  play: async ({ args, canvasElement }) => {
+    const { map, isDrawn } = await readMap(canvasElement);
+    await isDrawn();
+    await doubleClick(map);
+    await expect(args.drawing.onCornersChange).toHaveBeenCalledOnce();
+  },
+});
+
+export const AndSelectsNothing = meta.story({
+  // Any click that the map takes as a choice then changes what is selected.
+  args: { drawing: POINT, selectedIds: [PLOT_2.id] },
+  render: (args) => <OnePoint {...args} />,
+  play: async ({ args, canvasElement }) => {
+    const { map, isDrawn } = await readMap(canvasElement);
+    await isDrawn();
+    await doubleClick(map);
+    await expect(args.drawing.onCornersChange).toHaveBeenCalledOnce();
+    await expect(args.onSelectedIdsChange).not.toHaveBeenCalled();
+  },
+});
+
+/** A finger that was down as a drawing stopped is not counted in the next one. */
+export const DrawingAgain = meta.story({
+  // Any click that the map takes as a choice then changes what is selected.
+  args: { drawing: POINT, selectedIds: [PLOT_2.id] },
+  render: (args) => <OnePoint {...args} />,
+  play: async ({ args, canvasElement }) => {
+    const { c, map, isDrawn } = await readMap(canvasElement);
+    await isDrawn();
+    const finger = { bubbles: true, pointerId: 7, pointerType: "touch" };
+    await fireEvent(map, new PointerEvent("pointerdown", finger));
+    await userEvent.click(c.getByRole("button", { name: draw.place }));
+    await fireEvent(map, new PointerEvent("pointerup", finger));
+    // The same with a finger that was down as it started.
+    await fireEvent(map, new PointerEvent("pointerdown", finger));
+    await userEvent.click(c.getByRole("button", { name: words.edit.title }));
+    await fireEvent(map, new PointerEvent("pointerup", finger));
+    await click(map, 0.5, 0.5);
+    await expect(args.drawing.onCornersChange).toHaveBeenCalledTimes(2);
+    await click(map, 0.5, 0.5);
+    await expect(args.onSelectedIdsChange).toHaveBeenCalled();
+  },
 });
 
 /**

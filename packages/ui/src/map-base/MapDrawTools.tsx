@@ -74,9 +74,13 @@ export function MapDrawTools({
     "cross" | "place" | "finish" | "removeLast"
   >;
 }) {
-  const { corners, problem = false, words, onStop } = drawing;
+  const { form, corners, problem = false, words, onStop } = drawing;
   const started = corners.length > 0;
-  const beside = useBeside(map, cross ? undefined : corners);
+  // Nothing grows from a point, so its button stays where it is.
+  const beside = useBeside(
+    map,
+    cross || form === "point" ? undefined : corners,
+  );
   const { primary, others } = useMemo(() => {
     const finishing: MapDrawAction[] =
       drawing.finish && words.finish

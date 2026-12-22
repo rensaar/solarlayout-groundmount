@@ -65,13 +65,13 @@ export function drawingFeatures({
     geometry,
   });
   if (form === "point") {
-    if (!next) return [];
-    return [
+    const all = next ? [...corners, next] : corners;
+    return all.flatMap((at) => [
       ...(circle === undefined
         ? []
-        : [make("ground", circleAround(next, circle))]),
-      make("marker", { type: "Point", coordinates: next }, { icon }),
-    ];
+        : [make("ground", circleAround(at, circle))]),
+      make("marker", { type: "Point", coordinates: at }, { icon }),
+    ]);
   }
   const [first] = corners;
   const last = corners.at(-1);

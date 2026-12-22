@@ -3,6 +3,7 @@
 import {
   type FocusEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent,
   type RefObject,
   useCallback,
@@ -22,9 +23,12 @@ import type { MapPosition } from "./types";
 /** What a person draws on the map. The page keeps the corners and says what can be finished. */
 export interface MapDrawing {
   form: DrawingForm;
-  /** What is placed so far. Keep the same array while it is the same. */
+  /**
+   * What is placed so far. Keep the same array while it is the same. For a
+   * point, those that the page has yet to add: each click places 1 more.
+   */
   corners: readonly MapPosition[];
-  /** A corner was placed, moved or removed. A point is the 1 corner of its own drawing. */
+  /** A corner was placed, moved or removed. Change `corners` at once: the next click may come before a transition ends. */
   onCornersChange: (corners: MapPosition[]) => void;
   /**
    * The drawing has a problem to put right first: its outline is drawn as one,
@@ -70,6 +74,9 @@ const SLACK = Number.parseFloat(size["map-point-radius"]);
 const NUDGE = Number.parseFloat(space["space-4"]);
 
 const isTouch = (event: PointerEvent) => event.pointerType === "touch";
+/** The second click of a double-click, which places no second point. For a line and an area it finishes. */
+const isAgain = (event: MouseEvent, drawing: MapDrawing | undefined) =>
+  drawing?.form === "point" && event.detail > 1;
 
 interface Press {
   id: number;
@@ -183,6 +190,7 @@ export function useDrawing(
   const active = drawing !== undefined;
   useEffect(() => {
     if (!map || !active) return;
+    const down = pointers.current;
     // A corner that is held moves, and not the map.
     const hold = (event: { preventDefault: () => void }) => {
       if (press.current?.corner) event.preventDefault();
@@ -199,6 +207,8 @@ export function useDrawing(
       map.doubleClickZoom.enable();
       pointer.current = null;
       press.current = null;
+      // A finger that is down now is let go when nobody listens here.
+      down.clear();
       wish.current = null;
     };
   }, [map, active, draw]);
@@ -239,14 +249,17 @@ export function useDrawing(
     },
     [map, cornerAt, finish],
   );
-  const place = useCallback(() => {
-    if (!map) return;
-    const { clientWidth: width, clientHeight: height } = map.getContainer();
-    put({ x: width / 2, y: height / 2 });
-  }, [map, put]);
+  const place = useCallback(
+    (event?: MouseEvent) => {
+      if (!map || (event && isAgain(event, latest.current))) return;
+      const { clientWidth: width, clientHeight: height } = map.getContainer();
+      put({ x: width / 2, y: height / 2 });
+    },
+    [map, put],
+  );
   const removeLast = useCallback(() => {
     const now = latest.current;
-    if (!now || now.corners.length === 0) return;
+    if (!now || now.form === "point" || now.corners.length === 0) return;
     now.onCornersChange(now.corners.slice(0, -1));
     // The button for it goes with the last one.
     if (now.corners.length === 1)
@@ -294,6 +307,10 @@ export function useDrawing(
             : undefined,
       };
       if (corner) event.currentTarget.setPointerCapture(event.pointerId);
+    },
+    // Only this event has the click's count. It comes after the pointer's own.
+    onMouseDown: (event: MouseEvent<HTMLElement>) => {
+      if (isAgain(event, latest.current)) press.current = null;
     },
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
       const to = at(event);
@@ -377,7 +394,7 @@ export function useDrawing(
         return true;
       case "Escape":
         if (press.current?.corner) letGo();
-        else if (now.corners.length > 0) removeLast();
+        else if (now.form !== "point" && now.corners.length > 0) removeLast();
         else now.onStop();
         return true;
       default:

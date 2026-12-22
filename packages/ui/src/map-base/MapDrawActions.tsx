@@ -2,6 +2,7 @@
 
 import {
   type ComponentPropsWithRef,
+  type MouseEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -15,7 +16,7 @@ import { TABLET } from "./use-canvas-size";
 
 export interface MapDrawAction {
   label: string;
-  onClick: () => void;
+  onClick: (event: MouseEvent) => void;
   disabled?: boolean;
 }
 
