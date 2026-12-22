@@ -461,7 +461,7 @@ solarlayout-groundmount/
 
 ## Architecture decision records
 
-20 decisions are accepted. Each becomes a separate ADR file in the repository, with context, decision, alternatives and consequences.
+The first 20 decisions, and ADR 050, which binds all later work. Each is an ADR file in the repository, with context, decision, alternatives and consequences. [`docs/adr/`](../adr/README.md) lists them all.
 
 | ADR | Decision                                                                                                                                    | Main alternative rejected                             |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
@@ -485,6 +485,7 @@ solarlayout-groundmount/
 | 018 | REST contract-first with OpenAPI 3.1, RFC 9457 errors, ETags, idempotency keys, cursor pagination                                           | Code-first API                                        |
 | 019 | `@rensaar/ui` as the only UI source; Rensaar Voice V1 on every product surface, enforced by `make verify`                                   | Guidelines without enforcement                        |
 | 020 | Local-first build in 10 phases; 1 verify command enforced by a pre-push hook; CI, infrastructure and deployment last                        | CI and cloud environments from day one                |
+| 050 | [Time and memory have limits that every algorithm keeps](../adr/050-time-and-memory-have-limits.md): growth of n log n, 1 GB of heap        | A guide only; tests of speed at the largest size      |
 
 ## Deferred decisions and open items
 
