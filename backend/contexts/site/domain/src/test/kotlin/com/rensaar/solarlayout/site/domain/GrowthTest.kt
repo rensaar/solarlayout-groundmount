@@ -37,6 +37,20 @@ class GrowthTest {
         } shouldBeLessThan MOST
     }
 
+    @Test
+    fun `comparing the matched shapes with the site grows with their number`() {
+        growthOf { size ->
+            val trees =
+                List(size) {
+                    val shape = point(it, 1)
+                    ConfirmedObstacle(null, "Tree $it", shape, Drawn.facts(ObstacleKind.TREE, shape))
+                }
+            val site = Drawn.newSite(Drawn.land(plotOf(1), obstacles = trees)).revision
+            val draft = Drawn.edit(site)
+            ({ draft.shapes.matchDistances(site).also { it.size shouldBe size } })
+        } shouldBeLessThan MOST
+    }
+
     /** A plot of 1,000 m by 1,000 m with this many [corners] along its south edge. */
     private fun plotOf(corners: Int): AreaShape {
         val south = List(corners) { point(it * WIDTH.toDouble() / corners, it % 2).position }

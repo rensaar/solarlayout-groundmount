@@ -10,7 +10,12 @@ import type {
   ShapeKind,
 } from "@/domain/site";
 import type { SiteBackend } from "./ports";
-import type { CurrentLand, Review, ReviewNow } from "./view";
+import {
+  comparesWithSite,
+  type CurrentLand,
+  type Review,
+  type ReviewNow,
+} from "./view";
 
 /** The draft, with every shape, or null when the caller's organisation has no such import. */
 export async function review(
@@ -20,13 +25,15 @@ export async function review(
   const found = await site.findImport(importId);
   if (found === null) return null;
   const { siteId, startedFrom } = found;
-  const fromSite = siteId !== undefined && startedFrom !== undefined;
+  const compares = comparesWithSite(found);
   const [geometry, from, now] = await Promise.all([
     site.geometry(importId),
-    fromSite ? site.revision(siteId, startedFrom) : null,
+    compares && siteId !== undefined && startedFrom !== undefined
+      ? site.revision(siteId, startedFrom)
+      : null,
     reread(site, importId, {
       import: false,
-      changes: fromSite,
+      changes: compares,
       outlines: found.suggestedOutlines > 0,
     }),
   ]);
