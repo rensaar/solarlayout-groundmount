@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 22 Dec 2026
-- Deciders: Arun Patra
+- Deciders: the DDD session, which reviews for Arun Patra
 - Supersedes: none
 - Amends: [ADR 018](018-rest-contract-first-api.md) (a breaking change means `/v2`), and the Versioning row in [REST API standards](../architecture/software-architecture.md#rest-api-standards)
 
