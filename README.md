@@ -11,6 +11,7 @@ with PostGIS, with Clerk for sign-in.
 | [`DEVELOPMENT.md`](DEVELOPMENT.md)                                                                                                | Machine set-up, every `make` target, versions, troubleshooting      |
 | [How-tos](docs/how-to/)                                                                                                           | Each phase running on your machine, and guides for everyday changes |
 | [Domain models](docs/domain/README.md)                                                                                            | Each bounded context's language, model and rules                    |
+| [Boards and canvases](docs/domain/README.md#boards-and-canvases)                                                                  | The big picture on a whiteboard, and the agreed screen designs      |
 | [Learn](docs/learn/README.md)                                                                                                     | DDD, hexagonal architecture and Mermaid, for newcomers              |
 | [ADRs](docs/adr/README.md)                                                                                                        | The settled decisions                                               |
 | [root](CLAUDE.md), [backend](backend/CLAUDE.md), [web](web/CLAUDE.md) and [product components](packages/ui/CLAUDE.md) `CLAUDE.md` | The standing rules, for people and for Claude Code                  |
