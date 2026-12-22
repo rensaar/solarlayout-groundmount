@@ -48,25 +48,22 @@ Shapes that are not marked do not stop the confirmation. They are left out, and 
 
 ## Site
 
-Status: Agreed, 17 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 stateDiagram-v2
   direction LR
   [*] --> Active : confirm the first draft, revision 1
   Active --> Active : confirm a later draft, next revision
-  Active --> Archived : archive with its project
-  Archived --> [*]
-  note right of Archived
-    Not in phase 5. Its revisions
-    stay readable where pinned.
+  note right of Active
+    Read only while its
+    project is archived.
   end note
 ```
 
-| State                     | What is allowed                                         | What is refused                  |
-| ------------------------- | ------------------------------------------------------- | -------------------------------- |
-| Active                    | Confirm a draft into a new revision, read each revision | A change to an existing revision |
-| Archived (not in phase 5) | Read each revision                                      | A new revision                   |
+| State  | What is allowed                                         | What is refused                  |
+| ------ | ------------------------------------------------------- | -------------------------------- |
+| Active | Confirm a draft into a new revision, read each revision | A change to an existing revision |
 
 - A change to an existing site also goes through a draft (A8). In phase 5 there are 2 ways. Importing a file again can change the shapes: the review shows what changed against the current revision, and the user confirms which plots are corrections of existing ones (Q24). Editing the current revision without a file changes names and obstacle facts only (Q36).
-- A site is archived only with its project, and its revisions are kept (A12).
+- A site records no state for archiving. It follows its project (A76): while the project is archived, the site and its revisions can be read and nothing can change, a draft included. After a restore, the work continues. Once the project is deleted, its site is not found either. The site and its revisions are kept in each case. See [Project's lifecycle](../project/lifecycle.md).

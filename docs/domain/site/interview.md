@@ -844,6 +844,14 @@ These rules needed 9 assumptions, which the DDD session agreed on 20 Dec 2026.
 
 The rule ran on the 14 real public sample files on 20 Dec 2026. It suggests obstacles in 4 of them: `Solapur.kmz` (17 water bodies and 2 transmission lines), `Balaton.kmz` (2 and 1), `Egypt.kmz` (1, 1 and 1 other) and `Bijabagri.kml` (5 others, in the boundary that its 49 points draw). No name in them gives a voltage.
 
+### Archiving with the project, again
+
+Input: Arun Patra's decision of 22 Dec 2026 that a project is archived first, can be restored, and can then be deleted (Project B1 to B5). Site A12 and Q13 were answered before archiving could be undone. The DDD session suggested the answer below in its [review of pull request 91](https://github.com/rensaar/solarlayout-groundmount/pull/91).
+
+| ID  | Assumption                                                                                                                                                                                                                                     | What would prove it wrong                                       |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| A76 | A site records no state of its own for archiving. It follows its project: read only while the project is archived, as before after a restore, and not found once the project is deleted. The site and its revisions are kept. It replaces A12. | Someone needs to archive a site while its project stays active. |
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.
@@ -856,7 +864,6 @@ Arun Patra owns every question here. "When" says which phase needs the answer.
 | O3  | Is the grid substation a separate model with its own versions (A1)? `Bellary.kmz` draws a substation area of 37.6 ha (B25), which phase 5 leaves out.                                                                                                                                                                                                                                                                                                                                                                   | What a design pins                                                            | Parked: no phase yet                                  |
 | O16 | What must the model not rule out for wind and BESS?                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | The platform is meant to grow into both                                       | Last, as 1 check                                      |
 | O19 | Do pre-bid and detailed design stay 2 contexts (ADR 016, B15)?                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Not a Site decision                                                           | Parked: pre-bid is a backlog (B16, Q14). Outside Site |
-| O20 | Is contracted capacity on the Project or the Contract (ADR 030, B3)?                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Not a Site decision                                                           | Outside Site                                          |
 | O21 | Do rules run in the backend only, or also in the browser through Kotlin Multiplatform?                                                                                                                                                                                                                                                                                                                                                                                                                                  | Not a Site decision                                                           | Outside Site                                          |
 | O23 | Does Plant Sizing report a land shortfall without stopping the work (A3)?                                                                                                                                                                                                                                                                                                                                                                                                                                               | Not a Site decision                                                           | Outside Site                                          |
 | O46 | For Equipment Catalog: its revisions are entities inside `EquipmentItem`. A design will pin 1, so does a revision become its own aggregate, as it did in Site?                                                                                                                                                                                                                                                                                                                                                          | Not a Site decision. Recorded here until Equipment Catalog has its own folder | Outside Site. Phase 7                                 |
@@ -864,56 +871,57 @@ Arun Patra owns every question here. "When" says which phase needs the answer.
 
 ### Closed questions
 
-| ID  | Question                                                                                               | Closed by |
-| --- | ------------------------------------------------------------------------------------------------------ | --------- |
-| O4  | The site's identity and sites per project                                                              | Q6        |
-| O54 | The reason for an "other" defect                                                                       | Q50       |
-| O5  | What makes a new site revision                                                                         | Q13 (A8)  |
-| O7  | Whether plots and obstacles keep their identity                                                        | Q13 (A9)  |
-| O8  | Whether a site can have no plot. The plant boundary and the table area belong to the design (B11, Q3). | Q7        |
-| O9  | Which obstacle facts belong to Site                                                                    | Q8        |
-| O10 | Formats and defects. Details continue in O28 to O30.                                                   | Q10       |
-| O11 | Coordinates and measurement                                                                            | Q11       |
-| O12 | Source, accuracy and survey date                                                                       | Q13 (A10) |
-| O13 | Plot, obstacle, contour, site revision                                                                 | Q12       |
-| O14 | First design consumer                                                                                  | Q3        |
-| O15 | Who sees the location                                                                                  | Q13 (A11) |
-| O17 | Thin slice. Who checks it continues in O31.                                                            | Q5        |
-| O18 | Archiving with the project                                                                             | Q13 (A12) |
-| O22 | An obstacle belongs to the site                                                                        | Q8        |
-| O24 | Right-of-way                                                                                           | Q9        |
-| O25 | Time zone                                                                                              | Q13 (A13) |
-| O26 | Default setbacks. Other voltages and drawn lines continue in O32 and O33.                              | Q15       |
-| O27 | Obstacle types                                                                                         | Q16       |
-| O28 | What a KML file shows                                                                                  | Q17       |
-| O29 | Automatic repairs and gaps                                                                             | Q18       |
-| O30 | What the user can do in review                                                                         | Q19       |
-| O31 | Who checks the thin slice                                                                              | Q20       |
-| O55 | The reason for an outer boundary that encloses no area                                                 | Q53       |
-| O56 | Whether an area that stands alone and holds only points is suggested                                   | Q76       |
-| O57 | Whether hatched land with no boundary drawn around it belongs to the site                              | Q75       |
-| O58 | Whether points in running order are suggested as a boundary                                            | Q83, A70  |
-| O59 | Whether the small boxes of a drawing are suggested                                                     | A72       |
-| O32 | A voltage that is not in the table. AC and DC continue in O43.                                         | Q22       |
-| O33 | A road, stream or canal drawn as a line                                                                | Q23       |
-| O34 | Whether a corrected plot keeps its ID. Splits and merges continue in O40.                              | Q24       |
-| O35 | Marking a file with thousands of shapes                                                                | Q26       |
-| O36 | The setback along an edge that 2 plots share                                                           | Q27       |
-| O37 | Plots that overlap                                                                                     | Q28       |
-| O38 | A file with survey points only                                                                         | Q29       |
-| O39 | A plot with a hole                                                                                     | Q30       |
-| O40 | IDs when plots split or merge                                                                          | Q31       |
-| O41 | Names of plots and obstacles. Changing 1 later continues in O45.                                       | Q32       |
-| O42 | A boundary that crosses itself                                                                         | Q33       |
-| O43 | AC or DC                                                                                               | Q34       |
-| O44 | A voltage that is not known. Giving it later continues in O45.                                         | Q35       |
-| O45 | Changing a name or an obstacle's facts after the site is confirmed                                     | Q36       |
-| O47 | What an identical shape starts as, on importing again                                                  | Q38       |
-| O48 | How a corrected obstacle is matched, when a shape from a file has no type                              | Q39       |
-| O49 | When a line is checked for a gap                                                                       | Q40       |
-| O50 | What the user can do with an open defect                                                               | Q41       |
-| O51 | When accuracy and survey date are given                                                                | Q42       |
-| O52 | The site's perimeter, when plots lie within 1 m                                                        | Q43       |
+| ID  | Question                                                                                               | Closed by                                                 |
+| --- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| O4  | The site's identity and sites per project                                                              | Q6                                                        |
+| O54 | The reason for an "other" defect                                                                       | Q50                                                       |
+| O5  | What makes a new site revision                                                                         | Q13 (A8)                                                  |
+| O7  | Whether plots and obstacles keep their identity                                                        | Q13 (A9)                                                  |
+| O8  | Whether a site can have no plot. The plant boundary and the table area belong to the design (B11, Q3). | Q7                                                        |
+| O9  | Which obstacle facts belong to Site                                                                    | Q8                                                        |
+| O10 | Formats and defects. Details continue in O28 to O30.                                                   | Q10                                                       |
+| O11 | Coordinates and measurement                                                                            | Q11                                                       |
+| O12 | Source, accuracy and survey date                                                                       | Q13 (A10)                                                 |
+| O13 | Plot, obstacle, contour, site revision                                                                 | Q12                                                       |
+| O14 | First design consumer                                                                                  | Q3                                                        |
+| O15 | Who sees the location                                                                                  | Q13 (A11)                                                 |
+| O17 | Thin slice. Who checks it continues in O31.                                                            | Q5                                                        |
+| O18 | Archiving with the project                                                                             | Q13 (A12)                                                 |
+| O20 | Whether contracted capacity is on the Project or the Contract                                          | Project B8: on the contract, which is part of the project |
+| O22 | An obstacle belongs to the site                                                                        | Q8                                                        |
+| O24 | Right-of-way                                                                                           | Q9                                                        |
+| O25 | Time zone                                                                                              | Q13 (A13)                                                 |
+| O26 | Default setbacks. Other voltages and drawn lines continue in O32 and O33.                              | Q15                                                       |
+| O27 | Obstacle types                                                                                         | Q16                                                       |
+| O28 | What a KML file shows                                                                                  | Q17                                                       |
+| O29 | Automatic repairs and gaps                                                                             | Q18                                                       |
+| O30 | What the user can do in review                                                                         | Q19                                                       |
+| O31 | Who checks the thin slice                                                                              | Q20                                                       |
+| O55 | The reason for an outer boundary that encloses no area                                                 | Q53                                                       |
+| O56 | Whether an area that stands alone and holds only points is suggested                                   | Q76                                                       |
+| O57 | Whether hatched land with no boundary drawn around it belongs to the site                              | Q75                                                       |
+| O58 | Whether points in running order are suggested as a boundary                                            | Q83, A70                                                  |
+| O59 | Whether the small boxes of a drawing are suggested                                                     | A72                                                       |
+| O32 | A voltage that is not in the table. AC and DC continue in O43.                                         | Q22                                                       |
+| O33 | A road, stream or canal drawn as a line                                                                | Q23                                                       |
+| O34 | Whether a corrected plot keeps its ID. Splits and merges continue in O40.                              | Q24                                                       |
+| O35 | Marking a file with thousands of shapes                                                                | Q26                                                       |
+| O36 | The setback along an edge that 2 plots share                                                           | Q27                                                       |
+| O37 | Plots that overlap                                                                                     | Q28                                                       |
+| O38 | A file with survey points only                                                                         | Q29                                                       |
+| O39 | A plot with a hole                                                                                     | Q30                                                       |
+| O40 | IDs when plots split or merge                                                                          | Q31                                                       |
+| O41 | Names of plots and obstacles. Changing 1 later continues in O45.                                       | Q32                                                       |
+| O42 | A boundary that crosses itself                                                                         | Q33                                                       |
+| O43 | AC or DC                                                                                               | Q34                                                       |
+| O44 | A voltage that is not known. Giving it later continues in O45.                                         | Q35                                                       |
+| O45 | Changing a name or an obstacle's facts after the site is confirmed                                     | Q36                                                       |
+| O47 | What an identical shape starts as, on importing again                                                  | Q38                                                       |
+| O48 | How a corrected obstacle is matched, when a shape from a file has no type                              | Q39                                                       |
+| O49 | When a line is checked for a gap                                                                       | Q40                                                       |
+| O50 | What the user can do with an open defect                                                               | Q41                                                       |
+| O51 | When accuracy and survey date are given                                                                | Q42                                                       |
+| O52 | The site's perimeter, when plots lie within 1 m                                                        | Q43                                                       |
 
 ## Agreed
 

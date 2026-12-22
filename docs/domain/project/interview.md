@@ -22,7 +22,19 @@ Source: Arun Patra, passed on in writing by the DDD session in issue 89, step 3.
 | B4  | Admins and members can archive and restore. Only admins can delete.                                                                                                            | Working |
 | B5  | "soft deletes are better", so that there is "a complete record in the backend as what happened". Nothing is erased. Retention and purging come later, as their own strategy.   | Working |
 
-## Input 2: the project as built
+## Input 2: the contract, 22 Dec 2026
+
+Source: Arun Patra, passed on in writing by the DDD session in its [review of pull request 91](https://github.com/rensaar/solarlayout-groundmount/pull/91). The words in quotation marks are Arun Patra's; the rest is the DDD session's record. It agrees with what they first said on 17 Dec 2026 (Site B2 and B3), and it answers Site O20.
+
+| ID  | Statement                                                                                                                                                                                                                                                      | State   |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| B8  | Contract is a concept of its own, 1 for each project. It has a kind (tender, PPA or captive) and the contracted AC capacity. Tariff, tender details and files come later.                                                                                      | Working |
+| B9  | On tenders: "They are doing it probably for a particular tender, that they won."                                                                                                                                                                               | Working |
+| B10 | On commercial and industrial (C&I) projects: "they usually have their own land, and they want to plan for a particular kind of AC capacity in mind, that I know for sure. Because nobody designs plants without knowing ... what actually they want to build." | Working |
+| B11 | On the tariff: "in ground mount we really don't care about the tariff other than read only purpose". They do not know yet whether it will enter a calculation.                                                                                                 | Working |
+| B12 | Later, people may upload bid files, contract files and the RFS. "But let's not get ahead of ourselves."                                                                                                                                                        | Working |
+
+## Input 3: the project as built
 
 Source: [ADR 030](../../adr/030-project-in-the-first-release.md) and `backend/contexts/project`, phase 3. The 2 platform engineers decided these, and the ADR is accepted. They are recorded here so that the model is complete.
 
@@ -33,13 +45,12 @@ Source: [ADR 030](../../adr/030-project-in-the-first-release.md) and `backend/co
 
 ## Where the inputs differ from the repository
 
-Recorded for a decision, not resolved here.
+Recorded first, then settled by the DDD session's review on 22 Dec 2026. Each new decision waits for its ADR (O1).
 
-| Topic            | Input                                    | Repository                                                                                                                                                                                                   |
-| ---------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| An archived site | An archived project can be restored (B2) | Site's [lifecycle](../site/lifecycle.md#site) ends at Archived, with no way back (O2)                                                                                                                        |
-| Archiving a site | Only the project changes state (A4)      | [ADR 040](../../adr/040-site-has-its-own-identity.md) and Site A12: a site is archived with its project. The result for people is the same; the difference is that the site records no state of its own (O2) |
-| Capacity         | Site B2: a project carries no capacity   | A project has a contracted capacity (ADR 030). Issue 89 does not change it.                                                                                                                                  |
+| Topic               | Input                                                            | Repository                                                                                                                                                                                                          |
+| ------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An archived site    | Only the project changes state (A4), and it can be restored (B2) | [ADR 040](../../adr/040-site-has-its-own-identity.md) and Site A12 said that a site is archived with its project, with no way back. Settled: a site records no state of its own and follows its project (Site A76). |
+| Contracted capacity | On the contract (B8)                                             | On the project's details ([ADR 030](../../adr/030-project-in-the-first-release.md)). Settled: it moves to the contract, with the same meaning (A19).                                                                |
 
 ## Batch 1: archive, restore and delete
 
@@ -60,6 +71,23 @@ Suggested answers, 22 Dec 2026. A2 to A8 are the DDD session's design, from issu
 | A11 | A restored project returns as it was: same ID, details, site, revisions and change in progress.                                                            | Something must be checked or renewed on return, such as a name that is now taken. Names need not be unique (B7). |
 | A12 | An archived project can be archived again after a restore, as often as needed.                                                                             | A customer wants archiving to be a final step.                                                                   |
 | A13 | A design that is read by its own link follows its project: readable while the project is archived, not found once it is deleted.                           | An issued design must stay readable to the customer after its project is deleted. Checked again in phase 7.      |
+
+### Review by the DDD session
+
+On 22 Dec 2026 the DDD session accepted A1 to A12 as its design. A13 stays, and is checked again in phase 7, because an issued design may need to stay readable. All 13 are still assumptions until the domain expert agrees the model.
+
+## Batch 2: the contract
+
+Suggested by the DDD session, 22 Dec 2026, from B8 to B12.
+
+| ID  | Assumption                                                                                                                                                                                                    | What would prove it wrong                                                                                |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| A14 | The contract is a part of the project, with no life of its own. A project has at most 1.                                                                                                                      | It gets its own files, amendments or approvals. Then it becomes an aggregate or a context, by a new ADR. |
+| A15 | The kind and the capacity are both optional, because a project often starts before they are known (B6). A contract with neither is no contract.                                                               | People must state the kind before they can design.                                                       |
+| A16 | Tender: the project was won in a tender, usually from a government body. PPA: the power is sold directly to a business, without a tender. Captive: the plant supplies its own owners, group captive included. | A project comes about in a 4th way.                                                                      |
+| A17 | The 3 kinds do not overlap. A tender, and often a group captive plant, also ends in a power purchase agreement. The kind says how the project came about, not which papers exist.                             | People ask to choose 2.                                                                                  |
+| A18 | Nothing is calculated from the kind. It is information only.                                                                                                                                                  | A design rule or a limit depends on the kind.                                                            |
+| A19 | The contracted capacity means the same for each kind: the AC power in the grid connection agreement.                                                                                                          | A captive plant has a target capacity but no grid connection.                                            |
 
 ## Agreed
 
