@@ -53,7 +53,7 @@ internal fun SiteImport.accepting(
     if (known?.mark == Mark.PLOT) return shapes
     val shape = known ?: joinedOutline(outline, shapes.size + 1)
     val others = releasingPartsOf(outline).replacing(Enclosure(shapeOf(outline)), shape.place)
-    val accepted = shape.markedAs(Mark.PLOT).named(names, takenNames())
+    val accepted = shape.markedAs(Mark.PLOT).named(shapes.freeNames(names))
     return when {
         known == null -> (others + accepted).matched(current, accepted.place)
         others == shapes -> shapes.with(accepted)
