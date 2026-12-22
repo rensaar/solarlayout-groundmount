@@ -14,13 +14,18 @@ const ON_SITE = SITE.filter(
   ({ use }) => use === "plot" || use === "obstacle",
 ).map((shape) => ({ ...shape, statuses: undefined }));
 
-/** The API sends no type for a removed obstacle. */
+/** A removed obstacle keeps its type and facts. */
 const without = (shapes: readonly SiteShape[], id: string): SiteShape[] =>
   shapes.map((shape) =>
-    shape.id === id
-      ? { ...shape, use: "left-out", obstacleType: undefined }
-      : shape,
+    shape.id === id ? { ...shape, use: "left-out" } : shape,
   );
+
+/** More obstacles than the list can show at once. */
+const HUTS = Array.from({ length: 40 }, (_, i) => ({
+  ...PUMP_HOUSE,
+  id: `hut-${String(i + 1)}`,
+  name: `Hut ${String(i + 1)}`,
+}));
 
 /** Keeps the draft, as the API does. */
 function Example({
@@ -51,13 +56,7 @@ function Example({
       onBringBack={(id) => {
         setShapes(
           shapes.map((shape) =>
-            shape.id === id
-              ? (first.find((it) => it.id === id && it.use !== "left-out") ?? {
-                  ...shape,
-                  use: "obstacle",
-                  obstacleType: "building",
-                })
-              : shape,
+            shape.id === id ? { ...shape, use: "obstacle" } : shape,
           ),
         );
         onBringBack(id);
@@ -107,31 +106,57 @@ export const OnAPhone = meta.story({
   globals: atMobile,
 });
 
-/** Nothing is changed yet, so there is nothing to save. The focus follows an obstacle to the other list and back. */
+/**
+ * The list stays where it is when an obstacle leaves it, and the focus goes to
+ * the next one, so that several can be removed one after another.
+ */
 export const RemovingAndBringingBack = meta.story({
+  args: { shapes: [...HUTS, PLOT_2] },
   play: async ({ args, canvasElement }) => {
     const c = within(canvasElement);
     const button = (name: string) => c.getByRole("button", { name });
-    const { name, id } = PUMP_HOUSE;
+    const remove = (n: number) =>
+      button(fill(edit.removeOne, { name: `Hut ${String(n)}` }));
+    const bringBack = (n: number) =>
+      button(fill(edit.bringBackOne, { name: `Hut ${String(n)}` }));
+    const top = (it: HTMLElement) => Math.round(it.getBoundingClientRect().top);
     const save = button(fill(edit.save, { revision: "4" }));
-    const remove = fill(edit.removeOne, { name });
-    const bringBack = fill(edit.bringBackOne, { name });
     await expect(save).toBeDisabled();
-
-    await userEvent.click(button(remove));
-    await expect(args.onRemove).toHaveBeenCalledWith(id);
-    await expect(button(bringBack)).toHaveFocus();
-    await expect(save).toBeEnabled();
-
-    await userEvent.click(button(bringBack));
-    await expect(args.onBringBack).toHaveBeenCalledWith(id);
-    await expect(button(remove)).toHaveFocus();
     // A plot stays: only a file changes the land.
     await expect(
       c.queryByRole("button", {
         name: fill(edit.removeOne, { name: PLOT_2.name }),
       }),
     ).not.toBeInTheDocument();
+
+    // The first one makes the list of the removed, above this list.
+    for (const [gone, next] of [
+      [1, 2],
+      [20, 21],
+      [21, 22],
+    ] as const) {
+      remove(gone).scrollIntoView({ block: "center" });
+      const was = top(remove(gone));
+      await userEvent.click(remove(gone));
+      await expect(args.onRemove).toHaveBeenLastCalledWith(
+        `hut-${String(gone)}`,
+      );
+      await expect(remove(next)).toHaveFocus();
+      await expect(top(remove(next))).toBe(was);
+    }
+    await expect(save).toBeEnabled();
+    // The last one has none after it.
+    await userEvent.click(remove(40));
+    await expect(remove(39)).toHaveFocus();
+
+    await userEvent.click(bringBack(20));
+    await expect(args.onBringBack).toHaveBeenLastCalledWith("hut-20");
+    await expect(bringBack(21)).toHaveFocus();
+    await userEvent.click(bringBack(40));
+    await expect(bringBack(21)).toHaveFocus();
+    await userEvent.click(bringBack(21));
+    await userEvent.click(bringBack(1));
+    await expect(c.getByRole("heading", { name: edit.onSite })).toHaveFocus();
   },
 });
 

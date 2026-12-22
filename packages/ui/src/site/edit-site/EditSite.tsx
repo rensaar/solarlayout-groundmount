@@ -90,7 +90,7 @@ export function EditSite({
   const root = useRef<HTMLDivElement>(null);
   const merged = useMergedRefs(root, ref);
   const size = useReviewSize(root);
-  const panel = useRef<HTMLDivElement>(null);
+  const { panel, list: onSiteList } = useSteadyList();
   const back = useRef<HTMLButtonElement>(null);
   const { edit } = words;
   const removed = shapes.filter((shape) => shape.use === "left-out");
@@ -114,11 +114,23 @@ export function EditSite({
     next.current = undefined;
     // Someone may have gone on already, such as to the map.
     if (document.activeElement !== document.body) return;
-    if (to.part === "back") back.current?.focus();
-    else
-      panel.current
-        ?.querySelector<HTMLElement>(`${rowOf(to.id)} [data-part=${to.part}]`)
-        ?.focus();
+    const partOf = (id: string) =>
+      panel.current?.querySelector<HTMLElement>(
+        `${rowOf(id)} [data-part=${to.part}]`,
+      );
+    if (to.part === "open") partOf(to.id)?.focus();
+    else if (to.part !== "act" || selected) back.current?.focus();
+    else {
+      const there = new Set(
+        shapes.filter(({ use }) => use === to.was).map(({ id }) => id),
+      );
+      const near = to.near.find((id) => there.has(id));
+      const target =
+        near === undefined
+          ? onSiteList.current?.querySelector<HTMLElement>("h2")
+          : partOf(near);
+      target?.focus();
+    }
   });
 
   const open = (id: string) => {
@@ -129,10 +141,20 @@ export function EditSite({
     next.current = { id, part: "open" };
     onSelect(undefined);
   };
-  /** A removed obstacle goes to the other list, and the focus goes with it. */
+  /**
+   * The obstacle goes to the other list. The focus stays in this one: on the
+   * obstacle after it, or on the one before it when it was the last.
+   */
   const act = (id: string, change: (id: string) => void) => {
     const was = shapes.find((shape) => shape.id === id)?.use;
-    if (was) next.current = { id, part: "act", was };
+    if (was) {
+      const ids = shapes
+        .filter(({ use }) => use === was)
+        .map((shape) => shape.id);
+      const at = ids.indexOf(id);
+      const near = [...ids.slice(at + 1), ...ids.slice(0, at).reverse()];
+      next.current = { id, part: "act", was, near };
+    }
     change(id);
   };
   const handlers = useStable({
@@ -175,6 +197,8 @@ export function EditSite({
               ref={panel}
               key={selected ? "one" : "all"}
               className="min-h-0 flex-1 overflow-y-auto text-md text-default"
+              // `useSteadyList` does this, also where the browser does not.
+              style={{ overflowAnchor: "none" }}
             >
               {selected ? (
                 <Selected
@@ -209,7 +233,11 @@ export function EditSite({
                       ))}
                     </Items>
                   ) : null}
-                  <Items title={edit.onSite} count={onSite.length}>
+                  <Items
+                    ref={onSiteList}
+                    title={edit.onSite}
+                    count={onSite.length}
+                  >
                     {onSite.map((shape) => (
                       <SiteItem
                         key={shape.id}
@@ -249,9 +277,41 @@ export function EditSite({
 }
 
 type Next =
-  | { id: string; part: "back" | "open" }
-  | { id: string; part: "act"; was: SiteShape["use"] }
+  | { id: string; part: "back" }
+  | { id: string; part: "open" }
+  | {
+      id: string;
+      part: "act";
+      was: SiteShape["use"];
+      /** The others of its list, the nearest after it first. */
+      near: readonly string[];
+    }
   | undefined;
+
+/**
+ * For a panel that scrolls: keeps the list where it is on the screen when
+ * what is above it grows, and when what is above it changes out of sight.
+ */
+function useSteadyList() {
+  const panel = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLElement>(null);
+  const last = useRef<number>(undefined);
+  useLayoutEffect(() => {
+    const was = last.current;
+    last.current = undefined;
+    if (!panel.current || !list.current) return;
+    const { scrollTop } = panel.current;
+    const top =
+      list.current.getBoundingClientRect().top -
+      panel.current.getBoundingClientRect().top +
+      scrollTop;
+    last.current = top;
+    if (was === undefined || top === was) return;
+    if (top > was || was < scrollTop)
+      panel.current.scrollBy({ top: top - was, behavior: "instant" });
+  });
+  return { panel, list };
+}
 
 interface RowHandlers {
   onSelect: (id: string) => void;

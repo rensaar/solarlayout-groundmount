@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, type ReactNode, useId } from "react";
+import { memo, type ReactNode, type Ref, useId } from "react";
 import { Trash2 } from "lucide-react";
 import { Button, Count, Icon } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
@@ -9,7 +9,7 @@ import type { SiteShape } from "../site-map";
 import { sizeGiven } from "../site-map/describe";
 import type { EditSiteWords } from "./words";
 
-/** Names a row's parts in the page, for the focus to follow a row to its new place. */
+/** Names a row in the page, for the focus to find it. */
 export const rowOf = (id: string) => `[data-row="${CSS.escape(id)}"]`;
 
 /** A part of the panel's list, with how many it holds. */
@@ -17,21 +17,26 @@ export function Items({
   title,
   count,
   children,
+  ref,
 }: {
   title: string;
   count: number;
   children: ReactNode;
+  ref?: Ref<HTMLElement>;
 }) {
   const id = useId();
   return (
     <section
+      ref={ref}
       aria-labelledby={id}
       className="border-b border-default p-4 last:border-b-0"
     >
       <div className="mb-1 flex items-center gap-2">
         <h2
           id={id}
-          className="flex-1 text-sm leading-md font-semibold text-strong"
+          // Takes the focus when its list has no obstacle left.
+          tabIndex={-1}
+          className="flex-1 text-sm leading-md font-semibold text-strong focus-visible:focus-inside"
         >
           {title}
         </h2>
