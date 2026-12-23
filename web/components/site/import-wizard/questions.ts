@@ -255,7 +255,7 @@ export function matchQuestion(w: Wizard, id: string): Asked | undefined {
       {
         id: "no",
         label: no,
-        detail: fill(q.match.removed, { name }),
+        detail: match.ifNew && fill(q.match.ifNew[match.ifNew], { name }),
         action: no,
         change: (version) => markAsNew({ ...w.ref, version, place }),
       },

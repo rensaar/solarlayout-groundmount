@@ -1659,7 +1659,11 @@
             "plot": "No, it is a new plot",
             "obstacle": "No, it is a new obstacle"
           },
-          "removed": "{name} is removed",
+          "ifNew": {
+            "removed": "{name} is removed",
+            "kept": "{name} is kept too",
+            "dropped": "{name} is not on the new land, so it is left out"
+          },
           "another": "Choose another shape"
         },
         "pick": {

@@ -137,6 +137,8 @@ export interface Match {
   overlap?: number;
   /** For an obstacle that is a line or a point: how far the shape lies from it. */
   distance?: Length;
+  /** While it waits for an answer: what "No" does to the plot or obstacle that the site has. */
+  ifNew?: "removed" | "kept" | "dropped";
 }
 
 /** A shape that may be a plot or obstacle, with exactly 1 of its overlap or its distance. */
