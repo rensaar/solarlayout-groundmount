@@ -76,6 +76,12 @@ export function siteStyle(
     : ["plot", "obstacle", "unmarked", "removed"];
   const kind = is("kind", "shape");
   const lines = is("form", "area", "line");
+  /** The shapes, and each canopy once it is wider than its marker. */
+  const ground: ExpressionSpecification = [
+    "any",
+    kind,
+    ["all", is("kind", "canopy"), ["<=", get("from"), ["zoom"]]],
+  ];
 
   /** A line twice: the casing, then the colour over it. */
   const cased = (
@@ -255,7 +261,7 @@ export function siteStyle(
         id: "obstacle-fill",
         type: "fill",
         source: SHAPES,
-        filter: all(kind, is("form", "area"), is("use", "obstacle")),
+        filter: all(ground, is("form", "area"), is("use", "obstacle")),
         paint: {
           "fill-pattern": "hatch",
           // Where it crosses itself, its parts are drawn in its place.
@@ -273,7 +279,7 @@ export function siteStyle(
         id: "selected-fill",
         type: "fill",
         source: SHAPES,
-        filter: all(kind, is("form", "area")),
+        filter: all(ground, is("form", "area")),
         paint: {
           "fill-color": t.color("color-map-selection-fill"),
           "fill-opacity": shown("selected"),
@@ -328,7 +334,7 @@ export function siteStyle(
       ),
       ...cased(
         "obstacle",
-        all(kind, lines, is("use", "obstacle")),
+        all(ground, lines, is("use", "obstacle")),
         t.color("color-map-obstacle"),
         wide,
       ),
@@ -366,10 +372,10 @@ export function siteStyle(
         thin,
         { dash: "map-dash-previous", source: OVERLAY },
       ),
-      ...cased("hover", all(kind, lines), selection, thin, {
+      ...cased("hover", all(ground, lines), selection, thin, {
         opacity: shown("hover"),
       }),
-      ...cased("selected", all(kind, lines), selection, picked, {
+      ...cased("selected", all(ground, lines), selection, picked, {
         opacity: shown("selected"),
       }),
       ...cased(

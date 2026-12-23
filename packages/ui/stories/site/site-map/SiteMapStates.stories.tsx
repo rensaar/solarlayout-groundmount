@@ -30,6 +30,7 @@ export const ObstacleLine = meta.story({ args: STATES.obstacleLine });
 /** One line in three parts: one label and one selection, gaps not drawn. */
 export const LineInParts = meta.story({ args: STATES.lineInParts });
 export const ObstaclePoint = meta.story({ args: STATES.obstaclePoint });
+export const Canopies = meta.story({ args: STATES.canopies });
 export const NotMarked = meta.story({ args: STATES.notMarked });
 export const LeftOut = meta.story({ args: STATES.leftOut });
 export const Selected = meta.story({ args: STATES.selected });

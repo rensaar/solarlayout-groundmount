@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MapPosition, MapTokens } from "../../map-base";
-import { contains } from "../../map-base/geometry";
+import { areaOf, contains } from "../../map-base/geometry";
 import { formatArea, formatLength } from "../size";
 import { describeShape } from "./describe";
 import { extentOf, featuresOf, type SiteMapView, statusesOf } from "./map-data";
@@ -300,4 +300,33 @@ it("describes a shape with its kind, the size it is given and all that is open",
   expect(describeShape({ ...house, area: undefined }, say)).toBe(
     "Pump house, a house, look, mended, same?",
   );
+});
+
+describe("the canopy of a tree", () => {
+  const tree = shape({
+    use: "obstacle",
+    obstacleType: "tree",
+    geometry: { type: "Point", coordinates: [75.9, 17.7] },
+    canopyWidth: 5,
+  });
+
+  it("is an area on the ground as wide as the canopy", () => {
+    const canopy = featureOf(tree, "canopy")!;
+    expect(Math.sqrt((4 * areaOf(canopy.geometry)) / Math.PI)).toBeCloseTo(
+      5,
+      1,
+    );
+  });
+
+  it("shows closer in when it is narrow, as the marker covers it until then", () => {
+    const from = (canopyWidth: number) =>
+      featureOf({ ...tree, canopyWidth }, "canopy")!.properties.from!;
+    expect(from(5) - from(20)).toBe(2);
+  });
+
+  it("is gone with a tree that was removed", () => {
+    expect(
+      featureOf({ ...tree, change: "removed" }, "canopy", "changes"),
+    ).toBeUndefined();
+  });
 });

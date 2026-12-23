@@ -24,11 +24,15 @@ const degrees = (radians: number) => (radians * 180) / Math.PI;
 const SIDES = 64;
 
 /** A circle on the ground, `width` metres across, for drawing only. */
-export function circleAround([x, y]: MapPosition, width: number): MapGeometry {
+export function circleAround(
+  [x, y]: MapPosition,
+  width: number,
+  sides = SIDES,
+): MapGeometry {
   const north = degrees(width / 2 / EARTH);
   const east = north / Math.cos((y * Math.PI) / 180);
-  const ring = Array.from({ length: SIDES }, (_, i): MapPosition => {
-    const turn = (2 * Math.PI * i) / SIDES;
+  const ring = Array.from({ length: sides }, (_, i): MapPosition => {
+    const turn = (2 * Math.PI * i) / sides;
     return [x + east * Math.cos(turn), y + north * Math.sin(turn)];
   });
   return { type: "Polygon", coordinates: [[...ring, ring[0] ?? [x, y]]] };
