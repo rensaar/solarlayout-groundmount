@@ -283,7 +283,8 @@ class ListDraftShapes(
         command: Query,
     ): Result =
         ports.transactions.read {
-            val (import, basis) = stores.reviewedWithBasis(command.importId)
+            val (reviewed, basis) = stores.reviewedWithBasis(command.importId)
+            val import = reviewed.import
             val readiness = import.readiness(basis)
             val places = command.filter.placesPassing(import) { readiness }
             val after = command.after ?: 0
@@ -292,7 +293,7 @@ class ListDraftShapes(
                     import.shapes.filter { it.place > after && (places == null || it.place in places) },
                     command.limit,
                 )
-            Result(page, import.factsOf(page.items, basis, readiness))
+            Result(page, import.factsOf(page.items, basis, readiness, reviewed.ifNew))
         }
 }
 
@@ -323,7 +324,8 @@ class ListSiteChanges(
         actor: Actor,
         command: Query,
     ): Result {
-        val (import, basis) = ports.transactions.read { stores.reviewedWithBasis(command.importId) }
+        val (reviewed, basis) = ports.transactions.read { stores.reviewedWithBasis(command.importId) }
+        val import = reviewed.import
         val changes =
             basis.startedFrom?.let(import::changesAgainst).orEmpty().filter {
                 command.kind in
@@ -375,11 +377,12 @@ class GetDraftFacts(
         command: Query,
     ): Result =
         ports.transactions.read {
-            val (import, basis) = stores.reviewedWithBasis(command.importId)
+            val (reviewed, basis) = stores.reviewedWithBasis(command.importId)
+            val import = reviewed.import
             val readiness = import.readiness(basis)
             val places = command.filter.placesPassing(import) { readiness }
             val shapes = if (places == null) import.shapes else import.shapes.filter { it.place in places }
-            Result(import, shapes, import.factsOf(shapes, basis, readiness))
+            Result(import, shapes, import.factsOf(shapes, basis, readiness, reviewed.ifNew))
         }
 }
 
