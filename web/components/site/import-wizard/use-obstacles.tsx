@@ -109,7 +109,7 @@ export function useObstacles(w: Wizard): Stage & {
     if (blockers.includes("no-type")) return say.missing["no-type"];
     if (voltageToCheck === undefined) return undefined;
     return voltageToCheck === "not-known"
-      ? words.details.voltageNotKnown
+      ? say.missing["not-known"]
       : say.missing.voltage;
   };
   const isListed = (shape: SiteShape) => {
@@ -188,11 +188,16 @@ export function useObstacles(w: Wizard): Stage & {
           }}
         >
           {isByHand ? (
-            <NameField shape={shape} onChange={describe} words={words} />
+            <NameField
+              key={`name-${shape.id}`}
+              shape={shape}
+              onChange={describe}
+              words={words}
+            />
           ) : null}
           <ObstacleFacts
             brief
-            key={shape.id}
+            key={`facts-${shape.id}`}
             words={words}
             shapes={[shape]}
             onChange={describe}
@@ -338,7 +343,7 @@ export function useObstacles(w: Wizard): Stage & {
             missing: ({ id, obstacleType }) =>
               obstacleType === "transmission-line" &&
               byPlace.get(id)?.lineVoltage === undefined
-                ? words.details.voltageNotKnown
+                ? say.missing["not-known"]
                 : undefined,
           })}
           leftOut={count === 0 ? leftOut : undefined}

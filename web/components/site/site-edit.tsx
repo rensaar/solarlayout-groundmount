@@ -145,12 +145,18 @@ export function SiteEdit({
   const [redrawingId, setRedrawingId] = useState<string>();
   /** The point that is on its way to another place. */
   const [moved, setMoved] = useState<Moved>();
+  /** The person knows that a drag moves a point: they moved 1, or went on from the message that says so. */
+  const [knowsDrag, setKnowsDrag] = useState(false);
   /** What screen readers hear of a new place or shape, which others see. */
   const [said, setSaid] = useState<string>();
   const selected = selectedId === undefined ? undefined : byId.get(selectedId);
   // An undo may have taken it away.
   const redrawn =
     selected?.redrawable && selected.id === redrawingId ? selected : undefined;
+  const canDrag =
+    selected?.use === "obstacle" &&
+    selected.redrawable === true &&
+    kindOf(selected) === "point";
   const drawnType = redrawn?.obstacleType ?? adding?.type;
   const isDrawing = drawnType !== undefined;
   const waysOf = (type: ObstacleType) =>
@@ -205,6 +211,7 @@ export function SiteEdit({
   }
 
   function select(id: string | undefined) {
+    if (canDrag) setKnowsDrag(true);
     redraw(undefined);
     hold(undefined);
     setAdding(undefined);
@@ -312,6 +319,7 @@ export function SiteEdit({
     if (saving) return;
     const to = { id: shape.id, at };
     setMoved(to);
+    setKnowsDrag(true);
     reshape(shape, drawnGeometry("point", [at]), () =>
       setMoved((now) => (now === to ? undefined : now)),
     );
@@ -358,11 +366,11 @@ export function SiteEdit({
     );
   }
 
-  function describe(facts: ShapeFacts) {
+  async function describe(facts: ShapeFacts) {
     const shape = selectedId === undefined ? undefined : byId.get(selectedId);
-    if (shape === undefined) return;
+    if (shape === undefined) return false;
     setRemovedId(undefined);
-    change((version) =>
+    return change((version) =>
       describeShape({
         ...ref,
         version,
@@ -402,7 +410,12 @@ export function SiteEdit({
   const steps = (step: typeof undoChange) => () => {
     setRemovedId(undefined);
     redraw(undefined);
-    change((version) => step({ ...ref, version }));
+    change(async (version, now) =>
+      // A value typed just before leaves nothing to redo.
+      step === redoChange && !now.canRedo
+        ? undefined
+        : step({ ...ref, version }),
+    );
   };
   const types = useMemo(
     () =>
@@ -452,47 +465,67 @@ export function SiteEdit({
   const canUndoRemoval =
     draft.canUndo &&
     (removedId !== startAt || (changed.removed === 1 && changed.added === 0));
-  /** What the map says: the step of a drawing, or what was just done. */
+  const nounOf = ({ obstacleType = "other" }: SiteShape) =>
+    e.draw.noun[obstacleType];
+  /** What the map says: the step of a drawing, what was just done, or what can be done. */
   const message: SiteMapProps["message"] =
-    drawnType && kind
-      ? { ...guide(drawnType, kind), icon: Info }
-      : added && newest?.use === "obstacle"
-        ? {
-            text: fill(e.draw.added, { name: newest.name }),
-            icon: Info,
-            actions: [
-              {
-                label: fill(e.draw.another, {
-                  noun: e.draw.noun[added.as.type],
-                }),
-                onClick: () => add(added.as),
-                primary: true,
+    selected && movedAt
+      ? {
+          text: fill(e.redraw.point.moving, { noun: nounOf(selected) }),
+          icon: Info,
+          busy: true,
+        }
+      : drawnType && kind
+        ? { ...guide(drawnType, kind), icon: Info }
+        : added && newest?.use === "obstacle"
+          ? {
+              text: fill(e.draw.added, { name: newest.name }),
+              icon: Info,
+              actions: [
+                {
+                  label: fill(e.draw.another, {
+                    noun: e.draw.noun[added.as.type],
+                  }),
+                  onClick: () => add(added.as),
+                  primary: true,
+                },
+              ],
+              close: {
+                label: e.hideMessage,
+                onClose: () => setAdded(undefined),
               },
-            ],
-            close: { label: e.hideMessage, onClose: () => setAdded(undefined) },
-          }
-        : {
-            text:
-              removed?.use === "left-out"
-                ? fill(e.removedMessage, { name: removed.name })
-                : undefined,
-            icon: Info,
-            actions: canUndoRemoval
-              ? [
-                  {
-                    label: messages.site.wizard.undo,
-                    onClick: () => {
-                      steps(undoChange)();
-                      map.current?.focus();
-                    },
-                  },
-                ]
-              : [],
-            close: {
-              label: e.hideMessage,
-              onClose: () => setRemovedId(undefined),
-            },
-          };
+            }
+          : selected && canDrag && !knowsDrag
+            ? {
+                text: fill(e.redraw.point.drag, { noun: nounOf(selected) }),
+                icon: Info,
+                close: {
+                  label: e.hideMessage,
+                  onClose: () => setKnowsDrag(true),
+                },
+              }
+            : {
+                text:
+                  removed?.use === "left-out"
+                    ? fill(e.removedMessage, { name: removed.name })
+                    : undefined,
+                icon: Info,
+                actions: canUndoRemoval
+                  ? [
+                      {
+                        label: messages.site.wizard.undo,
+                        onClick: () => {
+                          steps(undoChange)();
+                          map.current?.focus();
+                        },
+                      },
+                    ]
+                  : [],
+                close: {
+                  label: e.hideMessage,
+                  onClose: () => setRemovedId(undefined),
+                },
+              };
 
   /** A removed obstacle is gone from the map. */
   const onMap = useMemo(

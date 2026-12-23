@@ -1,6 +1,13 @@
 import { type ComponentProps, useState } from "react";
 import { Button } from "@rensaar/ui";
-import { expect, fn, userEvent, within } from "storybook/test";
+import {
+  expect,
+  fireEvent,
+  fn,
+  mocked,
+  userEvent,
+  within,
+} from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { fill } from "../../../src/lib/words";
 import { EditSite } from "../../../src/site/edit-site";
@@ -326,7 +333,6 @@ export const Details = meta.story({
     const name = c.getByRole("textbox", { name: details.name });
     await userEvent.clear(name);
     await userEvent.type(name, "North line");
-    await expect(args.onChange).not.toHaveBeenCalled();
     await userEvent.tab();
     await expect(args.onChange).toHaveBeenLastCalledWith({
       name: "North line",
@@ -340,6 +346,45 @@ export const Details = meta.story({
     const row = c.getByRole("button", { name: LINE });
     await expect(row).toHaveFocus();
     await userEvent.click(row);
+  },
+});
+
+/**
+ * On an iPhone, a tap on a button leaves the focus in the box. What is typed
+ * there goes out before the save, and before an undo or a redo.
+ */
+export const SavedWhileTyping = meta.story({
+  tags: ["!autodocs"],
+  args: {
+    shapes: without(ON_SITE, PUMP_HOUSE.id),
+    selectedId: PLOT_2.id,
+    onRedo: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    const c = within(canvasElement);
+    const name = c.getByRole("textbox", { name: details.name });
+    const order: string[] = [];
+    mocked(args.onChange).mockImplementation((facts) => {
+      order.push(facts.name ?? "");
+    });
+    for (const [label, act] of [
+      [words.wizard.undo, args.onUndo],
+      [words.wizard.redo, args.onRedo],
+      [edit.save, args.onSave],
+    ] as const) {
+      mocked(act)?.mockImplementation(() => {
+        order.push(label);
+      });
+      await userEvent.clear(name);
+      await userEvent.type(name, `Before ${label}`);
+      await fireEvent.click(c.getByRole("button", { name: label }));
+    }
+    await expect(order).toStrictEqual(
+      [words.wizard.undo, words.wizard.redo, edit.save].flatMap((label) => [
+        `Before ${label}`,
+        label,
+      ]),
+    );
   },
 });
 

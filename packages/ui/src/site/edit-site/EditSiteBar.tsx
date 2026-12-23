@@ -12,6 +12,7 @@ import {
   TooltipProvider,
 } from "@rensaar/ui";
 import { fill } from "../../lib/words";
+import { afterTyping } from "../shape-details/use-as-typed";
 import type { EditSiteWords } from "./words";
 
 export interface EditSiteBarProps {
@@ -78,7 +79,7 @@ export function EditSiteBar({
         iconOnly={phone}
         aria-label={phone ? wizard.undo : undefined}
         disabled={!onUndo}
-        onClick={onUndo}
+        onClick={afterTyping(onUndo)}
         className="shrink-0"
       >
         <Icon icon={Undo2} />
@@ -88,7 +89,7 @@ export function EditSiteBar({
         <Button
           variant="ghost"
           disabled={!onRedo}
-          onClick={onRedo}
+          onClick={afterTyping(onRedo)}
           className="shrink-0"
         >
           <Icon icon={Redo2} />
@@ -99,7 +100,7 @@ export function EditSiteBar({
         variant="primary"
         loading={saving}
         disabled={!changed}
-        onClick={onSave}
+        onClick={afterTyping(onSave)}
         className="shrink-0"
       >
         {edit.save}
@@ -117,7 +118,7 @@ export function EditSiteBar({
         </MenuTrigger>
         <MenuContent align="end">
           {phone ? (
-            <MenuItem disabled={!onRedo} onSelect={onRedo}>
+            <MenuItem disabled={!onRedo} onSelect={afterTyping(onRedo)}>
               <Icon icon={Redo2} />
               {wizard.redo}
             </MenuItem>

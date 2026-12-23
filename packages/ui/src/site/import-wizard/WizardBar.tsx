@@ -26,6 +26,7 @@ import {
   Stepper,
 } from "@rensaar/ui";
 import { fill } from "../../lib/words";
+import { afterTyping } from "../shape-details/use-as-typed";
 import { useWizardSize } from "./wizard-size";
 import type { WizardFrameWords, WizardStepId } from "./words";
 
@@ -113,17 +114,25 @@ export function WizardBar(props: WizardBarProps) {
               iconOnly
               aria-label={wizard.undo}
               disabled={!onUndo}
-              onClick={onUndo}
+              onClick={afterTyping(onUndo)}
             >
               <Icon icon={Undo2} />
             </Button>
           ) : (
             <>
-              <Button variant="ghost" disabled={!onUndo} onClick={onUndo}>
+              <Button
+                variant="ghost"
+                disabled={!onUndo}
+                onClick={afterTyping(onUndo)}
+              >
                 <Icon icon={Undo2} />
                 {wizard.undo}
               </Button>
-              <Button variant="ghost" disabled={!onRedo} onClick={onRedo}>
+              <Button
+                variant="ghost"
+                disabled={!onRedo}
+                onClick={afterTyping(onRedo)}
+              >
                 <Icon icon={Redo2} />
                 {wizard.redo}
               </Button>
@@ -138,7 +147,7 @@ export function WizardBar(props: WizardBarProps) {
             <MenuContent align="end">
               {phone ? (
                 <>
-                  <MenuItem disabled={!onRedo} onSelect={onRedo}>
+                  <MenuItem disabled={!onRedo} onSelect={afterTyping(onRedo)}>
                     <Icon icon={Redo2} />
                     {wizard.redo}
                   </MenuItem>

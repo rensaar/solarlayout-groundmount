@@ -212,7 +212,7 @@ export interface SiteMapProps extends Omit<
   words: SiteMapWords;
   /**
    * A selected point that a drag moves, so that moving the map never moves
-   * one. Off while something is drawn.
+   * one. While `drawing` asks for its new place, a drag still moves it.
    */
   movable?: SiteMapMovable;
   /** Something that just happened, for screen readers: "312 shapes marked as left out." */
@@ -440,19 +440,18 @@ export function SiteMap({
   );
   const draw = useDrawing(map, surface, drawn);
   const drawingNow = drawing !== undefined;
-  const moves = drawingNow ? undefined : movable;
   const held = useMemo(() => {
-    const shape = moves && byId.get(moves.id);
-    return moves && shape?.geometry.type === "Point"
+    const shape = movable && byId.get(movable.id);
+    return movable && shape?.geometry.type === "Point"
       ? {
           at: shape.geometry.coordinates,
-          to: moves.to,
-          onMove: moves.onMove,
+          to: movable.to,
+          onMove: movable.onMove,
           circle: shape.canopyWidth,
           marker: shape.obstacleType && typeIcon(shape.obstacleType),
         }
       : undefined;
-  }, [moves, byId]);
+  }, [movable, byId]);
   const moving = useMoving(map, surface, held);
   // A finger that is down as a drawing starts or stops is let go elsewhere.
   useEffect(() => {
@@ -1120,6 +1119,23 @@ export function SiteMap({
         {...(drawing
           ? {
               ...draw.handlers,
+              // The point can be dragged while its new place is asked for.
+              onPointerDown: (event) => {
+                if (!moving.onPointerDown(event))
+                  draw.handlers.onPointerDown(event);
+              },
+              onPointerMove: (event) => {
+                if (!moving.onPointerMove(event))
+                  draw.handlers.onPointerMove(event);
+              },
+              onPointerUp: (event) => {
+                if (!moving.onPointerUp(event))
+                  draw.handlers.onPointerUp(event);
+              },
+              onPointerCancel: (event) => {
+                moving.cancel();
+                draw.handlers.onPointerCancel(event);
+              },
               onMouseDown: (event) => {
                 drew.current = true;
                 draw.handlers.onMouseDown(event);

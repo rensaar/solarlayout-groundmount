@@ -720,7 +720,7 @@
           }
         },
         "how": {
-          "point": "Its details can be changed after.",
+          "point": "You can change its details later.",
           "line": "Draw it on the map, point by point.",
           "area": "Draw it on the map, corner by corner."
         }
@@ -729,8 +729,10 @@
         "move": "Move",
         "again": "Draw again",
         "point": {
-          "next": "Click the new place for {name}.",
+          "drag": "Drag the {noun} to move it.",
+          "next": "Drag the {noun}, or click its new place.",
           "nextAtCross": "Move the map to put the cross on the new place for {name}.",
+          "moving": "Moving the {noun}…",
           "done": "{name} moved."
         },
         "line": {
@@ -1032,6 +1034,7 @@
         }
       },
       "name": "Name",
+      "updated": "Updated",
       "mixed": "Mixed",
       "head": {
         "separator": " · "
@@ -1041,6 +1044,8 @@
         "line": "line",
         "point": "point"
       },
+      "byHand": "added by hand",
+      "fromFile": "from the land file",
       "area": "Area",
       "perimeter": "Perimeter",
       "type": "Type",
@@ -1051,9 +1056,8 @@
       "optional": "Optional",
       "widthHelp": "The width is added before the setback, half on each side of the line.",
       "voltage": "Voltage",
-      "notKnown": "Not known",
-      "voltageNotKnown": "Voltage not known",
       "voltageHelp": "It sets the clear corridor below the line. You can add it later.",
+      "voltageEmpty": "Leave it empty if you do not know it.",
       "current": "Current",
       "currents": {
         "AC": "AC",
@@ -1604,6 +1608,7 @@
         },
         "missing": {
           "no-type": "No type",
+          "not-known": "Voltage not known",
           "voltage": "Voltage to check"
         },
         "editor": {

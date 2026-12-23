@@ -12,7 +12,7 @@ import type { MapDrawing, useDrawing } from "./use-drawing";
 /** What a page has to say over the map. While something is drawn, the buttons are the drawing's. */
 export interface MapStepMessage extends Pick<
   MapMessageProps,
-  "text" | "icon" | "actions" | "close" | "problem"
+  "text" | "icon" | "busy" | "actions" | "close" | "problem"
 > {
   /** The same for someone who draws with the cross at the map's centre, by touch or with keys. */
   textAtCross?: string;
@@ -104,13 +104,15 @@ export function MapStep({
       map={map}
       clearOf={clearOf}
       text={(cross ? textAtCross : closing ? textOnFirst : undefined) ?? text}
-      // Until the map is here there is nothing to draw on.
+      // Nothing stops what is on its way. Until the map is here there is nothing to draw on.
       actions={
-        map
-          ? actionsOf(drawing, state)
-          : [{ label: drawing.words.cancel, onClick: drawing.onStop }]
+        message.busy
+          ? undefined
+          : map
+            ? actionsOf(drawing, state)
+            : [{ label: drawing.words.cancel, onClick: drawing.onStop }]
       }
-      repeats={cross}
+      repeats={cross && !message.busy}
       docked={docked}
     />
   );

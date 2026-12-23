@@ -323,7 +323,14 @@ export const AndSelectsNothing = meta.story({
 const onMove = fn<(to: MapPosition) => void>();
 
 /** The first click places a tree, which is then selected and can be moved. */
-function Movable({ drawing, ...props }: ComponentProps<typeof Page>) {
+function Movable({
+  drawing,
+  asks,
+  ...props
+}: ComponentProps<typeof Page> & {
+  /** Asks for its new place too. */
+  asks?: SiteMapDrawing;
+}) {
   const [tree, setTree] = useState<MapPosition>();
   if (!tree)
     return (
@@ -335,6 +342,7 @@ function Movable({ drawing, ...props }: ComponentProps<typeof Page>) {
   return (
     <SiteMap
       {...props}
+      drawing={asks}
       shapes={[
         ...props.shapes,
         {
@@ -375,6 +383,28 @@ export const MovingAPoint = meta.story({
     ];
     await expect(far[0]).toBeGreaterThan(near[0]);
     await expect(far[1]).toBeCloseTo(near[1], 9);
+  },
+});
+
+const onPlace = fn<(corners: MapPosition[]) => void>();
+
+/** While its new place is asked for, a drag still moves the tree, and a click elsewhere is its new place. */
+export const DraggingWhileItsPlaceIsAsked = meta.story({
+  tags: ["!autodocs"],
+  args: { drawing: POINT, message: undefined },
+  render: (args) => (
+    <Movable {...args} asks={{ ...POINT, onCornersChange: onPlace }} />
+  ),
+  play: async ({ canvasElement }) => {
+    const { map, isDrawn } = await readMap(canvasElement);
+    await isDrawn();
+    await click(map, 0.4, 0.4);
+    await drag(map, [0.4, 0.4], [0.5, 0.5]);
+    await expect(onMove).toHaveBeenCalledOnce();
+    await expect(onPlace).not.toHaveBeenCalled();
+    await click(map, 0.6, 0.3);
+    await expect(onPlace).toHaveBeenCalledOnce();
+    await expect(onMove).toHaveBeenCalledOnce();
   },
 });
 

@@ -33,6 +33,7 @@ export interface EditSiteWords {
       how: Record<DrawingForm, string>;
     };
     /** Changing the shape of an obstacle that was added by hand: a point is moved, and a line or an area is drawn again. */
+    draw: { noun: Record<ObstacleType, string> };
     redraw: { move: string; again: string };
     /** The heading over the list. */
     site: string;
@@ -44,13 +45,17 @@ export interface EditSiteWords {
     removeOne: string;
     bringBack: string;
     bringBackOne: string;
-    remove: string;
     save: string;
     discard: string;
   };
   review: { more: string };
   wizard: { undo: string; redo: string; working: string };
-  details: ShapeDetailsWords["details"] & RecordHeadWords["details"];
+  details: ShapeDetailsWords["details"] &
+    RecordHeadWords["details"] & {
+      /** Where an obstacle came from. */
+      byHand: string;
+      fromFile: string;
+    };
   shape: ShapeDetailsWords["shape"];
   fix: ShapeDetailsWords["fix"];
   map: ShapeDetailsWords["map"];
