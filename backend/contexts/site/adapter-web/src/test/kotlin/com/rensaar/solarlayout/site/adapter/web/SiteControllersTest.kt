@@ -496,6 +496,28 @@ class SiteControllersTest : SiteWebTest() {
             }
     }
 
+    @ParameterizedTest
+    @CsvSource("0, too-few, 1", "101, too-many, 100")
+    fun `a list with too few or too many items is 422 with the limit it breaks, in items`(
+        items: Int,
+        code: String,
+        limit: Int,
+    ) {
+        val import = start(SQUARE)
+        val folder = List(items) { "\"Land\"" }
+
+        mvc
+            .post("/v1/site-imports/$import/mark") {
+                change("""{"selection": {"folder": $folder}, "mark": "plot"}""", 0)
+            }.andExpect {
+                status { isUnprocessableContent() }
+                match(contract.responseMatches())
+                jsonPath("$.errors[0].field") { value("selection.folder") }
+                jsonPath("$.errors[0].code") { value(code) }
+                jsonPath("$.errors[0].limit") { value(limit) }
+            }
+    }
+
     @Test
     fun `a resolution is exactly 1, and a cursor is 1 that the list gave`() {
         val import = start(OPEN_SQUARE)
