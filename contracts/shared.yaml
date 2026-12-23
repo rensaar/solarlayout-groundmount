@@ -190,6 +190,8 @@ components:
             - too-long
             - not-positive
             - too-large
+            - too-few
+            - too-many
             - invalid
         detail:
           type: string
@@ -200,7 +202,7 @@ components:
           type: integer
           format: int64
           minimum: 0
-          description: The rule's bound, for a client that words the error itself. For too-long, the most characters allowed; for too-large, the most bytes.
+          description: The rule's bound, for a client that words the error itself. For too-long, the most characters allowed; for too-large, the most bytes; for too-few and too-many, the fewest and the most items of a list.
           examples:
             - 120
     Power:

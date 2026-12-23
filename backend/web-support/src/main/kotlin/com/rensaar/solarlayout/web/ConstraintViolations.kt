@@ -22,7 +22,8 @@ import org.springframework.web.bind.annotation.RequestParam
 /**
  * The shared code of a broken contract constraint: a missing value is
  * required; a text shorter than its minimum is blank, one longer than its
- * maximum too long; any other rule, invalid.
+ * maximum too long; a list outside its bounds has too few or too many items;
+ * any other rule, invalid.
  */
 internal fun violationOf(
     field: String,
@@ -35,12 +36,7 @@ internal fun violationOf(
         }
 
         "Size" -> {
-            val length = (violation.invalidValue as? CharSequence)?.length
-            if (length != null && length < attributes["min"] as Int) {
-                Violation(field, ViolationCode.BLANK)
-            } else {
-                Violation(field, ViolationCode.TOO_LONG, (attributes["max"] as Int).toLong())
-            }
+            sizeViolationOf(field, violation.invalidValue, attributes["min"] as Int, attributes["max"] as Int)
         }
 
         else -> {
@@ -48,6 +44,20 @@ internal fun violationOf(
         }
     }
 }
+
+/** The violation of a [value] whose size is outside [min] to [max]: a list by its items, a text by its characters. */
+private fun sizeViolationOf(
+    field: String,
+    value: Any?,
+    min: Int,
+    max: Int,
+): Violation =
+    when {
+        value is Collection<*> && value.size < min -> Violation(field, ViolationCode.TOO_FEW, min.toLong())
+        value is Collection<*> -> Violation(field, ViolationCode.TOO_MANY, max.toLong())
+        value is CharSequence && value.length < min -> Violation(field, ViolationCode.BLANK)
+        else -> Violation(field, ViolationCode.TOO_LONG, max.toLong())
+    }
 
 /** The violation of a body property. */
 internal fun violationOf(error: FieldError): Violation =

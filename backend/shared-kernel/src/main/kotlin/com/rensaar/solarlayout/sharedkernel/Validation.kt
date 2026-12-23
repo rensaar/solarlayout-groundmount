@@ -23,6 +23,12 @@ enum class ViolationCode(
     /** A size is over its limit, such as a file's bytes. */
     TOO_LARGE("too-large"),
 
+    /** A list has fewer items than it needs. */
+    TOO_FEW("too-few"),
+
+    /** A list has more items than its limit. */
+    TOO_MANY("too-many"),
+
     /** A value is not one the field accepts, such as a number out of range or an unknown cursor. */
     INVALID("invalid"),
 }
