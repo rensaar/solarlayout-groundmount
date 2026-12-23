@@ -744,6 +744,47 @@ test("a tree is on the site once the draft has it, also when an answer is lost",
   ).toBeEnabled();
 });
 
+// It gives way to the next one, so that the map draws attention to the change.
+test("the message of a removal stays until the next obstacle is removed", async ({
+  page,
+}) => {
+  await signInAsTestUser(page);
+  const id = ownProject();
+  await discardDraft(id);
+  await startEdit(id);
+  await page.goto(`/projects/${id}/imports/${id.replace("prj_", "simp_")}`);
+  const { edit, shape } = messages.site;
+  const remove = (name: string) =>
+    page.getByRole("button", { name: fill(edit.removeOne, { name }) });
+  const removed = (name: string) =>
+    page.getByText(fill(edit.removedMessage, { name }));
+  await page.getByRole("button", { name: edit.add.start }).press("Enter");
+  await page.getByRole("button", { name: shape.type.tree }).press("Enter");
+  await page.getByRole("button", { name: edit.draw.place }).waitFor();
+  await page.keyboard.press("Enter");
+  await expect(remove("Tree 1")).toBeVisible();
+  await page.getByRole("button", { name: edit.draw.stop }).click();
+
+  await remove("TL").click();
+  await expect(removed("TL")).toBeVisible();
+  let letGo = () => {};
+  const held = new Promise<void>((resolve) => (letGo = resolve));
+  const sent = page.waitForRequest("**/imports/*");
+  await page.route(
+    "**/imports/*",
+    async (route) => {
+      await held;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await remove("Tree 1").click();
+  await sent;
+  await expect(removed("TL")).toBeVisible();
+  letGo();
+  await expect(removed("Tree 1")).toBeVisible();
+});
+
 test("saving waits for a tree on its way, and saves nothing when that one is lost", async ({
   page,
 }) => {

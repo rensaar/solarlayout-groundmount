@@ -362,12 +362,10 @@ export function SiteEdit({
   function move(
     id: string,
     step: typeof removeObstacle | typeof bringBackObstacle,
-    done?: () => void,
   ) {
     if (moving.current.has(id)) return;
     moving.current.add(id);
     last.current = undefined;
-    setRemovedId(undefined);
     change(
       async (version) => {
         const result = await step({ ...ref, version, place: Number(id) });
@@ -376,7 +374,9 @@ export function SiteEdit({
       },
       () => {
         moving.current.delete(id);
-        done?.();
+        // Until here the message of the one before stays, and then its text
+        // changes. A message that leaves and comes again is not a change.
+        setRemovedId(step === removeObstacle ? id : undefined);
       },
     );
   }
@@ -522,7 +522,7 @@ export function SiteEdit({
         onRemove={(id) => {
           setSelectedId(undefined);
           setAskedId(undefined);
-          move(id, removeObstacle, () => setRemovedId(id));
+          move(id, removeObstacle);
         }}
         onBringBack={(id) => move(id, bringBackObstacle)}
         changes={added + gone + corrected}
