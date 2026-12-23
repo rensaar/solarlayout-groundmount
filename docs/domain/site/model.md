@@ -254,6 +254,7 @@ classDiagram
       <<value object>>
       draft shape by place
       name that it is suggested by
+      voltage to check [0..1]
     }
     class ShapesInside {
       <<value object>>
@@ -470,10 +471,11 @@ classDiagram
             <<value object>>
             plots accepted: count
             plots suggested: yes or no
+            boundary done: yes or no
             obstacles suggested: yes or no
             obstacles without type: count
             obstacles checked: yes or no
-            questions open: count
+            questions open: obstacles by place
             questions answered: count
             ready to confirm: yes or no
         }

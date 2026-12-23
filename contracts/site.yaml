@@ -258,9 +258,10 @@ paths:
                   areasToFix: []
                   plotsAccepted: 0
                   plotsToFix: []
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -304,6 +305,11 @@ paths:
         description: The site import's ID.
         schema:
           $ref: "#/components/schemas/SiteImportId"
+        examples:
+          inReview:
+            value: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
+          correctedFile:
+            value: simp_01kc7v2m3n4p5q6r7s8t9v0w2a
     get:
       operationId: getSiteImport
       tags:
@@ -385,9 +391,10 @@ paths:
                       plotsToFix:
                         - place: 5
                           name: P5
+                      boundaryDone: false
                       obstaclesWithoutType: 0
                       obstaclesChecked: false
-                      questionsOpen: 0
+                      questionsOpen: []
                       questionsAnswered: 0
                       readyToConfirm: false
                     nextRevision: 1
@@ -469,9 +476,10 @@ paths:
                       areasToFix: []
                       plotsAccepted: 5
                       plotsToFix: []
+                      boundaryDone: true
                       obstaclesWithoutType: 0
                       obstaclesChecked: true
-                      questionsOpen: 0
+                      questionsOpen: []
                       questionsAnswered: 0
                       readyToConfirm: true
                     nextRevision: 1
@@ -487,6 +495,72 @@ paths:
                     version: 4
                     createdAt: "2026-12-17T09:30:00Z"
                     updatedAt: "2026-12-17T09:40:00Z"
+                correctedFile:
+                  summary: A corrected file of the site's own land, taken as it starts
+                  value:
+                    id: simp_01kc7v2m3n4p5q6r7s8t9v0w2a
+                    projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w2a
+                    siteId: site_01kc7v2m3n4p5q6r7s8t9v0w1z
+                    startedFrom: 1
+                    differentLand: false
+                    state: draft
+                    source:
+                      date: "2026-12-18T09:30:00Z"
+                      addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+                      coordinateSystem: WGS 84
+                      file:
+                        name: Solapur-2.kmz
+                        sizeBytes: 21902
+                        sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                        type: kmz
+                    shapes:
+                      points: 0
+                      lines: 2
+                      areas: 23
+                      joinedPlots: 0
+                    marked:
+                      plots: 1
+                      obstacles: 0
+                      leftOut: 0
+                    changes:
+                      added: 0
+                      removed: 1
+                      corrected: 1
+                      unchanged: 0
+                    defects: []
+                    notShown: []
+                    overlaps: []
+                    splitPlots: []
+                    shapesInside: []
+                    linesToCheck: []
+                    suggestedOutlines: 1
+                    fewestPointsToJoin: 3
+                    canUndo: false
+                    canRedo: false
+                    areaOfPlots:
+                      value: 118250
+                      unit: m2
+                    progress:
+                      plotsSuggested: false
+                      obstaclesSuggested: false
+                      areasToFix: []
+                      plotsAccepted: 1
+                      plotsToFix: []
+                      boundaryDone: true
+                      obstaclesWithoutType: 0
+                      obstaclesChecked: true
+                      questionsOpen: []
+                      questionsAnswered: 0
+                      readyToConfirm: true
+                    nextRevision: 2
+                    readiness:
+                      blockers: []
+                      notices:
+                        - kind: removed
+                          count: 1
+                    version: 1
+                    createdAt: "2026-12-18T09:30:00Z"
+                    updatedAt: "2026-12-18T09:30:00Z"
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"
         "403":
@@ -951,6 +1025,7 @@ paths:
                       value: 380000
                       unit: m2
                     accepted: true
+                    waits: false
                     geometry:
                       type: Polygon
                       coordinates:
@@ -968,6 +1043,7 @@ paths:
                       value: 209000
                       unit: m2
                     accepted: false
+                    waits: true
                     match:
                       id: plot_01kc7v2m3n4p5q6r7s8t9v0w1z
                       name: P3_B
@@ -1194,9 +1270,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -1388,9 +1465,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: true
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -1531,9 +1609,10 @@ paths:
                     plotsToFix:
                       - place: 5
                         name: P5
+                    boundaryDone: false
                     obstaclesWithoutType: 0
                     obstaclesChecked: false
-                    questionsOpen: 0
+                    questionsOpen: []
                     questionsAnswered: 0
                     readyToConfirm: false
                   nextRevision: 1
@@ -1675,9 +1754,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -1825,9 +1905,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -1975,9 +2056,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -2125,9 +2207,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -2267,9 +2350,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -2422,9 +2506,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -2900,9 +2985,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 readiness:
@@ -3029,9 +3115,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 readiness:
@@ -3158,9 +3245,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: true
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 readiness:
@@ -3286,9 +3374,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 readiness:
@@ -3870,6 +3959,7 @@ components:
               joinable: false
               origin: by-hand
               redrawable: true
+              removable: true
               factsTaken:
                 - { type: tree, facts: [height, canopy-width] }
               blockers: []
@@ -4787,6 +4877,7 @@ components:
         - joinedFrom
         - area
         - accepted
+        - waits
         - geometry
       properties:
         number:
@@ -4821,6 +4912,9 @@ components:
         accepted:
           type: boolean
           description: Whether its shape is marked as a plot, however that happened.
+        waits:
+          type: boolean
+          description: Whether it still waits for the user, which is while it is neither accepted nor left out.
         match:
           description: The plot of the current revision that it matches or is a piece of. For a joined outline, the match it gets when it is accepted. Absent for new land, and for a project that had no site.
           $ref: "#/components/schemas/OutlineMatch"
@@ -4872,6 +4966,9 @@ components:
         lineVoltage:
           description: The voltage that a transmission line's name gives. Absent means not known.
           $ref: "./shared.yaml#/components/schemas/Voltage"
+        voltageToCheck:
+          description: Why the user is asked to check the voltage once it is an obstacle. Absent when it needs no check, and for every other type.
+          $ref: "#/components/schemas/VoltageToCheck"
         geometry:
           description: The shape to draw, after the automatic repairs.
           $ref: "#/components/schemas/Geometry"
@@ -5203,6 +5300,7 @@ components:
         - areasToFix
         - plotsAccepted
         - plotsToFix
+        - boundaryDone
         - obstaclesWithoutType
         - obstaclesChecked
         - questionsOpen
@@ -5230,6 +5328,9 @@ components:
           description: The plots with an open defect, in the file's order. The land of each is not known until the user resolves it. They are not questions.
           items:
             $ref: "#/components/schemas/PlotToFix"
+        boundaryDone:
+          type: boolean
+          description: Whether the land of the site is known, which is when there is a plot, and no area or plot is to be fixed. The user can then go on to the obstacles.
         obstaclesWithoutType:
           type: integer
           format: int32
@@ -5239,10 +5340,12 @@ components:
           type: boolean
           description: Whether the user said that the obstacles are complete. A plot that is added, removed or drawn differently makes it false again (A61). It does not stop a confirmation.
         questionsOpen:
-          type: integer
-          format: int32
-          minimum: 0
-          description: How many questions wait for the user. A question is an open defect in an obstacle (A62, A106).
+          type: array
+          description: The questions that wait for the user, each by the place of its obstacle, in the file's order. A question is an open defect in an obstacle (A62, A106).
+          items:
+            type: integer
+            format: int32
+            minimum: 1
         questionsAnswered:
           type: integer
           format: int32
@@ -5408,6 +5511,9 @@ components:
         redrawable:
           type: boolean
           description: True for an obstacle whose shape can be moved or redrawn, which is 1 added by hand in a draft that started from the current revision.
+        removable:
+          type: boolean
+          description: True for an obstacle that can be removed from the site, which is each one in a draft that started from the current revision, and 1 added by hand in an import from a file. Another shape of a file is left out instead. Absent otherwise.
         joinedFrom:
           type: array
           description: The places of the points or lines that a joined plot was made from.
