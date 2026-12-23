@@ -17,12 +17,16 @@ internal fun SiteRevision.nameOf(id: LandId) =
 internal val DraftShape.facts: ObstacleFacts?
     get() = type?.let { ObstacleFacts(it, height, width, canopyWidth) }
 
-/** Why this shape stops a confirmation. */
-internal fun DraftShape.problems(): List<Problem> =
-    listOfNotNull(
-        ProblemKind.OPEN_DEFECT.takeIf { isUsed && hasOpenDefect },
-        ProblemKind.NO_TYPE.takeIf { mark == Mark.OBSTACLE && type == null },
-    ).map { Problem(it, place) }
+/** Why this shape stops a confirmation as an obstacle. */
+internal fun DraftShape.obstacleProblems(): List<Problem> =
+    if (mark == Mark.OBSTACLE) {
+        listOfNotNull(
+            ProblemKind.OPEN_DEFECT.takeIf { hasOpenDefect },
+            ProblemKind.NO_TYPE.takeIf { type == null },
+        ).map { Problem(it, place) }
+    } else {
+        emptyList()
+    }
 
 internal fun DraftShape.toPlot(): ConfirmedPlot? =
     if (mark == Mark.PLOT) ConfirmedPlot(landId as? PlotId, checkNotNull(name), checkNotNull(plotShape)) else null
