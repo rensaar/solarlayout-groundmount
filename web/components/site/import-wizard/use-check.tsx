@@ -26,7 +26,7 @@ export function useCheck(
   }: {
     map: RefObject<SiteMapHandle | null>;
     onConfirm: () => void;
-    onObstacles: (what: "missing" | "voltage" | "all" | { id: string }) => void;
+    onObstacles: (what: "no-type" | "voltage" | "all" | { id: string }) => void;
   },
 ): Stage {
   const { draft, shapes, facts, onMap, changes, land, from } = w;
@@ -89,7 +89,7 @@ export function useCheck(
         blockers={draft.readiness.blockers.flatMap(({ kind, count }) =>
           kind === "no-type" ? [{ kind, count }] : [],
         )}
-        onBlocker={() => onObstacles("missing")}
+        onBlocker={() => onObstacles("no-type")}
         notices={notices}
         onNotice={show}
         notShown={

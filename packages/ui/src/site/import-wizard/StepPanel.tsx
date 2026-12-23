@@ -1,7 +1,8 @@
 "use client";
 
 import type { ComponentPropsWithRef, ReactNode } from "react";
-import { Button, cn } from "@rensaar/ui";
+import { TriangleAlert } from "lucide-react";
+import { Button, cn, Icon } from "@rensaar/ui";
 import { useWizardSize } from "./wizard-size";
 
 export interface StepAction {
@@ -25,6 +26,8 @@ export interface StepPanelProps extends Omit<
   back?: StepAction;
   /** The step's 1 main button. It says what it does. */
   primary: StepAction;
+  /** Why the main button is off, beside it. Each leads to what puts it right. */
+  reasons?: readonly StepAction[];
   /** A change is on its way. */
   pending?: boolean;
   /** What fills the panel and scrolls itself, such as a long list. It gets the heading, to scroll along. */
@@ -40,6 +43,7 @@ export function StepPanel({
   link,
   back,
   primary,
+  reasons = [],
   pending = false,
   fill,
   className,
@@ -104,31 +108,41 @@ export function StepPanel({
           {way}
         </div>
       )}
-      <div className="flex shrink-0 gap-1 border-t border-default p-3">
-        {back ? (
+      <div className="grid shrink-0 gap-2 border-t border-default p-3">
+        {reasons.map((reason) => (
+          <div key={reason.label} className="flex items-center gap-2">
+            <Icon icon={TriangleAlert} className="shrink-0 text-warning" />
+            <Button variant="link" onClick={reason.onClick}>
+              {reason.label}
+            </Button>
+          </div>
+        ))}
+        <div className="flex gap-1">
+          {back ? (
+            <Button
+              variant="ghost"
+              size={size}
+              onClick={back.onClick}
+              disabled={back.disabled ?? false}
+            >
+              {back.label}
+            </Button>
+          ) : null}
           <Button
-            variant="ghost"
+            variant="primary"
             size={size}
-            onClick={back.onClick}
-            disabled={back.disabled ?? false}
+            loading={pending}
+            disabled={primary.disabled ?? false}
+            onClick={primary.onClick}
+            // A long answer takes 2 lines beside Back.
+            className={cn(
+              "h-auto min-w-0 flex-1 py-1 whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-control-lg",
+              size === "lg" ? "min-h-control-lg" : "min-h-control-md",
+            )}
           >
-            {back.label}
+            <span className="min-w-0 wrap-anywhere">{primary.label}</span>
           </Button>
-        ) : null}
-        <Button
-          variant="primary"
-          size={size}
-          loading={pending}
-          disabled={primary.disabled ?? false}
-          onClick={primary.onClick}
-          // A long answer takes 2 lines beside Back.
-          className={cn(
-            "h-auto min-w-0 flex-1 py-1 whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-control-lg",
-            size === "lg" ? "min-h-control-lg" : "min-h-control-md",
-          )}
-        >
-          <span className="min-w-0 wrap-anywhere">{primary.label}</span>
-        </Button>
+        </div>
       </div>
     </section>
   );

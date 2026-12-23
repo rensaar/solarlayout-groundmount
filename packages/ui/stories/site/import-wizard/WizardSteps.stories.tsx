@@ -316,11 +316,12 @@ export const Check = meta.story({
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
     await expect(c.getByRole("button", { name: check.confirm })).toBeDisabled();
+    // The reason is a line of the step, and stands beside the button too.
     await expect(
-      c.getByRole("button", {
+      c.getAllByRole("button", {
         name: plural(1, words.summary.blocker.noType),
       }),
-    ).toBeVisible();
+    ).toHaveLength(2);
     await userEvent.click(c.getByRole("button", { name: check.repairs.see }));
     const [, second] = c.getAllByRole("button", { name: check.repairs.undo });
     if (second) await userEvent.click(second);

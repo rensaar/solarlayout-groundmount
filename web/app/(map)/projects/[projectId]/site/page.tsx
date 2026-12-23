@@ -66,6 +66,7 @@ async function Site({
       outerEdge={revision.perimeter.value}
       revisions={revisionsShown(revisions, {
         me: me.user,
+        you: messages.site.page.me,
         other: messages.site.page.otherMember,
       })}
       buildable={buildableShown(preview)}

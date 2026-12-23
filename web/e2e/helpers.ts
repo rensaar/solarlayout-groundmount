@@ -79,6 +79,15 @@ export async function startDraft(projectId: string) {
   expect(answer.status).toBe(201);
 }
 
+/** Brings a project's import to its last step, with obstacles that have no type. */
+export async function needsType(projectId: string) {
+  const draft = projectId.replace("prj_", "simp_");
+  const answer = await fetch(`${API_URL}/stand-in/needs-type/${draft}`, {
+    method: "POST",
+  });
+  expect(answer.status).toBe(204);
+}
+
 /** Opens a draft of a project's current site, as Edit site does. */
 export async function startEdit(projectId: string) {
   const imports = `${API_URL}/v1/projects/${projectId}/site-imports`;

@@ -41,7 +41,7 @@ export interface CheckStepProps {
     removed: number;
     unchanged: number;
   };
-  /** What stops the confirmation and is put right in step 2. */
+  /** What stops the confirmation. Each opens what puts it right, from its line and from beside the button. */
   blockers?: readonly { kind: "no-type"; count: number }[];
   onBlocker?: () => void;
   notices?: readonly { kind: CheckNoticeKind; count: number }[];
@@ -85,6 +85,10 @@ export function CheckStep({
   pending = false,
 }: CheckStepProps) {
   const { check } = words.wizard;
+  const reasons = blockers.map(({ count }) => ({
+    label: plural(count, words.summary.blocker.noType),
+    onClick: () => onBlocker?.(),
+  }));
   return (
     <StepPanel
       title={changes ? check.again : check.title}
@@ -93,8 +97,9 @@ export function CheckStep({
       primary={{
         label: check.confirm,
         onClick: onConfirm,
-        disabled: blockers.length > 0,
+        disabled: reasons.length > 0,
       }}
+      reasons={reasons}
       pending={pending}
     >
       {area ? (
@@ -129,16 +134,16 @@ export function CheckStep({
           ))}
         </ul>
       )}
-      {blockers.length > 0 ? (
+      {reasons.length > 0 ? (
         <Lines title={check.before}>
-          {blockers.map(({ kind, count }) => (
+          {reasons.map(({ label, onClick }) => (
             <Line
-              key={kind}
+              key={label}
               icon={TriangleAlert}
               ink="text-warning"
-              onClick={onBlocker}
+              onClick={onClick}
             >
-              {plural(count, words.summary.blocker.noType)}
+              {label}
             </Line>
           ))}
         </Lines>

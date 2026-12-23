@@ -38,6 +38,14 @@ const TENANT_USER: Person = {
   email: "asha@example.com",
 };
 
+/** The same person, whose account has no name (e2e/mock-api.ts). */
+const NO_NAME_USER: Person = {
+  ...TENANT_USER,
+  id: "user_no_name",
+  firstName: "",
+  lastName: "",
+};
+
 /** A member of our staff, who may open the admin console (ADR 013). */
 const STAFF_USER: Person = {
   id: "user_staff",
@@ -212,6 +220,9 @@ export async function signInToSleep(page: Page) {
 
 /** Signs the page in as a tenant's admin. */
 export const signInAsTestUser = (page: Page) => signIn(page, TENANT_USER);
+
+/** Signs the page in as a tenant's admin whose account has no name. */
+export const signInWithNoName = (page: Page) => signIn(page, NO_NAME_USER);
 
 /** Signs the page in as a member of our staff. */
 export const signInAsStaffUser = (page: Page) => signIn(page, STAFF_USER);

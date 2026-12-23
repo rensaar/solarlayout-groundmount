@@ -1,6 +1,10 @@
-import { fill } from "../application/projects/view";
+import { fill, plural } from "../application/projects/view";
 import { messages, pageTitle } from "../lib/messages";
-import { signInAsStaffUser, signInAsTestUser } from "./clerk-stand-in";
+import {
+  signInAsStaffUser,
+  signInAsTestUser,
+  signInWithNoName,
+} from "./clerk-stand-in";
 import {
   expectAccessible,
   expectImagery,
@@ -8,6 +12,7 @@ import {
   archive,
   discardDraft,
   imageryRequests,
+  needsType,
   ownProject,
   startDraft,
   startEdit,
@@ -348,6 +353,51 @@ test("the site page's import window is closed when the person comes back", async
   await site.click();
   await expect(page).toHaveURL(/\/site$/);
   await expect(window).toHaveCount(0);
+});
+
+test("a person whose account has no name finds their own revisions", async ({
+  page,
+}) => {
+  await signInWithNoName(page);
+  await page.goto("/projects/prj_01kc7v2m3n4p5q6r7s8t9v0w1z/site");
+  const { panels, me } = messages.site.page;
+  await page.getByRole("tab", { name: panels.revisions }).click();
+  await expect(
+    page.getByRole("tabpanel", { name: panels.revisions }).getByText(me),
+  ).toBeVisible();
+});
+
+test("an import that cannot be confirmed says why, and leads to each answer", async ({
+  page,
+}) => {
+  await signInAsTestUser(page);
+  const id = ownProject();
+  await needsType(id);
+  await page.goto(`/projects/${id}/imports/${id.replace("prj_", "simp_")}`);
+  const { details, shape, summary, wizard } = messages.site;
+  const { check, obstacles } = wizard;
+  const confirm = page.getByRole("button", { name: check.confirm });
+  const type = page.getByLabel(details.type, { exact: true });
+  const title = page.getByRole("heading", { level: 2 });
+  const done = page.getByRole("button", {
+    name: obstacles.editor.done,
+    exact: true,
+  });
+  await expect(confirm).toBeDisabled();
+  await expectAccessible(page);
+
+  // The contract's 2 shapes: the reason beside the button opens the first.
+  const reason = page.getByRole("button", {
+    name: plural(2, summary.blocker.noType),
+  });
+  await reason.last().click();
+  await expect(title).toHaveText("TL");
+  await type.selectOption({ label: shape.type["transmission-line"] });
+  await done.click();
+  await expect(title).toHaveText("P5");
+  await type.selectOption({ label: shape.type.building });
+  await done.click();
+  await expect(confirm).toBeEnabled();
 });
 
 // The answer to an action brings the page that it opens. Asked for again, the

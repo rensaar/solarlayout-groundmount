@@ -54,12 +54,12 @@ const GROUPS = [
 ] as const satisfies readonly ObstacleType[];
 
 /** The obstacles to list: all of them, or those that a line of the last step is about. */
-type Listed = "marked" | "missing" | "voltage";
+type Listed = "marked" | "voltage";
 
 /** Step 2: what stands on the land. */
 export function useObstacles(w: Wizard): Stage & {
-  /** Opens 1 obstacle, the marked ones, or the file's shapes to mark more. */
-  show: (what: Listed | "all" | { id: string }) => void;
+  /** Opens 1 obstacle, those with no type 1 after another, the marked ones, or the file's shapes to mark more. */
+  show: (what: Listed | "no-type" | "all" | { id: string }) => void;
 } {
   const { draft, shapes, facts } = w;
   /** The list of the marked obstacles, or the file's shapes to mark. Until the user picks one, the draft says which. */
@@ -69,6 +69,8 @@ export function useObstacles(w: Wizard): Stage & {
   const [refused, setRefused] = useState<readonly string[]>([]);
   const [only, setOnly] = useState<Listed>();
   const [editing, setEditing] = useState<string>();
+  /** The last step sent the user here to give the types that are missing, and takes them back. */
+  const [givingTypes, setGivingTypes] = useState(false);
   const [type, setType] = useState<ObstacleType>();
   const [selected, setSelected] = useChoice<readonly string[]>(
     draft.version,
@@ -112,13 +114,16 @@ export function useObstacles(w: Wizard): Stage & {
   };
   const isListed = (shape: SiteShape) => {
     if (shape.use !== "obstacle") return false;
-    if (only === "missing")
-      return facts[shape.id]?.blockers.includes("no-type") === true;
     return only !== "voltage" || facts[shape.id]?.voltageToCheck !== undefined;
   };
   // Once nothing is missing, the list is of all the obstacles again.
   const listed = only !== undefined && [...inFile, ...byHand].some(isListed);
-  const show = (what: Listed | "all" | { id: string }) => {
+  const untyped = inFile
+    .filter((it) => facts[it.id]?.blockers.includes("no-type"))
+    .map((it) => it.id);
+  const show = (what: Listed | "no-type" | "all" | { id: string }) => {
+    setGivingTypes(what === "no-type");
+    if (what === "no-type") return setEditing(untyped[0]);
     if (typeof what !== "string") return setEditing(what.id);
     setEditing(undefined);
     setScreen(what === "marked" ? "list" : "mark");
@@ -172,7 +177,14 @@ export function useObstacles(w: Wizard): Stage & {
           body={body}
           primary={{
             label: say.editor.done,
-            onClick: () => setEditing(undefined),
+            onClick: () => {
+              // One that has its type now is no longer in the list.
+              const next = givingTypes
+                ? untyped[untyped.indexOf(shape.id) + 1]
+                : undefined;
+              setEditing(next);
+              if (givingTypes && next === undefined) w.go("check");
+            },
           }}
         >
           {isByHand ? (
