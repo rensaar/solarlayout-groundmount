@@ -6,7 +6,7 @@ data class Problem(
     val place: Int? = null,
 )
 
-enum class ProblemKind { OPEN_DEFECT, NO_TYPE, UNANSWERED_MATCH, NO_PLOT, OUT_OF_DATE }
+enum class ProblemKind { OPEN_DEFECT, NO_TYPE, NO_PLOT, OUT_OF_DATE }
 
 /** A draft that is not ready, with each [problems] at once. */
 class ConfirmationRefused(
@@ -38,7 +38,7 @@ enum class Refusal {
     /** The defect is not there, or is not in a state that this change is for. */
     NO_SUCH_DEFECT,
 
-    /** The shape has no proposed match, or the current revision has no such plot or obstacle. */
+    /** The shape has no match, or the current revision has no such plot or obstacle. */
     NO_SUCH_MATCH,
 
     /** The import suggests no outline with this number. */

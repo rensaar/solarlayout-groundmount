@@ -59,20 +59,23 @@ internal fun SiteImport.accepting(
     val others = releasingPartsOf(outline).replacing(Enclosure(shapeOf(outline)), shape.place)
     val accepted = shape.markedAs(Mark.PLOT).named(shapes.freeNames(names))
     return when {
-        known == null -> (others + accepted).matched(current, accepted.place)
+        known == null -> copy(shapes = others + accepted).matched(current, accepted.place).shapes
         others == shapes -> shapes.with(accepted)
-        else -> others.with(accepted).matched(current, accepted.place)
+        else -> copy(shapes = others.with(accepted)).matched(current, accepted.place).shapes
     }
 }
 
+/** This shape as no part of the site, and no longer matched. */
+internal fun DraftShape.leftOut() = markedAs(Mark.LEFT_OUT).copy(match = null)
+
 /** Each plot inside [land] except the 1 at [place] is left out. The parts of an outline always lie inside it. */
-private fun List<DraftShape>.replacing(
+internal fun List<DraftShape>.replacing(
     land: Enclosure,
     place: Int,
 ): List<DraftShape> =
     map { shape ->
         val isReplaced = shape.mark == Mark.PLOT && shape.place != place && land.holds(shape.shape)
-        if (isReplaced) shape.markedAs(Mark.LEFT_OUT).copy(match = null) else shape
+        if (isReplaced) shape.leftOut() else shape
     }
 
 /**

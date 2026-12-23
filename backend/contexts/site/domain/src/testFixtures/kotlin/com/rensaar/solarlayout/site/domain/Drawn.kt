@@ -83,6 +83,10 @@ object Drawn {
             "${if (mark == Mark.PLOT) "Plot" else kind ?: "Obstacle"} $number"
         }
 
+    /** What the default word list and setbacks suggest. */
+    val suggestions = SiteSuggestions(ObstacleWords(ObstacleWordList.words), SetbackRules(Setbacks.table))
+    val starting get() = StartingFacts(suggestions, names)
+
     /** A draft without a file, from this [current] revision. */
     fun edit(current: SiteRevision): SiteImport =
         NewImports(ids, names).fromCurrentRevision(
@@ -115,6 +119,7 @@ object Drawn {
             ProjectToChange(tenant, project, inProgress = null),
             UploadedLand(shapes, emptyList(), source),
             current,
+            suggestions,
             now,
         )
 }
@@ -123,6 +128,14 @@ fun SiteImport.mark(
     place: Int,
     mark: Mark,
 ) = mark(Selection.Places(place), mark, Drawn.names, Drawn.now)
+
+fun SiteImport.confirmMatch(
+    place: Int,
+    id: LandId,
+    current: SiteRevision,
+) = confirmMatch(place, id, current, Drawn.starting, Drawn.now)
+
+fun SiteImport.markAsNew(place: Int) = markAsNew(place, Drawn.starting, Drawn.now)
 
 /** The draft shape at [place]. */
 operator fun SiteImport.get(place: Int) = shapes.single { it.place == place }

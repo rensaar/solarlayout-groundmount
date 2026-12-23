@@ -9,7 +9,8 @@ enum class Correction { SHAPE, NAME, FACTS }
 /**
  * 1 plot or obstacle of the current revision, of the draft or of both. [id]
  * is absent for an added one, and [place], the draft shape's, for a removed one.
- * [corrected] is empty unless it is corrected.
+ * [corrected] is empty unless it is corrected. A plot whose shape is corrected
+ * has its area before and after (A108), the last only when it is known.
  */
 data class Change(
     val kind: ChangeKind,
@@ -18,4 +19,6 @@ data class Change(
     val id: LandId? = null,
     val place: Int? = null,
     val corrected: Set<Correction> = emptySet(),
+    val areaBefore: Area? = null,
+    val areaAfter: Area? = null,
 )

@@ -16,6 +16,9 @@ internal class Candidate(
     val polygon: Polygon? by lazy { area?.let(plane::polygonOf) }
     val extent = Envelope().apply { draft.shape.positions.forEach { expandToInclude(plane.pointOf(it)) } }
 
+    /** Whether it can be a plot or an obstacle, and nobody has marked it as something else (Q56). */
+    fun mayBe(mark: Mark) = (draft.mark == null || draft.mark == mark) && draft.cannotBe(mark) == null
+
     /** False for a shape a quarter of the earth away, which has no place on the plane. */
     val isOnPlane get() = extent.diameter.isFinite()
 }

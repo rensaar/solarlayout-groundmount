@@ -22,17 +22,17 @@ data class Piece(
     val area: Area,
     /** How much of the plot's land it covers, from 0 to 1. */
     val share: Double,
-    /** Whether it is the piece that is proposed or confirmed as the plot. */
+    /** Whether it is the piece that is matched as the plot. */
     val isMatched: Boolean,
     val mark: Mark?,
 )
 
 /** Each plot that the draft splits, with all its pieces. */
 fun SiteImport.splitPlots(current: SiteRevision): List<SplitPlot> {
-    val corrected = shapes.mapNotNull { shape -> shape.correctedPlot?.let { it to shape } }.toMap()
-    if (corrected.isEmpty()) return emptyList()
+    val matched = shapes.mapNotNull { shape -> (shape.landId as? PlotId)?.let { it to shape } }.toMap()
+    if (matched.isEmpty()) return emptyList()
     return Matching(current)
-        .pieces(corrected, unmatchedAreas())
+        .pieces(matched, unmatchedAreas())
         .filterValues { it.size > 1 }
         .map { (id, pieces) -> SplitPlot(id, current.plot(id).name, pieces) }
 }
@@ -48,7 +48,3 @@ private fun SiteImport.unmatchedAreas(): List<DraftShape> {
 
 /** An area that nobody has marked, and that is no match: it may be a piece of a split plot (A35). */
 internal val DraftShape.isLooseArea get() = mark == null && match == null && uploaded is AreaShape
-
-/** The plot that this shape is proposed or confirmed as; null when it is identical, left out or no plot. */
-private val DraftShape.correctedPlot: PlotId?
-    get() = match?.takeIf { it.state != MatchState.IDENTICAL && (awaitsAnswer || landId != null) }?.id as? PlotId

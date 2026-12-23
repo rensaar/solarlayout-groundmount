@@ -18,11 +18,26 @@ data class SuggestedOutline(
     val isJoined get() = places.size > 1
 }
 
-/** The shape to draw for a suggested [outline], as it is repaired or resolved. */
-fun SiteImport.shapeOf(outline: SuggestedOutline): AreaShape {
-    val drawn = boundaryOf(outline)
-    return BoundaryCheck(drawn).repaired ?: drawn
+/** A suggested [outline] with its [boundary]: as the file draws it, or the outer one of the land it is joined from. */
+internal class FoundOutline(
+    val outline: SuggestedOutline,
+    val boundary: AreaShape,
+) {
+    /** The boundary as it is repaired or resolved. */
+    val shape: AreaShape get() = BoundaryCheck(boundary).repaired ?: boundary
+
+    /**
+     * The shape that a joined outline adds to a draft at [place]. It has no
+     * name, so it gets a default one such as "Plot 1" (A49).
+     */
+    fun joinedAt(place: Int): DraftShape {
+        val joined = DraftShape(place, null, outline.folder, boundary, joinedFrom = outline.places)
+        return joined.checked(joined.check())
+    }
 }
+
+/** The shape to draw for a suggested [outline], as it is repaired or resolved. */
+fun SiteImport.shapeOf(outline: SuggestedOutline): AreaShape = FoundOutline(outline, boundaryOf(outline)).shape
 
 /** The place of the [outline]'s shape in the draft. A joined one has none until it is accepted. */
 fun SiteImport.placeOf(outline: SuggestedOutline): Int? = draftOf(outline)?.place
@@ -47,8 +62,10 @@ internal fun SiteImport.draftOf(outline: SuggestedOutline): DraftShape? =
         shapes.firstOrNull { it.place == outline.places.single() }
     }
 
+private fun SiteImport.boundaryOf(outline: SuggestedOutline) = outlineBoundaries.getValue(outline).value
+
 /** The [outline] as the file draws it, or the outer boundary of the land that it is joined from. */
-private fun SiteImport.boundaryOf(outline: SuggestedOutline): AreaShape {
+internal fun SiteImport.boundaryDrawnFor(outline: SuggestedOutline): AreaShape {
     val places = outline.places.toSet()
     val parts = shapes.filter { it.place in places }
     // Lines are joined as when the outline was found: with each line of their folder.
@@ -58,14 +75,18 @@ private fun SiteImport.boundaryOf(outline: SuggestedOutline): AreaShape {
     return outlines.singleOrNull()?.drawn ?: outerBoundaryOf(outlines)
 }
 
-/**
- * The shape that accepting a joined [outline] adds at [place]. It
- * has no name, so it gets a default one such as "Plot 1" (A49).
- */
+/** The shape that accepting a joined [outline] adds at [place]. */
 internal fun SiteImport.joinedOutline(
     outline: SuggestedOutline,
     place: Int,
-): DraftShape {
-    val joined = DraftShape(place, null, outline.folder, boundaryOf(outline), joinedFrom = outline.places)
-    return joined.checked(joined.check())
+): DraftShape = FoundOutline(outline, boundaryOf(outline)).joinedAt(place)
+
+/** The joined [outlines] as shapes: the 1 that the draft has, or a new 1 after its shapes. */
+internal fun SiteImport.joinedOutlines(outlines: List<FoundOutline>): List<DraftShape> {
+    val known = shapes.filter { it.joinedFrom.isNotEmpty() }.groupBy { it.joinedFrom }
+    val joined = outlines.filter { it.outline.isJoined }
+    return joined.mapIndexed { i, found ->
+        known[found.outline.places]?.firstOrNull { it.uploaded == found.boundary }
+            ?: found.joinedAt(shapes.size + i + 1)
+    }
 }

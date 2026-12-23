@@ -11,25 +11,32 @@ internal object OutlineSuggestions {
      * that touch, overlap or lie within 1 m of each other are 1 piece of land
      * (Q72). Only the order of points comes from names. No 2 of them share land.
      */
-    fun suggestFrom(shapes: List<DraftShape>): List<SuggestedOutline> {
+    fun findIn(shapes: List<DraftShape>): List<FoundOutline> {
         val drawn = shapes.filter { it.joinedFrom.isEmpty() }
         val others = ShapesByPlace(drawn.filter { it.uploaded !is PointShape })
         // A closed line that holds nothing may be an arrow or the frame of a note, so it is no land (Q69, A50).
         val land = outlinesDrawnBy(drawn).filter { it.isArea || it.holdsAnyOf(others) }
         return piecesOfLand(land)
             .map { it.singleOrNull()?.let(::alone) ?: joined(it) }
-            .sortedWith(compareByDescending<SuggestedOutline> { it.area.squareMetres }.thenBy { it.places.first() })
+            .sortedWith(
+                compareByDescending<FoundOutline> { it.outline.area.squareMetres }.thenBy { it.outline.places.first() },
+            )
     }
 
-    private fun alone(outline: Outline) = SuggestedOutline(outline.name, outline.folder, outline.places, outline.area)
+    private fun alone(outline: Outline) =
+        FoundOutline(SuggestedOutline(outline.name, outline.folder, outline.places, outline.area), outline.drawn)
 
-    private fun joined(outlines: List<Outline>) =
-        SuggestedOutline(
-            name = null,
-            folder = outlines.map { it.folder }.reduce(::sharedFolder),
-            places = outlines.flatMap { it.places }.sorted(),
-            area = Land(listOf(outerBoundaryOf(outlines))).area,
-        )
+    private fun joined(outlines: List<Outline>): FoundOutline {
+        val boundary = outerBoundaryOf(outlines)
+        val outline =
+            SuggestedOutline(
+                name = null,
+                folder = outlines.map { it.folder }.reduce(::sharedFolder),
+                places = outlines.flatMap { it.places }.sorted(),
+                area = Land(listOf(boundary)).area,
+            )
+        return FoundOutline(outline, boundary)
+    }
 
     private fun sharedFolder(
         one: List<String>,

@@ -1,39 +1,46 @@
 package com.rensaar.solarlayout.site.domain
 
 import org.locationtech.jts.algorithm.distance.DiscreteHausdorffDistance
+import org.locationtech.jts.geom.Envelope
 import org.locationtech.jts.geom.Geometry
 
 /**
  * Finds which draft shape is which plot or obstacle of the [current]
- * revision. An identical shape matches by itself. For the others it only
- * proposes 1 shape, and the user decides. No plot or obstacle is ever
+ * revision, and takes each clear match (A106). An identical shape comes
+ * first, and then the likeliest ([LikeliestShapes]). No plot or obstacle is
  * matched by 2 shapes of the file. An obstacle added by hand that the draft
  * holds beside them keeps its own match ([reviewed]).
  */
 internal class Matching(
     private val current: SiteRevision,
 ) {
-    private val plane = LocalPlane(current.centroid)
+    val plane = LocalPlane(current.centroid)
     private val samePlaces = SamePlaces(plane)
-    private val proposals = Proposals(current, plane)
 
-    /** Matches each of the [shapes] that has no match yet. */
-    fun match(shapes: List<DraftShape>): List<DraftShape> = assign(shapes, shapes.filter { it.match == null })
-
-    /**
-     * Matches the shape at [place] again, because its boundary changed. What
-     * the user confirmed stays. With the areas that nobody has marked, it may
-     * now cover enough of a plot that the largest of them is proposed (Q67).
-     */
-    fun rematch(
+    /** The [shapes] of a file matched, and after them each of the joined [outlines] that was taken as a plot. */
+    fun match(
         shapes: List<DraftShape>,
-        place: Int,
+        outlines: List<DraftShape>,
     ): List<DraftShape> {
-        val shape = shapes.first { it.place == place }
-        if (shape.match?.state == MatchState.CONFIRMED) return shapes
-        val free = shape.copy(match = null)
-        val loose = shapes.filter { it.place != place && it.isLooseArea }
-        return assign(shapes.with(free), listOf(free), loose)
+        val matches = likeliest(current.landIds, shapes + outlines)
+        return (shapes + outlines.filter { it.place in matches })
+            .map { shape -> matches[shape.place]?.let { shape.matchedAs(it, current) } ?: shape }
+            .numbered()
+    }
+
+    /** What becomes of the plot or obstacle with this [id] when [draft] replaces it. */
+    fun changeOf(
+        id: LandId,
+        draft: DraftShape,
+    ): Change {
+        val corrected = corrections(id, draft)
+        val kind = if (corrected.isEmpty()) ChangeKind.UNCHANGED else ChangeKind.CORRECTED
+        val change = Change(kind, id.mark, draft.name, id, draft.place, corrected)
+        if (id !is PlotId || Correction.SHAPE !in corrected) return change
+        return change.copy(
+            areaBefore = current.plot(id).area,
+            areaAfter = draft.plotShape?.let { Area(plane.polygonOf(it).area) },
+        )
     }
 
     /** What is different about the plot or obstacle with this [id] when [draft] replaces it. */
@@ -48,18 +55,19 @@ internal class Matching(
         )
 
     /**
-     * The pieces of each plot, the largest first: its [corrected] shape, and
-     * each of the [others] that covers land which the corrected shape no
+     * The pieces of each plot, the largest first: the shape that it is
+     * in [plots], and each of the [others] that covers land which that shape no
      * longer does, unless it lies inside another piece, such as a pond (A35).
      */
     fun pieces(
-        corrected: Map<PlotId, DraftShape>,
+        plots: Map<PlotId, DraftShape>,
         others: List<DraftShape>,
     ): Map<PlotId, List<Piece>> {
         val candidates = candidatesOf(others.map(::onPlane).filter { it.isOnPlane })
-        return corrected.mapValues { (id, shape) ->
+        return plots.mapValues { (id, shape) ->
             val matched = onPlane(shape)
-            val kept = matched.polygon ?: return@mapValues emptyList()
+            val kept = matched.polygon
+            if (kept == null || isIdentical(id, matched)) return@mapValues emptyList()
             val land = plane.polygonOf(current.plot(id).shape)
             val lost = landWithout(land, kept)
             val pieces =
@@ -72,47 +80,42 @@ internal class Matching(
         }
     }
 
-    private fun assign(
+    /**
+     * The match of each of the [shapes] that is 1 of the [lands], by its
+     * place. The [held] shapes are plots already, and the [loose] ones may be
+     * pieces of a split plot.
+     */
+    fun likeliest(
+        lands: List<LandId>,
         shapes: List<DraftShape>,
-        free: List<DraftShape>,
         loose: List<DraftShape> = emptyList(),
-    ): List<DraftShape> {
-        val freed = free.map(::onPlane).filter { it.isOnPlane }
-        val candidates = candidatesOf(freed)
+        held: List<DraftShape> = emptyList(),
+    ): Map<Int, Match> {
+        val free = shapes.map(::onPlane).filter { it.isOnPlane }
+        val plots = TakenPlots(held.map(::onPlane))
+        val candidates = candidatesOf(free)
+        val matches = identical(lands, candidates, plots)
         val pieces =
-            if (loose.isEmpty()) {
-                candidates
-            } else {
-                candidatesOf(freed + loose.map(::onPlane).filter { it.isOnPlane })
-            }
-        val fromFile = shapes.filter { it.origin == Origin.FILE }
-        val settled = fromFile.mapNotNull { it.match }.filter { it.state != MatchState.PROPOSED }.map { it.id }
-        val lands = current.landIds - settled.toSet()
-        val matches = identical(lands, candidates)
-        val open = lands - fromFile.mapNotNull { it.match?.id }.toSet()
-        proposals.addTo(matches, open, pieces, free.map { it.place }.toSet())
-        val taken = matches.values.map { it.id }.toSet()
-        return shapes.map { shape ->
-            val match = matches[shape.place]
-            when {
-                match != null -> shape.matchedAs(match, current)
-                shape.origin == Origin.FILE && shape.match?.id in taken -> shape.copy(match = null)
-                else -> shape
-            }
-        }
+            if (loose.isEmpty()) candidates else candidatesOf(free + loose.map(::onPlane).filter { it.isOnPlane })
+        LikeliestShapes(current, plane, matches, plots).takeFor(lands, candidates, pieces, shapes.places)
+        return matches
     }
 
-    /** The match of each candidate that is identical to 1 of the [lands], by its place. */
+    /** The match of each candidate that is identical to 1 of the [lands], by its place. It joins the [plots] (A120). */
     private fun identical(
         lands: List<LandId>,
         candidates: Candidates,
+        plots: TakenPlots,
     ): MutableMap<Int, Match> {
         val matches = mutableMapOf<Int, Match>()
         for (id in lands) {
             candidates
                 .near(id, SamePlaces.METRES)
-                .firstOrNull { it.place !in matches && isIdentical(id, it) }
-                ?.let { matches[it.place] = Match(id, MatchState.IDENTICAL) }
+                .firstOrNull { it.place !in matches && it.mayBe(id.mark) && isIdentical(id, it) }
+                ?.let {
+                    matches[it.place] = Match(id)
+                    if (id is PlotId) plots.add(it)
+                }
         }
         return matches
     }
@@ -126,6 +129,9 @@ internal class Matching(
         candidate: Candidate,
     ): Boolean {
         val shape = current.shapeOf(id)
+        // A repair only takes land away, so a shape that reaches less far than the land is not the same.
+        val reach = Envelope(candidate.extent).apply { expandBy(SamePlaces.METRES) }
+        if (!shape.positions.all { reach.contains(plane.pointOf(it)) }) return false
         val drawn = if (id is PlotId) candidate.area else candidate.draft.shape
         return drawn != null && samePlaces.areSame(shape, drawn)
     }
@@ -142,9 +148,11 @@ internal fun LocalPlane.apart(
     other: Shape,
 ): Double = DiscreteHausdorffDistance.distance(geometryOf(shape), geometryOf(other))
 
-/** The draft without a match for this [id], which another shape takes. An obstacle added by hand stays what it is. */
-internal fun List<DraftShape>.releasing(id: LandId) =
-    map { if (it.origin == Origin.FILE && it.match?.id == id) it.copy(match = null) else it }
+internal val List<DraftShape>.places get() = map { it.place }.toSet()
+
+/** The shapes with the places that their order gives them. */
+private fun List<DraftShape>.numbered() =
+    mapIndexed { i, shape -> if (shape.place == i + 1) shape else shape.copy(place = i + 1) }
 
 /** The shapes with [shape] in its place. */
 internal fun List<DraftShape>.with(shape: DraftShape) = with(listOf(shape))
@@ -154,16 +162,12 @@ internal fun List<DraftShape>.with(changed: List<DraftShape>): List<DraftShape> 
     return map { byPlace[it.place] ?: it }
 }
 
-/**
- * This shape with a [match]. Unless it is only proposed, the shape is also
- * marked as what it is in the [current] revision, with its name and facts.
- */
+/** This shape with a [match], marked as what it is in the [current] revision, with its name and facts. */
 internal fun DraftShape.matchedAs(
     match: Match,
     current: SiteRevision,
-): DraftShape {
-    if (match.state == MatchState.PROPOSED) return copy(match = match)
-    return when (val id = match.id) {
+): DraftShape =
+    when (val id = match.id) {
         is PlotId -> {
             markedAs(Mark.PLOT).copy(match = match, name = current.plot(id).name)
         }
@@ -176,7 +180,6 @@ internal fun DraftShape.matchedAs(
                 .copy(match = match, name = obstacle.name)
         }
     }
-}
 
 /** The shape as a piece of a plot with this [land]. */
 private fun Candidate.pieceOf(

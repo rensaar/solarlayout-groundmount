@@ -88,7 +88,10 @@ internal fun SiteImport.changeBoundary(
     change(at, action) {
         refuseFixedShapes()
         val shape = shapeAt(place)
-        val fixed = copy(shapes = shapes.with(checked(shape)).matched(current, place))
-        if (!shape.isDrawnAsArea) return@change fixed
-        fixed.copy(suggestedOutlines = OutlineSuggestions.suggestFrom(fixed.ownShapes))
+        val fixed = copy(shapes = shapes.with(checked(shape)))
+        if (!shape.isDrawnAsArea) return@change fixed.matched(current, place)
+        val found = OutlineSuggestions.findIn(fixed.ownShapes)
+        fixed
+            .copy(suggestedOutlines = found.map { it.outline })
+            .matched(current, place, found)
     }

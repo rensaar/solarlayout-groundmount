@@ -125,24 +125,6 @@ class ProgressTest {
     }
 
     @Test
-    fun `a proposed match is a question from the start, and answering it counts (A62)`() {
-        val current = Drawn.newSite(Drawn.land(field)).revision
-        val draft = draft(rectangle(0, 0, 200, 190), current = current)
-
-        draft.questions() shouldBe (1 to 0)
-        draft.confirmMatch(1, current.plots.single().id, current, now).questions() shouldBe (0 to 1)
-        draft.markAsNew(1, names, now).questions() shouldBe (0 to 1)
-    }
-
-    @Test
-    fun `a match that a joined outline takes from its part is still the same question`() {
-        val current = Drawn.newSite(Drawn.land(field)).revision
-        val draft = draft(rectangle(0, 0, 200, 120), rectangle(0, 120, 200, 120), current = current)
-
-        draft.acceptOutlines(setOf(1), words, names, current, now).questions() shouldBe (1 to 0)
-    }
-
-    @Test
     fun `a missing type belongs to the obstacles, and is no question (A62)`() {
         val marked = draft(field, point(10, 10), point(20, 20)).mark(2, Mark.OBSTACLE).mark(3, Mark.OBSTACLE)
         val described = marked.describe(2, "Tree", ObstacleDescription(ObstacleKind.TREE), now)

@@ -8,22 +8,9 @@ import com.rensaar.solarlayout.sharedkernel.Voltage
 /** What the user marks a draft shape as. One that is not marked is left out too. */
 enum class Mark { PLOT, OBSTACLE, LEFT_OUT }
 
-/** How sure it is that a draft shape is the same land as a plot or an obstacle of the current revision. */
-enum class MatchState {
-    /** Its corners are in the same places, so it matched by itself. */
-    IDENTICAL,
-
-    /** The system proposes it, and the user must answer. */
-    PROPOSED,
-
-    /** The user confirmed it. */
-    CONFIRMED,
-}
-
-/** The plot or obstacle that a draft shape replaces. */
+/** The plot or obstacle of the current revision that a draft shape replaces. */
 data class Match(
     val id: LandId,
-    val state: MatchState,
 )
 
 /** The facts of an obstacle as the user gives them. Each may still be missing in a draft. */
@@ -95,6 +82,8 @@ data class DraftShape(
     val origin: Origin = Origin.FILE,
     /** The shape that the user drew in place of [uploaded], for an obstacle added by hand (A85). */
     val redrawn: Shape? = null,
+    /** Its name in the file, which it takes again when it is new after all (A114). */
+    val nameInFile: String? = null,
 ) {
     /** The shape as it is drawn now, without a repair. */
     val drawn: Shape get() = redrawn ?: uploaded
