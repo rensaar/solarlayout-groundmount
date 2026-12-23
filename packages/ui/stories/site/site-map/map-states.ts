@@ -114,6 +114,27 @@ export const STATES = {
       }),
     ],
   },
+  /** A tree that is a point stands under a circle as wide as its canopy. */
+  canopies: {
+    shapes: [
+      shape("t1", "Neem", "obstacle", point(90, 76), {
+        obstacleType: "tree",
+        height: 9,
+        canopyWidth: 24,
+      }),
+      shape("t2", "Banyan", "obstacle", point(180, 56), {
+        obstacleType: "tree",
+        height: 12,
+        canopyWidth: 40,
+      }),
+      shape("t3", "Sapling", "obstacle", point(250, 96), {
+        obstacleType: "tree",
+        height: 3,
+        canopyWidth: 2,
+      }),
+    ],
+    selectedIds: ["t2"],
+  },
   notMarked: {
     shapes: [
       shape("u", "Polygon 0412", "unmarked", area(EDGE)),

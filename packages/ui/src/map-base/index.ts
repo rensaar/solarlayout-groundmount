@@ -7,6 +7,7 @@ export {
   scaleAt,
   setFeatures,
   zoomForScale,
+  zoomForWidth,
 } from "./map-engine";
 export { MAP_FONT, mapLetterSpacing } from "./map-fonts";
 export type { MapContent } from "./map-style";
@@ -18,7 +19,7 @@ export {
   type MapDrawActionsProps,
 } from "./MapDrawActions";
 export { addDrawImages, drawStyle } from "./draw-style";
-export type { DrawingForm } from "./drawing";
+export { circleAround, type DrawingForm } from "./drawing";
 export { MapDrawTools } from "./MapDrawTools";
 export {
   type MapDrawing,

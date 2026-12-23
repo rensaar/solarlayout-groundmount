@@ -1,5 +1,6 @@
 import { fill } from "../../lib/words";
-import type { MapPosition } from "../../map-base";
+import { size } from "@rensaar/tokens";
+import { circleAround, type MapPosition, zoomForWidth } from "../../map-base";
 import {
   anchorOf,
   areaOf,
@@ -66,6 +67,8 @@ export function labelOf(
 export type FeatureKind =
   /** The shape itself. */
   | "shape"
+  /** The ground under a tree that is a point. */
+  | "canopy"
   /** Where its name, or its type marker, sits. */
   | "label"
   | "type"
@@ -88,6 +91,8 @@ export interface MapFeature {
     sort: number;
     text?: string;
     icon?: string;
+    /** The zoom from which it is drawn. */
+    from?: number;
     /** The label clears the marker at the same place. */
     below?: boolean;
     /** The marker sits beside the point's own, not on it. */
@@ -121,6 +126,9 @@ const RANK: Record<ShapeUse, number> = {
   unmarked: 2,
   "left-out": 2,
 };
+/** Enough that a canopy looks round. A site can have a great many trees. */
+const SIDES = 32;
+const MARKER = Number.parseFloat(size["map-marker-size"]);
 /** Larger than any area in square metres, so a use always outranks a size. */
 const STEP = 1e12;
 
@@ -230,6 +238,18 @@ export function featuresOf(
         below: shape.use === "obstacle" || form !== "area" || joined,
       }),
     ];
+    if (
+      shape.canopyWidth !== undefined &&
+      shape.geometry.type === "Point" &&
+      !removed
+    )
+      list.push(
+        make("canopy", circleAround(anchor, shape.canopyWidth, SIDES), {
+          form: "area",
+          // The marker hides a narrower one. A map's tiles have whole zooms.
+          from: Math.floor(zoomForWidth(shape.canopyWidth, MARKER, anchor[1])),
+        }),
+      );
     if (typed)
       list.push(
         make("type", form === "line" ? shape.geometry : at(anchor), {

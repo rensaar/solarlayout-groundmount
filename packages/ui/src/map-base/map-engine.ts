@@ -21,6 +21,13 @@ const METRES_PER_CSS_PX = 0.0254 / 96;
 export const metresPerPixel = (zoom: number, latitude: number): number =>
   (EQUATOR * Math.cos((latitude * Math.PI) / 180)) / (TILE * 2 ** zoom);
 
+/** The zoom at which `width` metres on the ground are `pixels` wide. */
+export const zoomForWidth = (
+  width: number,
+  pixels: number,
+  latitude: number,
+): number => Math.log2((metresPerPixel(0, latitude) * pixels) / width);
+
 export const scaleAt = (zoom: number, latitude: number): number =>
   metresPerPixel(zoom, latitude) / METRES_PER_CSS_PX;
 
