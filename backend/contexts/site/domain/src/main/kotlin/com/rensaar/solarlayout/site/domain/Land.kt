@@ -52,15 +52,20 @@ internal class Land(
 
     /**
      * The plots with the gaps of up to 1 m between them filled: its outline
-     * is the outer edge. Widening and narrowing again finds the gaps, and also
-     * narrow slots inside 1 plot, which stay as they are. Cutting a slot out
-     * again would leave slivers with an edge but no land. A gap overlaps its
-     * plots a little, so that rounding does not keep them apart.
+     * is the outer edge. Widening and narrowing again fills them, and also
+     * narrow slots inside 1 plot, which are then cut out again. Each is cut a
+     * little wide, and the plots laid over it: an exact cut leaves slivers,
+     * which have an edge but no land.
      */
     private val joined: Geometry by lazy {
-        val filled = together.grown(JOIN / 2, MITRED).grown(-JOIN / 2, MITRED)
-        val gaps = polygonsIn(filled.without(together)).filter(::isBetweenPlots)
-        union(gaps.map { it.grown(OVERLAP, MITRED) } + together)
+        val filled = union(listOf(together.grown(JOIN / 2, MITRED).grown(-JOIN / 2, MITRED), together))
+        val slots =
+            polygonsIn(filled.without(together))
+                .filterNot(::isBetweenPlots)
+                .filter { it.area > OVERLAP * it.exteriorRing.length }
+        if (slots.isEmpty()) return@lazy filled
+        val cut = union(slots.map { it.grown(OVERLAP, MITRED) })
+        union(listOf(filled.without(cut), together))
     }
 
     private fun isBetweenPlots(gap: Polygon) = plots.count { it.isWithinDistance(gap, TOUCH) } > 1
@@ -72,7 +77,7 @@ internal class Land(
         /** Edges this close touch, in metres: far above rounding, far below the land data. */
         const val TOUCH = 0.001
 
-        /** How far a filled gap reaches into its plots, in metres: above rounding, and too little to change an edge. */
+        /** How much wider a slot is cut, in metres: above rounding, and too little to change an edge. */
         const val OVERLAP = 0.00001
 
         /** Corners stay sharp, so that widening and narrowing again gives the same outline. */
