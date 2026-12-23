@@ -74,7 +74,7 @@ internal fun DraftShape.toResponse(facts: ShapeFacts) =
             measuredPerimeter?.let { DraftShapeMeasuredPerimeter(it.metres, DraftShapeMeasuredPerimeter.Unit.M) },
         measuredLength = measuredLength?.let { DraftShapeMeasuredLength(it.metres, DraftShapeMeasuredLength.Unit.M) },
         obstacle = if (place in facts.origins) obstacleFacts() else null,
-        match = match?.toResponse(facts.overlaps[place], facts.distances[place], facts.ifNew[place]),
+        match = match?.toResponse(facts.overlaps[place], facts.distances[place]),
     )
 
 private fun Length.toClosingLength() = DraftShapeClosingLength(metres, DraftShapeClosingLength.Unit.M)

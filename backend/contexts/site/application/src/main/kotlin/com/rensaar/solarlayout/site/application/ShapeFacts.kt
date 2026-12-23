@@ -2,7 +2,6 @@ package com.rensaar.solarlayout.site.application
 
 import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.site.domain.DraftShape
-import com.rensaar.solarlayout.site.domain.IfNew
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.NoticeKind
 import com.rensaar.solarlayout.site.domain.Origin
@@ -26,7 +25,6 @@ import com.rensaar.solarlayout.site.domain.voltagesToCheck
  * matches with areas and the [distances] of those with lines and points, and
  * the [closingLengths] of plots joined from points. Of its obstacles, also a
  * removed one, it gives the [origins], and which are [redrawable] (A81, A85).
- * For a match that waits for an answer, [ifNew] says what "No" does (A82).
  */
 data class ShapeFacts(
     val voltagesToCheck: Map<Int, VoltageToCheck>,
@@ -38,7 +36,6 @@ data class ShapeFacts(
     val closingLengths: Map<Int, Length>,
     val origins: Map<Int, Origin>,
     val redrawable: Set<Int>,
-    val ifNew: Map<Int, IfNew>,
 ) {
     /** What the rest of the import can change about the shape at this [place], to compare before with after. */
     internal fun about(place: Int): List<Any?> =
@@ -93,14 +90,12 @@ internal fun SiteImport.changedSince(
 
 /**
  * The facts about these [shapes] of the import, with its [readiness]. What
- * their matches have in common is measured for the [measured] ones only. A
- * draft without a file asks about no match, so it has no [ifNew].
+ * their matches have in common is measured for the [measured] ones only.
  */
 internal fun SiteImport.factsOf(
     shapes: List<DraftShape>,
     basis: ReviewBasis,
     readiness: Readiness,
-    ifNew: Map<Int, IfNew> = emptyMap(),
     measured: List<DraftShape> = shapes,
 ): ShapeFacts {
     val places = shapes.map { it.place }.toSet()
@@ -121,6 +116,5 @@ internal fun SiteImport.factsOf(
                 .filter { it.mark == Mark.OBSTACLE || isRemoved(it) }
                 .associate { it.place to it.origin },
         redrawable = shapes.filter { canRedraw(it) }.map { it.place }.toSet(),
-        ifNew = ifNew,
     )
 }

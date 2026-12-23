@@ -173,7 +173,8 @@ class StartImportFromFile(
             val land = UploadedLand(uploaded.contents.shapes, uploaded.contents.notShown, source)
             val basis = stores.basisOfNew(command.projectId)
             val import =
-                NewImports(ports.ids, rules.names).fromFile(project, land, basis.startedFrom, now)
+                NewImports(ports.ids, rules.names)
+                    .fromFile(project, land, basis.startedFrom, basis.suggestions, now)
             stores.imports.add(import, key, actor.userId)
             ports.events.record(importEvent("started", actor, import))
             import.review(basis)
@@ -293,7 +294,7 @@ class ListDraftShapes(
                     import.shapes.filter { it.place > after && (places == null || it.place in places) },
                     command.limit,
                 )
-            Result(page, import.factsOf(page.items, basis, readiness, reviewed.ifNew))
+            Result(page, import.factsOf(page.items, basis, readiness))
         }
 }
 
@@ -382,7 +383,7 @@ class GetDraftFacts(
             val readiness = import.readiness(basis)
             val places = command.filter.placesPassing(import) { readiness }
             val shapes = if (places == null) import.shapes else import.shapes.filter { it.place in places }
-            Result(import, shapes, import.factsOf(shapes, basis, readiness, reviewed.ifNew))
+            Result(import, shapes, import.factsOf(shapes, basis, readiness))
         }
 }
 
