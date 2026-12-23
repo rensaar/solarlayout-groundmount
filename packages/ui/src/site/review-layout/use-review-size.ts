@@ -1,14 +1,17 @@
 "use client";
 
 import { type RefObject, useLayoutEffect, useState } from "react";
-import { breakpoint } from "@rensaar/tokens";
+import { breakpoint, component } from "@rensaar/tokens";
 
-export type ReviewSize = "phone" | "tablet" | "desktop";
+/** "side" is a phone on its side: as wide as a tablet, with little height. */
+export type ReviewSize = "phone" | "side" | "tablet" | "desktop";
 
 const TABLET = Number.parseFloat(breakpoint["bp-tablet"]);
 const DESKTOP = Number.parseFloat(breakpoint["bp-desktop"]);
+/** Twice the least height of a map. */
+const LOW = 2 * Number.parseFloat(component["chart-min-height"]);
 
-/** Which of the three arrangements the page's own width gives it. */
+/** Which arrangement the page's own size gives it. */
 export function useReviewSize(
   element: RefObject<HTMLElement | null>,
 ): ReviewSize {
@@ -17,10 +20,16 @@ export function useReviewSize(
     const el = element.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const measure = () => {
-      const { width } = el.getBoundingClientRect();
+      const { width, height } = el.getBoundingClientRect();
       if (width > 0)
         setSize(
-          width < TABLET ? "phone" : width < DESKTOP ? "tablet" : "desktop",
+          width < TABLET
+            ? "phone"
+            : width >= DESKTOP
+              ? "desktop"
+              : height > 0 && height < LOW
+                ? "side"
+                : "tablet",
         );
     };
     measure();

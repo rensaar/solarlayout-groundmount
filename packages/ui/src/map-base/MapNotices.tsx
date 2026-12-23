@@ -83,6 +83,8 @@ export interface MapMessageProps {
   problem?: boolean;
   /** At the foot of a narrow map, where thumbs are. */
   docked?: boolean;
+  /** At the very top, beside the buttons in the corner: a map with little height, whose centre stays clear. */
+  beside?: boolean;
   /** The map, and what a message may not cover on it. */
   map?: MapLibre | null;
   clearOf?: readonly MapPosition[];
@@ -103,6 +105,7 @@ export function MapMessage({
   close,
   problem = false,
   docked = false,
+  beside = false,
   map = null,
   clearOf = NOWHERE,
 }: MapMessageProps) {
@@ -121,9 +124,12 @@ export function MapMessage({
     <div
       ref={room}
       className={cn(
-        // From under the top row to above the tools at the foot.
-        "pointer-events-none absolute inset-x-3 top-canvas-beside-tools bottom-map-foot z-sticky mt-2 mb-24 flex flex-col items-center @max-tablet/map:bottom-map-foot-narrow pointer-coarse:mt-4",
-        docked ? "@max-tablet/map:mb-0" : "@max-tablet/map:mb-12",
+        "pointer-events-none absolute z-sticky flex flex-col items-center",
+        beside
+          ? "top-3 right-24 bottom-map-foot-narrow left-3 mb-12"
+          : // From under the top row to above the tools at the foot.
+            "inset-x-3 top-canvas-beside-tools bottom-map-foot mt-2 mb-24 @max-tablet/map:bottom-map-foot-narrow pointer-coarse:mt-4",
+        !beside && (docked ? "@max-tablet/map:mb-0" : "@max-tablet/map:mb-12"),
         low && "justify-end",
       )}
     >

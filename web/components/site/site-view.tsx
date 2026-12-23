@@ -146,6 +146,7 @@ export function SiteView({
             toasts={<ToastViewport within="map" />}
           />
         }
+        showing={selectedIds[0]}
         panels={[
           {
             id: "site",

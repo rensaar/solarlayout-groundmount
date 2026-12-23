@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type Ref,
   useCallback,
+  useContext,
   useEffect,
   useImperativeHandle,
   useMemo,
@@ -53,6 +54,7 @@ import {
   MapStep,
   type MapStepMessage,
   type MapTokens,
+  FitButton,
   MapZoom,
   readMapTokens,
   scaleAt,
@@ -74,6 +76,7 @@ import {
   type SiteMapView,
   typeIcon,
 } from "./map-data";
+import { MapFoldContext } from "./map-fold";
 import { MARKER_IMAGES } from "./map-icons";
 import {
   type Buildable,
@@ -348,6 +351,9 @@ export function SiteMap({
   const host = useRef<HTMLDivElement>(null);
   const icons = useRef<HTMLDivElement>(null);
   const { compact, short, tight } = useCanvasSize(own);
+  const fold = useContext(MapFoldContext);
+  /** The controls are few and in the corners. */
+  const small = compact || fold !== undefined;
 
   // Where each tap adds or removes a shape, a phone needs no area box.
   const tools = offered && !drawing && !(toggles && compact && short);
@@ -617,7 +623,7 @@ export function SiteMap({
       const t = readMapTokens(own.current);
       fitTo(map, drawn, {
         ...selectionFit(
-          fitPadding(own.current, t, compact, true),
+          fitPadding(own.current, t, small, true),
           t,
           marked,
           (bounds[1] + bounds[3]) / 2,
@@ -625,7 +631,7 @@ export function SiteMap({
         duration,
       });
     },
-    [map, compact],
+    [map, small],
   );
   const fly = useCallback(
     (ids?: readonly string[], duration = FLIGHT) => {
@@ -636,7 +642,7 @@ export function SiteMap({
           map,
           [...byId.values()].flatMap((s) => extentOf(s, view)),
           {
-            padding: fitPadding(own.current, t, compact),
+            padding: fitPadding(own.current, t, small),
             duration: FLIGHT,
             maxZoom: CLOSE,
           },
@@ -652,7 +658,7 @@ export function SiteMap({
       );
       flyTo(drawn, marked, duration);
     },
-    [map, byId, view, compact, flyTo],
+    [map, byId, view, small, flyTo],
   );
   const start = useRef<() => void>(undefined);
   useEffect(() => {
@@ -667,7 +673,7 @@ export function SiteMap({
         map,
         shapes.flatMap((s) => extentOf(s, view)),
         {
-          padding: fitPadding(own.current, t, compact),
+          padding: fitPadding(own.current, t, small),
           duration: 0,
           maxZoom: startZoom(t),
         },
@@ -1004,7 +1010,7 @@ export function SiteMap({
   // --- What to do next -----------------------------------------------------
 
   /** On a narrow map the message for a drawing is where thumbs are, in the place of the legend and the zoom. */
-  const docked = compact && drawing !== undefined && draw.cross;
+  const docked = compact && !fold && drawing !== undefined && draw.cross;
   /** What the message may not cover: what is drawn, or else what is selected. */
   const inHand = useMemo(
     () =>
@@ -1236,7 +1242,11 @@ export function SiteMap({
                 ) : null}
               </div>
             ) : null}
-            <div data-chrome="top" className="absolute top-3 right-3 z-sticky">
+            <div
+              // With little height, what the map shows whole may go under it.
+              data-chrome={fold ? undefined : "top"}
+              className="absolute top-3 right-3 z-sticky"
+            >
               <LayersMenu
                 words={words.layers}
                 layers={layers}
@@ -1244,7 +1254,17 @@ export function SiteMap({
                 imagery={imagery !== undefined}
                 preview={buildable !== undefined}
                 leftOut={shapes.some((s) => s.use === "left-out")}
-              />
+              >
+                {fold ? (
+                  <FitButton
+                    label={words.zoom.fit}
+                    side="left"
+                    onFit={() => {
+                      fly();
+                    }}
+                  />
+                ) : null}
+              </LayersMenu>
             </div>
           </>
         ))}
@@ -1259,6 +1279,7 @@ export function SiteMap({
           drawing={drawn}
           state={draw}
           docked={docked}
+          beside={fold !== undefined}
           map={map}
           clearOf={inHand}
           onClosed={() => {
@@ -1298,35 +1319,41 @@ export function SiteMap({
           )}
         >
           {/* A phone's map above a question has no room for it. */}
-          {visible.length > MANY && !(compact && short) ? (
+          {visible.length > MANY && !(compact && short) && !fold ? (
             <div className="flex items-center gap-2 rounded-md px-3 py-1.5 text-sm text-strong glass-chrome">
               <Icon icon={Info} className="text-muted" />
               {zoom < DETAIL ? fill(words.inViewFar, { inView }) : inView}
             </div>
           ) : null}
           <div className="flex items-end gap-2">
-            {legend.items.length > 0 ? (
-              <CanvasLegend
-                compact={compact}
-                title={legend.title}
-                items={legend.items}
-                open={legendOpen}
-                onOpenChange={onLegendOpenChange}
-                icon={List}
-              />
-            ) : null}
-            <MapCompass
-              camera={camera}
-              words={words.north}
-              onNorthUp={() => {
-                map?.easeTo({ bearing: 0, duration: FLIGHT });
-                // On a narrow map it goes once north is up.
-                if (compact) surface.current?.focus({ preventScroll: true });
-              }}
-            />
+            {fold?.button}
+            {fold?.isOpen === false ? null : (
+              <>
+                {legend.items.length > 0 ? (
+                  <CanvasLegend
+                    compact={compact}
+                    title={legend.title}
+                    items={legend.items}
+                    open={legendOpen}
+                    onOpenChange={onLegendOpenChange}
+                    icon={List}
+                  />
+                ) : null}
+                <MapCompass
+                  camera={camera}
+                  words={words.north}
+                  onNorthUp={() => {
+                    map?.easeTo({ bearing: 0, duration: FLIGHT });
+                    // On a narrow map it goes once north is up.
+                    if (compact)
+                      surface.current?.focus({ preventScroll: true });
+                  }}
+                />
+              </>
+            )}
           </div>
         </div>
-        {scale === undefined || docked ? null : (
+        {scale === undefined || docked || fold ? null : (
           <div className="pointer-events-auto flex-none">
             <MapZoom
               compact={compact}

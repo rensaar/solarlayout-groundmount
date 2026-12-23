@@ -80,7 +80,7 @@ export function WizardBar(props: WizardBarProps) {
     reason,
   } = props;
   const size = useWizardSize();
-  const phone = size === "phone";
+  const phone = size === "phone" || size === "side";
   const { review, wizard } = words;
   const stepper = <Steps {...props} />;
 

@@ -29,7 +29,8 @@ export function ChangesBar({
   reason,
   ...props
 }: ChangesBarProps) {
-  const phone = useWizardSize() === "phone";
+  const size = useWizardSize();
+  const phone = size === "phone" || size === "side";
   const { review, wizard } = props.words;
   return (
     <SaveBar

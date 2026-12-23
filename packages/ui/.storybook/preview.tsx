@@ -19,6 +19,11 @@ const viewports = {
     styles: { width: "704px", height: "704px" },
     type: "tablet",
   },
+  sidewaysPhone: {
+    name: "Phone on its side 720",
+    styles: { width: "720px", height: "360px" },
+    type: "mobile",
+  },
   desktop: {
     name: "Desktop 1280",
     styles: { width: "1280px", height: "900px" },

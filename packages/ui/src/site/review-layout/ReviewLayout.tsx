@@ -11,7 +11,9 @@ import { cn, Count, Tab, TabList, Tabs } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
 import { useMergedRefs } from "../../lib/refs";
 import { Grabber } from "./Grabber";
+import { MapFoldContext } from "../site-map";
 import { useReviewSize } from "./use-review-size";
+import { useSidePanel } from "./use-side-panel";
 import type { ReviewLayoutWords } from "./words";
 
 export interface ReviewPanel {
@@ -38,6 +40,8 @@ export interface ReviewLayoutProps extends Omit<
   /** The open tab's id. */
   panel?: string;
   onPanelChange?: (id: string) => void;
+  /** What the open panel shows of what is on the map, by its id. A new one opens the panel of a phone on its side. */
+  showing?: string;
 }
 
 /** The sheet's heights, lowest first. */
@@ -63,6 +67,7 @@ export function ReviewLayout({
   panels,
   panel: panelProp,
   onPanelChange,
+  showing,
   className,
   ref,
   ...props
@@ -78,6 +83,12 @@ export function ReviewLayout({
   const [stop, setStop] = useState<Stop>("half");
   const body = useRef<HTMLDivElement>(null);
   const id = useId();
+
+  const { isClosed, fold } = useSidePanel({
+    size,
+    label: first.label,
+    showing,
+  });
 
   const tabbed = phone || panels.length > 1;
 
@@ -114,12 +125,20 @@ export function ReviewLayout({
         <div
           ref={body}
           className={cn(
-            "relative grid min-h-0 flex-1 grid-cols-1 @tablet/review:grid-cols-review-summary @tablet/review:grid-rows-1",
-            ROWS[stop],
+            "relative grid min-h-0 flex-1 grid-cols-1",
+            isClosed
+              ? "grid-rows-1"
+              : [
+                  "@tablet/review:grid-cols-review-summary @tablet/review:grid-rows-1",
+                  ROWS[stop],
+                ],
           )}
         >
           <div
-            className="row-start-2 flex min-h-0 min-w-0 flex-col border-t border-default bg-surface @tablet/review:row-start-1 @tablet/review:border-t-0 @tablet/review:border-r"
+            className={cn(
+              "row-start-2 flex min-h-0 min-w-0 flex-col border-t border-default bg-surface @tablet/review:row-start-1 @tablet/review:border-t-0 @tablet/review:border-r",
+              isClosed && "hidden",
+            )}
             onKeyDown={(event) => {
               if (
                 !phone ||
@@ -179,8 +198,13 @@ export function ReviewLayout({
             </div>
           </div>
           {/* The map gives up its own least height here, or it would run over the sheet. */}
-          <div className="relative row-start-1 min-h-0 min-w-0 *:min-h-0 @tablet/review:col-start-2">
-            {map}
+          <div
+            className={cn(
+              "relative row-start-1 min-h-0 min-w-0 *:min-h-0",
+              isClosed || "@tablet/review:col-start-2",
+            )}
+          >
+            <MapFoldContext value={fold}>{map}</MapFoldContext>
           </div>
         </div>
       </div>
