@@ -43,6 +43,9 @@ enum class NoticeKind {
     /** An unmarked piece of a plot that the new file splits. */
     SPLIT_PLOT,
 
+    /** An unmarked area that is 1 piece of land with a matched plot, and that the import did not add (A117). */
+    BESIDE_PLOT,
+
     /** A transmission line whose voltage is not known, or is above the highest in the default setbacks. */
     LINE_TO_CHECK,
 
@@ -71,6 +74,7 @@ fun SiteImport.readiness(
             startedFrom?.let(::splitPlots).orEmpty().flatMap { split ->
                 split.unmarked.map { Notice(NoticeKind.SPLIT_PLOT, it) }
             } +
+            besidePlots.map { Notice(NoticeKind.BESIDE_PLOT, it) } +
             shapes.voltagesToCheck(rules).keys.map { Notice(NoticeKind.LINE_TO_CHECK, it) } +
             shapes
                 .filter { it.joinedFrom.isNotEmpty() && it.mark == null }
@@ -81,10 +85,22 @@ fun SiteImport.readiness(
     return Readiness(blockers(currentRevision), notices)
 }
 
-/** Every reason that stops the confirmation, when the site's current revision is [currentRevision]. */
+/** The places of the unmarked areas in each joined outline of which another part is a matched plot. */
+private val SiteImport.besidePlots: List<Int>
+    get() {
+        val plots = shapes.filter { it.landId is PlotId }.places
+        val areas = unmarked.filter { it.isDrawnAsArea }.places
+        return suggestedOutlines
+            .filter { outline -> outline.isJoined && outline.places.any { it in plots } }
+            .flatMap { outline -> outline.places.filter { it in areas } }
+    }
+
+/**
+ * Every reason that stops the confirmation, when the site's current revision is
+ * [currentRevision]: in the file's order, then those about no shape.
+ */
 internal fun SiteImport.blockers(currentRevision: Int?): List<Problem> {
-    val problems = shapes.flatMap { it.problems() }.toMutableList()
-    if (shapes.none { it.mark == Mark.PLOT }) problems += Problem(ProblemKind.NO_PLOT)
-    if (startedFrom != currentRevision) problems += Problem(ProblemKind.OUT_OF_DATE)
-    return problems
+    val outOfDate = Problem(ProblemKind.OUT_OF_DATE).takeIf { startedFrom != currentRevision }
+    return (boundaryProblems + shapes.flatMap { it.obstacleProblems() }).sortedBy { it.place ?: Int.MAX_VALUE } +
+        listOfNotNull(outOfDate)
 }

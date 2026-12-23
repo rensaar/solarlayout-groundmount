@@ -4,32 +4,18 @@ import org.locationtech.jts.geom.util.GeometryFixer
 import java.time.Instant
 
 /**
- * Something in a draft that only the user can decide (A62). A missing type
- * is not one: it belongs to the obstacles. Nor is an open defect in a plot,
- * which is a [PlotToFix].
+ * Something in a draft that only the user can decide: how to resolve the open
+ * defects of the obstacle at [place] (A62). A missing type is not one: it
+ * belongs to the obstacles. Nor is an open defect in a plot, which is a
+ * [PlotToFix], or a match, which the import takes itself (A106).
  */
-sealed interface Question {
-    /** How to resolve the open defects of the obstacle at [place]. */
-    data class OpenDefect(
-        val place: Int,
-    ) : Question
-
-    /** Whether the shape that is proposed as this plot or obstacle is the same land. */
-    data class SameLand(
-        val id: LandId,
-    ) : Question
-}
+data class Question(
+    val place: Int,
+)
 
 /** The questions that wait for the user. */
 internal val SiteImport.openQuestions: Set<Question>
-    get() =
-        shapes
-            .flatMap { shape ->
-                listOfNotNull(
-                    Question.OpenDefect(shape.place).takeIf { shape.mark == Mark.OBSTACLE && shape.hasOpenDefect },
-                    shape.match?.takeIf { shape.awaitsAnswer }?.let { Question.SameLand(it.id) },
-                )
-            }.toSet()
+    get() = shapes.filter { it.mark == Mark.OBSTACLE && it.hasOpenDefect }.map { Question(it.place) }.toSet()
 
 /** The user says that the obstacles are complete, also when there is none (A61). */
 fun SiteImport.checkObstacles(at: Instant): SiteImport =
@@ -61,9 +47,12 @@ data class ImportProgress(
     val plotsAccepted: Int,
     /** In the file's order. */
     val plotsToFix: List<PlotToFix>,
+    /** Whether the land of the site is known, so that the user can go on to the obstacles. */
+    val boundaryDone: Boolean,
     val obstaclesWithoutType: Int,
     val obstaclesChecked: Boolean,
-    val questionsOpen: Int,
+    /** In the file's order. */
+    val questionsOpen: List<Question>,
     val questionsAnswered: Int,
     /** Whether nothing stops the confirmation. Obstacles that are not checked do not (A61). */
     val readyToConfirm: Boolean,
@@ -80,26 +69,42 @@ fun SiteImport.progress(
     suggestions: SiteSuggestions,
 ): ImportProgress? {
     if (source.editedFrom != null) return null
+    val plots = shapes.filter { it.mark == Mark.PLOT }
+    val plotsToFix = plots.filter { it.hasOpenDefect }.map { PlotToFix(it.place, it.name) }
     return ImportProgress(
         plotsSuggested = suggestions.plotsWaitIn(this),
         obstaclesSuggested = suggestions.obstaclesWaitIn(this),
-        areasToFix = areasToFix(),
-        plotsAccepted = shapes.count { it.mark == Mark.PLOT },
-        plotsToFix = shapes.filter { it.mark == Mark.PLOT && it.hasOpenDefect }.map { PlotToFix(it.place, it.name) },
+        areasToFix = areasToFix,
+        plotsAccepted = plots.size,
+        plotsToFix = plotsToFix,
+        boundaryDone = boundaryProblems.isEmpty(),
         obstaclesWithoutType = shapes.count { it.mark == Mark.OBSTACLE && it.type == null },
         obstaclesChecked = obstaclesChecked,
-        questionsOpen = openQuestions.size,
+        questionsOpen = openQuestions.toList(),
         questionsAnswered = answered.size,
         readyToConfirm = blockers(currentRevision).isEmpty(),
     )
 }
 
 /**
+ * Why the land of the site is not known yet: there is no plot, or an area or a
+ * plot is to be fixed. The boundary is done when there is no such reason, and
+ * each of them stops the confirmation (Q101).
+ */
+internal val SiteImport.boundaryProblems: List<Problem>
+    get() {
+        val plots = shapes.filter { it.mark == Mark.PLOT }
+        val toFix = plots.filter { it.hasOpenDefect }.map { it.place } + areasToFix.map { it.place }
+        val problems = toFix.map { Problem(ProblemKind.OPEN_DEFECT, it) }
+        return if (plots.isEmpty()) problems + Problem(ProblemKind.NO_PLOT) else problems
+    }
+
+/**
  * The areas with an open defect and no mark, the largest first. One inside a
  * suggested outline is a pond or a parcel, which waits until the user marks
  * it (A56).
  */
-private fun SiteImport.areasToFix(): List<AreaToFix> {
+internal fun SiteImport.findAreasToFix(): List<AreaToFix> {
     val open = shapes.filter { it.isDrawnAsArea && it.mark == null && it.hasOpenDefect }
     if (open.isEmpty()) return emptyList()
     val outlines = suggestedOutlines.map { Enclosure(shapeOf(it)) }

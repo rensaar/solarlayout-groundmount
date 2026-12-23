@@ -146,7 +146,7 @@ export const ObstaclesAgain = meta.story({
         groups={[
           {
             id: "transmission-line",
-            name: obstacles.groups.name["transmission-line"],
+            name: words.edit.groups.lines,
             note: words.wizard.boundary.match.same,
             obstacles: [
               { id: "tl-1", name: "TL-1", note: "1,742 m" },
@@ -159,7 +159,7 @@ export const ObstaclesAgain = meta.story({
           },
           {
             id: "road",
-            name: obstacles.groups.name.road,
+            name: words.edit.groups.roads,
             note: words.wizard.boundary.match.same,
             obstacles: [{ id: "road", name: "Village road" }],
           },
@@ -175,7 +175,7 @@ export const ObstaclesAgain = meta.story({
   ),
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
-    const lines = obstacles.groups.name["transmission-line"];
+    const lines = words.edit.groups.lines;
     await expect(
       c.getByRole("button", { name: plural(2, obstacles.keep) }),
     ).toBeVisible();
@@ -232,7 +232,7 @@ function KeptByHand() {
         groups={[
           {
             id: "road",
-            name: obstacles.groups.name.road,
+            name: words.edit.groups.roads,
             note: words.wizard.boundary.match.same,
             obstacles: [{ id: "road", name: "Village road" }],
           },
@@ -371,7 +371,7 @@ export const SuggestedObstacles = meta.story({
         groups={[
           {
             id: "transmission-line",
-            name: obstacles.groups.name["transmission-line"],
+            name: words.edit.groups.lines,
             obstacles: [
               { id: "tl-1", name: "TL 220", note: "220 kV" },
               {
@@ -383,7 +383,7 @@ export const SuggestedObstacles = meta.story({
           },
           {
             id: "water-body",
-            name: obstacles.groups.name["water-body"],
+            name: words.edit.groups.water,
             obstacles: [{ id: "pond", name: "Farm pond", note: "0.47 ha" }],
           },
         ]}

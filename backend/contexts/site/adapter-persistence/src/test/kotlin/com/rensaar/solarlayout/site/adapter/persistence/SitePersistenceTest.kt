@@ -20,7 +20,6 @@ import com.rensaar.solarlayout.site.domain.Drawn
 import com.rensaar.solarlayout.site.domain.ImportState
 import com.rensaar.solarlayout.site.domain.LineCurrent
 import com.rensaar.solarlayout.site.domain.Mark
-import com.rensaar.solarlayout.site.domain.MatchState
 import com.rensaar.solarlayout.site.domain.NewImports
 import com.rensaar.solarlayout.site.domain.NewSites
 import com.rensaar.solarlayout.site.domain.NotShown
@@ -34,6 +33,7 @@ import com.rensaar.solarlayout.site.domain.OriginalFile
 import com.rensaar.solarlayout.site.domain.OtherReason
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.ProjectToChange
+import com.rensaar.solarlayout.site.domain.Resolution
 import com.rensaar.solarlayout.site.domain.RevisedSite
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.SetbackRules
@@ -184,9 +184,10 @@ class SitePersistenceTest {
     fun `what the user did is stored as it was touched, so that each change is undone and redone later`() {
         val tenant = TenantId.next(ids)
         val site = newSite(tenant, ProjectId.next(ids))
-        val open = AreaShape(Drawn.path(0 to 200, 50 to 200, 50 to 250, 0 to 250))
-        val parts = listOf(Drawn.rectangle(0, 0, 50, 30), Drawn.rectangle(0, 30, 50, 10), open)
-        val tower = UploadedShape("T", emptyList(), Drawn.point(10, 10))
+        // On different land, where the import takes nothing itself.
+        val open = AreaShape(Drawn.path(900 to 200, 950 to 200, 950 to 250, 900 to 250))
+        val parts = listOf(Drawn.rectangle(900, 0, 50, 30), Drawn.rectangle(900, 30, 50, 10), open)
+        val tower = UploadedShape("T", emptyList(), Drawn.point(910, 10))
         val uploaded = parts.map { UploadedShape(null, listOf("North"), it) } + tower
         val draft = draft(tenant, site.site.projectId, uploaded, site.revision)
         val tree = ObstacleDescription(ObstacleKind.TREE, height = Length(25.0))
@@ -194,10 +195,11 @@ class SitePersistenceTest {
             draft
                 .undoRepair(OPEN, DefectKind.GAP, site.revision, now())
                 .acceptOutlines(setOf(1), ObstacleWords(ObstacleWordList.words), Drawn.names, site.revision, now())
-                .mark(Selection.Places(TOWER), Mark.OBSTACLE, Drawn.names, now())
+                .mark(Selection.Places(OPEN, TOWER), Mark.OBSTACLE, Drawn.names, now())
+                .resolve(OPEN, Resolution.CloseWithStraightLine, site.revision, now())
                 .describe(TOWER, "Tree", tree, now())
                 .checkObstacles(now())
-                .confirmMatch(JOINED, site.revision.plots[0].id, site.revision, now())
+                .confirmMatch(JOINED, site.revision.plots[0].id, site.revision, Drawn.starting, now())
         inTenant(tenant) { sites.add(site, user) }
         inTenant(tenant) { imports.add(draft, key, user) }
 
@@ -273,7 +275,7 @@ class SitePersistenceTest {
         val project = ProjectId.next(ids)
         val site = newSite(tenant, project)
         inTenant(tenant) { sites.add(site, user) }
-        val corrected = UploadedShape("A", emptyList(), Drawn.rectangle(0, 0, 50, 40))
+        val corrected = UploadedShape("A", emptyList(), Drawn.rectangle(10, 0, 50, 50))
         val again = draft(tenant, project, listOf(corrected, shape("B")), site.revision)
         val edit = edit(tenant, site)
 
@@ -285,17 +287,15 @@ class SitePersistenceTest {
                     .last()
                     .id,
                 site.revision,
+                Drawn.starting,
                 now(),
             )
         val stored = inTenant(tenant) { imports.replace(confirmed, user) }
 
         // The draft has what this test is about.
-        again.shapes.mapNotNull { it.match?.state } shouldContainExactlyInAnyOrder
-            listOf(MatchState.PROPOSED, MatchState.IDENTICAL)
-        stored.shapes
-            .first()
-            .match
-            ?.state shouldBe MatchState.CONFIRMED
+        again.differentLand shouldBe false
+        again.shapes.count { it.match != null } shouldBe 2
+        stored.shapes.map { it.nameInFile } shouldContainExactly listOf("A", "B")
         read(tenant) { imports.find(again.id) } shouldBe stored
         // Without its shapes, the draft still names the revision it started from.
         read(tenant) { imports.overview(again.id) }?.let { it.siteId to it.startedFrom } shouldBe
@@ -575,7 +575,13 @@ class SitePersistenceTest {
         return NewImports(
             ids,
             Drawn.names,
-        ).fromFile(ProjectToChange(tenant, project, null), UploadedLand(shapes, notShown, source()), current, now())
+        ).fromFile(
+            ProjectToChange(tenant, project, null),
+            UploadedLand(shapes, notShown, source()),
+            current,
+            Drawn.suggestions,
+            now(),
+        )
     }
 
     /** Every kind of shape: with a hole, with a gap, crossing itself, and a line with a gap marked as a plot. */

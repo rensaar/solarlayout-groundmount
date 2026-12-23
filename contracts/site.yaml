@@ -169,7 +169,7 @@ paths:
         - site-imports
       summary: Start a site import
       description: >-
-        Starts a draft to review, from 1 of 2 things. From an uploaded KML or KMZ file: the file must be an upload of the tenant's (POST /v1/sites/uploads), and 1 that cannot be read, or that holds no point, line or area, makes no draft. When the project has a site, the file's shapes are matched with its plots and obstacles. From the site's current revision, without a file: names and obstacle facts can then change, and obstacles can be added, redrawn and removed by hand, but no plot changes, and a project without a site gets 404. A project has at most 1 change in progress (ADR 043), so while it has a draft, a second is refused with 409. The response is a summary; the shapes have their own addresses. Needs site:manage.
+        Starts a draft to review, from 1 of 2 things. From an uploaded KML or KMZ file: the file must be an upload of the tenant's (POST /v1/sites/uploads), and 1 that cannot be read, or that holds no point, line or area, makes no draft. When the project has a site, the file's shapes are matched with its plots and obstacles, and each clear match is taken (A106). When at least 1 plot matches, the suggested plots and obstacles are taken too, so that only the check is left (A111). From the site's current revision, without a file: names and obstacle facts can then change, and obstacles can be added, redrawn and removed by hand, but no plot changes, and a project without a site gets 404. A project has at most 1 change in progress (ADR 043), so while it has a draft, a second is refused with 409. The response is a summary; the shapes have their own addresses. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IdempotencyKey"
       requestBody:
@@ -258,9 +258,10 @@ paths:
                   areasToFix: []
                   plotsAccepted: 0
                   plotsToFix: []
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -304,6 +305,11 @@ paths:
         description: The site import's ID.
         schema:
           $ref: "#/components/schemas/SiteImportId"
+        examples:
+          inReview:
+            value: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
+          correctedFile:
+            value: simp_01kc7v2m3n4p5q6r7s8t9v0w2a
     get:
       operationId: getSiteImport
       tags:
@@ -385,9 +391,10 @@ paths:
                       plotsToFix:
                         - place: 5
                           name: P5
+                      boundaryDone: false
                       obstaclesWithoutType: 0
                       obstaclesChecked: false
-                      questionsOpen: 0
+                      questionsOpen: []
                       questionsAnswered: 0
                       readyToConfirm: false
                     nextRevision: 1
@@ -469,9 +476,10 @@ paths:
                       areasToFix: []
                       plotsAccepted: 5
                       plotsToFix: []
+                      boundaryDone: true
                       obstaclesWithoutType: 0
                       obstaclesChecked: true
-                      questionsOpen: 0
+                      questionsOpen: []
                       questionsAnswered: 0
                       readyToConfirm: true
                     nextRevision: 1
@@ -487,6 +495,72 @@ paths:
                     version: 4
                     createdAt: "2026-12-17T09:30:00Z"
                     updatedAt: "2026-12-17T09:40:00Z"
+                correctedFile:
+                  summary: A corrected file of the site's own land, taken as it starts
+                  value:
+                    id: simp_01kc7v2m3n4p5q6r7s8t9v0w2a
+                    projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w2a
+                    siteId: site_01kc7v2m3n4p5q6r7s8t9v0w1z
+                    startedFrom: 1
+                    differentLand: false
+                    state: draft
+                    source:
+                      date: "2026-12-18T09:30:00Z"
+                      addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+                      coordinateSystem: WGS 84
+                      file:
+                        name: Solapur-2.kmz
+                        sizeBytes: 21902
+                        sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                        type: kmz
+                    shapes:
+                      points: 0
+                      lines: 2
+                      areas: 23
+                      joinedPlots: 0
+                    marked:
+                      plots: 1
+                      obstacles: 0
+                      leftOut: 0
+                    changes:
+                      added: 0
+                      removed: 1
+                      corrected: 1
+                      unchanged: 0
+                    defects: []
+                    notShown: []
+                    overlaps: []
+                    splitPlots: []
+                    shapesInside: []
+                    linesToCheck: []
+                    suggestedOutlines: 1
+                    fewestPointsToJoin: 3
+                    canUndo: false
+                    canRedo: false
+                    areaOfPlots:
+                      value: 118250
+                      unit: m2
+                    progress:
+                      plotsSuggested: false
+                      obstaclesSuggested: false
+                      areasToFix: []
+                      plotsAccepted: 1
+                      plotsToFix: []
+                      boundaryDone: true
+                      obstaclesWithoutType: 0
+                      obstaclesChecked: true
+                      questionsOpen: []
+                      questionsAnswered: 0
+                      readyToConfirm: true
+                    nextRevision: 2
+                    readiness:
+                      blockers: []
+                      notices:
+                        - kind: removed
+                          count: 1
+                    version: 1
+                    createdAt: "2026-12-18T09:30:00Z"
+                    updatedAt: "2026-12-18T09:30:00Z"
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"
         "403":
@@ -951,6 +1025,7 @@ paths:
                       value: 380000
                       unit: m2
                     accepted: true
+                    waits: false
                     geometry:
                       type: Polygon
                       coordinates:
@@ -968,6 +1043,7 @@ paths:
                       value: 209000
                       unit: m2
                     accepted: false
+                    waits: true
                     match:
                       id: plot_01kc7v2m3n4p5q6r7s8t9v0w1z
                       name: P3_B
@@ -1005,7 +1081,7 @@ paths:
         - site-imports
       summary: List what an import changes
       description: >-
-        What confirming the import does to each plot and obstacle of the revision it started from, in 1 read: first those of that revision, then the added ones in the file's order. A proposed match counts as a correction until it is answered. Empty for a project that had no site. A kind limits it to the changes of that kind, such as the plots and obstacles that the readiness's removed notice counts. A client reads them again after a change. Sent compressed to a client that accepts gzip. Needs site:read.
+        What confirming the import does to each plot and obstacle of the revision it started from, in 1 read: first those of that revision, then the added ones in the file's order. A matched shape that differs counts as a correction. Empty for a project that had no site. A kind limits it to the changes of that kind, such as the plots and obstacles that the readiness's removed notice counts. A client reads them again after a change. Sent compressed to a client that accepts gzip. Needs site:read.
       parameters:
         - name: kind
           in: query
@@ -1030,6 +1106,12 @@ paths:
                     place: 1
                     corrected:
                       - shape
+                    areaBefore:
+                      value: 121400
+                      unit: m2
+                    areaAfter:
+                      value: 118250
+                      unit: m2
                   - kind: removed
                     mark: obstacle
                     name: Farm road
@@ -1065,7 +1147,7 @@ paths:
         - site-imports
       summary: List the shapes that may be a plot or obstacle
       description: >-
-        The draft's shapes that may be a plot or obstacle of the revision that the import started from, whether or not 1 was proposed. An area is proposed only when it covers at least half of the plot or obstacle, or is the largest piece of a plot whose pieces cover at least half of it together (Q65, Q67). For an area, the shapes that share more than 1 m² of land with it, each with how much of it they cover, largest first. For an obstacle that is a line or a point, the shapes of the same kind within 10 m, each with its distance, nearest first; between 2 lines, the largest distance counts (Q39). The user chooses 1 of them with confirm-match. Every other shape of the draft is listed apart, with why it cannot be chosen (A38). A plot or obstacle that the revision does not have is not found. Needs site:read.
+        The draft's shapes that may be a plot or obstacle of the revision that the import started from, whether or not 1 is matched with it. An area is matched by the import only when it covers at least half of the plot or obstacle, or is the largest piece of a plot whose pieces cover at least half of it together (Q65, Q67). Of several, the likeliest is matched (A106). For an area, the shapes that share more than 1 m² of land with it, each with how much of it they cover, largest first. For an obstacle that is a line or a point, the shapes of the same kind within 10 m, each with its distance, nearest first; between 2 lines, the largest distance counts (Q39). The user chooses 1 of them with confirm-match. Every other shape of the draft is listed apart, with why it cannot be chosen (A38). A plot or obstacle that the revision does not have is not found. Needs site:read.
       responses:
         "200":
           description: The shapes to choose from.
@@ -1188,9 +1270,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -1382,9 +1465,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: true
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -1525,9 +1609,10 @@ paths:
                     plotsToFix:
                       - place: 5
                         name: P5
+                    boundaryDone: false
                     obstaclesWithoutType: 0
                     obstaclesChecked: false
-                    questionsOpen: 0
+                    questionsOpen: []
                     questionsAnswered: 0
                     readyToConfirm: false
                   nextRevision: 1
@@ -1669,9 +1754,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -1819,9 +1905,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -1969,9 +2056,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -2037,7 +2125,7 @@ paths:
         - site-review
       summary: Confirm a match
       description: >-
-        Says that the shape is this plot or obstacle of the site's current revision, so that it keeps its ID. It may be another than the 1 proposed, if it is among the match candidates: an obstacle takes only a shape of its own form, so its type always fits. The shape is marked as what it is there, with its name and facts, and another shape that was matched with it no longer is. The response is the import's new summary. Needs site:manage.
+        Changes a match: says that the shape is this plot or obstacle of the site's current revision, so that it keeps its ID (A107). It may be any of the match candidates: an obstacle takes only a shape of its own form, so its type always fits. The shape is marked as what it is there, with its name and facts, and another shape that was matched with it is new, as mark-as-new makes it. All of this is 1 change to undo. The response is the import's new summary. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IfMatch"
       requestBody:
@@ -2119,9 +2207,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -2187,7 +2276,7 @@ paths:
         - site-review
       summary: Mark a matched shape as new
       description: >-
-        Says that the shape is not the plot or obstacle it was matched with, but a new one. The response is the import's new summary. Needs site:manage.
+        Changes a match: says that the shape is not the plot or obstacle it was matched with, but a new one. It takes its name from the file, and an obstacle takes the type that its name stands for, or has none yet. The import takes no other match for that plot or obstacle (A114). This is 1 change to undo. The response is the import's new summary. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IfMatch"
       responses:
@@ -2261,9 +2350,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -2416,9 +2506,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 nextRevision: 1
@@ -2894,9 +2985,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 readiness:
@@ -3023,9 +3115,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 readiness:
@@ -3152,9 +3245,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: true
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 readiness:
@@ -3280,9 +3374,10 @@ paths:
                   plotsToFix:
                     - place: 5
                       name: P5
+                  boundaryDone: false
                   obstaclesWithoutType: 0
                   obstaclesChecked: false
-                  questionsOpen: 0
+                  questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
                 readiness:
@@ -3864,6 +3959,7 @@ components:
               joinable: false
               origin: by-hand
               redrawable: true
+              removable: true
               factsTaken:
                 - { type: tree, facts: [height, canopy-width] }
               blockers: []
@@ -4371,14 +4467,6 @@ components:
       pattern: ^(plot|obs)_[0-7][0-9a-hjkmnp-tv-z]{25}$
       examples:
         - plot_01kc7v2m3n4p5q6r7s8t9v0w1z
-    MatchState:
-      type: string
-      description: >-
-        How sure a match is. An identical shape matched by itself; a proposed match waits for the user's answer; a confirmed match is the user's answer.
-      enum:
-        - identical
-        - proposed
-        - confirmed
     Match:
       type: object
       description: >-
@@ -4386,28 +4474,15 @@ components:
       additionalProperties: false
       required:
         - id
-        - state
       properties:
         id:
           $ref: "#/components/schemas/LandId"
-        state:
-          $ref: "#/components/schemas/MatchState"
         overlap:
           $ref: "#/components/schemas/OverlapFraction"
         distance:
           description: >-
             For an obstacle that is a line or a point, how far the shape lies from it, in metres: between 2 lines, the largest distance (Q39). Absent for a plot or obstacle that is an area, which has the overlap instead.
           $ref: "./shared.yaml#/components/schemas/Length"
-        ifNew:
-          $ref: "#/components/schemas/IfNew"
-    IfNew:
-      type: string
-      description: >-
-        What happens to the plot or obstacle that the site has now when the user says that the shape is not it, but a new one. It is removed, or, when it is an obstacle added by hand, it is kept when it is on the new land and dropped when it is not (Q88). One that the user removed stays removed. Worked out again when the plots change. Present only for a match that waits for an answer, and absent while the draft has no plot.
-      enum:
-        - removed
-        - kept
-        - dropped
     OverlapFraction:
       type: number
       format: double
@@ -4583,6 +4658,12 @@ components:
           description: What is different about it. Empty unless it is corrected.
           items:
             $ref: "#/components/schemas/Correction"
+        areaBefore:
+          description: For a plot whose shape is corrected, its area in the revision that the import started from (A108). Absent for any other change.
+          $ref: "./shared.yaml#/components/schemas/Area"
+        areaAfter:
+          description: The area of that plot after the change. Absent while its boundary has an open defect.
+          $ref: "./shared.yaml#/components/schemas/Area"
     SiteChanges:
       type: object
       description: >-
@@ -4796,6 +4877,7 @@ components:
         - joinedFrom
         - area
         - accepted
+        - waits
         - geometry
       properties:
         number:
@@ -4830,6 +4912,9 @@ components:
         accepted:
           type: boolean
           description: Whether its shape is marked as a plot, however that happened.
+        waits:
+          type: boolean
+          description: Whether it still waits for the user, which is while it is neither accepted nor left out.
         match:
           description: The plot of the current revision that it matches or is a piece of. For a joined outline, the match it gets when it is accepted. Absent for new land, and for a project that had no site.
           $ref: "#/components/schemas/OutlineMatch"
@@ -4881,6 +4966,9 @@ components:
         lineVoltage:
           description: The voltage that a transmission line's name gives. Absent means not known.
           $ref: "./shared.yaml#/components/schemas/Voltage"
+        voltageToCheck:
+          description: Why the user is asked to check the voltage once it is an obstacle. Absent when it needs no check, and for every other type.
+          $ref: "#/components/schemas/VoltageToCheck"
         geometry:
           description: The shape to draw, after the automatic repairs.
           $ref: "#/components/schemas/Geometry"
@@ -5043,7 +5131,7 @@ components:
           description: How much of the plot's land it covers, from 0 to 1.
         matched:
           type: boolean
-          description: Whether it is the piece that is proposed or confirmed as the plot. Exactly 1 is.
+          description: Whether it is the piece that is matched with the plot. Exactly 1 is.
         mark:
           description: What it is marked as. Absent when it is not marked.
           $ref: "#/components/schemas/Mark"
@@ -5105,6 +5193,9 @@ components:
           format: int32
           minimum: 1
           description: The site's current revision when the import started. Absent for a project that had no site.
+        differentLand:
+          type: boolean
+          description: Whether no plot of the file matched a plot of the current revision when the import started. The review then has the steps of a first import (A109). It stays the same for the draft (A116). Absent for a project that had no site, and for a draft that started from the current revision.
         state:
           $ref: "#/components/schemas/ImportState"
         source:
@@ -5209,6 +5300,7 @@ components:
         - areasToFix
         - plotsAccepted
         - plotsToFix
+        - boundaryDone
         - obstaclesWithoutType
         - obstaclesChecked
         - questionsOpen
@@ -5236,6 +5328,9 @@ components:
           description: The plots with an open defect, in the file's order. The land of each is not known until the user resolves it. They are not questions.
           items:
             $ref: "#/components/schemas/PlotToFix"
+        boundaryDone:
+          type: boolean
+          description: Whether the land of the site is known, which is when there is a plot, and no area or plot is to be fixed. The user can then go on to the obstacles. The import cannot be confirmed before that (Q101).
         obstaclesWithoutType:
           type: integer
           format: int32
@@ -5245,10 +5340,12 @@ components:
           type: boolean
           description: Whether the user said that the obstacles are complete. A plot that is added, removed or drawn differently makes it false again (A61). It does not stop a confirmation.
         questionsOpen:
-          type: integer
-          format: int32
-          minimum: 0
-          description: How many questions wait for the user. A question is an open defect in an obstacle, or a proposed match without an answer, also the 1 that a joined outline gets when it is accepted.
+          type: array
+          description: The questions that wait for the user, each by the place of its obstacle, in the file's order. A question is an open defect in an obstacle (A62, A106).
+          items:
+            type: integer
+            format: int32
+            minimum: 1
         questionsAnswered:
           type: integer
           format: int32
@@ -5414,6 +5511,9 @@ components:
         redrawable:
           type: boolean
           description: True for an obstacle whose shape can be moved or redrawn, which is 1 added by hand in a draft that started from the current revision.
+        removable:
+          type: boolean
+          description: True for an obstacle that can be removed from the site, which is each one in a draft that started from the current revision, and 1 added by hand in an import from a file. Another shape of a file is left out instead. Absent otherwise.
         joinedFrom:
           type: array
           description: The places of the points or lines that a joined plot was made from.
@@ -6004,11 +6104,15 @@ components:
             $ref: "#/components/schemas/ObstacleId"
     ProblemKind:
       type: string
-      description: Why a draft cannot be confirmed yet.
+      description: >-
+        Why a draft cannot be confirmed yet.
+        open-defect: a plot or an obstacle has an open defect, or an area is to be fixed (progress.areasToFix). An area that is left out no longer stops it.
+        no-type: an obstacle has no type.
+        no-plot: no shape is a plot.
+        out-of-date: the site has a newer revision than the draft started from.
       enum:
         - open-defect
         - no-type
-        - unanswered-match
         - no-plot
         - out-of-date
     Blocker:
@@ -6033,6 +6137,7 @@ components:
         unmarked: a shape outside each plot that nobody has marked, which is left out.
         inside-plot: a shape inside a plot that nobody has marked, which is left out. It is not counted as unmarked too. 1 point alone inside a plot has neither notice.
         split-plot: an unmarked piece of a plot that the new file splits; its land is lost unless the user marks it.
+        beside-plot: an unmarked area that touches a matched plot. The import did not add it, because the matched plots cover less than half of the land that they make up together (A117). It is counted as unmarked too.
         line-to-check: a transmission line whose voltage is not known, or is above the highest in the default setbacks.
         joined-plot: a plot joined from points that the user has not accepted, which is left out.
         removed: a plot or obstacle of the current revision that the confirmation removes, as the new file has no shape for it or its shape was picked for another. It has no shape in the draft: the changes list takes kind=removed to show them.
@@ -6040,6 +6145,7 @@ components:
         - unmarked
         - inside-plot
         - split-plot
+        - beside-plot
         - line-to-check
         - joined-plot
         - removed

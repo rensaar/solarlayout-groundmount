@@ -18,21 +18,16 @@ export interface Step {
 
 /**
  * The steps in order. Questions is one only when there are some, open or
- * answered. A plot's problem is about the boundary, so it belongs to the
- * first step.
+ * answered. The backend says which are done.
  */
 export function stepsOf(progress: ImportProgress): Step[] {
-  const { areasToFix, plotsAccepted, plotsToFix, obstaclesChecked } = progress;
+  const { boundaryDone, obstaclesChecked } = progress;
   const { questionsOpen, questionsAnswered } = progress;
   const steps: Omit<Step, "open">[] = [
-    {
-      id: "boundary",
-      done:
-        plotsAccepted > 0 && areasToFix.length === 0 && plotsToFix.length === 0,
-    },
+    { id: "boundary", done: boundaryDone },
     { id: "obstacles", done: obstaclesChecked },
-    ...(questionsOpen + questionsAnswered > 0
-      ? [{ id: "questions" as const, done: questionsOpen === 0 }]
+    ...(questionsOpen.length + questionsAnswered > 0
+      ? [{ id: "questions" as const, done: questionsOpen.length === 0 }]
       : []),
     { id: "check", done: false },
   ];
@@ -73,28 +68,4 @@ export function boundaryView(
   if (outlines.length > 0) return { kind: "suggestions" };
   const joined = shapes.find((it) => it.notices.includes("joined-plot"));
   return joined ? { kind: "join", place: joined.place } : { kind: "none" };
-}
-
-export interface Question {
-  kind: "defect" | "match";
-  place: number;
-}
-
-/**
- * What only the user can answer, in the file's order, from the backend's
- * reasons on each shape. The plots to fix are asked in the boundary step.
- */
-export function questionsOf(
-  shapes: readonly DraftShape[],
-  plotsToFix: ImportProgress["plotsToFix"],
-): Question[] {
-  const inBoundary = new Set(plotsToFix.map((it) => it.place));
-  return shapes.flatMap(({ place, blockers }): Question[] => [
-    ...(blockers.includes("open-defect") && !inBoundary.has(place)
-      ? [{ kind: "defect" as const, place }]
-      : []),
-    ...(blockers.includes("unanswered-match")
-      ? [{ kind: "match" as const, place }]
-      : []),
-  ]);
 }

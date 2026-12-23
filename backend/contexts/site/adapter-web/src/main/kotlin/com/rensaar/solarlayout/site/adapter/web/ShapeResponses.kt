@@ -59,6 +59,7 @@ internal fun DraftShape.toResponse(facts: ShapeFacts) =
         joinable = place in facts.joinable,
         origin = facts.origins[place]?.let { ApiOrigin.valueOf(it.name) },
         redrawable = place in facts.redrawable,
+        removable = true.takeIf { place in facts.removable },
         factsTaken =
             factsTaken.map { (kind, taken) ->
                 ApiFactsTaken(ApiObstacleType.valueOf(kind.name), taken.map { ApiObstacleFact.valueOf(it.name) })
@@ -74,7 +75,7 @@ internal fun DraftShape.toResponse(facts: ShapeFacts) =
             measuredPerimeter?.let { DraftShapeMeasuredPerimeter(it.metres, DraftShapeMeasuredPerimeter.Unit.M) },
         measuredLength = measuredLength?.let { DraftShapeMeasuredLength(it.metres, DraftShapeMeasuredLength.Unit.M) },
         obstacle = if (place in facts.origins) obstacleFacts() else null,
-        match = match?.toResponse(facts.overlaps[place], facts.distances[place], facts.ifNew[place]),
+        match = match?.toResponse(facts.overlaps[place], facts.distances[place]),
     )
 
 private fun Length.toClosingLength() = DraftShapeClosingLength(metres, DraftShapeClosingLength.Unit.M)

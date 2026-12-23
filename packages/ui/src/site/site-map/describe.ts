@@ -21,7 +21,6 @@ export function describeShape(
       : words.use[shape.use],
     sizeGiven(shape),
     ...statusesOf(shape).map((status) => words.status[status]),
-    shape.change === "match" ? words.match : undefined,
   ]
     .filter(Boolean)
     .join(", ");

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DraftShape, ImportProgress } from "@/domain/site";
-import { boundaryView, currentStep, questionsOf, stepsOf } from "./wizard";
+import { boundaryView, currentStep, stepsOf } from "./wizard";
 
 const progress = (facts: Partial<ImportProgress> = {}): ImportProgress => ({
   plotsSuggested: false,
@@ -8,9 +8,10 @@ const progress = (facts: Partial<ImportProgress> = {}): ImportProgress => ({
   areasToFix: [],
   plotsAccepted: 0,
   plotsToFix: [],
+  boundaryDone: false,
   obstaclesWithoutType: 0,
   obstaclesChecked: false,
-  questionsOpen: 0,
+  questionsOpen: [],
   questionsAnswered: 0,
   readyToConfirm: false,
   ...facts,
@@ -45,21 +46,16 @@ describe("the steps of an import", () => {
 
   it("go on to the first one that is not finished", () => {
     expect(at({})).toBe("boundary");
-    expect(at({ plotsAccepted: 2 })).toBe("obstacles");
-    const checked = { plotsAccepted: 2, obstaclesChecked: true };
-    expect(at({ ...checked, questionsOpen: 1 })).toBe("questions");
+    expect(at({ boundaryDone: true })).toBe("obstacles");
+    const checked = { boundaryDone: true, obstaclesChecked: true };
+    expect(at({ ...checked, questionsOpen: [3] })).toBe("questions");
     expect(at({ ...checked, questionsAnswered: 1 })).toBe("check");
-    // An area that may be the boundary is fixed in the first step.
-    expect(at({ ...checked, areasToFix: [{ place: 4 }] })).toBe("boundary");
-  });
-
-  it("ask about a plot's problem in the first step", () => {
-    const left = { plotsAccepted: 1, obstaclesChecked: true };
-    expect(at({ ...left, plotsToFix: [{ place: 2 }] })).toBe("boundary");
+    // Land that has to be fixed again comes first, whatever is done after it.
+    expect(at({ ...checked, boundaryDone: false })).toBe("boundary");
   });
 
   it("stay where the user went back to, unless that step is locked now", () => {
-    const steps = stepsOf(progress({ plotsAccepted: 2 }));
+    const steps = stepsOf(progress({ boundaryDone: true }));
     expect(currentStep(steps, "boundary")).toBe("boundary");
     expect(currentStep(steps, "check")).toBe("obstacles");
   });
@@ -107,18 +103,5 @@ describe("what the boundary step shows", () => {
       place: 7,
     });
     expect(boundaryView([shape(1)], [], NONE)).toEqual({ kind: "none" });
-  });
-});
-
-describe("the questions left", () => {
-  it("are the problems of used shapes and the matches, but not a plot's problem", () => {
-    const pond = shape(1, { mark: "obstacle", blockers: ["open-defect"] });
-    const plot = shape(2, { mark: "plot", blockers: ["open-defect"] });
-    const yard = shape(3, { blockers: ["unanswered-match"] });
-    const tree = shape(4, { mark: "obstacle", blockers: ["no-type"] });
-    expect(questionsOf([pond, plot, yard, tree], [{ place: 2 }])).toEqual([
-      { kind: "defect", place: 1 },
-      { kind: "match", place: 3 },
-    ]);
   });
 });

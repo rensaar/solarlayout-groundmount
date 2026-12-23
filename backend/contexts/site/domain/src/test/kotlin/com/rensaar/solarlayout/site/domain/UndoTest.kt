@@ -115,8 +115,8 @@ class UndoTest {
     @Test
     fun `a confirmed match and the match it was taken from come back`() {
         val current = Drawn.newSite(Drawn.land(field)).revision
-        val draft = draft(rectangle(0, 0, 100, 40), rectangle(0, 40, 100, 60), current = current)
-        val chosen = draft.confirmMatch(1, current.plots.single().id, current, now)
+        val draft = draft(rectangle(0, 0, 100, 40), rectangle(0, 45, 100, 55), current = current)
+        val chosen = draft.confirmMatch(1, current.plots.single().id, current)
 
         chosen.undo(now).seen() shouldBe draft.seen()
         chosen.undo(now).redo(now) shouldBe chosen

@@ -229,17 +229,12 @@ class SuggestedOutlinesTest {
     @Test
     fun `accepting says which outlines are the land, and leaves each other one out (A57)`() {
         val (first, second, third) = listOf(0, 1000, 2000).map { rectangle(it, 0, 100, 100) }
-        val current = Drawn.newSite(Drawn.land(rectangle(1000, 0, 100, 90))).revision
-        val draft = draft(first, second, third, current = current).mark(3, Mark.OBSTACLE)
+        val draft = draft(first, second, third).mark(3, Mark.OBSTACLE)
 
-        val all = draft.accept(1, 2, current = current)
-        val one = all.accept(1, current = current)
+        val all = draft.accept(1, 2)
+        val one = all.accept(1)
 
-        draft[2].match?.state shouldBe MatchState.PROPOSED
         one.shapes.map { it.mark } shouldContainExactly listOf(Mark.PLOT, Mark.LEFT_OUT, Mark.OBSTACLE)
-        // Nobody is asked about land that the user said is not theirs.
-        one.blockers(current.number).map { it.kind } shouldContainExactly
-            listOf(ProblemKind.NO_TYPE)
         one.undo(now).shapes shouldBe all.shapes
     }
 
@@ -290,13 +285,11 @@ class SuggestedOutlinesTest {
     }
 
     @Test
-    fun `an accepted outline of lines is matched with the current plots`() {
+    fun `an outline of lines is matched with the current plots`() {
         val current = Drawn.newSite(Drawn.land(rectangle(0, 0, 400, 400))).revision
         val draft = draft(inFolder("Boundary", *pieces()) + inFolder("Ponds", pond), current)
 
-        val accepted = draft.accept(1, current = current)
-
-        accepted[5].match shouldBe Match(current.plots.single().id, MatchState.PROPOSED)
+        draft[5].match shouldBe Match(current.plots.single().id)
     }
 
     @Test
@@ -398,6 +391,6 @@ class SuggestedOutlinesTest {
 
         draft.matches() shouldBe
             mapOf(listOf(1, 2) to OutlineMatch(plot.id, "Plot 1", isPiece = false, shapeChanged = true))
-        draft.accept(1, current = siteOf1)[3].match shouldBe Match(plot.id, MatchState.PROPOSED)
+        draft.accept(1, current = siteOf1)[3].match shouldBe Match(plot.id)
     }
 }

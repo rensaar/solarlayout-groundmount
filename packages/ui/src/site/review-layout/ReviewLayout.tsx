@@ -2,7 +2,6 @@
 
 import {
   type ComponentPropsWithRef,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   useId,
   useRef,
@@ -11,6 +10,7 @@ import {
 import { cn, Count, Tab, TabList, Tabs } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
 import { useMergedRefs } from "../../lib/refs";
+import { Grabber } from "./Grabber";
 import { useReviewSize } from "./use-review-size";
 import type { ReviewLayoutWords } from "./words";
 
@@ -51,9 +51,6 @@ const ROWS: Record<Stop, string> = {
 };
 /** How much of the page's height the sheet takes at each, to let go at the nearest. */
 const SHARE: Record<Stop, number> = { peek: 0, half: 0.48, full: 0.75 };
-
-/** A press that moves less than this is a tap. */
-const DRAG = 8;
 
 /**
  * A map page: a bar, then the map with its panels. The page's own width sets
@@ -138,6 +135,8 @@ export function ReviewLayout({
             }}
           >
             <Grabber
+              stops={STOPS}
+              shares={SHARE}
               stop={stop}
               onStop={setStop}
               body={body}
@@ -186,63 +185,5 @@ export function ReviewLayout({
         </div>
       </div>
     </div>
-  );
-}
-
-/** The sheet's handle: drag it to a height, or tap it for the next one up, and from the top back to half. */
-function Grabber({
-  stop,
-  onStop,
-  body,
-  words,
-}: {
-  stop: Stop;
-  onStop: (stop: Stop) => void;
-  body: { current: HTMLDivElement | null };
-  words: ReviewLayoutWords["sheet"];
-}) {
-  const from = useRef<number>(undefined);
-  const dragged = useRef(false);
-  const move = (event: ReactPointerEvent) => {
-    if (from.current === undefined || !body.current) return;
-    if (Math.abs(event.clientY - from.current) < DRAG && !dragged.current)
-      return;
-    dragged.current = true;
-    const box = body.current.getBoundingClientRect();
-    const share = (box.bottom - event.clientY) / box.height;
-    const nearest = STOPS.reduce((best, next) =>
-      Math.abs(SHARE[next] - share) < Math.abs(SHARE[best] - share)
-        ? next
-        : best,
-    );
-    if (nearest !== stop) onStop(nearest);
-  };
-  const end = () => {
-    from.current = undefined;
-  };
-  const top = stop === "full";
-  return (
-    <button
-      type="button"
-      aria-label={top ? words.shorter : words.taller}
-      onPointerDown={(event) => {
-        from.current = event.clientY;
-        dragged.current = false;
-        event.currentTarget.setPointerCapture(event.pointerId);
-      }}
-      onPointerMove={move}
-      onPointerUp={end}
-      onPointerCancel={end}
-      onClick={(event) => {
-        // The click that ends a drag has done its work already.
-        const ended = dragged.current && event.detail > 0;
-        dragged.current = false;
-        if (ended) return;
-        onStop(STOPS[STOPS.indexOf(stop) + 1] ?? "half");
-      }}
-      className="relative flex shrink-0 cursor-pointer touch-none justify-center pt-2 pb-1 touch-area-y focus-visible:focus-inside @tablet/review:hidden"
-    >
-      <span className="h-1 w-control-md rounded-full bg-rule-strong" />
-    </button>
   );
 }

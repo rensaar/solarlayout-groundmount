@@ -39,11 +39,7 @@ export const FILTERS = [
   "to-resolve",
 ] as const;
 
-const BLOCKERS: readonly ShapeFilter[] = [
-  "open-defect",
-  "unanswered-match",
-  "no-type",
-];
+const BLOCKERS: readonly ShapeFilter[] = ["open-defect", "no-type"];
 
 /** The button that is on while a narrower filter is. */
 export const buttonOf = (filter: ShapeFilter): (typeof FILTERS)[number] =>
@@ -77,7 +73,6 @@ export const FILTER_KEYS = {
   "left-out": "leftOut",
   "to-resolve": "toResolve",
   "open-defect": "openDefect",
-  "unanswered-match": "unansweredMatch",
   "no-type": "noType",
   "split-plot": "splitPlot",
   "line-to-check": "lineToCheck",

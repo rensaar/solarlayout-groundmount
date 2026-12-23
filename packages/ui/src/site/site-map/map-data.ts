@@ -7,9 +7,6 @@ import {
   boundsOf,
   contains,
   cornerOf,
-  distance,
-  middleOf,
-  rings,
 } from "../../map-base/geometry";
 import type {
   ShapeChange,
@@ -56,8 +53,6 @@ export function labelOf(
       return fill(words.removed, { name });
     case "corrected":
       return fill(words.corrected, { name });
-    case "match":
-      return fill(words.match, { name });
     default:
       return name;
   }
@@ -74,8 +69,7 @@ export type FeatureKind =
   | "type"
   | "status"
   | "defect"
-  | "previous"
-  | "link";
+  | "previous";
 
 export interface MapFeature {
   type: "Feature";
@@ -103,8 +97,7 @@ export interface MapFeature {
 
 /** The shape this one is drawn against, in the Changes view. */
 const comparedWith = (shape: SiteShape, view: SiteMapView) =>
-  view === "changes" &&
-  (shape.change === "corrected" || shape.change === "match")
+  view === "changes" && shape.change === "corrected"
     ? shape.previous
     : undefined;
 
@@ -169,29 +162,6 @@ function innerAreas(
     if (inside.length > 0) found.set(outer.shape.id, inside);
   }
   return found;
-}
-
-/**
- * The two ends of the line that joins a shape to the one it may match: centre
- * to centre, or for lines and points the two nearest positions.
- */
-function linkBetween(
-  a: ShapeGeometry,
-  b: ShapeGeometry,
-): readonly [MapPosition, MapPosition] {
-  if (a.type === "Polygon" && b.type === "Polygon")
-    return [anchorOf(a), anchorOf(b)];
-  let best: readonly [MapPosition, MapPosition] = [anchorOf(a), anchorOf(b)];
-  let least = Infinity;
-  for (const from of rings(a).flat())
-    for (const to of rings(b).flat()) {
-      const d = distance(from, to);
-      if (d < least) {
-        least = d;
-        best = [from, to];
-      }
-    }
-  return best;
 }
 
 /** Every feature of a site, for the map's one source. */
@@ -259,16 +229,9 @@ export function featuresOf(
     if (view === "use" && shape.defect) list.push(make("defect", shape.defect));
     const compared = comparedWith(shape, view);
     if (compared) list.push(make("previous", compared));
-    const link =
-      compared && shape.change === "match"
-        ? linkBetween(compared, shape.geometry)
-        : undefined;
-    if (link)
-      list.push(make("link", { type: "LineString", coordinates: link }));
     if (marker) {
-      const place = link
-        ? middleOf(link)
-        : (marker === "defect" || marker === "repair") && shape.defect
+      const place =
+        (marker === "defect" || marker === "repair") && shape.defect
           ? anchorOf(shape.defect)
           : form === "area" && !joined
             ? cornerOf(shape.geometry)
@@ -276,7 +239,7 @@ export function featuresOf(
       list.push(
         make("status", at(place), {
           icon: markerIcon(marker),
-          beside: form === "point" && typed !== undefined && !link,
+          beside: form === "point" && typed !== undefined,
         }),
       );
     }

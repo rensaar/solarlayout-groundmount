@@ -19,6 +19,7 @@ import com.rensaar.solarlayout.site.domain.Resolution
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
+import com.rensaar.solarlayout.site.domain.StartingFacts
 import com.rensaar.solarlayout.site.domain.checkObstacles
 import com.rensaar.solarlayout.site.domain.passedOver
 import com.rensaar.solarlayout.site.domain.redo
@@ -70,6 +71,9 @@ class Drafts(
     ) {
         val current get() = basis.startedFrom
     }
+
+    /** What a shape starts with when it is new land after all. */
+    fun starting(reviewed: Reviewed) = StartingFacts(reviewed.basis.suggestions, names)
 
     fun change(
         actor: Actor,
@@ -222,7 +226,7 @@ class ConfirmMatch(
     ): ImportReview =
         drafts.change(actor, command.draft, "match-confirmed") {
             val current = it.current ?: throw ChangeRefused(Refusal.NO_SUCH_MATCH)
-            it.draft.confirmMatch(command.place, command.id, current, it.at)
+            it.draft.confirmMatch(command.place, command.id, current, drafts.starting(it), it.at)
         }
 }
 
@@ -241,7 +245,7 @@ class MarkAsNew(
         command: Command,
     ): ImportReview =
         drafts.change(actor, command.draft, "marked-as-new") {
-            it.draft.markAsNew(command.place, drafts.names, it.at)
+            it.draft.markAsNew(command.place, drafts.starting(it), it.at)
         }
 }
 

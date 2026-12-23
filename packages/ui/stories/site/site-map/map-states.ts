@@ -200,31 +200,6 @@ export const STATES = {
       }),
     ],
   },
-  proposedMatch: {
-    view: "changes",
-    shapes: [
-      shape(
-        "m",
-        "Plot 5",
-        "plot",
-        area([
-          [190, 20],
-          [310, 32],
-          [304, 134],
-          [184, 126],
-        ]),
-        {
-          change: "match",
-          previous: area([
-            [20, 28],
-            [130, 24],
-            [134, 118],
-            [24, 124],
-          ]),
-        },
-      ),
-    ],
-  },
   obstacleWithAProblem: {
     shapes: [
       shape(

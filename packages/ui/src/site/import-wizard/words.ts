@@ -1,5 +1,8 @@
 import type { Plural } from "../../lib/words";
 import type { SiteItemWords } from "../edit-site/SiteItems";
+import type { SaveBarWords } from "../save-bar/SaveBar";
+import type { ObstacleType } from "../site-map";
+import type { RepairWords } from "./GoodToKnow";
 
 export type WizardStepId = "boundary" | "obstacles" | "questions" | "check";
 
@@ -97,8 +100,36 @@ export interface CheckWords {
       before: string;
       good: string;
       notice: Record<CheckNoticeKind, Plural>;
-      repairs: { made: Plural; undo: string; see: string; hide: string };
+      repairs: RepairWords;
       confirm: string;
+    };
+  };
+}
+
+export interface ChangesBarWords extends SaveBarWords {
+  review: SaveBarWords["review"] & { back: string; discardMenu: string };
+  wizard: SaveBarWords["wizard"] & { changes: { page: string; from: string } };
+}
+
+/** The groups of what a corrected file changes, in their order. */
+export type ChangeGroupId =
+  "fix" | "corrected" | "added" | "removed" | "unchanged" | "good";
+
+export interface ChangesWords {
+  details: { chooseType: string };
+  edit: { removeOne: string };
+  shape: { type: Record<ObstacleType, string> };
+  wizard: {
+    check: { repairs: RepairWords };
+    obstacles: { groups: { rest: Plural } };
+    changes: {
+      title: string;
+      area: { now: string; before: string; notKnown: string };
+      none: string;
+      groups: Record<ChangeGroupId, string>;
+      match: { label: string; none: string; nothing: string };
+      type: { label: string; missing: string };
+      more: { title: string; land: string; obstacles: string };
     };
   };
 }

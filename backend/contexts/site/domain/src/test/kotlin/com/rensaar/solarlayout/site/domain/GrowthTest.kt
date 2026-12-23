@@ -3,6 +3,7 @@ package com.rensaar.solarlayout.site.domain
 import com.rensaar.solarlayout.site.domain.Drawn.names
 import com.rensaar.solarlayout.site.domain.Drawn.now
 import com.rensaar.solarlayout.site.domain.Drawn.point
+import com.rensaar.solarlayout.site.domain.Drawn.rectangle
 import com.sun.management.ThreadMXBean
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
@@ -55,6 +56,29 @@ class GrowthTest {
         } shouldBeLessThan MOST
     }
 
+    @Test
+    fun `matching a new file with the site grows with the plots and the obstacles`() {
+        growthOf { size ->
+            // In each field of 80 m stands 1 tree, and the new file draws both 3 m further east.
+            val fields = List(size) { it % ROW * FIELD to it / ROW * FIELD }
+            val trees =
+                fields.map { (east, north) ->
+                    val shape = point(east + 9, north + 9)
+                    ConfirmedObstacle(null, "Tree", shape, Drawn.facts(ObstacleKind.TREE, shape))
+                }
+            val plots = fields.map { (east, north) -> rectangle(east, north, 80, 80) }.toTypedArray()
+            val site = Drawn.newSite(Drawn.land(*plots, obstacles = trees)).revision
+            val moved =
+                fields.flatMap { (east, north) ->
+                    listOf(rectangle(east + 3, north, 80, 80), point(east + 12, north + 9))
+                }
+            val shapes = moved.mapIndexed { i, shape -> DraftShape(i + 1, null, emptyList(), shape) }
+            val match = { Matching(site).match(shapes, emptyList()) }
+            match().count { it.match != null } shouldBe 2 * size
+            match
+        } shouldBeLessThan MOST
+    }
+
     /** A plot of 1,000 m by 1,000 m with this many [corners] along its south edge. */
     private fun plotOf(corners: Int): AreaShape {
         val south = List(corners) { point(it * WIDTH.toDouble() / corners, it % 2).position }
@@ -83,6 +107,8 @@ class GrowthTest {
         val threads = ManagementFactory.getThreadMXBean() as ThreadMXBean
         const val SIZE = 1000
         const val WIDTH = 1000
+        const val ROW = 50
+        const val FIELD = 100
         const val MOST = 2.5
         const val ROUNDS = 20
     }

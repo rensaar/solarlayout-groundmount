@@ -1,18 +1,9 @@
-import type {
-  Defect,
-  DraftShape,
-  Length,
-  MatchCandidates,
-  NotCandidateCause,
-  OtherReason,
-  Part,
-  ShapeKind,
-} from "@/domain/site";
+import type { Defect, DraftShape, OtherReason, Part } from "@/domain/site";
 
 /**
  * What a shape's review panel offers for each of its problems, worked out
- * from the backend's facts only: the backend found the defect, measured it,
- * proposed the match and decides each answer. Lengths are in metres and
+ * from the backend's facts only: the backend found the defect, measured it
+ * and decides each answer. Lengths are in metres and
  * areas in square metres, as the library's fix panels take them.
  */
 export type Fix =
@@ -42,13 +33,6 @@ export type Fix =
     }
   | { kind: "other"; reason: "loop-in-a-hole"; limit?: number }
   | {
-      kind: "proposed-match";
-      /** The plot or obstacle of the current revision. */
-      land: string;
-      overlap?: number;
-      distance?: number;
-    }
-  | {
       kind: "joined-plot";
       /** The places of the first and the last point, in file order. */
       first: number;
@@ -66,19 +50,9 @@ export interface CrossingPart {
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-/** The fixes for 1 shape: its defects, then its match, then a joined plot to check. */
+/** The fixes for 1 shape: its defects, then a joined plot to check. */
 export function fixesOf(facts: DraftShape, parts: readonly Part[] = []): Fix[] {
   const fixes = facts.defects.flatMap((it) => defectFix(it, parts));
-  const match = facts.match;
-  if (match?.state === "proposed")
-    fixes.push({
-      kind: "proposed-match",
-      land: match.id,
-      ...(match.overlap === undefined ? {} : { overlap: match.overlap }),
-      ...(match.distance === undefined
-        ? {}
-        : { distance: match.distance.value }),
-    });
   const [first] = facts.joinedFrom;
   const last = facts.joinedFrom.at(-1);
   // The backend names a joined plot to check with its notice (Q29, Q47).
@@ -167,40 +141,4 @@ function doneFix(defect: Defect, kind: Exclude<Defect["kind"], "other">): Fix {
       repair: { kind: "loop", area: defect.loop.value },
     };
   return { kind: "repair-done", defect: kind };
-}
-
-/** What a plot or obstacle of the current site is, for the words of choosing its match. */
-export interface LandKind {
-  use: "plot" | "obstacle";
-  kind: ShapeKind;
-}
-
-/**
- * What a shape's tag says while another shape is chosen for a plot or
- * obstacle: a candidate's overlap or distance, or the API's cause for why it
- * is not one (A38).
- */
-export type PickTag =
-  | { cause: "overlap"; overlap: number; movesFrom?: string }
-  | { cause: "distance"; distance: number; movesFrom?: string }
-  | { cause: NotCandidateCause; limit?: Length };
-
-/** The tag of [shape] while it may be chosen for [landId]; undefined when the API did not list it. */
-export function pickTagOf(
-  shape: Pick<DraftShape, "place" | "match">,
-  landId: string,
-  choices: MatchCandidates,
-): PickTag | undefined {
-  // Choosing a shape matched to another plot or obstacle moves the match:
-  // that one is then removed, unless another shape is chosen for it.
-  const other = shape.match?.id;
-  const moves =
-    other !== undefined && other !== landId ? { movesFrom: other } : {};
-  const candidate = choices.candidates.find((it) => it.place === shape.place);
-  if (candidate?.overlap !== undefined)
-    return { cause: "overlap", overlap: candidate.overlap, ...moves };
-  if (candidate?.distance !== undefined)
-    return { cause: "distance", distance: candidate.distance.value, ...moves };
-  const not = choices.notCandidates.find((it) => it.place === shape.place);
-  return not && { cause: not.cause, ...(not.limit && { limit: not.limit }) };
 }

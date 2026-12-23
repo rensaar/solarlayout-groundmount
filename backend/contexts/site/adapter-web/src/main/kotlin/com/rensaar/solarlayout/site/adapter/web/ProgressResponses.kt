@@ -12,9 +12,10 @@ internal fun ImportProgress.toResponse() =
         areasToFix = areasToFix.map { ApiAreaToFix(it.place, it.name) },
         plotsAccepted = plotsAccepted,
         plotsToFix = plotsToFix.map { ApiPlotToFix(it.place, it.name) },
+        boundaryDone = boundaryDone,
         obstaclesWithoutType = obstaclesWithoutType,
         obstaclesChecked = obstaclesChecked,
-        questionsOpen = questionsOpen,
+        questionsOpen = questionsOpen.map { it.place },
         questionsAnswered = questionsAnswered,
         readyToConfirm = readyToConfirm,
     )

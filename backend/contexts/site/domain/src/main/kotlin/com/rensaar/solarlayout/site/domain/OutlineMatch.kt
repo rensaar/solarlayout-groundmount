@@ -21,7 +21,7 @@ fun SiteImport.outlineMatches(current: SiteRevision): Map<SuggestedOutline, Outl
     val draft =
         suggestedOutlines.filter { draftOf(it) == null }.fold(this) { draft, outline ->
             val joined = draft.joinedOutline(outline, draft.shapes.size + 1)
-            draft.copy(shapes = (draft.releasingPartsOf(outline) + joined).matched(current, joined.place))
+            draft.copy(shapes = draft.releasingPartsOf(outline) + joined).matched(current, joined.place)
         }
     val matching = Matching(current)
     val pieces = draft.splitPlots(current).flatMap { split -> split.pieces.map { it.place to split.id } }.toMap()

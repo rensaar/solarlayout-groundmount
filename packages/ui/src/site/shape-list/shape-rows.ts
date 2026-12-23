@@ -43,8 +43,7 @@ export const foldersOf = (shape: SiteShape): string[] =>
     keyOf((shape.folder ?? []).slice(0, i + 1)),
   );
 
-const urgent = (shape: SiteShape) =>
-  shape.change === "match" || statusesOf(shape).includes("defect");
+const urgent = (shape: SiteShape) => statusesOf(shape).includes("defect");
 
 /** The file's own folders, each before its shapes, and the shapes to deal with first. */
 export function treeOf(shapes: readonly SiteShape[]): Folder {

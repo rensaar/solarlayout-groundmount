@@ -11,6 +11,7 @@ import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SuggestedOutline
 import com.rensaar.solarlayout.site.domain.acceptOutlines
 import com.rensaar.solarlayout.site.domain.isAccepted
+import com.rensaar.solarlayout.site.domain.isWaiting
 import com.rensaar.solarlayout.site.domain.nameOf
 import com.rensaar.solarlayout.site.domain.outlineMatches
 import com.rensaar.solarlayout.site.domain.placeOf
@@ -32,8 +33,9 @@ class ListSuggestedOutlines(
     /**
      * The [outline] with its [number], from 1 for the largest, and what the
      * draft makes of it: its [name], its [place] among the shapes, the
-     * [shape] to draw, whether it [isAccepted] as a plot, and the plot of the
-     * current revision that it [match]es, if any.
+     * [shape] to draw, whether it [isAccepted] as a plot or still
+     * [isWaiting] for the user, and the plot of the current revision that it
+     * [match]es, if any.
      */
     data class Item(
         val number: Int,
@@ -42,6 +44,7 @@ class ListSuggestedOutlines(
         val place: Int?,
         val shape: AreaShape,
         val isAccepted: Boolean,
+        val isWaiting: Boolean,
         val match: OutlineMatch?,
     )
 
@@ -73,6 +76,7 @@ class ListSuggestedOutlines(
         placeOf(outline),
         shapeOf(outline),
         isAccepted(outline),
+        isWaiting(outline),
         match,
     )
 }

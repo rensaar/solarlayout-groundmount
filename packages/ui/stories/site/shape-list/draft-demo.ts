@@ -23,7 +23,7 @@ export const DRAFT: readonly SiteShape[] = [
     if (shape.id === PLOT_2.id)
       return {
         ...shape,
-        change: "match",
+        statuses: ["defect"],
         areaInFile: "1.74 ha",
         overlaps: [{ id: PLOT_3.id, name: PLOT_3.name, area: 4_000 }],
       };
@@ -35,8 +35,7 @@ export const DRAFT: readonly SiteShape[] = [
 
 export const READINESS: Readiness = {
   blockers: [
-    { kind: "open-defect", count: 2 },
-    { kind: "unanswered-match", count: 1 },
+    { kind: "open-defect", count: 3 },
     { kind: "no-type", count: 1 },
   ],
   notices: [{ kind: "line-to-check", count: 1 }],
@@ -45,5 +44,5 @@ export const READINESS: Readiness = {
 /** The shapes the API finds for a filter that the list cannot work out. */
 export const FOUND: Partial<Record<ShapeFilter, string[]>> = {
   "to-resolve": ["tree-1", "tree-2", PLOT_2.id, PUMP_HOUSE.id],
-  "open-defect": ["tree-1", "tree-2"],
+  "open-defect": ["tree-1", "tree-2", PLOT_2.id],
 };

@@ -30,13 +30,7 @@ export type ObstacleFact =
 export type ShapeStatus = "defect" | "to-check" | "repair";
 
 /** How a shape differs from the current site. */
-export type ShapeChange =
-  | "unchanged"
-  | "added"
-  | "removed"
-  | "corrected"
-  /** A proposed match that the person has still to answer. */
-  | "match";
+export type ShapeChange = "unchanged" | "added" | "removed" | "corrected";
 
 /**
  * One shape of a site, or of a file being imported. Every figure and every

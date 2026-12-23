@@ -65,6 +65,15 @@ class SiteSuggestionTest {
     }
 
     @Test
+    fun `a suggested line says at once when its voltage is to be checked`() {
+        val lines = listOf("TL132" to 100, "TL" to 200).map { (name, north) -> name to line(0 to north, 900 to north) }
+        val draft = draft(land, *lines.toTypedArray(), "Road" to line(0 to 300, 900 to 300)).acceptPlots()
+
+        suggestions.suggestFor(draft).obstacles.map { it.voltageToCheck } shouldContainExactly
+            listOf(null, VoltageToCheck.NOT_KNOWN, null)
+    }
+
+    @Test
     fun `a stream drawn as an area is a water body, and a point is never a road or water`() {
         val draft =
             draft(
@@ -107,8 +116,10 @@ class SiteSuggestionTest {
         val pond2 = "Pond 2" to rectangle(200, 100, 20, 20)
         val draft = draft(land, "Pond" to pond, pond2, "Pond 3" to noArea, current = current)
 
-        draft.obstacles(current) shouldContainExactly listOf(3 to ObstacleKind.WATER_BODY)
-        draft.mark(3, Mark.LEFT_OUT).obstacles(current).shouldBeEmpty()
+        // The import takes the suggested one itself, because the plot matches (A111).
+        draft.shapes.map { it.type?.kind } shouldContainExactly
+            listOf(null, ObstacleKind.OTHER, ObstacleKind.WATER_BODY, null)
+        draft.obstacles(current).shouldBeEmpty()
     }
 
     @Test

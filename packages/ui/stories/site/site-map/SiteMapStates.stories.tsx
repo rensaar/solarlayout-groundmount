@@ -41,7 +41,6 @@ export const JoinedPlot = meta.story({ args: STATES.joinedPlot });
 export const Added = meta.story({ args: STATES.added });
 export const Removed = meta.story({ args: STATES.removed });
 export const Corrected = meta.story({ args: STATES.corrected });
-export const ProposedMatch = meta.story({ args: STATES.proposedMatch });
 export const ObstacleWithAProblem = meta.story({
   args: STATES.obstacleWithAProblem,
 });

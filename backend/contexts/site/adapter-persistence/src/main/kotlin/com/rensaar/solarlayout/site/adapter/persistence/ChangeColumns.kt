@@ -12,7 +12,6 @@ import com.rensaar.solarlayout.site.domain.LineCurrent
 import com.rensaar.solarlayout.site.domain.LineShape
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.Match
-import com.rensaar.solarlayout.site.domain.MatchState
 import com.rensaar.solarlayout.site.domain.ObstacleKind
 import com.rensaar.solarlayout.site.domain.ObstacleType
 import com.rensaar.solarlayout.site.domain.Origin
@@ -157,12 +156,11 @@ data class BoundaryJson(
 data class MatchJson(
     var mark: Mark,
     var id: UUID,
-    var state: MatchState,
 ) {
-    fun toDomain() = Match(landIdOf(mark, id), state)
+    fun toDomain() = Match(landIdOf(mark, id))
 
     companion object {
-        fun of(match: Match) = MatchJson(match.id.markOfRow(), match.id.uuid, match.state)
+        fun of(match: Match) = MatchJson(match.id.markOfRow(), match.id.uuid)
     }
 }
 
@@ -218,22 +216,14 @@ data class AddedShapeJson(
     }
 }
 
-/** A question that the user answered: about a shape's defects by its [place], or about the same land by its [id]. */
-@JsonInclude(JsonInclude.Include.NON_NULL)
+/** A question that the user answered: about the defects of the obstacle at this [place]. */
 @JsonDocument
 data class QuestionJson(
-    var place: Int?,
-    var mark: Mark?,
-    var id: UUID?,
+    var place: Int,
 ) {
-    fun toDomain(): Question =
-        place?.let(Question::OpenDefect) ?: Question.SameLand(landIdOf(checkNotNull(mark), checkNotNull(id)))
+    fun toDomain() = Question(place)
 
     companion object {
-        fun of(question: Question) =
-            when (question) {
-                is Question.OpenDefect -> QuestionJson(question.place, null, null)
-                is Question.SameLand -> QuestionJson(null, question.id.markOfRow(), question.id.uuid)
-            }
+        fun of(question: Question) = QuestionJson(question.place)
     }
 }

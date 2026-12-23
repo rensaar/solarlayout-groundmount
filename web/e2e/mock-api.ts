@@ -186,7 +186,7 @@ function editFacts({ removed, added }: Edit) {
   const revision = contractExample("/v1/sites/site_x/revisions/1") as {
     obstacles: { id: string }[];
   };
-  const match = { id: revision.obstacles[0]?.id, state: "identical" };
+  const match = { id: revision.obstacles[0]?.id };
   // The contract's own added tree, once for each that was added. A line has its own facts.
   const { changed } = editExample as {
     changed: { shapes: [Shape]; madeGeometry: [object] };

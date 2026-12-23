@@ -19,7 +19,7 @@ const SHAPES = [
   shape("A", ["Land"]),
   shape("B", ["Land"], { statuses: ["repair"] }),
   shape("C", ["Land"], { statuses: ["defect"] }),
-  shape("D", ["Land"], { change: "match" }),
+  shape("D", ["Land"]),
   shape("E", ["Land", "Old"]),
   shape("F", []),
 ];
@@ -35,9 +35,9 @@ describe("rowsOf", () => {
       "Old/",
       "E",
       "C",
-      "D",
       "A",
       "B",
+      "D",
       "F",
     ]);
   });

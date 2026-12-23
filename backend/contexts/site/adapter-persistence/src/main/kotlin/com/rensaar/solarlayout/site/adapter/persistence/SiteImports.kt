@@ -43,12 +43,16 @@ import java.io.Serializable
 import java.util.UUID
 import com.rensaar.solarlayout.sharedkernel.TenantId as OwnerId
 
-/** What an import is for: a project, and the revision that was current when it started. */
+/**
+ * What an import is for: a project, and the revision that was current when it
+ * started. With a file, it also says whether that is for different land.
+ */
 @Embeddable
 class StartColumns(
     @Column(name = "project_id") var projectId: UUID,
     @Column(name = "site_id") var siteId: UUID?,
     @Column(name = "started_from") var startedFrom: Int?,
+    @Column(name = "different_land") var differentLand: Boolean?,
 )
 
 /** A site import. Its shapes are read only when they are asked for. */
@@ -119,6 +123,7 @@ class SiteImportEntity(
             suggestedOutlines = suggestedOutlines.map { it.toDomain() },
             obstaclesChecked = obstaclesChecked,
             answered = answered.map { it.toDomain() }.toSet(),
+            differentLand = start.differentLand,
             changes = changes.map { it.toDomain() },
         )
 
@@ -181,6 +186,9 @@ class DraftShapeEntity(
 ) {
     var name: String? = null
 
+    @Column(name = "name_in_file", updatable = false)
+    var nameInFile: String? = null
+
     var repaired: Geometry? = null
 
     @JdbcTypeCode(SqlTypes.JSON_ARRAY)
@@ -223,6 +231,7 @@ class DraftShapeEntity(
             mark = mark,
             match = match?.toDomain(),
             origin = uploaded.origin,
+            nameInFile = nameInFile,
             redrawn = redrawn?.let { it.geometry.toShape(it.kind) },
         ).withFacts(facts?.toDraftFacts() ?: DraftFacts(type = null))
 
@@ -240,7 +249,10 @@ class DraftShapeEntity(
                     shape.joinedFrom,
                     shape.origin,
                 )
-            return DraftShapeEntity(import.id.uuid, shape.place, import.tenantId.uuid, uploaded).apply { set(shape) }
+            return DraftShapeEntity(import.id.uuid, shape.place, import.tenantId.uuid, uploaded).apply {
+                nameInFile = shape.nameInFile
+                set(shape)
+            }
         }
     }
 }
@@ -322,7 +334,13 @@ class JpaSiteImportRepository(
             SiteImportEntity(
                 id = import.id.uuid,
                 tenantId = import.tenantId.uuid,
-                start = StartColumns(import.projectId.uuid, import.siteId?.uuid, import.startedFrom),
+                start =
+                    StartColumns(
+                        import.projectId.uuid,
+                        import.siteId?.uuid,
+                        import.startedFrom,
+                        import.differentLand,
+                    ),
                 source = SourceColumns.of(import.source),
                 fileKey = file?.value,
                 stamp = Stamp.created(import.createdAt, by).apply { updatedAt = import.updatedAt },

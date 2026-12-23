@@ -1,7 +1,6 @@
 import {
   Building,
   Droplet,
-  Link2,
   type LucideIcon,
   Minus,
   OctagonAlert,
@@ -45,7 +44,6 @@ export const MARKERS: Record<MarkerKind, MapMarker> = {
     icon: Wrench,
     tone: "neutral",
   },
-  match: { icon: Link2, tone: "warning" },
   added: { icon: Plus, tone: "success" },
   removed: { icon: Minus, tone: "danger" },
   corrected: { icon: PencilLine, tone: "neutral" },

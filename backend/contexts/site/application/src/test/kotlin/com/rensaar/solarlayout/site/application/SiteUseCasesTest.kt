@@ -285,19 +285,17 @@ class SiteUseCasesTest {
     }
 
     @Test
-    fun `a corrected plot that the user confirms keeps its ID in the next revision`() {
+    fun `a corrected plot keeps its ID in the next revision, and the user confirms no match`() {
         val plot = confirmedLand().plots.single()
         val draft = start(upload(CORRECTED_PLOT))
         draft.changes?.map { it.kind } shouldBe listOf(ChangeKind.CORRECTED, ChangeKind.REMOVED)
 
-        val matched = site.confirmMatch(member, ConfirmMatch.Command(draft.import.ref(), 1, plot.id))
-        val confirmed = site.confirm(member, matched.import.ref())
+        val confirmed = site.confirm(member, draft.import.ref())
 
         val corrected = site.getRevision(member, GetSiteRevision.Query(confirmed.site.id, 2)).revision
         corrected.plots.single().id shouldBe plot.id
         corrected.plots.single().name shouldBe plot.name
         sites.revisions.first().plots shouldContainExactly listOf(plot)
-        events.map { it.action } shouldContain "site-import.match-confirmed"
     }
 
     @Test
@@ -338,7 +336,7 @@ class SiteUseCasesTest {
     }
 
     @Test
-    fun `a proposed match marked as new removes the old plot, and the added land follows in the changes`() {
+    fun `a match marked as new removes the old plot, and the added land follows in the changes`() {
         val land = confirmedLand()
         val (plot, line) = land.plots.single() to land.obstacles.single()
         val draft = start(upload(CORRECTED_PLOT)).import

@@ -9,13 +9,17 @@ import {
 import { cn } from "@rensaar/ui";
 import { useMergedRefs } from "../../lib/refs";
 import { useReviewSize } from "../review-layout/use-review-size";
+import { Grabber } from "../review-layout/Grabber";
+import type { ReviewLayoutWords } from "../review-layout/words";
 import { WizardSize } from "./wizard-size";
-import { WizardBar, type WizardBarProps } from "./WizardBar";
 
-export interface WizardLayoutProps
-  extends
-    WizardBarProps,
-    Omit<ComponentPropsWithRef<"div">, keyof WizardBarProps | "children"> {
+export interface WizardLayoutProps extends Omit<
+  ComponentPropsWithRef<"div">,
+  "children"
+> {
+  words: { sheet: ReviewLayoutWords["sheet"]; wizard: { working: string } };
+  /** A `WizardBar`, or a `ChangesBar`. */
+  bar: ReactNode;
   /** Names the screen. When it changes, the focus goes to the new screen's title. */
   screen: string;
   /** The step's `StepPanel`. */
@@ -24,9 +28,17 @@ export interface WizardLayoutProps
   map: ReactNode;
   /** The map shows a problem up close: on a phone it gets more room. */
   closeUp?: boolean;
+  /** The panel has a phone's whole screen, over the map. A handle on it takes it down and up. */
+  covers?: boolean;
+  /** The person moved the panel. Without it there is no handle. */
+  onCoversChange?: (covers: boolean) => void;
   /** A change is on its way. */
   pending?: boolean;
 }
+
+/** The panel's heights on a phone, where it can cover the map. */
+const STOPS = ["half", "full"] as const;
+const SHARE = { half: 0.67, full: 1 };
 
 /**
  * An import as steps: a bar, then 1 question beside the map. On a phone the
@@ -35,19 +47,13 @@ export interface WizardLayoutProps
  */
 export function WizardLayout({
   words,
-  file,
-  steps,
-  current,
-  onStep,
-  onLeave,
-  leaveLabel,
-  onUndo,
-  onRedo,
-  onDiscard,
+  bar,
   screen,
   children,
   map,
   closeUp = false,
+  covers = false,
+  onCoversChange,
   pending = false,
   className,
   ref,
@@ -57,6 +63,8 @@ export function WizardLayout({
   const merged = useMergedRefs(root, ref);
   const size = useReviewSize(root);
   const panel = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const isCovered = covers && size === "phone";
   const was = useRef(screen);
   useLayoutEffect(() => {
     if (was.current === screen) return;
@@ -76,24 +84,14 @@ export function WizardLayout({
     >
       <WizardSize value={size}>
         <div className="flex h-full min-h-0 flex-col">
-          <WizardBar
-            words={words}
-            file={file}
-            steps={steps}
-            current={current}
-            onStep={onStep}
-            onLeave={onLeave}
-            leaveLabel={leaveLabel}
-            onUndo={onUndo}
-            onRedo={onRedo}
-            onDiscard={onDiscard}
-          />
+          {bar}
           <p role="status" className="sr-only">
             {pending ? words.wizard.working : ""}
           </p>
           <div
+            ref={body}
             className={cn(
-              "grid min-h-0 flex-1 grid-cols-1 @tablet/review:grid-cols-review-summary @tablet/review:grid-rows-1",
+              "relative grid min-h-0 flex-1 grid-cols-1 @tablet/review:grid-cols-review-summary @tablet/review:grid-rows-1",
               closeUp ? "grid-rows-5" : "grid-rows-3",
             )}
           >
@@ -101,13 +99,33 @@ export function WizardLayout({
               ref={panel}
               key={screen}
               className={cn(
-                closeUp ? "row-span-3 row-start-3" : "row-span-2 row-start-2",
-                "min-h-0 min-w-0 border-t border-default @tablet/review:row-span-1 @tablet/review:row-start-1 @tablet/review:border-t-0 @tablet/review:border-r",
+                isCovered
+                  ? "absolute inset-0 z-sticky"
+                  : closeUp
+                    ? "row-span-3 row-start-3"
+                    : "row-span-2 row-start-2",
+                "flex min-h-0 min-w-0 flex-col border-t border-default @tablet/review:row-span-1 @tablet/review:row-start-1 @tablet/review:border-t-0 @tablet/review:border-r",
               )}
             >
-              {children}
+              {onCoversChange ? (
+                <div className="flex flex-col bg-surface @tablet/review:hidden">
+                  <Grabber
+                    stops={STOPS}
+                    shares={SHARE}
+                    stop={isCovered ? "full" : "half"}
+                    onStop={(stop) => {
+                      onCoversChange(stop === "full");
+                    }}
+                    body={body}
+                    words={words.sheet}
+                  />
+                </div>
+              ) : null}
+              <div className="min-h-0 flex-1">{children}</div>
             </div>
             <div
+              // What the panel covers cannot be reached.
+              inert={isCovered}
               className={cn(
                 "relative row-start-1 min-h-0 min-w-0 *:min-h-0 @tablet/review:col-start-2 @tablet/review:row-span-1",
                 closeUp && "row-span-2",

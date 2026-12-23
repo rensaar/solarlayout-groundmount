@@ -1,0 +1,58 @@
+import type { ImportProgress, MatchCandidate, SiteChange } from "@/domain/site";
+
+// What a corrected file does to the site, in the groups that its screen shows.
+// The backend decides each change; this only puts them in order.
+
+export interface ChangeGroups {
+  /** The places of the shapes whose boundary only the user can put right. */
+  fix: number[];
+  corrected: SiteChange[];
+  added: SiteChange[];
+  removed: SiteChange[];
+  unchanged: SiteChange[];
+}
+
+/** The API's [changes] in groups, each with its plots first. */
+export function changeGroups(
+  changes: readonly SiteChange[],
+  {
+    areasToFix,
+    plotsToFix,
+    questionsOpen,
+  }: Pick<ImportProgress, "areasToFix" | "plotsToFix" | "questionsOpen">,
+): ChangeGroups {
+  const of = (kind: SiteChange["kind"]) => {
+    const mine = changes.filter((it) => it.kind === kind);
+    return [
+      ...mine.filter((it) => it.mark === "plot"),
+      ...mine.filter((it) => it.mark !== "plot"),
+    ];
+  };
+  return {
+    fix: [
+      ...[...areasToFix, ...plotsToFix].map((it) => it.place),
+      ...questionsOpen,
+    ],
+    corrected: of("corrected"),
+    added: of("added"),
+    removed: of("removed"),
+    unchanged: of("unchanged"),
+  };
+}
+
+/**
+ * The places of the first [most] candidates for a plot or obstacle, which the
+ * API gives the likeliest first. The one that it has now, [current], is always
+ * among them. A plot shares land with every parcel in it, which can be
+ * thousands.
+ */
+export function closestShapes(
+  candidates: readonly MatchCandidate[],
+  current: number | undefined,
+  most: number,
+): number[] {
+  const places = candidates.map((it) => it.place);
+  return current === undefined
+    ? places.slice(0, most)
+    : [current, ...places.filter((it) => it !== current).slice(0, most - 1)];
+}

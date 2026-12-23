@@ -15,7 +15,6 @@ export interface SiteMapWords {
       added: string;
       removed: string;
       corrected: string;
-      match: string;
     };
     tools: { label: string; pan: string; select: string };
     layers: MapGroundWords & {
@@ -31,7 +30,6 @@ export interface SiteMapWords {
       use: Record<ShapeUse, string>;
       obstacle: Record<ObstacleType, string>;
       status: Record<ShapeStatus, string>;
-      match: string;
     };
   };
   legend: {
@@ -41,7 +39,6 @@ export interface SiteMapWords {
     added: string;
     corrected: string;
     removed: string;
-    match: string;
     use: Record<ShapeUse, string>;
     status: Record<ShapeStatus, string>;
     preview: {

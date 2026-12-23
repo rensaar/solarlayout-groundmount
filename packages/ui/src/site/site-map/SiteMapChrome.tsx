@@ -154,7 +154,7 @@ export function LayersMenu({
 
 const USE_ROWS = ["plot", "obstacle", "unmarked", "left-out"] as const;
 const STATUS_ROWS = ["defect", "repair", "to-check"] as const;
-const CHANGE_ROWS = ["added", "corrected", "removed", "match"] as const;
+const CHANGE_ROWS = ["added", "corrected", "removed"] as const;
 
 /** What is on screen, with how many the whole site has of each. */
 export function legendOf({

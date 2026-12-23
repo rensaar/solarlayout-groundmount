@@ -13,9 +13,6 @@ import com.rensaar.solarlayout.site.domain.Drawn.now
 import com.rensaar.solarlayout.site.domain.Drawn.path
 import com.rensaar.solarlayout.site.domain.Drawn.point
 import com.rensaar.solarlayout.site.domain.Drawn.rectangle
-import com.rensaar.solarlayout.site.domain.MatchState.CONFIRMED
-import com.rensaar.solarlayout.site.domain.MatchState.IDENTICAL
-import com.rensaar.solarlayout.site.domain.MatchState.PROPOSED
 import com.rensaar.solarlayout.site.domain.NotCandidateCause.JOINED_NOT_OBSTACLE
 import com.rensaar.solarlayout.site.domain.NotCandidateCause.KIND
 import com.rensaar.solarlayout.site.domain.NotCandidateCause.NO_OVERLAP
@@ -56,16 +53,6 @@ class ImportAgainTest {
         obstacles: List<ConfirmedObstacle> = emptyList(),
     ) = Drawn.newSite(Drawn.land(*plots, obstacles = obstacles)).revision
 
-    private fun SiteImport.confirmMatch(
-        place: Int,
-        id: LandId,
-        current: SiteRevision,
-    ) = confirmMatch(place, id, current, now)
-
-    private fun SiteImport.markAsNew(place: Int) = markAsNew(place, names, now)
-
-    private fun SiteImport.problems() = shouldThrow<ConfirmationRefused> { confirm(startedFrom, now) }.problems
-
     private fun SiteImport.changes(current: SiteRevision) =
         changesAgainst(current).map { Triple(it.kind, it.id, it.place) }
 
@@ -77,9 +64,9 @@ class ImportAgainTest {
         val draft = draft(point(500, 500), roadLine, field, current = current)
 
         draft[1].match.shouldBeNull()
-        draft[2].match shouldBe Match(road.id, IDENTICAL)
+        draft[2].match shouldBe Match(road.id)
         draft[2].name shouldBe "Main road"
-        draft[3].match shouldBe Match(plot.id, IDENTICAL)
+        draft[3].match shouldBe Match(plot.id)
         draft[3].name shouldBe "Plot 1"
         val land = draft.confirm(1, now).land
         land.plots shouldContainExactly listOf(ConfirmedPlot(plot.id, "Plot 1", field))
@@ -96,8 +83,7 @@ class ImportAgainTest {
 
         val draft = draft(turned, moved, current = current)
 
-        draft[1].match?.state shouldBe IDENTICAL
-        draft[2].match?.state shouldBe PROPOSED
+        draft.changesAgainst(current).map { it.kind } shouldContainExactly listOf(UNCHANGED, CORRECTED)
     }
 
     @Test
@@ -107,67 +93,55 @@ class ImportAgainTest {
 
         val draft = draft(LineShape(field.outer.dropLast(1)), current = current)
 
-        draft[1].match?.state shouldBe IDENTICAL
-        draft[1].mark shouldBe Mark.PLOT
+        draft.changes(current) shouldContainExactly listOf(Triple(UNCHANGED, current.plots.single().id, 1))
         draft[1].hasOpenDefect shouldBe false
     }
 
     @Test
-    fun `a corrected plot is proposed, and the draft waits for the answer`() {
+    fun `a corrected plot is taken as the plot it was, with its area before and after, and nothing is asked`() {
         val current = revision(field)
         val plot = current.plots.single()
         val corrected = rectangle(0, 0, 100, 90)
 
         val draft = draft(corrected, current = current)
-        val confirmed = draft.confirmMatch(1, plot.id, current)
 
-        draft[1].match shouldBe Match(plot.id, PROPOSED)
-        draft[1].mark.shouldBeNull()
-        draft.problems() shouldContainExactlyInAnyOrder
-            listOf(Problem(ProblemKind.UNANSWERED_MATCH, 1), Problem(ProblemKind.NO_PLOT))
-        // Marking it as a plot does not say which plot it is.
-        draft.mark(1, Mark.PLOT).problems() shouldContainExactly listOf(Problem(ProblemKind.UNANSWERED_MATCH, 1))
-        confirmed[1].match shouldBe Match(plot.id, CONFIRMED)
-        confirmed.confirm(1, now).land.plots shouldContainExactly listOf(ConfirmedPlot(plot.id, "Plot 1", corrected))
-        confirmed.changes(current) shouldContainExactly listOf(Triple(CORRECTED, plot.id, 1))
+        val change = draft.changesAgainst(current).single()
+        (change.kind to change.id) shouldBe (CORRECTED to plot.id)
+        change.areaBefore.shouldNotBeNull().squareMetres shouldBe (10_000.0 plusOrMinus 0.1)
+        change.areaAfter.shouldNotBeNull().squareMetres shouldBe (9_000.0 plusOrMinus 0.1)
+        draft.confirm(1, now).land.plots shouldContainExactly listOf(ConfirmedPlot(plot.id, "Plot 1", corrected))
     }
 
     @Test
-    fun `a proposed match can be refused as a new plot, or left out`() {
+    fun `a matched shape can be a new plot instead, or be left out`() {
         val current = revision(field)
         val plot = current.plots.single()
-        val draft = draft(rectangle(0, 0, 100, 90), rectangle(300, 0, 50, 50), current = current)
+        val draft = draft(rectangle(0, 0, 100, 90), current = current)
 
         val asNew = draft.markAsNew(1)
-        val leftOut = draft.mark(1, Mark.LEFT_OUT).mark(2, Mark.PLOT)
+        val leftOut = draft.mark(1, Mark.LEFT_OUT)
 
         asNew
             .confirm(1, now)
             .land.plots
-            .map { it.id } shouldContainExactly listOf(null)
-        asNew.changes(current) shouldContainExactlyInAnyOrder
-            listOf(Triple(REMOVED, plot.id, null), Triple(ADDED, null, 1))
-        leftOut
-            .confirm(1, now)
-            .land.plots
-            .map { it.id } shouldContainExactly listOf(null)
-        leftOut.changes(current) shouldContainExactlyInAnyOrder
-            listOf(Triple(REMOVED, plot.id, null), Triple(ADDED, null, 2))
-        shouldThrow<ChangeRefused> { draft.markAsNew(2) }.reason shouldBe Refusal.NO_SUCH_MATCH
+            .map { it.id to it.name } shouldContainExactly listOf(null to "Shape 1")
+        asNew.changes(current) shouldContainExactly listOf(Triple(REMOVED, plot.id, null), Triple(ADDED, null, 1))
+        leftOut.changes(current) shouldContainExactly listOf(Triple(REMOVED, plot.id, null))
+        leftOut.mark(1, Mark.PLOT).changes(current) shouldContainExactly listOf(Triple(CORRECTED, plot.id, 1))
+        shouldThrow<ChangeRefused> { asNew.markAsNew(1) }.reason shouldBe Refusal.NO_SUCH_MATCH
     }
 
     @Test
-    fun `on a split the largest piece is proposed, and the user can choose another`() {
+    fun `on a split the largest piece is the plot, the other is new, and the user can choose the other`() {
         val current = revision(field)
         val plot = current.plots.single()
 
-        val draft = draft(rectangle(0, 0, 100, 40), rectangle(0, 40, 100, 60), current = current)
+        val draft = draft(rectangle(0, 0, 100, 40), rectangle(0, 45, 100, 55), current = current)
         val other = draft.confirmMatch(1, plot.id, current)
 
-        draft[1].match.shouldBeNull()
-        draft[2].match shouldBe Match(plot.id, PROPOSED)
-        other[1].match shouldBe Match(plot.id, CONFIRMED)
-        other[2].match.shouldBeNull()
+        draft.changes(current) shouldContainExactly listOf(Triple(CORRECTED, plot.id, 2), Triple(ADDED, null, 1))
+        other.changes(current) shouldContainExactly listOf(Triple(CORRECTED, plot.id, 1), Triple(ADDED, null, 2))
+        other[2].name shouldBe "Shape 2"
     }
 
     @Test
@@ -178,7 +152,7 @@ class ImportAgainTest {
         val draft =
             draft(
                 rectangle(0, 0, 100, 40),
-                rectangle(0, 40, 100, 60),
+                rectangle(0, 45, 100, 55),
                 point(10, 10),
                 rectangle(500, 500, 50, 50),
                 current = current,
@@ -189,7 +163,7 @@ class ImportAgainTest {
         val candidates = choices.candidates
 
         overlaps.keys shouldBe setOf(2)
-        overlaps.getValue(2) shouldBe (0.6 plusOrMinus 1e-6)
+        overlaps.getValue(2) shouldBe (0.55 plusOrMinus 1e-6)
         // The point lies on the plot, but cannot be it.
         candidates.map { it.place } shouldContainExactly listOf(2, 1)
         candidates.map { it.overlap }.last() shouldBe (0.4 plusOrMinus 1e-6)
@@ -250,7 +224,7 @@ class ImportAgainTest {
     }
 
     @Test
-    fun `a corrected plot that can only be left out is not proposed, so the old plot is removed (Q56)`() {
+    fun `a corrected plot that can only be left out is not taken, so the old plot is removed (Q56)`() {
         val current = revision(field)
         val plot = current.plots.single()
 
@@ -276,13 +250,13 @@ class ImportAgainTest {
     }
 
     @Test
-    fun `a split plot names all its pieces, marked or not, the largest first (A35, A63)`() {
+    fun `a split plot names all its pieces, the largest first (A35, A63)`() {
         val current = revision(field)
         val plot = current.plots.single()
         // The small piece is half outside the old plot. The pond is inside the large one, whichever is the plot.
         val (small, large, pond) =
             listOf(
-                rectangle(-100, 0, 200, 40),
+                rectangle(-100, 0, 200, 35),
                 rectangle(0, 40, 100, 60),
                 rectangle(9, 50, 9, 9),
             )
@@ -293,32 +267,32 @@ class ImportAgainTest {
         val split = draft.splitPlots(current).single()
         (split.id to split.name) shouldBe (plot.id to plot.name)
         split.pieces.map { it.place to it.isMatched } shouldContainExactly listOf(2 to false, 1 to true)
-        split.pieces.map { it.area.squareMetres.roundToInt() } shouldContainExactly listOf(8_000, 6_000)
-        split.pieces.map { (it.share * 100).roundToInt() } shouldContainExactly listOf(40, 60)
+        split.pieces.map { it.area.squareMetres.roundToInt() } shouldContainExactly listOf(7_000, 6_000)
+        split.pieces.map { (it.share * 100).roundToInt() } shouldContainExactly listOf(35, 60)
 
         draft
             .confirmMatch(2, plot.id, current)
             .pieces()
             .map { it.place to it.isMatched } shouldContainExactly listOf(2 to true, 1 to false)
-        draft.mark(2, Mark.PLOT).pieces().map { it.mark } shouldContainExactly listOf(Mark.PLOT, null)
+        draft.mark(2, Mark.LEFT_OUT).pieces().map { it.mark } shouldContainExactly listOf(Mark.LEFT_OUT, Mark.PLOT)
         // Nothing is split when the whole plot is left out, or stays the same: the list of changes says so.
         draft.mark(1, Mark.LEFT_OUT).pieces().shouldBeEmpty()
         draft(field, pond, current = current).pieces().shouldBeEmpty()
     }
 
     @Test
-    fun `a piece that nobody has marked is a notice until the user marks it or leaves it out`() {
+    fun `an area that the import leaves out beside a matched plot is a notice, until the user marks it (A35, A117)`() {
         val current = revision(field)
-        val draft = draft(rectangle(0, 0, 100, 40), rectangle(0, 40, 100, 60), current = current)
+        // The 2 areas touch, and the one that is the plot is less than half of them together.
+        val draft = draft(rectangle(0, 0, 100, 55), rectangle(0, 55, 100, 145), current = current)
 
-        fun SiteImport.splitNotices() =
-            readiness(current.number, current, SetbackRules(Setbacks.table)).notices.filter {
-                it.kind == NoticeKind.SPLIT_PLOT
-            }
+        fun SiteImport.notices() = readiness(current.number, current, rules).notices.map { it.kind }
 
-        draft.splitNotices() shouldContainExactly listOf(Notice(NoticeKind.SPLIT_PLOT, 1))
-        draft.mark(1, Mark.PLOT).splitNotices().shouldBeEmpty()
-        draft.mark(1, Mark.LEFT_OUT).splitNotices().shouldBeEmpty()
+        draft.changes(current) shouldContainExactly listOf(Triple(CORRECTED, current.plots.single().id, 1))
+        draft.notices() shouldContainExactlyInAnyOrder
+            listOf(NoticeKind.UNMARKED, NoticeKind.SPLIT_PLOT, NoticeKind.BESIDE_PLOT)
+        draft.mark(2, Mark.PLOT).notices().shouldBeEmpty()
+        draft.mark(2, Mark.LEFT_OUT).notices().shouldBeEmpty()
     }
 
     @Test
@@ -337,9 +311,7 @@ class ImportAgainTest {
         val draft =
             draft(rectangle(0, 0, 100, 60), rectangle(0, 70, 50, 30), rectangle(50, 70, 50, 30), current = current)
 
-        val accepted = draft.acceptOutlines(setOf(1, 2), ObstacleWords(ObstacleWordList.words), names, current, now)
-
-        accepted
+        draft
             .splitPlots(current)
             .single()
             .pieces
@@ -357,7 +329,6 @@ class ImportAgainTest {
                 it.kind == NoticeKind.REMOVED
             }
 
-        // The second plot's corrected shape counts as it until the match is answered.
         draft.removed().shouldBeEmpty()
         draft.mark(2, Mark.LEFT_OUT).removed() shouldContainExactly listOf(Notice(NoticeKind.REMOVED))
         // Picking the first plot's shape for the second leaves the first with none.
@@ -372,34 +343,34 @@ class ImportAgainTest {
 
         val draft = draft(field, current = current)
 
-        draft[1].match shouldBe Match(large.id, PROPOSED)
+        draft[1].match shouldBe Match(large.id)
         draft.changes(current) shouldContainExactlyInAnyOrder
             listOf(Triple(CORRECTED, large.id, 1), Triple(REMOVED, small.id, null))
     }
 
     @Test
-    fun `an area is proposed only when it covers at least half of the plot or the obstacle (Q65)`() {
+    fun `an area is taken only when it covers at least half of the plot or the obstacle (Q65)`() {
         val pond = obstacle(rectangle(300, 300, 20, 20), ObstacleKind.WATER_BODY)
         val current = revision(field, obstacles = listOf(pond))
 
         val halves = draft(rectangle(49.9, 0, 100, 100), rectangle(309.9, 300, 20, 20), current = current)
         val less = draft(rectangle(50.1, 0, 100, 100), rectangle(310.1, 300, 20, 20), current = current)
 
-        halves.shapes.map { it.match?.state } shouldContainExactly listOf(PROPOSED, PROPOSED)
+        halves.shapes.map { it.match?.id } shouldContainExactly current.landIds
         less.shapes.map { it.match } shouldContainExactly listOf(null, null)
         // The user can still choose a shape that covers less.
         val plot = current.plots.single()
-        less.confirmMatch(1, plot.id, current)[1].match shouldBe Match(plot.id, CONFIRMED)
+        less.confirmMatch(1, plot.id, current)[1].match shouldBe Match(plot.id)
     }
 
     @Test
-    fun `pieces that cover at least half of a plot together propose the largest of them (Q67)`() {
+    fun `of the pieces that cover at least half of a plot together, the largest is taken (Q67)`() {
         val current = revision(field)
         val plot = current.plots.single()
         val (south, north) = rectangle(0, 0, 100, 45) to rectangle(0, 54, 100, 46)
 
         draft(south, north, current = current).shapes.map { it.match } shouldContainExactly
-            listOf(null, Match(plot.id, PROPOSED))
+            listOf(null, Match(plot.id))
         draft(south, rectangle(0, 54, 100, 4), current = current).shapes.map { it.match } shouldContainExactly
             listOf(null, null)
         // The same piece drawn twice covers its land once.
@@ -414,7 +385,7 @@ class ImportAgainTest {
     }
 
     @Test
-    fun `small areas inside a plot that cover little of it are neither proposed nor its pieces (Q65, A35)`() {
+    fun `small areas inside a plot that cover little of it are neither the plot nor its pieces (Q65, A35)`() {
         val current = revision(field)
 
         val draft = draft(rectangle(10, 10, 8, 10), rectangle(40, 40, 8, 10), current = current)
@@ -434,7 +405,7 @@ class ImportAgainTest {
 
         draft.shapes.map { it.match } shouldContainExactly listOf(null, null)
         closed.shapes.map { it.match } shouldContainExactly
-            listOf(null, Match(current.plots.single().id, PROPOSED))
+            listOf(null, Match(current.plots.single().id))
     }
 
     @Test
@@ -448,8 +419,8 @@ class ImportAgainTest {
         val draft = draft(field, turnsAway, near, point(307, 300), line(307 to 300, 306 to 301), current = current)
 
         draft[2].match.shouldBeNull()
-        draft[3].match shouldBe Match(road.id, PROPOSED)
-        draft[4].match shouldBe Match(wellInSite.id, PROPOSED)
+        draft[3].match shouldBe Match(road.id)
+        draft[4].match shouldBe Match(wellInSite.id)
         draft[5].match.shouldBeNull()
         val confirmed = draft.confirmMatch(3, road.id, current)
         confirmed[3].type shouldBe roadFacts.type
@@ -465,8 +436,8 @@ class ImportAgainTest {
 
         val draft = draft(rectangle(20, 20, 30, 31), rectangle(0, 0, 100, 101), current = current)
 
-        draft[1].match shouldBe Match(current.obstacles.single().id, PROPOSED)
-        draft[2].match shouldBe Match(current.plots.single().id, PROPOSED)
+        draft[1].match shouldBe Match(current.obstacles.single().id)
+        draft[2].match shouldBe Match(current.plots.single().id)
     }
 
     @Test
@@ -480,7 +451,7 @@ class ImportAgainTest {
         changed.changesAgainst(current).map { it.kind to it.corrected } shouldContainExactly
             listOf(
                 CORRECTED to setOf(Correction.NAME),
-                // Confirming the proposed match would keep the plot's name, so only the shape changes.
+                // It keeps the plot's name, so only the shape changes.
                 CORRECTED to setOf(Correction.SHAPE),
                 CORRECTED to setOf(Correction.FACTS),
             )
@@ -500,8 +471,8 @@ class ImportAgainTest {
             draft(*corners.map(::PointShape).toTypedArray(), point(900, 900), current = current)
                 .joinPoints(Selection.Places(1, 2, 3, 4), names, current, now)
 
-        closed[1].match shouldBe Match(plot.id, IDENTICAL)
-        joined.shapes.last().match shouldBe Match(plot.id, IDENTICAL)
+        closed[1].match shouldBe Match(plot.id)
+        joined.shapes.last().match shouldBe Match(plot.id)
         joined.shapes.filter { it.match?.id == plot.id }.size shouldBe 1
     }
 
@@ -523,7 +494,7 @@ class ImportAgainTest {
         val imports = NewImports(Drawn.ids, names)
 
         shouldThrow<ChangeInProgress> {
-            imports.fromFile(project, land, current, now)
+            imports.fromFile(project, land, current, Drawn.suggestions, now)
         }.importId shouldBe open
         shouldThrow<ChangeInProgress> {
             imports.fromCurrentRevision(project, current, Drawn.user, now)
@@ -584,7 +555,8 @@ class ImportAgainTest {
         val plot = before.plots.single().id
 
         val split = draft(west, east, current = before)
-        split.changesAgainst(before).map { it.kind to it.id } shouldContainExactly listOf(CORRECTED to plot)
+        split.changesAgainst(before).map { it.kind to it.id } shouldContainExactly
+            listOf(CORRECTED to plot, ADDED to null)
         split.shapes.map { it.match?.id } shouldContainExactly listOf(plot, null)
 
         val pieces = revision(west, east)
