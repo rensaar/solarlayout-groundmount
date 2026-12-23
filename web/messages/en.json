@@ -834,13 +834,14 @@
         "site": "Site",
         "revisions": "Revisions"
       },
+      "me": "You",
       "otherMember": "Another member"
     },
     "summary": {
       "blocker": {
         "noType": {
-          "one": "# obstacle without a type",
-          "many": "# obstacles without a type"
+          "one": "# obstacle needs a type",
+          "many": "# obstacles need a type"
         }
       },
       "hidden": {

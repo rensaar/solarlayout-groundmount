@@ -16,7 +16,7 @@ import { parse } from "yaml";
 // parameter's own example has the name of a response's example, that value gets
 // that response. A project can also be changed, so that a test can save twice or
 // archive it: see `change`. Its site can be removed, and its draft discarded:
-// see `end`. A file can be sent and its draft opened: see `draftAt`. A site can be edited: see `edit`. An import's undo is refused. Anything else is a 404 problem. It
+// see `end`. A file can be sent and its draft opened: see `draftAt`. A site can be edited: see `edit`. An import can wait at its last step for obstacles' types: see `untyped`. The person with no name is told by their token: see `me`. An import's undo is refused. Anything else is a 404 problem. It
 // also signs the session tokens of the run: see `signed`. Run by
 // Playwright (playwright.config.ts) with node's type stripping.
 
@@ -57,6 +57,8 @@ const examples = new Map<RegExp, Example>();
 /** The contract's example for this path. */
 const contractExample = (path: string) =>
   [...examples].find(([route]) => route.test(path))?.[1].body;
+/** The contract's import that is ready to confirm. */
+let readyExample: unknown;
 /** The contract's draft that started from a revision. */
 let editExample: unknown;
 /** The contract's address for a land file. */
@@ -67,6 +69,10 @@ for (const file of readdirSync(CONTRACTS).filter((f) => f.endsWith(".yaml"))) {
   const contract = parse(
     readFileSync(join(CONTRACTS, file), "utf8"),
   ) as Contract;
+  readyExample ??= exampleOf(
+    contract.paths?.["/v1/site-imports/{importId}"]?.get,
+    "ready",
+  )?.body;
   editExample ??= contract.components?.examples?.ChangedSite?.value;
   uploadExample ??= Object.values(
     contract.paths?.["/v1/sites/uploads"]?.post?.responses?.["201"]?.content ??
@@ -321,6 +327,69 @@ function edit(
   }
 }
 
+/**
+ * The imports at their last step whose obstacles had no type, by ID, with the
+ * type that each place was given since.
+ */
+const untyped = new Map<string, Map<number, string>>();
+
+/** An import that lacks the types of its obstacles: its summary, its facts, and what giving a type leaves. */
+function untypedDraft(
+  method: string,
+  path: string,
+  { obstacle }: { obstacle?: { type?: string } } = {},
+): unknown {
+  const [draft = "", ...rest] = path
+    .replace("/v1/site-imports/", "")
+    .split("/");
+  const given = untyped.get(draft);
+  if (given === undefined) return undefined;
+  const facts = contractExample("/v1/site-imports/simp_x/facts") as {
+    shapes: Shape[];
+  };
+  const asked = `${method} ${rest.at(-1) ?? ""}`;
+  if (asked === "POST describe" && obstacle?.type)
+    given.set(Number(rest[1]), obstacle.type);
+  else if (asked === "GET facts")
+    return {
+      ...facts,
+      shapes: facts.shapes.map((shape) => {
+        const type = given.get(shape.place);
+        return {
+          ...shape,
+          mark: "obstacle",
+          obstacle: type && { type },
+          voltageToCheck: undefined,
+          blockers: type ? [] : ["no-type"],
+          notices: [],
+          defects: [],
+        };
+      }),
+    };
+  else if (asked !== "GET ") return undefined;
+  const count = facts.shapes.length - given.size;
+  return {
+    ...(readyExample as object),
+    id: draft,
+    projectId: draft.replace("simp_", "prj_"),
+    linesToCheck: [],
+    readiness: {
+      blockers: count > 0 ? [{ kind: "no-type", count }] : [],
+      notices: [],
+    },
+  };
+}
+
+/** The caller, by the session token's claims. One has no name, as when Clerk does not ask for it. */
+function me(token: string | undefined, example?: Example) {
+  const claims = JSON.parse(
+    Buffer.from(token?.split(".")[1] ?? "", "base64url").toString() || "{}",
+  ) as { sub?: string };
+  if (example === undefined || claims.sub !== "user_no_name") return example;
+  const { user, ...rest } = example.body as { user: object };
+  return { ...example, body: { ...rest, user: { ...user, name: undefined } } };
+}
+
 /** The draft that a new import of a project opens. */
 const draftStartedBy = (path: string) =>
   path.replace(/^\/v1\/projects\/prj_([^/]+)\/site-imports$/, "simp_$1");
@@ -454,13 +523,19 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
     response.writeHead(200, { "content-type": "application/json" });
     return response.end(JSON.stringify(shapeCheck(drawn)));
   }
-  const drawn = /\/(obstacles|redraw)$/.test(path)
+  const needsType = /^\/stand-in\/needs-type\/(simp_.+)$/.exec(path)?.[1];
+  if (needsType !== undefined) {
+    untyped.set(needsType, new Map());
+    return response.writeHead(204).end();
+  }
+  const drawn = /\/(obstacles|redraw|describe)$/.test(path)
     ? (JSON.parse((await sentWith(request)) || "{}") as {
         type?: string;
         geometry?: object;
+        obstacle?: { type?: string };
       })
     : undefined;
-  const edited = edit(method, path, drawn);
+  const edited = edit(method, path, drawn) ?? untypedDraft(method, path, drawn);
   if (edited !== undefined) {
     response.writeHead(200, { "content-type": "application/json" });
     return response.end(JSON.stringify(edited));
@@ -474,7 +549,9 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
     example =
       path === "/v1/projects" && url.searchParams.get("state") === "archived"
         ? archivedPage()
-        : (landAt(path, exampleAt(path)) ?? undefined);
+        : path === "/v1/me"
+          ? me(request.headers.authorization, exampleAt(path))
+          : (landAt(path, exampleAt(path)) ?? undefined);
   else if (project !== undefined && now !== undefined) {
     const sent = await sentWith(request);
     const next = change(

@@ -143,19 +143,17 @@ const accuracy = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
  * A site's revisions as its history shows them. A time is written in the
  * site's own time zone, so it reads as the people on the land see it. The
  * API names who made a revision by their user id only: the signed-in person
- * is named, anyone else is [other].
+ * is named, or is [you] when their account has no name. Anyone else is [other].
  */
 export function revisionsShown(
   revisions: readonly SiteRevisionSummary[],
-  names: { me: { id: string; name?: string }; other: string },
+  names: { me: { id: string; name?: string }; you: string; other: string },
 ): RevisionShown[] {
   return revisions.map(({ number, createdAt, timeZone, source }) => ({
     number,
     time: timeIn(createdAt, timeZone),
     by:
-      source.addedBy === names.me.id && names.me.name
-        ? names.me.name
-        : names.other,
+      source.addedBy === names.me.id ? names.me.name || names.you : names.other,
     file: source.file && {
       name: source.file.name,
       type: source.file.type.toUpperCase(),

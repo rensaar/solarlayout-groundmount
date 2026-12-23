@@ -137,6 +137,7 @@ describe("the confirmed site", () => {
 
     const shown = revisionsShown([made(2, "usr_me"), made(1, "usr_other")], {
       me: { id: "usr_me", name: "Asha Rao" },
+      you: "You",
       other: "Another member",
     });
 
