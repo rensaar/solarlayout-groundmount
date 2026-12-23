@@ -1,6 +1,12 @@
 /** Longitude, then latitude, in degrees, as GeoJSON writes them. */
 export type MapPosition = readonly [number, number];
 
+/** A place on the map's surface, in pixels from its top left. */
+export interface MapPoint {
+  x: number;
+  y: number;
+}
+
 /** A GeoJSON geometry, of the kinds the maps draw. */
 export type MapGeometry =
   | { type: "Point"; coordinates: MapPosition }

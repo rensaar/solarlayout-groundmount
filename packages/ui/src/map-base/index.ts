@@ -11,7 +11,6 @@ export {
 export { MAP_FONT, mapLetterSpacing } from "./map-fonts";
 export type { MapContent } from "./map-style";
 export { type MapTokens, readMapTokens } from "./map-tokens";
-export type { MapPoint } from "./beside-drawing";
 export { MapCompass } from "./MapCompass";
 export {
   type MapDrawAction,
@@ -36,7 +35,13 @@ export {
   MapStatus,
 } from "./MapNotices";
 export { MapZoom, type MapZoomProps } from "./MapZoom";
-export type { MapGeometry, MapGround, MapImagery, MapPosition } from "./types";
+export type {
+  MapGeometry,
+  MapGround,
+  MapImagery,
+  MapPoint,
+  MapPosition,
+} from "./types";
 export { useCanvasSize } from "./use-canvas-size";
 export { type ImageryState, useImagery } from "./use-imagery";
 export { type Camera, startZoom, useMap } from "./use-map";

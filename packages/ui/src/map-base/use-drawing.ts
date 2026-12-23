@@ -14,11 +14,10 @@ import {
 } from "react";
 import type { Map as MapLibre } from "maplibre-gl";
 import { size, space } from "@rensaar/tokens";
-import type { MapPoint } from "./beside-drawing";
 import { DRAWING } from "./draw-style";
 import { type DrawingForm, drawingFeatures } from "./drawing";
 import { metresPerPixel, setFeatures } from "./map-engine";
-import type { MapPosition } from "./types";
+import type { MapPoint, MapPosition } from "./types";
 
 /** What a person draws on the map. The page keeps the corners and says what can be finished. */
 export interface MapDrawing {

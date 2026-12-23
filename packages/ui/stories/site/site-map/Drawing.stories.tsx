@@ -118,7 +118,15 @@ const doubleClick = async (map: HTMLElement) => {
   ]);
 };
 
-/** With a mouse: each click places a corner, and 2 quick ones finish. */
+const placeOf = (el: HTMLElement) => {
+  const { x, y } = el.getBoundingClientRect();
+  return [x, y];
+};
+
+/**
+ * With a mouse: each click places a corner. 2 quick ones finish, and so does 1
+ * on the first corner. The buttons stay at the map's foot.
+ */
 export const AnArea = meta.story({
   tags: ["in-dark"],
   args: { drawing: { ...drawing, corners: [] } },
@@ -126,7 +134,8 @@ export const AnArea = meta.story({
     const { c, map, isDrawn } = await readMap(canvasElement);
     await isDrawn();
     // There is a way out before there is a drawing.
-    await expect(c.getByRole("button", { name: draw.stop })).toBeVisible();
+    const stop = c.getByRole("button", { name: draw.stop });
+    const before = placeOf(stop);
     await click(map, 0.4, 0.4);
     await click(map, 0.6, 0.4);
     await expect(
@@ -137,11 +146,15 @@ export const AnArea = meta.story({
     await waitFor(() =>
       expect(c.getByRole("button", { name: draw.area.finish })).toBeEnabled(),
     );
+    await expect(placeOf(stop)).toEqual(before);
     // The second click of a double-click is on the corner of the first.
     await click(map, 0.45, 0.65);
     await click(map, 0.45, 0.65);
     await expect(cornersOf()).toHaveLength(4);
     await expect(args.drawing.onFinish).toHaveBeenCalledOnce();
+    await click(map, 0.4, 0.4);
+    await expect(args.drawing.onFinish).toHaveBeenCalledTimes(2);
+    await expect(cornersOf()).toHaveLength(4);
     // Nothing on the map was chosen.
     await expect(args.onSelectedIdsChange).not.toHaveBeenCalled();
   },
@@ -334,7 +347,8 @@ export const OnAPhone = meta.story({
     await press("pointerdown");
     await press("pointerup");
     await expect(drawing.onCornersChange).not.toHaveBeenCalled();
-    await userEvent.click(c.getByRole("button", { name: draw.place }));
+    const placeHere = c.getByRole("button", { name: draw.place });
+    await userEvent.click(placeHere);
     await expect(cornersOf()).toHaveLength(4);
     const cross = canvasElement
       .querySelector('[data-part="cross"]')
@@ -350,6 +364,13 @@ export const OnAPhone = meta.story({
           box.top >= (cross?.bottom ?? 0) ||
           box.left >= (cross?.right ?? 0),
       ).toBe(true);
+    // A second tap is on the same button, whichever others came or went.
+    const withAll = placeOf(placeHere);
+    while (cornersOf().length > 0)
+      await userEvent.click(
+        c.getByRole("button", { name: draw.area.removeLast }),
+      );
+    await expect(placeOf(placeHere)).toEqual(withAll);
   },
 });
 

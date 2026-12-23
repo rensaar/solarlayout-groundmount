@@ -9,7 +9,6 @@ import {
   scaleAt,
   useImagery,
 } from ".";
-import { besideDrawing } from "./beside-drawing";
 import { circleAround } from "./drawing";
 import { anchorOf, areaOf, boundsOf, contains, cornerOf } from "./geometry";
 
@@ -75,47 +74,6 @@ it("draws a point's circle at its width on the ground", () => {
   const middle = (south + north) / 2;
   const metres = ((east - west) * Math.PI * 6_371_008.8) / 180;
   expect(metres * Math.cos((middle * Math.PI) / 180)).toBeCloseTo(width, 2);
-});
-
-describe("the buttons beside a drawing", () => {
-  const buttons = { width: 240, height: 40 };
-  const map = { width: 1000, height: 600 };
-  const padding = { top: 100, right: 16, bottom: 60, left: 16 };
-  const place = (corner: [number, number], centre: [number, number]) => {
-    const { left, top } = besideDrawing({
-      corner: { x: corner[0], y: corner[1] },
-      centre: { x: centre[0], y: centre[1] },
-      buttons,
-      map,
-      padding,
-      gap: 16,
-    });
-    return [left, top];
-  };
-
-  it("lead away from the drawing's centre", () => {
-    expect(place([500, 300], [400, 280])).toEqual([516, 280]);
-    expect(place([500, 300], [600, 280])).toEqual([244, 280]);
-    expect(place([500, 300], [480, 200])).toEqual([380, 316]);
-  });
-
-  it("keep their side for a corner between 2 pixels", () => {
-    // Where the sum passes a power of 2, it is rounded.
-    for (let part = 0; part < 1; part += 0.01) {
-      const [x, y] = [500 + part, 245 + part];
-      expect(place([x, 300], [400, 299])[0]).toBeCloseTo(x + 16);
-      expect(place([500, y], [499, 150])[1]).toBeCloseTo(y + 16);
-    }
-  });
-
-  it("take another side where the map ends", () => {
-    // No room on the right, so below.
-    expect(place([900, 300], [700, 290])).toEqual([744, 316]);
-  });
-
-  it("stay on the map when the corner has left it", () => {
-    expect(place([-400, 900], [-300, 700])).toEqual([16, 500]);
-  });
 });
 
 describe("imagery", () => {
