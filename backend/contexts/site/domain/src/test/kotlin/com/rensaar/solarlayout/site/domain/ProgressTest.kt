@@ -44,7 +44,7 @@ class ProgressTest {
 
     private fun SiteImport.areasToFix() = progressNow().areasToFix.map { it.place }
 
-    private fun SiteImport.questions() = progressNow().let { it.questionsOpen to it.questionsAnswered }
+    private fun SiteImport.questions() = progressNow().let { it.questionsOpen.size to it.questionsAnswered }
 
     @Test
     fun `an unmarked area with an open defect is to be fixed, the largest first, if no outline holds it (A56)`() {
@@ -122,6 +122,21 @@ class ProgressTest {
         used.questions() shouldBe (1 to 0)
         fixed.progressNow().plotsToFix.shouldBeEmpty()
         fixed.questions() shouldBe (1 to 0)
+    }
+
+    @Test
+    fun `the boundary is done once there is a plot, and no area or plot is to be fixed`() {
+        fun SiteImport.isBoundaryDone() = progressNow().boundaryDone
+        val draft = draft(field, crossed(1000), point(10, 10))
+        val withArea = draft.mark(1, Mark.PLOT)
+        val withPlot = withArea.mark(2, Mark.PLOT)
+
+        draft(field).isBoundaryDone() shouldBe false
+        withArea.isBoundaryDone() shouldBe false
+        withPlot.isBoundaryDone() shouldBe false
+        withPlot.resolve(2, Resolution.KeepPart(0), null, now).isBoundaryDone() shouldBe true
+        // An obstacle with an open defect is a question of its own, not about the land.
+        withArea.mark(2, Mark.OBSTACLE).isBoundaryDone() shouldBe true
     }
 
     @Test

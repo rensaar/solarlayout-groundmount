@@ -11,6 +11,7 @@ import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.VoltageToCheck
 import com.rensaar.solarlayout.site.domain.canJoin
 import com.rensaar.solarlayout.site.domain.canRedraw
+import com.rensaar.solarlayout.site.domain.canRemove
 import com.rensaar.solarlayout.site.domain.closingLengths
 import com.rensaar.solarlayout.site.domain.isRemoved
 import com.rensaar.solarlayout.site.domain.matchDistances
@@ -24,7 +25,8 @@ import com.rensaar.solarlayout.site.domain.voltagesToCheck
  * inside a plot, which the import gives for each plot, the [overlaps] of its
  * matches with areas and the [distances] of those with lines and points, and
  * the [closingLengths] of plots joined from points. Of its obstacles, also a
- * removed one, it gives the [origins], and which are [redrawable] (A81, A85).
+ * removed one, it gives the [origins], and which are
+ * [redrawable] and [removable] (A81, A85).
  */
 data class ShapeFacts(
     val voltagesToCheck: Map<Int, VoltageToCheck>,
@@ -36,6 +38,7 @@ data class ShapeFacts(
     val closingLengths: Map<Int, Length>,
     val origins: Map<Int, Origin>,
     val redrawable: Set<Int>,
+    val removable: Set<Int>,
 ) {
     /** What the rest of the import can change about the shape at this [place], to compare before with after. */
     internal fun about(place: Int): List<Any?> =
@@ -47,6 +50,7 @@ data class ShapeFacts(
             closingLengths[place],
             origins[place],
             place in redrawable,
+            place in removable,
         )
 }
 
@@ -116,5 +120,6 @@ internal fun SiteImport.factsOf(
                 .filter { it.mark == Mark.OBSTACLE || isRemoved(it) }
                 .associate { it.place to it.origin },
         redrawable = shapes.filter { canRedraw(it) }.map { it.place }.toSet(),
+        removable = shapes.filter { canRemove(it) }.map { it.place }.toSet(),
     )
 }

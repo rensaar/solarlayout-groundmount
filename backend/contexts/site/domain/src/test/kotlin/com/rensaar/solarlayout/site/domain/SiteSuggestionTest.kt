@@ -65,6 +65,15 @@ class SiteSuggestionTest {
     }
 
     @Test
+    fun `a suggested line says at once when its voltage is to be checked`() {
+        val lines = listOf("TL132" to 100, "TL" to 200).map { (name, north) -> name to line(0 to north, 900 to north) }
+        val draft = draft(land, *lines.toTypedArray(), "Road" to line(0 to 300, 900 to 300)).acceptPlots()
+
+        suggestions.suggestFor(draft).obstacles.map { it.voltageToCheck } shouldContainExactly
+            listOf(null, VoltageToCheck.NOT_KNOWN, null)
+    }
+
+    @Test
     fun `a stream drawn as an area is a water body, and a point is never a road or water`() {
         val draft =
             draft(

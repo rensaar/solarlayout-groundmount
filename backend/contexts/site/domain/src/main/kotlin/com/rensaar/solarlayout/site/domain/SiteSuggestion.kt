@@ -7,6 +7,8 @@ data class SuggestedObstacle(
     val place: Int,
     val name: String,
     val type: ObstacleType,
+    /** Why the user is asked to check its voltage once it is an obstacle. */
+    val voltageToCheck: VoltageToCheck?,
 )
 
 /** What the import suggests as the site: the land and what stands on it or near it (Q82). */
@@ -25,7 +27,7 @@ class SiteSuggestions(
     fun suggestFor(import: SiteImport) = SiteSuggestion(landOf(import), obstaclesOf(import))
 
     /** Whether a suggested plot still waits for the user, who neither accepted it nor left it out. */
-    internal fun plotsWaitIn(import: SiteImport) = landOf(import).any(import::awaits)
+    internal fun plotsWaitIn(import: SiteImport) = landOf(import).any(import::isWaiting)
 
     /** Whether a suggested obstacle still waits for the user, who has not checked the obstacles. */
     internal fun obstaclesWaitIn(import: SiteImport) = !import.obstaclesChecked && obstaclesOf(import).isNotEmpty()
@@ -51,7 +53,9 @@ class SiteSuggestions(
             .filterNot { it.uploaded is PointShape && it.place in corners }
             .mapNotNull { shape -> typeOf(shape)?.let { shape to it } }
             .filter { (shape) -> plots.isNear(shape.shape) }
-            .map { (shape, type) -> SuggestedObstacle(shape.place, shape.name.orEmpty(), type) }
+            .map { (shape, type) ->
+                SuggestedObstacle(shape.place, shape.name.orEmpty(), type, setbacks.voltageToCheck(type))
+            }
     }
 
     /** What the name and the drawing say together. A stream with an area is a water body. */
@@ -69,7 +73,7 @@ class SiteSuggestions(
 }
 
 /** Whether nobody has said yet if this [outline] is the land. A joined one has no shape until it is accepted. */
-private fun SiteImport.awaits(outline: SuggestedOutline): Boolean {
+fun SiteImport.isWaiting(outline: SuggestedOutline): Boolean {
     val parts = outline.places.toSet()
     return draftOf(outline)?.let { it.mark == null } ?: shapes.any { it.place in parts && it.mark == null }
 }

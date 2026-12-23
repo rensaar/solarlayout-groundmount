@@ -25,6 +25,7 @@ internal fun ListSuggestedOutlines.Item.toResponse() =
         joinedFrom = if (outline.isJoined) outline.places else emptyList(),
         area = SuggestedOutlineArea(outline.area.squareMetres, SuggestedOutlineArea.Unit.M2),
         accepted = isAccepted,
+        waits = isWaiting,
         geometry = shape.toGeometry(),
         place = place,
         name = name,
@@ -46,6 +47,7 @@ internal fun GetSiteSuggestion.Result.toResponse(): SiteSuggestion {
                         it.type.lineVoltage?.let { voltage ->
                             SuggestedObstacleLineVoltage(voltage.volts, SuggestedObstacleLineVoltage.Unit.V)
                         },
+                    voltageToCheck = it.voltageToCheck?.toResponse(),
                 )
             },
     )

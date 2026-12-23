@@ -47,9 +47,12 @@ data class ImportProgress(
     val plotsAccepted: Int,
     /** In the file's order. */
     val plotsToFix: List<PlotToFix>,
+    /** Whether the land of the site is known, so that the user can go on to the obstacles. */
+    val boundaryDone: Boolean,
     val obstaclesWithoutType: Int,
     val obstaclesChecked: Boolean,
-    val questionsOpen: Int,
+    /** In the file's order. */
+    val questionsOpen: List<Question>,
     val questionsAnswered: Int,
     /** Whether nothing stops the confirmation. Obstacles that are not checked do not (A61). */
     val readyToConfirm: Boolean,
@@ -66,15 +69,19 @@ fun SiteImport.progress(
     suggestions: SiteSuggestions,
 ): ImportProgress? {
     if (source.editedFrom != null) return null
+    val areasToFix = areasToFix()
+    val plots = shapes.filter { it.mark == Mark.PLOT }
+    val plotsToFix = plots.filter { it.hasOpenDefect }.map { PlotToFix(it.place, it.name) }
     return ImportProgress(
         plotsSuggested = suggestions.plotsWaitIn(this),
         obstaclesSuggested = suggestions.obstaclesWaitIn(this),
-        areasToFix = areasToFix(),
-        plotsAccepted = shapes.count { it.mark == Mark.PLOT },
-        plotsToFix = shapes.filter { it.mark == Mark.PLOT && it.hasOpenDefect }.map { PlotToFix(it.place, it.name) },
+        areasToFix = areasToFix,
+        plotsAccepted = plots.size,
+        plotsToFix = plotsToFix,
+        boundaryDone = plots.isNotEmpty() && areasToFix.isEmpty() && plotsToFix.isEmpty(),
         obstaclesWithoutType = shapes.count { it.mark == Mark.OBSTACLE && it.type == null },
         obstaclesChecked = obstaclesChecked,
-        questionsOpen = openQuestions.size,
+        questionsOpen = openQuestions.toList(),
         questionsAnswered = answered.size,
         readyToConfirm = blockers(currentRevision).isEmpty(),
     )

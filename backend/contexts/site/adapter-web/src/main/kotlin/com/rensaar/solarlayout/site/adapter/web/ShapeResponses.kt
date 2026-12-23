@@ -59,6 +59,7 @@ internal fun DraftShape.toResponse(facts: ShapeFacts) =
         joinable = place in facts.joinable,
         origin = facts.origins[place]?.let { ApiOrigin.valueOf(it.name) },
         redrawable = place in facts.redrawable,
+        removable = true.takeIf { place in facts.removable },
         factsTaken =
             factsTaken.map { (kind, taken) ->
                 ApiFactsTaken(ApiObstacleType.valueOf(kind.name), taken.map { ApiObstacleFact.valueOf(it.name) })

@@ -61,7 +61,7 @@ fun SiteImport.removeObstacle(
     change(at, UserAction.REMOVE_OBSTACLE) {
         val obstacle = shapeAt(place)
         refuseUnless(obstacle.mark == Mark.OBSTACLE, Refusal.NOT_AN_OBSTACLE)
-        refuseUnless(isRemovable(obstacle), Refusal.SHAPE_FROM_A_FILE)
+        refuseUnless(canRemove(obstacle), Refusal.SHAPE_FROM_A_FILE)
         copy(shapes = shapes.with(obstacle.copy(mark = Mark.LEFT_OUT)))
     }
 
@@ -82,6 +82,9 @@ fun SiteImport.isRemoved(shape: DraftShape): Boolean = shape.mark == Mark.LEFT_O
 /** Whether the shape of this obstacle can be drawn again (A85). */
 fun SiteImport.canRedraw(shape: DraftShape): Boolean =
     isDraft && source.editedFrom != null && shape.mark == Mark.OBSTACLE && shape.origin == Origin.BY_HAND
+
+/** Whether this obstacle can be removed from the site (A81). */
+fun SiteImport.canRemove(shape: DraftShape): Boolean = shape.mark == Mark.OBSTACLE && isRemovable(shape)
 
 /** A shape of the import's own file is marked as left out instead. */
 private fun SiteImport.isRemovable(shape: DraftShape) = source.editedFrom != null || shape.origin == Origin.BY_HAND
