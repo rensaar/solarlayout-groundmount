@@ -95,10 +95,12 @@ private val SiteImport.besidePlots: List<Int>
             .flatMap { outline -> outline.places.filter { it in areas } }
     }
 
-/** Every reason that stops the confirmation, when the site's current revision is [currentRevision]. */
+/**
+ * Every reason that stops the confirmation, when the site's current revision is
+ * [currentRevision]: in the file's order, then those about no shape.
+ */
 internal fun SiteImport.blockers(currentRevision: Int?): List<Problem> {
-    val problems = shapes.flatMap { it.problems() }.toMutableList()
-    if (shapes.none { it.mark == Mark.PLOT }) problems += Problem(ProblemKind.NO_PLOT)
-    if (startedFrom != currentRevision) problems += Problem(ProblemKind.OUT_OF_DATE)
-    return problems
+    val outOfDate = Problem(ProblemKind.OUT_OF_DATE).takeIf { startedFrom != currentRevision }
+    return (boundaryProblems + shapes.flatMap { it.obstacleProblems() }).sortedBy { it.place ?: Int.MAX_VALUE } +
+        listOfNotNull(outOfDate)
 }

@@ -11,6 +11,7 @@ import com.rensaar.solarlayout.site.domain.Drawn.now
 import com.rensaar.solarlayout.site.domain.Drawn.path
 import com.rensaar.solarlayout.site.domain.Drawn.point
 import com.rensaar.solarlayout.site.domain.Drawn.rectangle
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
@@ -34,6 +35,8 @@ class CorrectedFileTest {
     private fun SiteImport.changes(current: SiteRevision) = changesAgainst(current).map { it.kind to it.place }
 
     private fun SiteImport.plots() = shapes.filter { it.mark == Mark.PLOT }.map { it.place }
+
+    private fun SiteImport.savedPlots() = confirm(1, now).land.plots.size
 
     /** 1 area of 2 that touch, which crosses itself until the user keeps its larger part. */
     private val crossed = AreaShape(path(100 to 0, 200 to 0, 200 to 120, 220 to 100, 100 to 100, 100 to 0))
@@ -192,6 +195,20 @@ class CorrectedFileTest {
         fixed.changes(current) shouldContainExactly listOf(UNCHANGED to 3)
         fixed.plots() shouldContainExactly listOf(3)
         fixed.undo(now).shapes shouldBe before.shapes
+    }
+
+    @Test
+    fun `a file in which a plot of the site crosses itself cannot be saved until it is fixed or left out (Q101)`() {
+        val current = site(rectangle(0, 0, 90, 100), rectangle(100, 0, 100, 100))
+        val before = draft(rectangle(0, 0, 90, 100), crossed, current = current)
+
+        val fixed = before.resolve(2, Resolution.KeepPart(0), current, now)
+        val without = before.mark(2, Mark.LEFT_OUT)
+
+        shouldThrow<ConfirmationRefused> { before.confirm(1, now) }.problems shouldContainExactly
+            listOf(Problem(ProblemKind.OPEN_DEFECT, 2))
+        fixed.savedPlots() shouldBe 2
+        without.savedPlots() shouldBe 1
     }
 
     @Test

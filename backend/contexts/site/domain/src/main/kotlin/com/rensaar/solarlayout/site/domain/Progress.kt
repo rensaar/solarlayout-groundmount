@@ -69,7 +69,6 @@ fun SiteImport.progress(
     suggestions: SiteSuggestions,
 ): ImportProgress? {
     if (source.editedFrom != null) return null
-    val areasToFix = areasToFix()
     val plots = shapes.filter { it.mark == Mark.PLOT }
     val plotsToFix = plots.filter { it.hasOpenDefect }.map { PlotToFix(it.place, it.name) }
     return ImportProgress(
@@ -78,7 +77,7 @@ fun SiteImport.progress(
         areasToFix = areasToFix,
         plotsAccepted = plots.size,
         plotsToFix = plotsToFix,
-        boundaryDone = plots.isNotEmpty() && areasToFix.isEmpty() && plotsToFix.isEmpty(),
+        boundaryDone = boundaryProblems.isEmpty(),
         obstaclesWithoutType = shapes.count { it.mark == Mark.OBSTACLE && it.type == null },
         obstaclesChecked = obstaclesChecked,
         questionsOpen = openQuestions.toList(),
@@ -88,11 +87,24 @@ fun SiteImport.progress(
 }
 
 /**
+ * Why the land of the site is not known yet: there is no plot, or an area or a
+ * plot is to be fixed. The boundary is done when there is no such reason, and
+ * each of them stops the confirmation (Q101).
+ */
+internal val SiteImport.boundaryProblems: List<Problem>
+    get() {
+        val plots = shapes.filter { it.mark == Mark.PLOT }
+        val toFix = plots.filter { it.hasOpenDefect }.map { it.place } + areasToFix.map { it.place }
+        val problems = toFix.map { Problem(ProblemKind.OPEN_DEFECT, it) }
+        return if (plots.isEmpty()) problems + Problem(ProblemKind.NO_PLOT) else problems
+    }
+
+/**
  * The areas with an open defect and no mark, the largest first. One inside a
  * suggested outline is a pond or a parcel, which waits until the user marks
  * it (A56).
  */
-private fun SiteImport.areasToFix(): List<AreaToFix> {
+internal fun SiteImport.findAreasToFix(): List<AreaToFix> {
     val open = shapes.filter { it.isDrawnAsArea && it.mark == null && it.hasOpenDefect }
     if (open.isEmpty()) return emptyList()
     val outlines = suggestedOutlines.map { Enclosure(shapeOf(it)) }

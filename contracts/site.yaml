@@ -5330,7 +5330,7 @@ components:
             $ref: "#/components/schemas/PlotToFix"
         boundaryDone:
           type: boolean
-          description: Whether the land of the site is known, which is when there is a plot, and no area or plot is to be fixed. The user can then go on to the obstacles.
+          description: Whether the land of the site is known, which is when there is a plot, and no area or plot is to be fixed. The user can then go on to the obstacles. The import cannot be confirmed before that (Q101).
         obstaclesWithoutType:
           type: integer
           format: int32
@@ -6104,7 +6104,12 @@ components:
             $ref: "#/components/schemas/ObstacleId"
     ProblemKind:
       type: string
-      description: Why a draft cannot be confirmed yet.
+      description: >-
+        Why a draft cannot be confirmed yet.
+        open-defect: a plot or an obstacle has an open defect, or an area is to be fixed (progress.areasToFix). An area that is left out no longer stops it.
+        no-type: an obstacle has no type.
+        no-plot: no shape is a plot.
+        out-of-date: the site has a newer revision than the draft started from.
       enum:
         - open-defect
         - no-type

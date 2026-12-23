@@ -5,6 +5,7 @@
 - Deciders: Arun Patra
 - Supersedes: none
 - Amends: the Site and Detailed Design rows and the phase 5 and phase 7 rows in [the architecture document](../architecture/software-architecture.md#core-domain-model)
+- Amended by: [ADR 053](053-the-import-takes-clear-matches.md), for when a plot or an obstacle keeps its ID
 
 ## Context and problem statement
 

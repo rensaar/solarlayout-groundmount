@@ -103,6 +103,9 @@ data class SiteImport(
         shapesInside(plots, unmarked)
     }
 
+    /** The areas that the user has to fix or leave out, worked out at most once. */
+    internal val areasToFix: List<AreaToFix> by lazy { findAreasToFix() }
+
     /** The boundary of each suggested outline, worked out at most once, because joining the land takes long. */
     internal val outlineBoundaries: Map<SuggestedOutline, Lazy<AreaShape>> by lazy {
         suggestedOutlines.associateWith { lazy { boundaryDrawnFor(it) } }
