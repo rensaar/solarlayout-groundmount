@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Synthetic: a land file, to add trees to by hand</name>
+    <Placemark>
+      <name>Plot 1</name>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>75.000000,25.000000,0 75.004000,25.000000,0 75.004000,25.002700,0 75.000000,25.002700,0 75.000000,25.000000,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+    </Placemark>
+    <Placemark>
+      <name>Plot 2</name>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>75.006000,25.000000,0 75.010000,25.000000,0 75.010000,25.002700,0 75.006000,25.002700,0 75.006000,25.000000,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+    </Placemark>
+    <Placemark>
+      <name>Road</name>
+      <LineString><coordinates>75.000000,25.000700,0 75.001500,25.000700,0</coordinates></LineString>
+    </Placemark>
+  </Document>
+</kml>

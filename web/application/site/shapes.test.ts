@@ -5,7 +5,8 @@ import type {
   MadeGeometry,
   ShapeGeometry,
 } from "@/domain/site";
-import { draftShapes as draw, withChanges } from "./shapes";
+import type { SiteShape } from "@solarlayout/ui/site/site-map";
+import { byOrigin, draftShapes as draw, withChanges } from "./shapes";
 
 const square = {
   type: "Polygon" as const,
@@ -263,5 +264,33 @@ describe("the shapes the Changes view draws", () => {
       use: "obstacle",
       geometry: line,
     });
+  });
+});
+
+describe("the shapes of an import by where they come from", () => {
+  it("has a kept obstacle apart from what can be marked, and a removed one nowhere", () => {
+    const shape = (id: string, use: SiteShape["use"]): SiteShape => ({
+      id,
+      name: id,
+      use,
+      geometry: { type: "Point", coordinates: [75, 25] },
+    });
+    const { inFile, byHand } = byOrigin(
+      [
+        shape("1", "obstacle"),
+        shape("2", "left-out"),
+        shape("3", "obstacle"),
+        shape("4", "left-out"),
+      ],
+      {
+        "1": { origin: "file" },
+        "2": {},
+        "3": { origin: "by-hand" },
+        "4": { origin: "by-hand" },
+      },
+    );
+
+    expect(inFile.map((it) => it.id)).toEqual(["1", "2"]);
+    expect(byHand.map((it) => it.id)).toEqual(["3"]);
   });
 });

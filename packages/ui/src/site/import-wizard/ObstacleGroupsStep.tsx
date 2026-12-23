@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronDown, ChevronRight, TriangleAlert } from "lucide-react";
 import { Button, Checkbox, cn, Icon } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
 import { fill, type Plural, plural } from "../../lib/words";
+import { type HandObstacles, HandSection, SectionHead } from "./HandObstacles";
 import { StepPanel } from "./StepPanel";
 import type { ObstacleGroupsWords } from "./words";
 
@@ -32,6 +33,10 @@ export interface ObstacleGroupsStepProps {
   title: string;
   body: string;
   groups: readonly ObstacleGroup[];
+  /** The ones that the person added by hand and that this land keeps. They are removed 1 at a time. */
+  byHand?: HandObstacles;
+  /** How many added by hand are left out, in a sentence. */
+  leftOut?: string;
   /** The ids of the ones that the person says are no obstacle. */
   cleared: readonly string[];
   onClearedChange: (ids: string[]) => void;
@@ -55,6 +60,8 @@ export function ObstacleGroupsStep({
   title,
   body,
   groups,
+  byHand,
+  leftOut,
   cleared,
   onClearedChange,
   onOpen,
@@ -66,9 +73,11 @@ export function ObstacleGroupsStep({
 }: ObstacleGroupsStepProps) {
   const say = words.wizard.obstacles;
   const out = new Set(cleared);
-  const kept = groups
-    .flatMap(({ obstacles }) => obstacles)
-    .filter(({ id }) => !out.has(id)).length;
+  const panel = useRef<HTMLElement>(null);
+  const inFile = groups.flatMap(({ obstacles }) => obstacles);
+  const kept =
+    inFile.filter(({ id }) => !out.has(id)).length +
+    (byHand?.shapes.length ?? 0);
   const keep = (ids: readonly string[], on: boolean) => {
     const next = new Set(out);
     for (const id of ids)
@@ -78,6 +87,7 @@ export function ObstacleGroupsStep({
   };
   return (
     <StepPanel
+      ref={panel}
       title={title}
       body={body}
       link={{ label: say.groups.more, onClick: onMore }}
@@ -88,18 +98,33 @@ export function ObstacleGroupsStep({
       }}
       pending={pending}
     >
-      <ul aria-label={say.groups.label} className="grid">
-        {groups.map((group) => (
-          <Group
-            key={group.id}
-            words={words}
-            group={group}
-            isKept={(id) => !out.has(id)}
-            onKeep={keep}
-            onOpen={onOpen}
-          />
-        ))}
-      </ul>
+      <HandSection
+        words={words}
+        byHand={byHand}
+        leftOut={leftOut}
+        onOpen={onOpen}
+        panel={panel}
+        pending={pending}
+      />
+      {groups.length > 0 ? (
+        <div>
+          {byHand ? (
+            <SectionHead title={say.byHand.inFile} count={inFile.length} />
+          ) : null}
+          <ul aria-label={say.groups.label} className="grid">
+            {groups.map((group) => (
+              <Group
+                key={group.id}
+                words={words}
+                group={group}
+                isKept={(id) => !out.has(id)}
+                onKeep={keep}
+                onOpen={onOpen}
+              />
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </StepPanel>
   );
 }

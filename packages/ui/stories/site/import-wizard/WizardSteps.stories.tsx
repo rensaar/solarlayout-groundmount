@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { fill, plural } from "../../../src/lib/words";
@@ -9,6 +9,7 @@ import {
   JoinPointsStep,
   ObstacleGroupsStep,
 } from "../../../src/site/import-wizard";
+import type { SiteShape } from "../../../src/site/site-map";
 import { words } from "../../words";
 
 const { question, check, obstacles, back } = words.wizard;
@@ -191,6 +192,91 @@ export const ObstaclesAgain = meta.story({
       }),
     );
     await expect(open).toHaveBeenLastCalledWith("tl-2");
+  },
+});
+
+const tree = (id: string, name: string): SiteShape => ({
+  id,
+  name,
+  use: "obstacle",
+  obstacleType: "tree",
+  height: 10,
+  canopyWidth: 5,
+  geometry: { type: "Point", coordinates: [75, 25] },
+});
+const openByHand = fn();
+
+function KeptByHand() {
+  const [shapes, setShapes] = useState([
+    tree("9", "Tree 1"),
+    tree("10", "Tree 2"),
+  ]);
+  const { byHand } = obstacles;
+  return (
+    <Panel>
+      <ObstacleGroupsStep
+        words={words}
+        title={obstacles.again.title}
+        body={byHand.body}
+        byHand={
+          shapes.length > 0
+            ? {
+                shapes,
+                onRemove: (id) => {
+                  setShapes(shapes.filter((it) => it.id !== id));
+                },
+              }
+            : undefined
+        }
+        leftOut={plural(1, shapes.length > 0 ? byHand.more : byHand.leftOut)}
+        groups={[
+          {
+            id: "road",
+            name: obstacles.groups.name.road,
+            note: words.wizard.boundary.match.same,
+            obstacles: [{ id: "road", name: "Village road" }],
+          },
+        ]}
+        cleared={[]}
+        onClearedChange={fn()}
+        onOpen={openByHand}
+        onMore={fn()}
+        onBack={fn()}
+        onNext={fn()}
+      />
+    </Panel>
+  );
+}
+
+/**
+ * What was added by hand is above what the file has, and is removed 1 at a
+ * time. The focus goes to the next one, and to the title after the last.
+ */
+export const ObstaclesAddedByHand = meta.story({
+  tags: ["in-dark"],
+  render: () => <KeptByHand />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const remove = (name: string) =>
+      c.getByRole("button", { name: fill(words.edit.removeOne, { name }) });
+    const goesOnWith = (count: number) =>
+      expect(
+        c.getByRole("button", { name: plural(count, obstacles.keep) }),
+      ).toBeVisible();
+    await goesOnWith(3);
+    await userEvent.click(c.getByRole("button", { name: /^Tree 1/ }));
+    await expect(openByHand).toHaveBeenLastCalledWith("9");
+    await userEvent.click(remove("Tree 1"));
+    await expect(remove("Tree 2")).toHaveFocus();
+    await goesOnWith(2);
+    await userEvent.click(remove("Tree 2"));
+    await expect(
+      c.getByRole("heading", { name: obstacles.again.title }),
+    ).toHaveFocus();
+    await expect(
+      c.queryByRole("heading", { name: obstacles.byHand.title }),
+    ).toBeNull();
+    await goesOnWith(1);
   },
 });
 

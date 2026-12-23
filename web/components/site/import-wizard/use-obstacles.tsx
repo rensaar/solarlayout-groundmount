@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
-import { Field, Select } from "@rensaar/ui";
+import { Trash2 } from "lucide-react";
+import { Button, Field, Icon, Select } from "@rensaar/ui";
 import {
+  LeftOutNote,
   type ObstacleGroup,
   ObstacleGroupsStep,
   type ObstacleGroupsStepProps,
@@ -8,7 +10,11 @@ import {
   type StepPanelProps,
   useWizardSize,
 } from "@solarlayout/ui/site/import-wizard";
-import { ObstacleFacts } from "@solarlayout/ui/site/shape-details";
+import {
+  NameField,
+  ObstacleFacts,
+  type ShapeFacts,
+} from "@solarlayout/ui/site/shape-details";
 import { type ShapeChoosing, ShapeList } from "@solarlayout/ui/site/shape-list";
 import type { ObstacleType, SiteShape } from "@solarlayout/ui/site/site-map";
 import { fill, plural } from "@/application/projects/view";
@@ -24,6 +30,7 @@ import {
   checkObstacles,
   describeShape,
   markShapes,
+  removeObstacle,
 } from "@/components/site/actions";
 import type { SiteChange } from "@/domain/site";
 import { messages } from "@/lib/messages";
@@ -67,17 +74,34 @@ export function useObstacles(w: Wizard): Stage & {
     draft.version,
     [],
   );
-  const [cleared, setCleared] = useChoice<readonly string[]>(draft.version, []);
   const isFree = (id: string) => {
     const use = w.byId.get(id)?.use;
     return use !== "plot" && use !== "obstacle";
   };
   const choice = (ids: readonly string[]) => setSelected(ids.filter(isFree));
   const sweep = useSweep(w, selected, choice);
-  const obstacles = useMemo(
+  const inFile = useMemo(
     () => shapes.filter((it) => it.use === "obstacle"),
     [shapes],
   );
+  const { byHand } = w;
+  const count = inFile.length + byHand.length;
+  // What was cleared stays so while another obstacle is removed or corrected.
+  const [cleared, setCleared] = useChoice<readonly string[]>(
+    useMemo(() => inFile.map((it) => it.id).join(), [inFile]),
+    [],
+  );
+  const leftOut = draft.droppedObstacles
+    ? plural(
+        draft.droppedObstacles,
+        byHand.length > 0 ? say.byHand.more : say.byHand.leftOut,
+      )
+    : undefined;
+  const remove = ({ id, name }: SiteShape) =>
+    w.change(
+      (version) => removeObstacle({ ...w.ref, version, place: Number(id) }),
+      () => w.say(fill(say.byHand.removed, { name }), "last"),
+    );
   const missing = (shape: SiteShape) => {
     const { blockers = [], voltageToCheck } = facts[shape.id] ?? {};
     if (blockers.includes("no-type")) return say.missing["no-type"];
@@ -93,7 +117,7 @@ export function useObstacles(w: Wizard): Stage & {
     return only !== "voltage" || facts[shape.id]?.voltageToCheck !== undefined;
   };
   // Once nothing is missing, the list is of all the obstacles again.
-  const listed = only !== undefined && obstacles.some(isListed);
+  const listed = only !== undefined && [...inFile, ...byHand].some(isListed);
   const show = (what: Listed | "all" | { id: string }) => {
     if (typeof what !== "string") return setEditing(what.id);
     setEditing(undefined);
@@ -115,6 +139,7 @@ export function useObstacles(w: Wizard): Stage & {
   };
 
   const shape = editing === undefined ? undefined : w.byId.get(editing);
+  const isByHand = shape && facts[shape.id]?.origin === "by-hand";
   if (shape?.use === "obstacle") {
     const name = nameOf(shape, shape.id);
     const { length, area } = shape;
@@ -128,6 +153,15 @@ export function useObstacles(w: Wizard): Stage & {
               size: formatArea({ value: area, unit: "m2" }),
             })
           : say.editor.saved;
+    const describe = (changed: ShapeFacts) =>
+      w.change((version) =>
+        describeShape({
+          ...w.ref,
+          version,
+          place: Number(shape.id),
+          ...descriptionOf(w.shapeNow(shape), changed),
+        }),
+      );
     return {
       show,
       screen: `obstacle-${shape.id}`,
@@ -141,22 +175,30 @@ export function useObstacles(w: Wizard): Stage & {
             onClick: () => setEditing(undefined),
           }}
         >
+          {isByHand ? (
+            <NameField shape={shape} onChange={describe} words={words} />
+          ) : null}
           <ObstacleFacts
             brief
             key={shape.id}
             words={words}
             shapes={[shape]}
-            onChange={(changed) =>
-              w.change((version) =>
-                describeShape({
-                  ...w.ref,
-                  version,
-                  place: Number(shape.id),
-                  ...descriptionOf(w.shapeNow(shape), changed),
-                }),
-              )
-            }
+            onChange={describe}
           />
+          {isByHand ? (
+            <div>
+              <Button
+                variant="danger-secondary"
+                onClick={() => {
+                  setEditing(undefined);
+                  remove(shape);
+                }}
+              >
+                <Icon icon={Trash2} />
+                {words.edit.remove}
+              </Button>
+            </div>
+          ) : null}
         </StepPanel>
       ),
       map: { selectedIds: [shape.id] },
@@ -166,25 +208,32 @@ export function useObstacles(w: Wizard): Stage & {
   // The marked obstacles come first, then the suggested ones.
   const isListFirst = !(kept && waiting);
   if (
-    obstacles.length > 0 &&
+    count > 0 &&
     (screen === "list" || (screen === undefined && isListFirst))
   ) {
     const gone = new Set(cleared);
     const changeOf = new Map(
       w.changes.map((it) => [String(it.place), it.kind]),
     );
-    const asBefore = obstacles.every(
-      (it) => changeOf.get(it.id) === "unchanged",
-    );
+    // The file has them all only when none was left out or added by hand.
+    const asBefore =
+      inFile.length ===
+        Object.values(w.land).filter((it) => it.use === "obstacle").length &&
+      inFile.every((it) => changeOf.get(it.id) === "unchanged");
     const heading = w.from
       ? {
           title: say.again.title,
-          body: fill(
-            asBefore
-              ? plural(obstacles.length, say.again.same)
-              : say.again.changed,
-            { revision: w.from.number },
-          ),
+          body:
+            byHand.length > 0
+              ? inFile.length > 0
+                ? say.byHand.body
+                : say.byHand.bodyAlone
+              : fill(
+                  asBefore
+                    ? plural(inFile.length, say.again.same)
+                    : say.again.changed,
+                  { revision: w.from.number },
+                ),
         }
       : { title: say.suggested.title, body: say.suggested.bodyShort };
     return {
@@ -195,7 +244,20 @@ export function useObstacles(w: Wizard): Stage & {
         <ObstacleGroupsStep
           words={words}
           {...heading}
-          groups={groupsOf(obstacles, {
+          byHand={
+            byHand.length > 0
+              ? {
+                  shapes: byHand,
+                  missing,
+                  onRemove: (id) => {
+                    const it = w.byId.get(id);
+                    if (it) remove(it);
+                  },
+                }
+              : undefined
+          }
+          leftOut={leftOut}
+          groups={groupsOf(inFile, {
             changeOf: w.from && ((id) => changeOf.get(id)),
             missing,
           })}
@@ -214,7 +276,10 @@ export function useObstacles(w: Wizard): Stage & {
                   selection: { places: cleared.map(Number) },
                   mark: "left-out",
                 }),
-              checked ? next : undefined,
+              () => {
+                setCleared([]);
+                if (checked) next();
+              },
             );
             if (!checked) next();
           }}
@@ -264,12 +329,11 @@ export function useObstacles(w: Wizard): Stage & {
                 ? words.details.voltageNotKnown
                 : undefined,
           })}
+          leftOut={count === 0 ? leftOut : undefined}
           cleared={refused}
           onClearedChange={setRefused}
           onMore={() => show("all")}
-          onBack={
-            obstacles.length > 0 ? () => setKept(false) : toBoundary.onClick
-          }
+          onBack={count > 0 ? () => setKept(false) : toBoundary.onClick}
           onNext={() =>
             w.change(
               (version) =>
@@ -300,7 +364,7 @@ export function useObstacles(w: Wizard): Stage & {
   }
 
   // In a new file for a site, one of its obstacles may still wait for its match.
-  if (!w.from && screen === undefined && obstacles.length === 0 && !checked)
+  if (!w.from && screen === undefined && count === 0 && !checked)
     return {
       show,
       screen: "no-obstacles",
@@ -329,10 +393,7 @@ export function useObstacles(w: Wizard): Stage & {
       ? toSuggestions
       : selected.length === 0
         ? {
-            label:
-              obstacles.length === 0
-                ? say.without
-                : plural(obstacles.length, say.keep),
+            label: count === 0 ? say.without : plural(count, say.keep),
             onClick: next,
           }
         : {
@@ -368,7 +429,8 @@ export function useObstacles(w: Wizard): Stage & {
     focus,
     panel: (
       <MarkObstacles
-        shapes={shapes}
+        shapes={listed ? [...shapes, ...byHand] : shapes}
+        leftOut={count === 0 ? leftOut : undefined}
         selected={selected}
         onSelected={choice}
         type={type}
@@ -389,12 +451,12 @@ export function useObstacles(w: Wizard): Stage & {
         link={
           waiting && selected.length > 0
             ? toSuggestions
-            : waiting || obstacles.length === 0
+            : waiting || count === 0
               ? undefined
               : listed
                 ? { label: say.seeAll, onClick: () => show("all") }
                 : {
-                    label: plural(obstacles.length, say.see),
+                    label: plural(count, say.see),
                     onClick: () => show("marked"),
                   }
         }
@@ -432,6 +494,7 @@ function SuggestedObstacles(
 
 function MarkObstacles({
   shapes,
+  leftOut,
   selected,
   onSelected,
   type,
@@ -440,6 +503,7 @@ function MarkObstacles({
   ...panel
 }: {
   shapes: readonly SiteShape[];
+  leftOut: string | undefined;
   selected: readonly string[];
   onSelected: (ids: readonly string[]) => void;
   type: ObstacleType | undefined;
@@ -464,6 +528,7 @@ function MarkObstacles({
         />
       )}
     >
+      {leftOut ? <LeftOutNote>{leftOut}</LeftOutNote> : null}
       <Field label={say.type}>
         <Select
           value={type ?? ""}

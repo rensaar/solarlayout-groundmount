@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Toast, ToastViewport } from "@rensaar/ui";
 import { StepPanel, WizardLayout } from "@solarlayout/ui/site/import-wizard";
 import { SiteMap, type SiteMapHandle } from "@solarlayout/ui/site/site-map";
+import { byOrigin } from "@/application/site/shapes";
 import { currentStep, stepsOf, type StepId } from "@/application/site/wizard";
 import type { Review } from "@/application/site/view";
 import {
@@ -64,22 +65,28 @@ export function ImportWizard({
     change((version) => undoChange({ ...ref, version }));
   };
 
+  const { inFile, byHand } = useMemo(
+    () => byOrigin(shapes, facts),
+    [shapes, facts],
+  );
   const onMap = useMemo(() => {
     const asked = new Set(draft.progress?.areasToFix.map((it) => it.place));
     const hints = new Map(
       repairsOf({ shapes, facts }).map((it) => [placeOf(it.id), it.text]),
     );
-    return shapes.map((shape) =>
+    return [...inFile, ...byHand].map((shape) =>
       shape.use === "plot" ||
       shape.use === "obstacle" ||
       asked.has(Number(shape.id))
         ? { ...shape, hint: hints.get(shape.id) }
         : { ...shape, statuses: undefined, defect: undefined },
     );
-  }, [shapes, facts, draft.progress]);
+  }, [shapes, inFile, byHand, facts, draft.progress]);
 
   const w: Wizard = {
     ...now,
+    shapes: inFile,
+    byHand,
     onMap,
     land: review.land,
     from: review.from,

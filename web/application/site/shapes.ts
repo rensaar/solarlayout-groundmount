@@ -77,6 +77,22 @@ export function draftShapes(
   });
 }
 
+/**
+ * The shapes of an import from a file: those of the file, and the obstacles
+ * added by hand that it keeps. Those are removed and never marked, so nothing
+ * to mark from has them. A removed one is in neither, until Undo.
+ */
+export function byOrigin(
+  shapes: readonly SiteShape[],
+  facts: Readonly<Record<string, Pick<DraftShape, "origin">>>,
+) {
+  const isByHand = (it: SiteShape) => facts[it.id]?.origin === "by-hand";
+  return {
+    inFile: shapes.filter((it) => !isByHand(it)),
+    byHand: shapes.filter((it) => isByHand(it) && it.use === "obstacle"),
+  };
+}
+
 /** An obstacle added by hand that is not on the current site is new. */
 function changeOf({ match, origin }: DraftShape) {
   if (match) return match.state === "proposed" ? "match" : undefined;

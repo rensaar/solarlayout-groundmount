@@ -137,6 +137,8 @@ export interface Match {
   overlap?: number;
   /** For an obstacle that is a line or a point: how far the shape lies from it. */
   distance?: Length;
+  /** While it waits for an answer: what "No" does to the plot or obstacle that the site has. */
+  ifNew?: "removed" | "kept" | "dropped";
 }
 
 /** A shape that may be a plot or obstacle, with exactly 1 of its overlap or its distance. */
@@ -264,6 +266,8 @@ export interface SiteImport {
   canRedo: boolean;
   /** Each plot that holds shapes without a mark. */
   shapesInside: ShapesInside[];
+  /** How many obstacles added by hand are left out, as they are not on the new land. Absent while there is no plot, and in a draft without a file. */
+  droppedObstacles?: number;
   /** How many outlines the import suggests as plots, accepted or not. */
   suggestedOutlines: number;
   /** The places of the transmission lines whose voltage is not known, or is above the highest in the default setbacks. */
