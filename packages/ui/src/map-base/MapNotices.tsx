@@ -118,8 +118,8 @@ export function MapMessage({
     <div
       ref={room}
       className={cn(
-        // From under the top row to above the zoom.
-        "pointer-events-none absolute inset-x-3 top-canvas-beside-tools bottom-map-foot z-sticky mt-2 mb-16 flex flex-col items-center @max-tablet/map:bottom-map-foot-narrow pointer-coarse:mt-4",
+        // From under the top row to above the tools at the foot.
+        "pointer-events-none absolute inset-x-3 top-canvas-beside-tools bottom-map-foot z-sticky mt-2 mb-24 flex flex-col items-center @max-tablet/map:bottom-map-foot-narrow pointer-coarse:mt-4",
         docked ? "@max-tablet/map:mb-0" : "@max-tablet/map:mb-12",
         low && "justify-end",
       )}
