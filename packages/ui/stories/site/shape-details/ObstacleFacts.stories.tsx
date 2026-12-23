@@ -1,6 +1,6 @@
 import { type ComponentProps, useState } from "react";
 import { Button } from "@rensaar/ui";
-import { expect, fn, mocked, userEvent, within } from "storybook/test";
+import { expect, fn, mocked, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { fill } from "../../../src/lib/words";
 import {
@@ -42,7 +42,7 @@ function Example({
         ]}
         onChange={(next) => {
           setFacts({ ...facts, ...next });
-          onChange(next);
+          return onChange(next);
         }}
       />
     </div>
@@ -109,7 +109,9 @@ export const TypeUndoneByThePage = meta.story({
         <ObstacleFacts
           {...args}
           shapes={[{ ...line, obstacleType: type }]}
-          onChange={(facts) => setType(facts.obstacleType)}
+          onChange={(facts) => {
+            setType(facts.obstacleType);
+          }}
         />
       </>
     );
@@ -127,24 +129,59 @@ export const TypeUndoneByThePage = meta.story({
   },
 });
 
-/** The voltage can be typed once it is said to be known. */
-export const VoltageNotKnown = meta.story({
+/**
+ * A value is taken a moment after the typing stops, once, and an empty box
+ * says that the voltage is not known.
+ */
+export const TakenAsTyped = meta.story({
   args: { shapes: [POWER_LINE] },
   play: async ({ args, canvasElement }) => {
     const c = within(canvasElement);
     const voltage = c.getByRole("textbox", { name: details.voltage });
-    const notKnown = c.getByRole("checkbox", {
-      name: details.voltageNotKnown,
-    });
-    await expect(voltage).toBeDisabled();
-    await userEvent.click(notKnown);
+    await userEvent.type(voltage, "22");
+    await userEvent.type(voltage, "0");
     await expect(args.onChange).not.toHaveBeenCalled();
-    await userEvent.type(voltage, "220{Enter}");
-    await expect(args.onChange).toHaveBeenLastCalledWith({ voltage: 220 });
-    await userEvent.click(notKnown);
+    await waitFor(() => expect(args.onChange).toHaveBeenCalled(), {
+      timeout: 3_000,
+    });
+    await expect(await c.findByText(details.updated)).toBeInTheDocument();
+    await expect(voltage).toHaveFocus();
+    await userEvent.tab();
+    await expect(mocked(args.onChange).mock.calls).toStrictEqual([
+      [{ voltage: 220 }],
+    ]);
+
+    await userEvent.clear(voltage);
+    await userEvent.tab();
     await expect(args.onChange).toHaveBeenLastCalledWith({
       voltage: undefined,
     });
+  },
+});
+
+const closes = "Close";
+
+/** What was typed is taken when its box closes before the moment is over. */
+export const ClosedWhileTyping = meta.story({
+  tags: ["!autodocs"],
+  args: { shapes: [NEEM] },
+  render: function Page(args) {
+    const [isOpen, setOpen] = useState(true);
+    return (
+      <div onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
+        {isOpen ? <ObstacleFacts {...args} /> : closes}
+      </div>
+    );
+  },
+  play: async ({ args, canvasElement }) => {
+    const c = within(canvasElement);
+    const height = c.getByRole("textbox", { name: details.height });
+    await userEvent.clear(height);
+    await userEvent.type(height, "12{Escape}");
+    await expect(c.getByText(closes)).toBeVisible();
+    await expect(mocked(args.onChange).mock.calls).toStrictEqual([
+      [{ height: 12 }],
+    ]);
   },
 });
 
@@ -165,9 +202,6 @@ export const VoltageAboveTable = meta.story({
     await expect(
       c.getByText(fill(fix.voltageAboveTable.title, { name: "North line" })),
     ).toBeVisible();
-    await expect(
-      c.getByRole("checkbox", { name: details.voltageNotKnown }),
-    ).not.toBeChecked();
   },
 });
 

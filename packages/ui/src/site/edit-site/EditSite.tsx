@@ -9,27 +9,43 @@ import {
   useRef,
   useState,
 } from "react";
-import { ArrowLeft, Move, PencilLine, Trash2 } from "lucide-react";
-import { Button, cn, Icon } from "@rensaar/ui";
+import { ArrowLeft, LocateFixed, Move, PencilLine } from "lucide-react";
+import {
+  Accordion,
+  AccordionItem,
+  Badge,
+  Button,
+  cn,
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+  Icon,
+} from "@rensaar/ui";
+import { formatCount } from "../../lib/count";
 import { useMergedRefs } from "../../lib/refs";
 import { fill, plural } from "../../lib/words";
 import { useReviewSize } from "../review-layout/use-review-size";
 import { NameField } from "../shape-details/NameField";
 import type { ShapeFacts } from "../shape-details/obstacle-facts";
 import { ObstacleFacts } from "../shape-details/ObstacleFacts";
+import { afterTyping } from "../shape-details/use-as-typed";
 import type { SiteShape } from "../site-map";
 import { RecordFacts } from "../site-summary/RecordFacts";
-import { RecordHead } from "../site-summary/RecordHead";
+import { formOf } from "../site-summary/RecordHead";
+import { formatArea, formatLength } from "../size";
 import {
   AddButton,
   type Adding,
   ChooseType,
   DrawnType,
-  formsOf,
+  PanelHead,
   type TypeToDraw,
 } from "./AddObstacle";
 import { EditSiteBar, type EditSiteBarProps } from "./EditSiteBar";
-import { Items, rowOf, SiteItem } from "./SiteItems";
+import { groupOf, groupsOf } from "./groups";
+import { RemovedItem, rowOf, SiteItem, typeAndSize } from "./SiteItems";
+import type { EditSiteWords } from "./words";
 
 export interface EditSiteProps
   extends
@@ -43,13 +59,15 @@ export interface EditSiteProps
    * left out. Keep the same objects while they are the same.
    */
   shapes: readonly SiteShape[];
+  /** The plots' total area, in square metres: the API's figure. */
+  area?: number;
   /** The one whose details show in the list's place. */
   selectedId?: string;
   onSelect: (id: string | undefined) => void;
   /** Flies the map to it. */
   onShow: (id: string) => void;
   /** A change to the selected plot's name, or to the obstacle's name and facts. */
-  onChange: (facts: ShapeFacts) => void;
+  onChange: (facts: ShapeFacts) => void | Promise<boolean>;
   onRemove: (id: string) => void;
   onBringBack: (id: string) => void;
   /** What the person can draw, in the order to list it. Without any, nothing can be added. */
@@ -61,22 +79,10 @@ export interface EditSiteProps
   adding?: Adding;
   /** The person begins to add, chooses a type, or with undefined goes back. */
   onAdding?: (adding: Adding | undefined) => void;
-  /**
-   * The selected obstacle was just drawn and there is something to ask about
-   * it: its details then hold only the questions, and the way to the next one.
-   */
-  asks?: boolean;
   /** The person wants to move the selected obstacle, or to draw it again. */
   onRedraw?: (id: string) => void;
   /** The map takes the selected obstacle's new shape. On a phone it then has the list's height too. */
   redrawing?: boolean;
-  /** How many plots and obstacles the change adds, removes or corrects: the API's count. */
-  changes: number;
-  /** The number of the revision that saving makes. */
-  nextRevision: number;
-  onSave: () => void;
-  /** The save is on its way. */
-  saving?: boolean;
   /** A change is on its way. */
   pending?: boolean;
   /** A `SiteMap`. Give it the whole height: `className="h-full"`. */
@@ -84,8 +90,8 @@ export interface EditSiteProps
 }
 
 /**
- * A change to the site without a file: what is removed and what is on the
- * site beside the map, and 1 button that saves it all as the next revision.
+ * A change to the site without a file: what is on the site in groups beside
+ * the map, what is removed, and 1 button that saves it all as the next revision.
  * On a phone the map stays in view above the list.
  */
 export function EditSite({
@@ -97,6 +103,7 @@ export function EditSite({
   onRedo,
   onDiscard,
   shapes,
+  area,
   selectedId,
   onSelect,
   onShow,
@@ -106,13 +113,11 @@ export function EditSite({
   types = [],
   adding,
   onAdding,
-  asks = false,
   onRedraw,
   redrawing = false,
-  changes,
-  nextRevision,
   onSave,
-  saving = false,
+  changed,
+  saving,
   pending = false,
   map,
   className,
@@ -125,21 +130,23 @@ export function EditSite({
   const back = useRef<HTMLButtonElement>(null);
   const { edit } = words;
   const removed = shapes.filter((shape) => shape.use === "left-out");
-  const obstacles = shapes.filter((shape) => shape.use === "obstacle");
-  const isAdded = (shape: SiteShape) => shape.change === "added";
-  const added = obstacles.filter(isAdded);
-  const onSite = [
-    ...obstacles.filter((shape) => !isAdded(shape)),
-    ...shapes.filter((shape) => shape.use === "plot"),
-  ];
-  const { panel, list: onSiteList, onScroll } = useSteadyList(added.length);
-  const selected = shapes.find((shape) => shape.id === selectedId);
+  const onSite = shapes.filter((shape) => shape.use !== "left-out");
+  const groups = groupsOf(onSite);
+  /** The groups that are open. They stay so while something else has the panel. */
+  const [openGroups, setOpenGroups] = useState<string[]>([]);
+  const selected = onSite.find((shape) => shape.id === selectedId);
   const drawing = adding?.type;
   const choosing = adding !== undefined && drawing === undefined;
-  /** A choice has the list's place, and on a phone a drawing has its height. */
+  /** Adding has the list's place, and on a phone the map has its height while something is drawn. */
   const isOnMap = drawing !== undefined || (redrawing && !!selected);
-  const isListAway = (!selected && choosing) || (isOnMap && size === "phone");
+  const isListAway =
+    (!selected && adding !== undefined) || (isOnMap && size === "phone");
+  const { panel, above, onScroll } = useSteadyList(
+    removed.length,
+    !selected && !isListAway,
+  );
 
+  const add = useRef<HTMLButtonElement>(null);
   /** Where the focus goes once the button that had it is gone. */
   const next = useRef<Next>(undefined);
   useEffect(() => {
@@ -165,16 +172,11 @@ export function EditSite({
         shapes.filter(({ use }) => use === to.was).map(({ id }) => id),
       );
       const near = to.near.find((id) => there.has(id));
-      const target =
-        near === undefined
-          ? onSiteList.current?.querySelector<HTMLElement>("h2")
-          : partOf(near);
-      target?.focus();
+      ((near !== undefined && partOf(near)) || add.current)?.focus();
     }
   });
 
   // The button that was pressed goes with the step that it ends.
-  const add = useRef<HTMLButtonElement>(null);
   const firstType = useRef<HTMLButtonElement>(null);
   const step = choosing ? "choose" : drawing ? "draw" : "list";
   const lastStep = useRef(step);
@@ -182,7 +184,8 @@ export function EditSite({
     if (lastStep.current === step) return;
     lastStep.current = step;
     if (document.activeElement !== document.body) return;
-    if (step === "list") add.current?.focus();
+    // What was added is open: its details have the way back to the list.
+    if (step === "list") (back.current ?? add.current)?.focus();
     else if (step === "choose") firstType.current?.focus();
   }, [step]);
 
@@ -194,33 +197,32 @@ export function EditSite({
     wasRedrawing.current = redrawing;
   }, [redrawing]);
 
-  // The button that finished the drawing went with it. What is asked is in
-  // sight, also where the panel is short.
-  useEffect(() => {
-    if (!asks) return;
-    if (document.activeElement === document.body) back.current?.focus();
-    panel.current
-      ?.querySelector("[data-part=voltage]")
-      ?.scrollIntoView({ block: "nearest", behavior: "instant" });
-  }, [asks, panel]);
-
   const open = (id: string) => {
     next.current = { id, part: "back" };
     onSelect(id);
   };
-  const close = (id: string) => {
-    next.current = { id, part: "open" };
+  const close = (shape: SiteShape) => {
+    next.current = { id: shape.id, part: "open" };
+    // Its row is there to go on from.
+    const group = groupOf(shape);
+    if (!openGroups.includes(group)) setOpenGroups([...openGroups, group]);
     onSelect(undefined);
   };
   /**
-   * The obstacle goes to the other list. The focus stays in this one: on the
-   * obstacle after it, or on the one before it when it was the last.
+   * The obstacle leaves its group, or comes back to it. The focus stays where
+   * it was: on the obstacle after it, or on the one before it when it was the
+   * last.
    */
   const act = (id: string, change: (id: string) => void) => {
-    const was = shapes.find((shape) => shape.id === id)?.use;
-    if (was) {
+    const its = shapes.find((shape) => shape.id === id);
+    if (its) {
+      const was = its.use;
       const ids = shapes
-        .filter(({ use }) => use === was)
+        .filter(
+          (shape) =>
+            shape.use === was &&
+            (was === "left-out" || groupOf(shape) === groupOf(its)),
+        )
         .map((shape) => shape.id);
       const at = ids.indexOf(id);
       const near = [...ids.slice(at + 1), ...ids.slice(0, at).reverse()];
@@ -237,6 +239,19 @@ export function EditSite({
       act(id, onBringBack);
     },
   });
+
+  const addButton =
+    types.length > 0 && !redrawing ? (
+      <AddButton
+        ref={add}
+        onClick={() => {
+          onAdding?.({});
+        }}
+        words={edit}
+      />
+    ) : null;
+  const { separator } = words.details.head;
+  const plots = onSite.filter(({ use }) => use === "plot").length;
 
   return (
     <div
@@ -257,6 +272,9 @@ export function EditSite({
           onUndo={onUndo}
           onRedo={onRedo}
           onDiscard={onDiscard}
+          onSave={onSave}
+          changed={changed}
+          saving={saving}
           phone={size === "phone"}
         />
         <p role="status" className="sr-only">
@@ -266,75 +284,68 @@ export function EditSite({
           <div
             className={cn(
               "order-last flex min-h-0 min-w-0 flex-col border-t border-default bg-surface @tablet/review:order-none @tablet/review:border-t-0 @tablet/review:border-r",
-              // On a phone only the foot of the panel stays under a drawing.
+              // On a phone only what a type can be drawn as stays under a drawing.
               isOnMap ? "flex-none" : "flex-3",
             )}
           >
-            {selected ? null : choosing ? (
-              <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="-ml-2 justify-self-start"
-                  onClick={() => {
-                    onAdding?.(undefined);
-                  }}
+            {selected ? (
+              isOnMap && size === "phone" ? null : (
+                <PanelHead
+                  title={selected.name}
+                  before={
+                    <Button
+                      ref={back}
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      aria-label={edit.all}
+                      className="-ml-2 shrink-0"
+                      onClick={() => {
+                        close(selected);
+                      }}
+                    >
+                      <Icon icon={ArrowLeft} />
+                    </Button>
+                  }
                 >
-                  <Icon icon={ArrowLeft} />
-                  {edit.all}
-                </Button>
-                <ChooseType
-                  ref={firstType}
-                  types={types}
-                  onChoose={(type) => {
-                    onAdding?.({ type });
-                  }}
-                  words={words}
-                />
-              </div>
-            ) : drawing || types.length > 0 ? (
-              <div
-                className={cn(
-                  "grid shrink-0 gap-4 border-b border-default p-4",
-                  drawing &&
-                    formsOf(types, drawing).length < 2 &&
-                    "@max-tablet/review:hidden",
-                )}
-              >
-                {drawing && added.length === 0 ? null : (
-                  <AddButton
-                    ref={add}
-                    className={
-                      drawing ? "@max-tablet/review:hidden" : undefined
-                    }
-                    another={added.length > 0}
-                    onClick={() => {
-                      onAdding?.({});
-                    }}
-                    words={edit}
-                  />
-                )}
-                {drawing ? (
-                  <DrawnType
-                    type={drawing}
-                    form={adding?.form}
-                    types={types}
-                    another={added.length > 0}
-                    onChange={(next) => {
-                      onAdding?.(next);
-                    }}
-                    words={words}
-                  />
-                ) : null}
-              </div>
-            ) : null}
+                  {addButton}
+                </PanelHead>
+              )
+            ) : choosing ? (
+              <ChooseType
+                ref={firstType}
+                types={types}
+                onChoose={(type) => {
+                  onAdding?.({ type });
+                }}
+                onCancel={() => {
+                  onAdding?.(undefined);
+                }}
+                words={words}
+              />
+            ) : drawing ? (
+              <DrawnType
+                type={drawing}
+                form={adding?.form}
+                types={types}
+                onChange={(next) => {
+                  onAdding?.(next);
+                }}
+                phone={size === "phone"}
+                words={words}
+              />
+            ) : (
+              <PanelHead title={edit.site}>{addButton}</PanelHead>
+            )}
             <div
               ref={panel}
               key={selected ? "one" : "all"}
               onScroll={onScroll}
               className={cn(
-                "min-h-0 overflow-y-auto text-md text-default",
-                isListAway ? "h-0 flex-none" : "flex-1",
+                "min-h-0 text-md text-default",
+                isListAway
+                  ? "h-0 flex-none overflow-hidden"
+                  : "flex-1 overflow-y-auto",
               )}
               style={{
                 // `useSteadyList` does this, also where the browser does not.
@@ -348,90 +359,95 @@ export function EditSite({
                 <Selected
                   key={selected.id}
                   shape={selected}
-                  back={back}
-                  onBack={() => {
-                    close(selected.id);
-                  }}
-                  onAddAnother={
-                    asks
-                      ? () => {
-                          onAdding?.({});
-                        }
-                      : undefined
-                  }
                   redraw={redraw}
-                  onRedraw={asks ? undefined : onRedraw}
+                  onRedraw={onRedraw}
                   redrawing={redrawing}
                   onShow={onShow}
                   onChange={onChange}
                   onRemove={(id) => {
-                    act(id, onRemove);
-                  }}
-                  onBringBack={(id) => {
-                    act(id, onBringBack);
+                    afterTyping(() => {
+                      act(id, onRemove);
+                    })();
                   }}
                   words={words}
                 />
               ) : (
                 <>
-                  {added.length > 0 ? (
-                    <Items title={edit.add.added} count={added.length}>
-                      {added.map((shape) => (
-                        <SiteItem
-                          key={shape.id}
-                          added
-                          shape={shape}
-                          words={words}
-                          {...handlers}
-                        />
+                  <div ref={above} className="border-b border-default px-4">
+                    {removed.length > 0 ? (
+                      <Accordion flush>
+                        <AccordionItem
+                          value="removed"
+                          title={edit.removed}
+                          summary={
+                            <Badge tone="warning">
+                              {formatCount(removed.length)}
+                            </Badge>
+                          }
+                        >
+                          <ul className="*:pl-3 *:pr-1">
+                            {removed.map((shape) => (
+                              <RemovedItem
+                                key={shape.id}
+                                shape={shape}
+                                size={typeAndSize(shape, words, separator)}
+                                onBringBack={handlers.onBringBack}
+                                words={words}
+                              />
+                            ))}
+                          </ul>
+                        </AccordionItem>
+                      </Accordion>
+                    ) : (
+                      // As high as the line of the removed, which takes its place.
+                      <p className="flex min-h-control-xl items-center text-sm text-muted tabular-nums">
+                        {[
+                          ...(area === undefined ? [] : [formatArea(area)]),
+                          plural(plots, words.summary.count.plot),
+                          plural(
+                            onSite.length - plots,
+                            words.summary.count.obstacle,
+                          ),
+                        ].join(separator)}
+                      </p>
+                    )}
+                  </div>
+                  <div className="px-4 py-2">
+                    <Accordion
+                      flush
+                      value={openGroups}
+                      onValueChange={setOpenGroups}
+                    >
+                      {groups.map(({ group, shapes: its }) => (
+                        <AccordionItem
+                          key={group}
+                          value={group}
+                          title={edit.groups[group]}
+                          summary={formatCount(its.length)}
+                        >
+                          <ul className="*:pl-3 *:pr-1">
+                            {its.map((shape) => (
+                              <SiteItem
+                                key={shape.id}
+                                shape={shape}
+                                size={
+                                  // The other groups are of 1 type.
+                                  group === "water"
+                                    ? typeAndSize(shape, words, separator)
+                                    : undefined
+                                }
+                                words={words}
+                                onSelect={handlers.onSelect}
+                                onRemove={handlers.onRemove}
+                              />
+                            ))}
+                          </ul>
+                        </AccordionItem>
                       ))}
-                    </Items>
-                  ) : null}
-                  {removed.length > 0 ? (
-                    <Items title={edit.removed} count={removed.length}>
-                      {removed.map((shape) => (
-                        <SiteItem
-                          key={shape.id}
-                          removed
-                          shape={shape}
-                          words={words}
-                          {...handlers}
-                        />
-                      ))}
-                    </Items>
-                  ) : null}
-                  <Items
-                    ref={onSiteList}
-                    title={edit.onSite}
-                    count={onSite.length}
-                  >
-                    {onSite.map((shape) => (
-                      <SiteItem
-                        key={shape.id}
-                        shape={shape}
-                        words={words}
-                        {...handlers}
-                      />
-                    ))}
-                  </Items>
+                    </Accordion>
+                  </div>
                 </>
               )}
-            </div>
-            <div className="flex shrink-0 items-center gap-2 border-t border-default px-4 py-3">
-              <p className="flex-1 text-sm text-muted tabular-nums">
-                {changes === 0
-                  ? edit.unsaved.none
-                  : plural(changes, edit.unsaved)}
-              </p>
-              <Button
-                variant="primary"
-                size={size === "desktop" ? "md" : "lg"}
-                loading={saving}
-                disabled={changes === 0}
-                onClick={onSave}
-              >
-                {fill(edit.save, { revision: String(nextRevision) })}
-              </Button>
             </div>
           </div>
           <div
@@ -461,49 +477,53 @@ type Next =
   | undefined;
 
 /**
- * For a panel that scrolls: keeps the list where it is on the screen when
- * what is above it grows, and when what is above it changes out of sight.
- * What was `added` comes above it in sight of someone at the top. While the
- * panel is hidden its place is kept, for when it is back.
+ * For a panel that scrolls: keeps the list where it is on the screen when a
+ * row comes or goes in the part above it, as `count` tells. When the person
+ * opens or closes that part, the list moves as they expect. While something
+ * else has the panel, the list's place is kept.
  */
-function useSteadyList(added: number) {
+function useSteadyList(count: number, isShown: boolean) {
   const panel = useRef<HTMLDivElement>(null);
-  const list = useRef<HTMLElement>(null);
-  const last = useRef<number>(undefined);
-  const lastAdded = useRef(added);
+  const above = useRef<HTMLDivElement>(null);
+  const last = useRef({ count, height: 0 });
   const place = useRef(0);
-  const away = useRef(false);
+
+  // The part above opens and closes over time, without a render.
+  useEffect(() => {
+    if (!isShown || !above.current) return;
+    const part = above.current;
+    const observer = new ResizeObserver(() => {
+      last.current.height = part.offsetHeight;
+    });
+    observer.observe(part);
+    return () => {
+      observer.disconnect();
+    };
+  }, [isShown]);
+
+  // Not every browser keeps the place of what was hidden.
   useLayoutEffect(() => {
-    if (panel.current && list.current && panel.current.clientHeight === 0) {
-      away.current = true;
-      return;
-    }
+    if (isShown && panel.current) panel.current.scrollTop = place.current;
+  }, [isShown]);
+
+  useLayoutEffect(() => {
     const was = last.current;
-    const more = added > lastAdded.current;
-    last.current = undefined;
-    lastAdded.current = added;
-    if (!panel.current || !list.current) {
-      away.current = false;
-      return;
-    }
-    // Not every browser keeps it.
-    if (away.current) panel.current.scrollTop = place.current;
-    away.current = false;
-    const { scrollTop } = panel.current;
-    const top =
-      list.current.getBoundingClientRect().top -
-      panel.current.getBoundingClientRect().top +
-      scrollTop;
-    last.current = top;
-    if (was === undefined || top === was || (more && scrollTop === 0)) return;
-    if (top > was || was < scrollTop)
-      panel.current.scrollBy({ top: top - was, behavior: "instant" });
-  });
+    if (!isShown || !panel.current || !above.current) return;
+    const height = above.current.offsetHeight;
+    last.current = { count, height };
+    if (count === was.count) return;
+    // Where the person sees the removed, the list below closes the gap.
+    if (height > was.height || was.height < panel.current.scrollTop)
+      panel.current.scrollBy({
+        top: height - was.height,
+        behavior: "instant",
+      });
+  }, [count, isShown]);
+
   const onScroll = () => {
-    if (panel.current && list.current && !away.current)
-      place.current = panel.current.scrollTop;
+    if (isShown && panel.current) place.current = panel.current.scrollTop;
   };
-  return { panel, list, onScroll };
+  return { panel, above, onScroll };
 }
 
 interface RowHandlers {
@@ -532,98 +552,104 @@ function useStable(handlers: RowHandlers): RowHandlers {
   return stable;
 }
 
+/** What an obstacle is, how long a line is, and where it came from: "Building · area · added by hand". */
+const aboutOf = (
+  shape: SiteShape,
+  { shape: { type }, details }: EditSiteWords,
+) =>
+  [
+    shape.obstacleType && type[shape.obstacleType],
+    details.kind[formOf(shape)],
+    shape.length === undefined ? undefined : formatLength(shape.length),
+    shape.redrawable ? details.byHand : details.fromFile,
+  ]
+    .filter(Boolean)
+    .join(details.head.separator);
+
 /**
- * The selected plot or obstacle: its name, its facts, and Remove for an
- * obstacle. One that was just drawn leads on to the next.
+ * The selected plot or obstacle: its name, its facts, and what can be done
+ * with an obstacle.
  */
 function Selected({
   shape,
-  back,
-  onBack,
-  onAddAnother,
   redraw,
   onRedraw,
   redrawing,
   onShow,
   onChange,
   onRemove,
-  onBringBack,
   words,
 }: Pick<
   EditSiteProps,
-  | "onShow"
-  | "onChange"
-  | "onRemove"
-  | "onBringBack"
-  | "onRedraw"
-  | "redrawing"
-  | "words"
+  "onShow" | "onChange" | "onRemove" | "onRedraw" | "redrawing" | "words"
 > & {
   shape: SiteShape;
-  back: Ref<HTMLButtonElement>;
-  onBack: () => void;
-  onAddAnother?: () => void;
   redraw: Ref<HTMLButtonElement>;
 }) {
-  const { edit } = words;
-  const removed = shape.use === "left-out";
+  const { edit, details } = words;
+  const isPoint = shape.geometry.type === "Point";
   return (
     <div className="grid gap-4 p-4">
-      <RecordHead
-        ref={back}
-        shape={shape}
-        back={edit.all}
-        onBack={onBack}
-        onShow={onShow}
-        words={words}
-      />
-      {removed ? null : (
-        <NameField shape={shape} onChange={onChange} words={words} />
-      )}
+      <div className="flex min-h-control-sm items-center gap-2">
+        <p className="flex-1 text-sm text-muted">
+          {shape.use === "plot" ? details.plot : aboutOf(shape, words)}
+        </p>
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          aria-label={fill(words.site.show.label, { name: shape.name })}
+          onClick={() => {
+            onShow(shape.id);
+          }}
+        >
+          <Icon icon={LocateFixed} />
+        </Button>
+      </div>
+      <NameField shape={shape} onChange={onChange} words={words} />
       {shape.use === "obstacle" ? (
-        <ObstacleFacts
-          brief={onAddAnother !== undefined}
-          shapes={[shape]}
-          onChange={onChange}
-          words={words}
-        />
+        <ObstacleFacts shapes={[shape]} onChange={onChange} words={words} />
       ) : (
         <RecordFacts shape={shape} words={words} />
       )}
-      {onAddAnother && !removed ? (
-        <AddButton another onClick={onAddAnother} words={edit} />
+      {shape.use === "obstacle" && shape.area !== undefined ? (
+        <DescriptionList size="sm">
+          <DescriptionItem>
+            <DescriptionTerm>{words.site.record.area}</DescriptionTerm>
+            <DescriptionDetails numeric>
+              {formatArea(shape.area)}
+            </DescriptionDetails>
+          </DescriptionItem>
+        </DescriptionList>
       ) : null}
-      {onRedraw && shape.redrawable && !removed && !redrawing ? (
-        <Button
-          ref={redraw}
-          onClick={() => {
-            onRedraw(shape.id);
-          }}
-        >
-          <Icon icon={shape.geometry.type === "Point" ? Move : PencilLine} />
-          {shape.geometry.type === "Point"
-            ? edit.redraw.move
-            : edit.redraw.again}
-        </Button>
+      {onRedraw && shape.redrawable && !redrawing ? (
+        <div>
+          <Button
+            ref={redraw}
+            size="sm"
+            onClick={() => {
+              onRedraw(shape.id);
+            }}
+          >
+            <Icon icon={isPoint ? Move : PencilLine} />
+            {isPoint ? edit.redraw.move : edit.redraw.again}
+          </Button>
+        </div>
       ) : null}
-      {removed ? (
-        <Button
-          onClick={() => {
-            onBringBack(shape.id);
-          }}
-        >
-          {edit.bringBack}
-        </Button>
-      ) : shape.use === "obstacle" && !redrawing ? (
-        <Button
-          variant="danger-secondary"
-          onClick={() => {
-            onRemove(shape.id);
-          }}
-        >
-          <Icon icon={Trash2} />
-          {edit.remove}
-        </Button>
+      {shape.use === "obstacle" && !redrawing ? (
+        <div className="border-t border-default pt-4">
+          <Button
+            variant="danger-secondary"
+            size="sm"
+            onClick={() => {
+              onRemove(shape.id);
+            }}
+          >
+            {fill(edit.removeOne, {
+              name: edit.draw.noun[shape.obstacleType ?? "other"],
+            })}
+          </Button>
+        </div>
       ) : null}
     </div>
   );

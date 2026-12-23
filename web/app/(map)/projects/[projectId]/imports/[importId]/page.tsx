@@ -59,13 +59,12 @@ async function Review({
 
   // Only a draft from a file has steps. One from the current revision opens
   // Edit site.
-  const { progress, startedFrom, nextRevision } = review.now.import;
+  const { progress, startedFrom } = review.now.import;
   if (progress)
     return (
       <ImportWizard projectId={projectId} review={review} progress={progress} />
     );
-  if (project === null || startedFrom === undefined || !nextRevision)
-    notFound();
+  if (project === null || startedFrom === undefined) notFound();
   // Edit site opens at what the person chose on the site (lib/routes.ts).
   const { shape } = await searchParams;
   return (
@@ -73,7 +72,6 @@ async function Review({
       project={{ id: projectId, name: project.name }}
       review={review}
       revision={startedFrom}
-      nextRevision={nextRevision}
       obstacleTypes={obstacleTypes}
       startAt={typeof shape === "string" ? shape : undefined}
     />

@@ -1,44 +1,38 @@
 "use client";
 
-import { useState } from "react";
 import { Field, Input } from "@rensaar/ui";
 import type { SiteShape } from "../site-map";
 import type { ShapeFacts } from "./obstacle-facts";
+import { useAsTyped } from "./use-as-typed";
 
-/** The shape's name, which is kept once it is finished. An empty one is no name: the old one comes back. */
+/** A plot's or an obstacle's name, used as it is typed. An empty one is not taken. */
 export function NameField({
-  shape: only,
+  shape,
   onChange,
-  words,
+  words: { details },
 }: {
   shape: SiteShape;
-  onChange: (facts: ShapeFacts) => void;
-  words: { details: { name: string } };
+  onChange: (facts: ShapeFacts) => void | Promise<boolean>;
+  words: { details: { name: string; updated: string } };
 }) {
-  const { details } = words;
-  const [text, setText] = useState(only.name);
-  const [shown, setShown] = useState(only.name);
-  // Undone elsewhere, or renamed.
-  if (shown !== only.name) {
-    setShown(only.name);
-    setText(only.name);
-  }
-  const save = () => {
-    const name = text.trim();
-    if (name === "") setText(only.name);
-    else if (name !== only.name) onChange({ name });
-  };
+  const name = useAsTyped({
+    value: shape.name,
+    read: (typed) => typed.trim() || undefined,
+    onAccept: (next) => onChange({ name: next }),
+  });
   return (
     <Field label={details.name}>
       <Input
         size="sm"
-        value={text}
+        value={name.shown}
+        accepted={name.accepted}
+        acceptedLabel={details.updated}
         onChange={(event) => {
-          setText(event.target.value);
+          name.type(event.target.value);
         }}
-        onBlur={save}
+        onBlur={name.finish}
         onKeyDown={(event) => {
-          if (event.key === "Enter") save();
+          if (event.key === "Enter") name.finish();
         }}
       />
     </Field>

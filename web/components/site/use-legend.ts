@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-const KEY = "solarlayout.guide-closed";
+const KEY = "solarlayout.legend-closed";
 const listeners = new Set<() => void>();
 /** For a browser that keeps nothing: it then lasts as long as the page. */
 let closed = false;
@@ -33,8 +33,10 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** Whether the person closed the message with the next step on the map, which this browser remembers. */
-export function useGuideClosed() {
+const open = (next: boolean) => set(!next);
+
+/** Whether the map's legend shows its list, for a `SiteMap`. This browser remembers it. */
+export function useLegend() {
   const isClosed = useSyncExternalStore(subscribe, read, () => false);
-  return [isClosed, set] as const;
+  return { legendOpen: !isClosed, onLegendOpenChange: open };
 }

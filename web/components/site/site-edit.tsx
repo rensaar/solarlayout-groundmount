@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Info, Trash2 } from "lucide-react";
+import { Info } from "lucide-react";
 import { ToastViewport } from "@rensaar/ui";
 import type { MapPosition } from "@solarlayout/ui/map-base";
 import { type Adding, EditSite } from "@solarlayout/ui/site/edit-site";
@@ -45,44 +45,23 @@ import { projectPath, sitePath } from "@/lib/routes";
 import { ChangeNotes, DiscardDialog } from "./review-notes";
 import { useChanges } from "./use-changes";
 import { useDrawnShape } from "./use-drawn-shape";
-import { useGuideClosed } from "./use-guide-closed";
+import { useLegend } from "./use-legend";
 import { useReview } from "./use-review";
 
 const e = messages.site.edit;
 
-/** The map's words, in which a shape that is left out is a removed obstacle. */
-const MAP_WORDS = {
-  ...messages.site,
-  map: {
-    ...messages.site.map,
-    layers: { ...messages.site.map.layers, leftOut: e.removedLayer },
-    say: {
-      ...messages.site.map.say,
-      use: { ...messages.site.map.say.use, "left-out": e.removedSaid },
-    },
-  },
-  legend: {
-    ...messages.site.legend,
-    use: { ...messages.site.legend.use, "left-out": e.removed },
-  },
-};
-
-/** The words for drawing each form. A point is placed at once, so it has nothing to finish or remove. */
-const drawWords = (kind: ShapeKind) => {
-  const { label, place, stop } = e.draw;
-  if (kind === "point") return { label, place, stop };
-  const { finish, removeLast } = e.draw[kind];
-  return { label, place, stop, finish, removeLast };
+/** The words for drawing a form of this type. A point is placed at once, so it has nothing to finish or remove. */
+const drawWords = (kind: ShapeKind, type: ObstacleType) => {
+  const { noun } = e.draw;
+  const { cancel } = e;
+  if (kind === "point")
+    return { cancel, place: fill(e.draw.point.place, { noun: noun[type] }) };
+  const { place, finish, removeLast } = e.draw[kind];
+  return { cancel, place, finish, removeLast };
 };
 
 /** From this many corners on, the person is asked before the drawing is lost. */
 const ASKS_FROM = 3;
-
-/** What a type is called in the sentence for the next step: a type without a sentence of its own has the one for any obstacle. */
-const pointWords = (
-  words: Record<"other", string> & Partial<Record<ObstacleType, string>>,
-  type: ObstacleType,
-) => words[type] ?? words.other;
 
 /** An obstacle's place among the shapes, and where the person moved it. */
 interface Moved {
@@ -98,10 +77,15 @@ const kindOf = ({ geometry }: SiteShape): ShapeKind =>
       ? "area"
       : "line";
 
-/** A point that the person placed, until its answer is here. */
-interface Waiting {
-  type: ObstacleType;
-  at: MapPosition;
+/** What the person draws: a type, and the form when they chose 1. */
+type Drawn = Adding & { type: ObstacleType };
+
+/** A shape on its way to the draft. */
+interface Sent {
+  /** The person still has it before them. */
+  isShown: () => boolean;
+  added: () => void;
+  failed: () => void;
 }
 
 /**
@@ -113,7 +97,6 @@ export function SiteEdit({
   project,
   review,
   revision,
-  nextRevision,
   obstacleTypes,
   startAt,
 }: {
@@ -121,14 +104,12 @@ export function SiteEdit({
   review: Review;
   /** The revision that the draft started from. */
   revision: number;
-  /** The revision that saving makes. */
-  nextRevision: number;
   /** Each obstacle type with its ways to draw, in the order to list them. */
   obstacleTypes: ObstacleTypeToDraw[];
   /** The plot or obstacle that the person chose on the site, by its place. */
   startAt?: string;
 }) {
-  const { draft, shapes, byId, shapeNow, takesNow, reread } = useReview(review);
+  const { draft, shapes, byId, shapeNow, reread } = useReview(review);
   const changes = useChanges(draft, reread);
   const { change, pending } = changes;
   const router = useRouter();
@@ -139,6 +120,7 @@ export function SiteEdit({
   const [selectedId, setSelectedId] = useState(
     wasRemoved ? undefined : chosen?.id,
   );
+  /** What was just removed, by its place. */
   const [removedId, setRemovedId] = useState(
     wasRemoved ? chosen.id : undefined,
   );
@@ -151,25 +133,30 @@ export function SiteEdit({
   const ref = { projectId: project.id, importId: draft.id };
 
   const [adding, setAdding] = useState<Adding>();
-  const [waiting, setWaiting] = useState<readonly Waiting[]>([]);
-  /** The point placed last in this drawing, while nothing took it away again. */
-  const last = useRef<Waiting>(undefined);
-  /** The last one that was added since the person began. */
-  const [addedId, setAddedId] = useState<string>();
-  const [guideClosed, setGuideClosed] = useGuideClosed();
-  /** The line that was drawn last, while its voltage is asked. */
-  const [askedId, setAskedId] = useState<string>();
+  /** The point that the person placed, until its answer is here. */
+  const [placed, setPlaced] = useState<MapPosition>();
+  /** The same now, for an answer that comes later. */
+  const placedNow = useRef<MapPosition>(undefined);
+  /** What was just added, by its place, and what it was drawn as. */
+  const [added, setAdded] = useState<{ id: string; as: Drawn }>();
   const drawn = useDrawnShape();
+  const legend = useLegend();
   /** The obstacle that is moved or drawn again, by its place. */
   const [redrawingId, setRedrawingId] = useState<string>();
   /** The point that is on its way to another place. */
   const [moved, setMoved] = useState<Moved>();
+  /** The person knows that a drag moves a point: they moved 1, or went on from the message that says so. */
+  const [knowsDrag, setKnowsDrag] = useState(false);
   /** What screen readers hear of a new place or shape, which others see. */
   const [said, setSaid] = useState<string>();
   const selected = selectedId === undefined ? undefined : byId.get(selectedId);
   // An undo may have taken it away.
   const redrawn =
     selected?.redrawable && selected.id === redrawingId ? selected : undefined;
+  const canDrag =
+    selected?.use === "obstacle" &&
+    selected.redrawable === true &&
+    kindOf(selected) === "point";
   const drawnType = redrawn?.obstacleType ?? adding?.type;
   const isDrawing = drawnType !== undefined;
   const waysOf = (type: ObstacleType) =>
@@ -180,9 +167,18 @@ export function SiteEdit({
       waysOf(drawnType)[0]);
   const kind = redrawn ? kindOf(redrawn) : way?.kind;
   const { leave } = useLeaving();
+  const count = drawn.corners.length;
   useUnsaved(
-    drawn.corners.length >= ASKS_FROM && !drawn.isSent
-      ? e.draw.leave
+    drawnType && kind && kind !== "point" && count >= ASKS_FROM && !drawn.isSent
+      ? {
+          ...e.draw.leave,
+          text: redrawn
+            ? fill(e.draw.leave.again, { name: redrawn.name })
+            : fill(e.draw.leave[kind], {
+                noun: e.draw.noun[drawnType],
+                count,
+              }),
+        }
       : undefined,
     drawn.clear,
   );
@@ -198,100 +194,89 @@ export function SiteEdit({
     setRedrawingId(id);
   }
 
+  /** Holds the point that is on its way to the draft, or none. */
+  function hold(at: MapPosition | undefined) {
+    placedNow.current = at;
+    setPlaced(at);
+  }
+
   function add(next: Adding | undefined) {
-    if (next?.type === undefined) last.current = undefined;
     drawn.clear();
+    hold(undefined);
     setAdding(next);
     // The details of the last one make room.
     if (next) setSelectedId(undefined);
-    setAskedId(undefined);
-    setAddedId(undefined);
+    setAdded(undefined);
     setRemovedId(undefined);
   }
 
   function select(id: string | undefined) {
+    if (canDrag) setKnowsDrag(true);
     redraw(undefined);
-    if (id !== undefined) {
-      setAdding(undefined);
-      last.current = undefined;
-    }
-    setAskedId(undefined);
+    hold(undefined);
+    setAdding(undefined);
+    setAdded(undefined);
     setSelectedId(id);
   }
 
-  function place(point: Waiting) {
-    // What comes after the save would be lost.
-    if (saving) return;
-    // The cross stays on what it placed until the map moves.
-    const [lng, lat] = last.current?.at ?? [];
-    if (point.at[0] === lng && point.at[1] === lat) return;
-    last.current = point;
-    // At once: the next click may be on its way.
-    setWaiting((all) => [...all, point]);
-    const answered = () =>
-      setWaiting((all) => all.filter((it) => it !== point));
-    let added: number | undefined;
-    change(
-      async (version) => {
-        const { type, at } = point;
-        const result = await addObstacle({
-          ...ref,
-          version,
-          type,
-          geometry: drawnGeometry("point", [at]),
-        });
-        if (result?.ok) added = result.place;
-        else {
-          answered();
-          if (last.current === point) last.current = undefined;
-        }
-        return result;
-      },
-      () => {
-        answered();
-        setAddedId(String(added));
-      },
-    );
-  }
-
-  /** Adds the line or the area. It stays on the map as it was drawn until the draft has it. */
-  function finish(type: ObstacleType, kind: ShapeKind) {
-    const [first, ...others] = drawn.corners;
-    if (saving || drawn.isSent || first === undefined) return;
-    const shape = drawn.send();
+  /**
+   * Adds what was drawn, which ends the drawing: its details open, with the
+   * way to the next one over the map. It stays on the map as it was drawn
+   * until the draft has it.
+   */
+  function addDrawn(as: Drawn, geometry: Geometry, shape: Sent) {
     let place: number | undefined;
     let addedBefore = 0;
+    /** The person may have gone on to something else. */
+    const end = () => {
+      const isShown = shape.isShown();
+      shape.added();
+      if (isShown) setAdding(undefined);
+      return isShown;
+    };
     change(
       async (version, before) => {
         addedBefore = before.changes?.added ?? 0;
         const result = await addObstacle({
           ...ref,
           version,
-          type,
-          geometry: drawnGeometry(kind, [first, ...others]),
+          type: as.type,
+          geometry,
         });
         if (result?.ok) place = result.place;
         else if (result) shape.failed();
         return result;
       },
       () => {
-        const isShown = shape.isShown();
-        shape.added();
-        // The person may have gone on to something else.
-        if (!isShown || place === undefined) return;
+        if (!end() || place === undefined) return;
         const id = String(place);
-        if (takesNow(place, "line-voltage")) {
-          setAdding(undefined);
-          setSelectedId(id);
-          setAskedId(id);
-        } else setAddedId(id);
+        setSelectedId(id);
+        setAdded({ id, as });
       },
       // The draft says whether it was added.
       (draft) =>
-        (draft.changes?.added ?? 0) > addedBefore
-          ? shape.added()
-          : shape.failed(),
+        (draft.changes?.added ?? 0) > addedBefore ? end() : shape.failed(),
     );
+  }
+
+  function place(as: Drawn, at: MapPosition) {
+    // What comes after the save would be lost, and 1 is on its way already.
+    if (saving || placedNow.current) return;
+    hold(at);
+    const done = () => {
+      if (placedNow.current === at) hold(undefined);
+    };
+    addDrawn(as, drawnGeometry("point", [at]), {
+      isShown: () => placedNow.current === at,
+      added: done,
+      failed: done,
+    });
+  }
+
+  function finish(as: Drawn, kind: ShapeKind) {
+    const [first, ...others] = drawn.corners;
+    if (saving || drawn.isSent || first === undefined) return;
+    addDrawn(as, drawnGeometry(kind, [first, ...others]), drawn.send());
   }
 
   /**
@@ -334,6 +319,7 @@ export function SiteEdit({
     if (saving) return;
     const to = { id: shape.id, at };
     setMoved(to);
+    setKnowsDrag(true);
     reshape(shape, drawnGeometry("point", [at]), () =>
       setMoved((now) => (now === to ? undefined : now)),
     );
@@ -352,12 +338,12 @@ export function SiteEdit({
   }
 
   const movedAt = moved?.id === selectedId ? moved?.at : undefined;
-  /** The points on the map that the draft does not have yet. */
-  const placed = redrawn
-    ? movedAt
-      ? [movedAt]
-      : []
-    : waiting.filter((it) => it.type === drawnType).map((it) => it.at);
+  /** The point on the map that the draft does not have yet. */
+  const pointOnItsWay = redrawn ? movedAt : placed;
+  const points = useMemo(
+    () => (pointOnItsWay ? [pointOnItsWay] : []),
+    [pointOnItsWay],
+  );
 
   function move(
     id: string,
@@ -366,7 +352,6 @@ export function SiteEdit({
   ) {
     if (moving.current.has(id)) return;
     moving.current.add(id);
-    last.current = undefined;
     setRemovedId(undefined);
     change(
       async (version) => {
@@ -381,10 +366,11 @@ export function SiteEdit({
     );
   }
 
-  function describe(facts: ShapeFacts) {
+  async function describe(facts: ShapeFacts) {
     const shape = selectedId === undefined ? undefined : byId.get(selectedId);
-    if (shape === undefined) return;
-    change((version) =>
+    if (shape === undefined) return false;
+    setRemovedId(undefined);
+    return change((version) =>
       describeShape({
         ...ref,
         version,
@@ -422,10 +408,14 @@ export function SiteEdit({
   }
 
   const steps = (step: typeof undoChange) => () => {
-    last.current = undefined;
     setRemovedId(undefined);
     redraw(undefined);
-    change((version) => step({ ...ref, version }));
+    change(async (version, now) =>
+      // A value typed just before leaves nothing to redo.
+      step === redoChange && !now.canRedo
+        ? undefined
+        : step({ ...ref, version }),
+    );
   };
   const types = useMemo(
     () =>
@@ -435,66 +425,114 @@ export function SiteEdit({
       })),
     [obstacleTypes],
   );
-  const asked = askedId === undefined ? undefined : byId.get(askedId);
-
   /** What the person can do next, with a mouse and with the cross. */
-  function guide(): Pick<
+  function guide(
+    type: ObstacleType,
+    kind: ShapeKind,
+  ): Pick<
     NonNullable<SiteMapProps["message"]>,
-    "text" | "textAtCross" | "problem"
+    "text" | "textAtCross" | "textOnFirst" | "problem"
   > {
-    const { choose, point, voltage } = e.draw;
-    if (asked?.use === "obstacle")
-      return {
-        text:
-          asked.voltage === undefined
-            ? fill(voltage.ask, { name: asked.name })
-            : fill(voltage.given, { voltage: asked.voltage }),
-      };
-    if (drawnType === undefined || kind === undefined) return { text: choose };
-    if (kind !== "point" && drawn.corners.length > 0) {
-      const words = e.draw[kind];
+    const noun = e.draw.noun[type];
+    if (kind !== "point" && count > 0) {
+      const { next, nextAtCross, nextOrFinish } = e.draw[kind];
+      const { crossesItself, onFirst } = e.draw.area;
       if (drawn.problem === "crosses-itself")
-        return { text: e.draw.area.crossesItself, problem: true };
+        return { text: crossesItself, problem: true };
       return drawn.finish !== undefined &&
         drawn.problem !== "closing-line-crosses"
-        ? { text: words.nextOrFinish, textAtCross: words.placeOrFinish }
-        : { text: words.next, textAtCross: words.nextAtCross };
+        ? {
+            text: nextOrFinish,
+            textAtCross: nextAtCross,
+            textOnFirst: fill(onFirst, { noun }),
+          }
+        : { text: next, textAtCross: nextAtCross };
     }
-    if (redrawn) {
-      const { name } = redrawn;
-      const { point: one, line, area } = e.redraw;
-      if (kind === "point")
-        return {
-          text: fill(one.next, { name }),
-          textAtCross: fill(one.nextAtCross, { name }),
-        };
-      const words = kind === "line" ? line : area;
-      return {
-        text: fill(words.first, { name }),
-        textAtCross: fill(words.firstAtCross, { name }),
-      };
+    const about = { noun, name: redrawn?.name ?? "" };
+    if (kind === "point") {
+      const { next, nextAtCross } = redrawn ? e.redraw.point : e.draw.point;
+      return { text: fill(next, about), textAtCross: fill(nextAtCross, about) };
     }
-    // An undo takes it away again.
-    const added = addedId === undefined ? undefined : byId.get(addedId);
-    if (added?.use === "obstacle") {
-      const words = e.draw[kind];
-      return {
-        text: fill(words.added, { name: added.name }),
-        textAtCross: fill(words.addedAtCross, { name: added.name }),
-      };
-    }
-    if (kind === "point")
-      return {
-        text: pointWords(point.next, drawnType),
-        textAtCross: pointWords(point.nextAtCross, drawnType),
-      };
-    const words = e.draw[kind];
-    return { text: words.first, textAtCross: words.firstAtCross };
+    const { first, firstAtCross } = redrawn ? e.redraw[kind] : e.draw[kind];
+    return { text: fill(first, about), textAtCross: fill(firstAtCross, about) };
   }
 
-  const hasCorners = drawn.corners.length > 0;
+  const changed = draft.changes ?? NO_CHANGES;
+  // An undo takes it away again.
+  const newest = added && byId.get(added.id);
   const removed = removedId === undefined ? undefined : byId.get(removedId);
-  const { added, removed: gone, corrected } = draft.changes ?? NO_CHANGES;
+  /** It was the last change. After a reload of the page it may not be. */
+  const canUndoRemoval =
+    draft.canUndo &&
+    (removedId !== startAt || (changed.removed === 1 && changed.added === 0));
+  const nounOf = ({ obstacleType = "other" }: SiteShape) =>
+    e.draw.noun[obstacleType];
+  /** What the map says: the step of a drawing, what was just done, or what can be done. */
+  const message: SiteMapProps["message"] =
+    selected && movedAt
+      ? {
+          text: fill(e.redraw.point.moving, { noun: nounOf(selected) }),
+          icon: Info,
+          busy: true,
+        }
+      : drawnType && kind
+        ? { ...guide(drawnType, kind), icon: Info }
+        : added && newest?.use === "obstacle"
+          ? {
+              text: fill(e.draw.added, { name: newest.name }),
+              icon: Info,
+              actions: [
+                {
+                  label: fill(e.draw.another, {
+                    noun: e.draw.noun[added.as.type],
+                  }),
+                  onClick: () => add(added.as),
+                  primary: true,
+                },
+              ],
+              close: {
+                label: e.hideMessage,
+                onClose: () => setAdded(undefined),
+              },
+            }
+          : selected && canDrag && !knowsDrag
+            ? {
+                text: fill(e.redraw.point.drag, { noun: nounOf(selected) }),
+                icon: Info,
+                close: {
+                  label: e.hideMessage,
+                  onClose: () => setKnowsDrag(true),
+                },
+              }
+            : {
+                text:
+                  removed?.use === "left-out"
+                    ? fill(e.removedMessage, { name: removed.name })
+                    : undefined,
+                icon: Info,
+                actions: canUndoRemoval
+                  ? [
+                      {
+                        label: messages.site.wizard.undo,
+                        onClick: () => {
+                          steps(undoChange)();
+                          map.current?.focus();
+                        },
+                      },
+                    ]
+                  : [],
+                close: {
+                  label: e.hideMessage,
+                  onClose: () => setRemovedId(undefined),
+                },
+              };
+
+  /** A removed obstacle is gone from the map. */
+  const onMap = useMemo(
+    () => shapes.filter(({ use }) => use !== "left-out"),
+    [shapes],
+  );
+  const hasCorners = count > 0;
 
   return (
     <>
@@ -509,33 +547,32 @@ export function SiteEdit({
         onRedo={draft.canRedo && !hasCorners ? steps(redoChange) : undefined}
         onDiscard={() => setDiscarding(true)}
         shapes={shapes}
+        area={draft.areaOfPlots?.value}
         selectedId={selectedId}
         onSelect={(id) => leave(() => select(id))}
         types={types}
         adding={adding}
         onAdding={(next) => leave(() => add(next))}
-        asks={asked !== undefined}
         onRedraw={redraw}
         redrawing={redrawn !== undefined}
         onShow={(id) => map.current?.zoomTo([id])}
         onChange={describe}
         onRemove={(id) => {
           setSelectedId(undefined);
-          setAskedId(undefined);
           move(id, removeObstacle, () => setRemovedId(id));
         }}
         onBringBack={(id) => move(id, bringBackObstacle)}
-        changes={added + gone + corrected}
-        nextRevision={nextRevision}
+        changed={changed.added + changed.removed + changed.corrected > 0}
         onSave={() => leave(save)}
         saving={saving}
         pending={pending}
         map={
           <SiteMap
-            words={MAP_WORDS}
+            {...legend}
+            words={messages.site}
             className="h-full"
             mapRef={map}
-            shapes={shapes}
+            shapes={onMap}
             selectedIds={selectedId === undefined ? [] : [selectedId]}
             onSelectedIdsChange={(ids) => select(ids[0])}
             drawing={
@@ -543,33 +580,31 @@ export function SiteEdit({
               kind && {
                 form: kind,
                 obstacleType: drawnType,
-                corners: kind === "point" ? placed : drawn.corners,
+                corners: kind === "point" ? points : drawn.corners,
                 onCornersChange: (all) => {
                   if (saving) return;
                   if (kind !== "point") {
-                    setAddedId(undefined);
                     drawn.change(drawnType, kind, all);
                     return;
                   }
                   const at = all.at(-1);
                   if (!at) return;
-                  if (!redrawn) place({ type: drawnType, at });
+                  if (!redrawn) place({ ...adding, type: drawnType }, at);
                   // A second click comes too late to change the first.
                   else if (!movedAt) moveTo(redrawn, at);
                 },
                 problem: drawn.problem === "crosses-itself",
                 finish: drawn.finish,
                 onFinish: () =>
-                  redrawn ? finishAgain(redrawn) : finish(drawnType, kind),
+                  redrawn
+                    ? finishAgain(redrawn)
+                    : finish({ ...adding, type: drawnType }, kind),
                 onStop: () =>
                   leave(() => (redrawn ? redraw(undefined) : add(undefined))),
                 circle: redrawn
                   ? redrawn.canopyWidth
                   : way?.starts.canopyWidth?.value,
-                words:
-                  redrawn && kind === "point"
-                    ? { ...drawWords(kind), stop: e.redraw.cancelMove }
-                    : drawWords(kind),
+                words: drawWords(kind, drawnType),
               }
             }
             movable={
@@ -583,30 +618,7 @@ export function SiteEdit({
             }
             announcement={said}
             tools={false}
-            message={
-              adding || asked || redrawn
-                ? {
-                    ...guide(),
-                    icon: Info,
-                    closeLabel: e.hideMessage,
-                    onClose: () => setGuideClosed(true),
-                    closed: guideClosed
-                      ? {
-                          showLabel: e.showMessage,
-                          onShow: () => setGuideClosed(false),
-                        }
-                      : undefined,
-                  }
-                : {
-                    text:
-                      removed?.use === "left-out"
-                        ? fill(e.removedMessage, { name: removed.name })
-                        : undefined,
-                    icon: Trash2,
-                    closeLabel: e.hideMessage,
-                    onClose: () => setRemovedId(undefined),
-                  }
-            }
+            message={message}
             imagery={siteImagery}
             toasts={<ToastViewport within="map" />}
           />

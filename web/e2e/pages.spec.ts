@@ -703,7 +703,7 @@ test("an obstacle removed from the site can be brought back until it is saved", 
     page.getByText(fill(edit.removedMessage, { name: "TL" })),
   ).toBeVisible();
   const save = page.getByRole("button", {
-    name: fill(edit.save, { revision: 2 }),
+    name: edit.save,
   });
   const remove = page.getByRole("button", {
     name: fill(edit.removeOne, { name: "TL" }),
@@ -711,8 +711,23 @@ test("an obstacle removed from the site can be brought back until it is saved", 
   await expect(save).toBeEnabled();
   await expectAccessible(page);
 
+  // It is brought back from the list of the removed.
+  const group = (name: string) =>
+    page.getByRole("button", { name: new RegExp(`^${name} \\d`) });
+  await group(edit.removed).click();
   await page
     .getByRole("button", { name: fill(edit.bringBackOne, { name: "TL" }) })
+    .click();
+  await group(edit.groups.lines).click();
+  await expect(remove).toBeVisible();
+  await expect(save).toBeDisabled();
+
+  // Or at once, from the message.
+  await remove.click();
+  // The bar has an Undo too.
+  await page
+    .getByRole("button", { name: messages.site.wizard.undo })
+    .last()
     .click();
   await expect(remove).toBeVisible();
   await expect(save).toBeDisabled();
@@ -739,29 +754,31 @@ test("a tree is on the site once the draft has it, also when an answer is lost",
   await discardDraft(id);
   await startEdit(id);
   await page.goto(`/projects/${id}/imports/${id.replace("prj_", "simp_")}`);
-  const { edit, shape } = messages.site;
-  const { point } = edit.draw;
+  const { details, edit, shape } = messages.site;
+  const { draw } = edit;
+  const noun = draw.noun.tree;
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
   const tree = (n: number) =>
     page.getByRole("button", { name: new RegExp(`^Tree ${String(n)}`) });
-  await page.getByRole("button", { name: edit.add.start }).press("Enter");
-  await page.getByRole("button", { name: shape.type.tree }).press("Enter");
+  const place = button(fill(draw.point.place, { noun }));
+  await button(edit.add.start).press("Enter");
+  await button(shape.type.tree).press("Enter");
   await expect(page.getByRole("application")).toBeFocused();
-  await expect(page.getByText(point.nextAtCross.tree)).toBeVisible();
-  // Until the map is here there is nothing to place on.
-  await page.getByRole("button", { name: edit.draw.place }).waitFor();
-  await page.keyboard.press("Enter");
   await expect(
-    page.getByText(fill(point.addedAtCross, { name: "Tree 1" })),
+    page.getByText(fill(draw.point.nextAtCross, { noun })),
   ).toBeVisible();
-  await expect(tree(1)).toBeVisible();
+  // Until the map is here there is nothing to place on.
+  await place.waitFor();
   await expectAccessible(page);
-  // The cross is still on the tree: until the map moves, Enter adds nothing.
   await page.keyboard.press("Enter");
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("Enter");
-  await expect(tree(2)).toBeVisible();
-  await expect(tree(3)).toHaveCount(0);
-  await page.keyboard.press("ArrowRight");
+  // It is added, and adding ends: its details are open.
+  await expect(
+    page.getByText(fill(draw.added, { name: "Tree 1" })),
+  ).toBeVisible();
+  await expect(page.getByLabel(details.name)).toHaveValue("Tree 1");
+  await expect(place).toHaveCount(0);
+  await expectAccessible(page);
 
   /** The next request to change something fails, before or after it did its work. */
   const lose = (done: boolean) =>
@@ -773,25 +790,23 @@ test("a tree is on the site once the draft has it, also when an answer is lost",
       },
       { times: 1 },
     );
-  const lost = page.getByRole("heading", {
-    name: messages.notDone.unknown.title,
-  });
-  for (const [done, trees] of [
-    [true, 3],
-    [false, 3],
-  ] as const) {
-    await lose(done);
-    await page.keyboard.press("Enter");
-    await expect(lost).toBeVisible();
-    await page.getByRole("button", { name: messages.notDone.stay }).click();
-    await expect(tree(trees)).toBeVisible();
-    await expect(tree(trees + 1)).toHaveCount(0);
+  await button(fill(draw.another, { noun })).press("Enter");
+  for (const done of [false, true]) {
+    await place.waitFor();
     await page.getByRole("application").focus();
     await page.keyboard.press("ArrowRight");
+    await lose(done);
+    await page.keyboard.press("Enter");
+    await button(messages.notDone.stay).click();
+    // Not added, it can be placed again.
+    await expect(place).toHaveCount(done ? 0 : 1);
   }
-  await expect(
-    page.getByRole("button", { name: fill(edit.save, { revision: 2 }) }),
-  ).toBeEnabled();
+  await page
+    .getByRole("button", { name: new RegExp(`^${edit.groups.trees} \\d`) })
+    .press("Enter");
+  await expect(tree(2)).toBeVisible();
+  await expect(tree(3)).toHaveCount(0);
+  await expect(button(edit.save)).toBeEnabled();
 });
 
 test("saving waits for a tree on its way, and saves nothing when that one is lost", async ({
@@ -803,13 +818,17 @@ test("saving waits for a tree on its way, and saves nothing when that one is los
   await startEdit(id);
   await page.goto(`/projects/${id}/imports/${id.replace("prj_", "simp_")}`);
   const { edit, shape } = messages.site;
-  const save = page.getByRole("button", {
-    name: fill(edit.save, { revision: 2 }),
-  });
-  await page.getByRole("button", { name: edit.add.start }).press("Enter");
-  await page.getByRole("button", { name: shape.type.tree }).press("Enter");
-  await page.getByRole("button", { name: edit.draw.place }).waitFor();
+  const { draw } = edit;
+  const noun = draw.noun.tree;
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const save = button(edit.save);
+  const place = button(fill(draw.point.place, { noun }));
+  await button(edit.add.start).press("Enter");
+  await button(shape.type.tree).press("Enter");
+  await place.waitFor();
   await page.keyboard.press("Enter");
+  await button(fill(draw.another, { noun })).click();
   await expect(save).toBeEnabled();
 
   /** Places a tree and saves while its answer is held back, then lets it go on or be lost. */
@@ -824,6 +843,7 @@ test("saving waits for a tree on its way, and saves nothing when that one is los
       },
       { times: 1 },
     );
+    await place.waitFor();
     await page.getByRole("application").focus();
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Enter");
@@ -834,7 +854,7 @@ test("saving waits for a tree on its way, and saves nothing when that one is los
   await expect(
     page.getByRole("heading", { name: messages.notDone.unknown.title }),
   ).toBeVisible();
-  await page.getByRole("button", { name: messages.notDone.stay }).click();
+  await button(messages.notDone.stay).click();
   await expect(save).toBeEnabled();
   await expect(page).toHaveURL(/\/imports\//);
 
@@ -855,18 +875,17 @@ test("an area is finished once the API can use it, and is not lost without a que
   await discardDraft(id);
   await startEdit(id);
   await page.goto(`/projects/${id}/imports/${id.replace("prj_", "simp_")}`);
-  const { edit, shape } = messages.site;
-  const { area, leave, stop } = edit.draw;
+  const { details, edit, shape } = messages.site;
+  const { area, leave } = edit.draw;
   const button = (name: string) => page.getByRole("button", { name });
   const finish = button(area.finish);
-  const pond = page.getByRole("button", { name: /^Pond 1/ });
   const place = async (...keys: string[]) => {
     for (const key of keys) await page.keyboard.press(key);
     await page.keyboard.press("Enter");
   };
   await button(edit.add.start).press("Enter");
   await button(shape.type["water-body"]).press("Enter");
-  await button(edit.draw.place).waitFor();
+  await button(area.place).waitFor();
   await place();
   await place("ArrowRight");
   await expect(button(area.removeLast)).toBeVisible();
@@ -883,16 +902,19 @@ test("an area is finished once the API can use it, and is not lost without a que
 
   // A way out asks, and staying keeps the corners.
   const question = page.getByRole("dialog", { name: leave.title });
-  for (const out of [stop, edit.back]) {
+  for (const out of [edit.cancel, edit.back]) {
     await button(out).click();
-    await question.getByRole("button", { name: messages.leave.stay }).click();
+    await question.getByRole("button", { name: leave.stay }).click();
     await expect(question).toBeHidden();
     await expect(finish).toBeEnabled();
   }
+  // While a corner stands it is what can be undone.
+  const undo = button(messages.site.wizard.undo);
+  await expect(undo).toBeDisabled();
 
   // Without an answer the draft says whether it was added.
-  for (const done of [false, true]) {
-    await page.route(
+  const lost = (done: boolean) =>
+    page.route(
       "**/imports/*",
       async (route) => {
         if (done) await route.fetch();
@@ -900,22 +922,14 @@ test("an area is finished once the API can use it, and is not lost without a que
       },
       { times: 1 },
     );
-    await finish.click();
-    await button(messages.notDone.stay).click();
-    await expect(pond).toHaveCount(done ? 1 : 0);
-    await expect(finish).toHaveCount(done ? 0 : 1);
-  }
-  // While a corner stands it is what can be undone, and then the change is.
-  const undo = button(messages.site.wizard.undo);
+  await lost(false);
+  await finish.click();
+  await button(messages.notDone.stay).click();
+  await expect(finish).toBeEnabled();
+  await finish.click();
+  await expect(page.getByLabel(details.name)).toHaveValue("Pond 1");
+  await expect(finish).toHaveCount(0);
   await expect(undo).toBeEnabled();
-  await page.getByRole("application").focus();
-  await place("ArrowUp");
-  await expect(undo).toBeDisabled();
-  await page.keyboard.press("Escape");
-  await expect(undo).toBeEnabled();
-  // Nothing is drawn now, so nothing is asked.
-  await button(stop).click();
-  await expect(button(edit.add.another)).toBeVisible();
 });
 
 // Without an answer the draft says whether the obstacle has its new shape.
@@ -928,7 +942,7 @@ test("an obstacle added by hand keeps its shape until the draft has the new one"
   await startEdit(id);
   await page.goto(`/projects/${id}/imports/${id.replace("prj_", "simp_")}`);
   const { edit, shape } = messages.site;
-  const { draw, redraw } = edit;
+  const { cancel, draw, redraw } = edit;
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   const place = async (...keys: string[]) => {
@@ -947,9 +961,8 @@ test("an obstacle added by hand keeps its shape until the draft has the new one"
     );
   await button(edit.add.start).press("Enter");
   await button(shape.type.tree).press("Enter");
-  await button(draw.place).waitFor();
+  await button(fill(draw.point.place, { noun: draw.noun.tree })).waitFor();
   await place();
-  await page.getByRole("button", { name: /^Tree 1/ }).click();
 
   await button(redraw.move).press("Enter");
   await expect(
@@ -960,20 +973,22 @@ test("an obstacle added by hand keeps its shape until the draft has the new one"
     await lose(done);
     await place("ArrowRight");
     await button(messages.notDone.stay).click();
-    await expect(button(redraw.cancelMove)).toHaveCount(done ? 0 : 1);
+    await expect(button(cancel)).toHaveCount(done ? 0 : 1);
     await page.getByRole("application").focus();
   }
   await expect(button(redraw.move)).toBeVisible();
 
   await button(edit.all).click();
-  await button(edit.add.another).click();
-  await button(shape.type["water-body"]).press("Enter");
+  await button(edit.add.start).click();
+  // Its name goes on with an example.
+  await page
+    .getByRole("button", { name: shape.type["water-body"] })
+    .press("Enter");
   const finish = button(draw.area.finish);
   await place("ArrowRight");
   await place("ArrowRight");
   await place("ArrowDown");
   await finish.click();
-  await page.getByRole("button", { name: /^Pond 1/ }).click();
   await button(redraw.again).press("Enter");
   await place("ArrowRight");
   await place("ArrowRight");
@@ -983,51 +998,11 @@ test("an obstacle added by hand keeps its shape until the draft has the new one"
   await button(edit.all).click();
   await page
     .getByRole("dialog", { name: draw.leave.title })
-    .getByRole("button", { name: messages.leave.stay })
+    .getByRole("button", { name: draw.leave.stay })
     .click();
   await finish.click();
   await expect(button(redraw.again)).toBeVisible();
   await expect(finish).toHaveCount(0);
-});
-
-test("a transmission line that was drawn asks for its voltage", async ({
-  page,
-}) => {
-  await signInAsTestUser(page);
-  const id = ownProject();
-  await discardDraft(id);
-  await startEdit(id);
-  await page.goto(`/projects/${id}/imports/${id.replace("prj_", "simp_")}`);
-  const { details, edit, shape } = messages.site;
-  const button = (name: string) => page.getByRole("button", { name });
-  await button(edit.add.start).press("Enter");
-  await button(shape.type["transmission-line"]).press("Enter");
-  await button(edit.draw.place).waitFor();
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("Enter");
-  await button(edit.draw.line.finish).click();
-  await expect(
-    page.getByText(fill(edit.draw.voltage.ask, { name: "Line 1" })),
-  ).toBeVisible();
-  await expect(page.getByLabel(details.voltage)).toBeVisible();
-  await expectAccessible(page);
-  await button(edit.add.another).click();
-  await expect(button(shape.type["transmission-line"])).toBeVisible();
-
-  // Removing it ends the question, and says so.
-  await button(edit.all).click();
-  await button(edit.add.another).click();
-  await button(shape.type["transmission-line"]).press("Enter");
-  await button(edit.draw.place).waitFor();
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("Enter");
-  await button(edit.draw.line.finish).click();
-  await page.getByRole("button", { name: edit.remove, exact: true }).click();
-  await expect(
-    page.getByText(fill(edit.removedMessage, { name: "Line 1" })),
-  ).toBeVisible();
 });
 
 test("Edit site fits the width @layout", async ({ page }) => {
@@ -1039,9 +1014,9 @@ test("Edit site fits the width @layout", async ({ page }) => {
   const { edit } = messages.site;
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(edit.title);
   await expect(page.getByRole("application")).toBeInViewport({ ratio: 1 });
-  await expect(
-    page.getByRole("button", { name: fill(edit.save, { revision: 2 }) }),
-  ).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: edit.save })).toBeInViewport({
+    ratio: 1,
+  });
   await expectNoSidewaysScroll(page);
 });
 

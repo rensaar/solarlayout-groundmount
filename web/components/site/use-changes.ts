@@ -46,8 +46,8 @@ export function useChanges(
     failedBefore: number,
     done?: (passed: number) => void,
     lost?: (now: SiteImport) => void,
-  ) {
-    if (ended.current) return;
+  ): Promise<boolean> {
+    if (ended.current) return false;
     const result = await step(
       latest.current.version,
       latest.current,
@@ -60,11 +60,11 @@ export function useChanges(
       // may be in a draft that changed meanwhile: the draft says which.
       latest.current = (await reread()) ?? latest.current;
       if (!result) lost?.(latest.current);
-      return;
+      return false;
     }
     if ("left" in result) {
       ended.current = true;
-      return;
+      return true;
     }
     latest.current = result.import;
     await reread(result.import);
@@ -73,17 +73,18 @@ export function useChanges(
     startTransition(() =>
       done?.(passed.reduce((sum, it) => sum + it.count, 0)),
     );
+    return true;
   }
 
   return {
     /** A change is on its way. */
     pending: waiting > 0,
-    /** [done] runs once the page has the draft as the change left it, with how many shapes it passed over. [lost] runs when it gave no answer, once the draft was read again. */
+    /** [done] runs once the page has the draft as the change left it, with how many shapes it passed over. [lost] runs when it gave no answer, once the draft was read again. The answer says whether it came through. */
     change(
       step: Change,
       done?: (passed: number) => void,
       lost?: (now: SiteImport) => void,
-    ) {
+    ): Promise<boolean> {
       // What the page says of an older change ends with a new one. A change
       // that only had to wait clears nothing, so no message goes unread.
       setFailure(undefined);
@@ -94,8 +95,10 @@ export function useChanges(
         .then(() => run(step, failedBefore, done, lost))
         .finally(() => setWaiting((n) => n - 1));
       // A change that failed does not stop the ones after it.
-      queue.current = turn.catch(() => undefined);
-      startTransition(() => opensPage(turn));
+      const cameThrough = turn.catch(() => false);
+      queue.current = cameThrough.then(() => undefined);
+      startTransition(() => opensPage(turn.then(() => undefined)));
+      return cameThrough;
     },
     failure,
     setFailure,

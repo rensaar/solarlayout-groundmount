@@ -1,121 +1,87 @@
-import { type ComponentProps, useState } from "react";
+import type { ComponentProps } from "react";
 import { Info } from "lucide-react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import { MapMessage } from "../../src/map-base";
+import { fill } from "../../src/lib/words";
 import preview from "../../.storybook/preview";
 import { atMobile } from "../viewports";
 import { words } from "../words";
 
-const { draw, hideMessage, showMessage } = words.edit;
-const { area } = draw;
+const { cancel, draw, hideMessage } = words.edit;
+const { area, noun } = draw;
 
-/** Keeps whether the messages are closed, as an app would. */
-function Example({
-  closed: closedAtFirst,
-  onClose,
-  ...props
-}: ComponentProps<typeof MapMessage>) {
-  const [closed, setClosed] = useState(closedAtFirst !== undefined);
+const finish = { label: area.finish, onClick: fn(), primary: true };
+const removeLast = { label: area.removeLast, onClick: fn() };
+const leave = { label: cancel, onClick: fn() };
+
+/** The map's surface. */
+function Example(props: ComponentProps<typeof MapMessage>) {
   return (
     <div className="@container/map relative h-dvh bg-map-ground map-surface">
-      <MapMessage
-        {...props}
-        onClose={() => {
-          setClosed(true);
-          onClose();
-        }}
-        closed={
-          closed
-            ? { showLabel: showMessage, onShow: () => setClosed(false) }
-            : undefined
-        }
-      />
+      <MapMessage {...props} />
     </div>
   );
 }
 
-/** What a person can do next on a map. */
+/** What a person can do now on a map, with the buttons for it. */
 const meta = preview.meta({
   title: "Map/Message",
   component: MapMessage,
   args: {
     text: area.nextOrFinish,
     icon: Info,
-    closeLabel: hideMessage,
-    onClose: () => undefined,
+    actions: [finish, removeLast, leave],
   },
   render: (args) => <Example {...args} />,
 });
 
 export const NextStep = meta.story({ tags: ["in-dark"] });
 
-/** On a narrow map it is as wide as the map, less a margin. */
-export const OnAPhone = meta.story({ globals: atMobile, tags: ["!test"] });
+/** With the cross on a phone it is where thumbs are, and the button that places keeps its spot. */
+export const OnAPhone = meta.story({
+  globals: atMobile,
+  tags: ["!test"],
+  args: {
+    text: area.nextAtCross,
+    actions: [
+      { label: area.place, onClick: fn(), primary: true },
+      { ...finish, primary: false },
+      removeLast,
+      leave,
+    ],
+    repeats: true,
+    docked: true,
+  },
+});
 
-/** It cannot be closed, as the drawing cannot be finished. */
+/** The drawing cannot be finished, only put right. */
 export const Problem = meta.story({
   tags: ["in-dark"],
-  args: { text: area.crossesItself, problem: true },
-});
-
-/** The person closed the messages, and a button brings them back. */
-export const Closed = meta.story({
-  tags: ["in-dark"],
-  args: { closed: { showLabel: showMessage, onShow: () => undefined } },
-});
-
-/** Goes from step to step as a drawing does. */
-function Steps() {
-  const [problem, setProblem] = useState(false);
-  return (
-    <>
-      <Example
-        text={problem ? area.crossesItself : area.nextOrFinish}
-        problem={problem}
-        icon={Info}
-        closeLabel={hideMessage}
-        onClose={() => undefined}
-      />
-      <button
-        type="button"
-        className="absolute bottom-3 left-3"
-        onClick={() => setProblem(!problem)}
-      >
-        {area.removeLast}
-      </button>
-    </>
-  );
-}
-
-/** Closed, each step is still read out, and a problem shows until it is fixed. */
-export const Closing = meta.story({
-  render: () => <Steps />,
+  args: {
+    text: area.crossesItself,
+    problem: true,
+    actions: [{ ...finish, disabled: true }, removeLast, leave],
+  },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
-    const close = () => c.queryByRole("button", { name: hideMessage });
-    const show = () => c.queryByRole("button", { name: showMessage });
-    const change = c.getByRole("button", { name: area.removeLast });
-
-    close()?.focus();
-    await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(show()).toHaveFocus());
-    await expect(c.getByRole("status")).toHaveTextContent(area.nextOrFinish);
-
-    await userEvent.click(change);
     await expect(c.getByRole("alert")).toHaveTextContent(area.crossesItself);
-    // Read out only, a message is 1 px wide.
-    await expect(
-      c.getByRole("alert").getBoundingClientRect().width,
-    ).toBeGreaterThan(1);
-    await expect(close()).toBeNull();
-    await expect(show()).toBeNull();
+    await expect(c.getByRole("button", { name: area.finish })).toBeDisabled();
+    await userEvent.click(c.getByRole("button", { name: area.removeLast }));
+    await expect(removeLast.onClick).toHaveBeenCalledOnce();
+  },
+});
 
-    await userEvent.click(change);
-    await expect(c.getByRole("alert")).toBeEmptyDOMElement();
-    await expect(show()).toBeVisible();
-
-    show()?.focus();
-    await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(close()).toHaveFocus());
+/** Nothing is in progress, so it can be closed. */
+export const Done = meta.story({
+  args: {
+    text: fill(draw.added, { name: "Tree 1" }),
+    actions: [
+      {
+        label: fill(draw.another, { noun: noun.tree }),
+        onClick: fn(),
+        primary: true,
+      },
+    ],
+    close: { label: hideMessage, onClose: fn() },
   },
 });

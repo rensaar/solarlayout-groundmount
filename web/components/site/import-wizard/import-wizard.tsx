@@ -20,6 +20,7 @@ import { messages } from "@/lib/messages";
 import { projectPath } from "@/lib/routes";
 import { ChangeNotes, DiscardDialog } from "../review-notes";
 import { useChanges } from "../use-changes";
+import { useLegend } from "../use-legend";
 import { useReview } from "../use-review";
 import type { Stage, Wizard } from "./stage";
 import { useBoundary } from "./use-boundary";
@@ -57,6 +58,7 @@ export function ImportWizard({
   );
   const [said, setSaid] = useState<{ text: string; undo: () => void }>();
   const [discarding, setDiscarding] = useState(false);
+  const legend = useLegend();
   const steps = stepsOf(draft.progress ?? first);
   const at = currentStep(steps, chosen);
   const ref = { projectId, importId: draft.id };
@@ -153,7 +155,11 @@ export function ImportWizard({
         onUndo={draft.canUndo ? undo : undefined}
         onRedo={
           draft.canRedo
-            ? () => change((version) => redoChange({ ...ref, version }))
+            ? () =>
+                change(async (version, now) =>
+                  // A value typed just before leaves nothing to redo.
+                  now.canRedo ? redoChange({ ...ref, version }) : undefined,
+                )
             : undefined
         }
         onDiscard={() => setDiscarding(true)}
@@ -162,6 +168,7 @@ export function ImportWizard({
         pending={changes.pending}
         map={
           <SiteMap
+            {...legend}
             words={words}
             className="h-full"
             mapRef={map}
