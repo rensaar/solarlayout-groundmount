@@ -402,15 +402,17 @@ test("an import with a type missing asks for it on the last step", async ({
   const { edit, shape, wizard } = messages.site;
   const { reason, type } = wizard.changes;
   const save = page.getByRole("button", { name: edit.save, exact: true });
+  // Scoped to main: while the page streams, Next.js holds a hidden copy.
+  const main = page.getByRole("main");
   await expect(save).toBeDisabled();
-  await expect(page.getByText(plural(2, reason["no-type"]))).toBeVisible();
+  await expect(main.getByText(plural(2, reason["no-type"]))).toBeVisible();
   await expectAccessible(page);
 
   // The contract's 2 shapes, each asked for its type in its own row.
   const typeOf = (name: string) =>
     page.getByLabel(fill(type.label, { name }), { exact: true });
   await typeOf("TL").selectOption({ label: shape.type["transmission-line"] });
-  await expect(page.getByText(plural(1, reason["no-type"]))).toBeVisible();
+  await expect(main.getByText(plural(1, reason["no-type"]))).toBeVisible();
   await typeOf("P5").selectOption({ label: shape.type.building });
   await expect(save).toBeEnabled();
 });
