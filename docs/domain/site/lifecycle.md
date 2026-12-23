@@ -10,13 +10,13 @@ How a site import and a site move from state to state, what moves them, and what
 
 ## Site import
 
-Status: Agreed, 22 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 stateDiagram-v2
   direction LR
   [*] --> Draft : import a file, or edit the current revision
-  Draft --> Draft : accept a suggested outline, mark shapes, join points, resolve a defect, undo a repair, answer a match, check the obstacles, add, redraw or remove an obstacle, undo or redo a change
+  Draft --> Draft : accept a suggested outline, mark shapes, join points, resolve a defect, undo a repair, change a match, check the obstacles, add, redraw or remove an obstacle, undo or redo a change
   Draft --> Confirmed : confirm
   Draft --> Discarded : discard, or remove the site
   Confirmed --> [*]
@@ -30,11 +30,11 @@ stateDiagram-v2
   end note
 ```
 
-| State     | What is allowed                                                                                                                                                                                                   | What is refused                                                                                                                                                                                                                                                                                             |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Draft     | Accept a suggested outline, mark shapes, join points, resolve a defect, undo a repair, answer a proposed match, say that the obstacles are checked, undo the last change, redo an undone change, confirm, discard | Confirm, while a defect is open in a used shape, an obstacle has no type, a proposed match has no answer, there is no plot, or the site has a newer revision than the draft started from. Undo, when there is no change left to undo. Redo, when nothing was undone, or the user made a new change after it |
-| Confirmed | Read                                                                                                                                                                                                              | Any change. It is the record of where the revision came from.                                                                                                                                                                                                                                               |
-| Discarded | Read                                                                                                                                                                                                              | Any change                                                                                                                                                                                                                                                                                                  |
+| State     | What is allowed                                                                                                                                                                                          | What is refused                                                                                                                                                                                                                                                             |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Draft     | Accept a suggested outline, mark shapes, join points, resolve a defect, undo a repair, change a match, say that the obstacles are checked, undo the last change, redo an undone change, confirm, discard | Confirm, while a defect is open in a used shape, an obstacle has no type, there is no plot, or the site has a newer revision than the draft started from. Undo, when there is no change left to undo. Redo, when nothing was undone, or the user made a new change after it |
+| Confirmed | Read                                                                                                                                                                                                     | Any change. It is the record of where the revision came from.                                                                                                                                                                                                               |
+| Discarded | Read                                                                                                                                                                                                     | Any change                                                                                                                                                                                                                                                                  |
 
 A file that cannot be read, or that holds no usable shape, is rejected when it arrives and makes no draft (Q10). A file with survey points only does make a draft (Q29).
 
@@ -47,6 +47,8 @@ In a draft from a file, the obstacles that were added by hand and are on the new
 Undo reverses the last change, as often as needed, and Redo brings it back until the user makes a new change (Q78). Confirming and discarding are not undone.
 
 Shapes that are not marked do not stop the confirmation. They are left out, and the user sees how many before confirming (Q26).
+
+A draft from a corrected file starts with its matches, its suggested plots and its suggested obstacles taken (A106, A111). The user checks what changes, and can change a match or leave a shape out. A draft of different land starts as a first import does (A109).
 
 ## Site
 
@@ -74,7 +76,7 @@ stateDiagram-v2
 | Active  | Confirm a draft into a new revision, read each revision, remove the site | A change to an existing revision. Removing the site once a design uses one of its revisions (Q86, A93), or while its project is archived (A76). |
 | Removed | Nothing. It answers "not found", and its record is kept (A92).           | Reading it, a new revision, bringing it back                                                                                                    |
 
-- A change to an existing site also goes through a draft (A8). In phase 5 there are 2 ways. Importing a file again can change the shapes: the review shows what changed against the current revision, and the user confirms which plots are corrections of existing ones (Q24). Editing the current revision without a file changes names and obstacle facts (Q36), and adds, changes and removes obstacles (Q87).
+- A change to an existing site also goes through a draft (A8). In phase 5 there are 2 ways. Importing a file again can change the shapes: the review shows what changed against the current revision, with each plot that is a correction of an existing one matched by the import (Q24, A106). The user can change a match. Editing the current revision without a file changes names and obstacle facts (Q36), and adds, changes and removes obstacles (Q87).
 - Removing asks first, because it cannot be undone. A draft that is open is discarded with the site (A79). The project then has no current site, and its next import makes a new one at revision 1 (A77).
 - A draft that is confirmed at the same moment as its site is removed is refused, or is confirmed first and removed with the site.
 - A site records no state for archiving. It follows its project (A76): while the project is archived, the site and its revisions can be read and nothing can change, a draft included. After a restore, the work continues. Once the project is deleted, its site is not found either. The site and its revisions are kept in each case. See [Project's lifecycle](../project/lifecycle.md).

@@ -88,10 +88,10 @@ sequenceDiagram
 
 ## Import again while a design uses the site
 
-Status: Agreed, 22 Dec 2026, Arun Patra
+Status: Proposed
 
 - **Trigger:** an engineer uploads a corrected file for a project that has a site.
-- **Outcome:** the site has a new revision, in which a corrected plot keeps its ID. A design that pins the earlier revision does not change.
+- **Outcome:** the site has a new revision, in which a corrected plot keeps its ID, after 1 check. A design that pins the earlier revision does not change.
 
 ```mermaid
 sequenceDiagram
@@ -107,21 +107,27 @@ sequenceDiagram
   UC->>Rev: read revision 1
   Rev-->>UC: its plots and obstacles
   UC->>Imp: start a draft from revision 1
-  Imp->>Imp: match and mark identical shapes, propose 1 shape for each other plot and obstacle,<br/>keep the obstacles added by hand that are on the new land
-  Imp-->>Engineer: what is added, removed, corrected and unchanged,<br/>and the pieces of each plot that is split
-  loop until each proposed match has an answer
-    alt the same land, corrected
-      Engineer->>UC: confirm "Plot 2, corrected"
+  Imp->>Imp: take each clear match and mark its shape,<br/>keep the obstacles added by hand that are on the new land
+  alt no plot matches
+    Imp-->>Engineer: it is different land
+    Note over Engineer,Imp: The steps of a first import follow, as in the first flow.
+  else at least 1 plot matches
+    Imp->>Imp: take the suggested plots, then the suggested obstacles
+  end
+  Imp-->>Engineer: what is corrected, added and removed, by name, with the old and the new area of a plot,<br/>how many shapes are left out, and which obstacles added by hand are kept or dropped
+  opt a match is wrong
+    alt another shape is the plot or obstacle
+      Engineer->>UC: choose the other shape
       UC->>Imp: confirmMatch(shape)
-    else a split plot
-        Engineer->>UC: choose the piece that stays "Plot 2"
-        UC->>Imp: confirmMatch(shape)
-    else other land
-      Engineer->>UC: mark the shape as a new plot
+    else the shape is new
+      Engineer->>UC: say that it is new
       UC->>Imp: markAsNew(shape)
     end
   end
-  Imp-->>Engineer: how many shapes are left out, which plots are removed,<br/>which obstacles added by hand are kept, and how many are dropped
+  opt an added plot or obstacle does not belong to the site
+    Engineer->>UC: leave it out
+    UC->>Imp: mark(shape, left out)
+  end
   opt a kept obstacle is no longer there
     Engineer->>UC: remove it
     UC->>Imp: removeObstacle(obstacle)
@@ -141,18 +147,20 @@ sequenceDiagram
   Note over Des: moves only when the user asks
 ```
 
-| Step    | Rule checked                                                                                                                                                                                                                                                    | Comes from                   |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| 5       | An identical shape matches automatically, and starts marked with its name and facts. Any other match is only proposed, an area only when it, or the pieces of a split plot together, cover at least half of the current one, and an ID goes to at most 1 shape. | Q24, Q31, Q38, Q39, Q65, Q67 |
-| 6       | The engineer sees what changed against the current revision.                                                                                                                                                                                                    | DDD review, Q24              |
-| 7 to 12 | The engineer decides whether a shape is the same land or a new plot, and which piece of a split plot keeps the ID. A confirmed shape is marked, with its name and facts.                                                                                        | Q24, Q31, Q38                |
-| 5, 13   | An obstacle added by hand is kept when it is on the new land, and dropped when it is not, without a question. It is worked out again when the plots change.                                                                                                     | Q88, A80, A91                |
-| 13      | No plot disappears without the engineer seeing it.                                                                                                                                                                                                              | DDD review, Q26              |
-| 14, 15  | The engineer can remove a kept obstacle. Undo brings it back.                                                                                                                                                                                                   | A83, Q78                     |
-| 18      | A draft from an older revision cannot be confirmed.                                                                                                                                                                                                             | DDD review, ADR 031          |
-| 19      | The next revision is the current number plus 1.                                                                                                                                                                                                                 | DDD review, B4               |
-| 20      | A plot or an obstacle keeps its ID when it is identical or its match is confirmed.                                                                                                                                                                              | Q24, DDD review              |
-| 24      | A revision never changes, and the design keeps the one it pins.                                                                                                                                                                                                 | B4, B5, Q25                  |
+| Step    | Rule checked                                                                                                                                                                                                                                                                                         | Comes from                               |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| 5       | An identical shape matches. Otherwise the likeliest shape is taken, an area only when it, or the pieces of a split plot together, cover at least half of the current one, and a line or a point only within 10 m. An ID goes to at most 1 shape. A matched shape is marked, with its name and facts. | Q24, Q31, Q38, Q39, Q65, Q67, A106, A112 |
+| 5       | An obstacle added by hand is kept when it is on the new land, and dropped when it is not, without a question. It is worked out again when the plots change.                                                                                                                                          | Q88, A80, A91                            |
+| 6       | It is different land when no plot matches.                                                                                                                                                                                                                                                           | A109, A116                               |
+| 7       | A match comes before a suggested outline, so 2 plots that touch stay 2.                                                                                                                                                                                                                              | A111, A113                               |
+| 8       | The engineer sees what changed against the current revision. No plot disappears without the engineer seeing it.                                                                                                                                                                                      | DDD review, Q24, Q26, A108               |
+| 9 to 12 | The engineer can change a match. The shape that loses it is new, with its name from the file.                                                                                                                                                                                                        | A107, A114                               |
+| 13, 14  | The engineer can leave out each plot and obstacle.                                                                                                                                                                                                                                                   | A111                                     |
+| 15, 16  | The engineer can remove a kept obstacle. Undo brings it back.                                                                                                                                                                                                                                        | A83, Q78                                 |
+| 19      | A draft from an older revision cannot be confirmed.                                                                                                                                                                                                                                                  | DDD review, ADR 031                      |
+| 20      | The next revision is the current number plus 1.                                                                                                                                                                                                                                                      | DDD review, B4                           |
+| 21      | A plot or an obstacle keeps its ID when a shape is matched with it.                                                                                                                                                                                                                                  | Q24, A106                                |
+| 25      | A revision never changes, and the design keeps the one it pins.                                                                                                                                                                                                                                      | B4, B5, Q25                              |
 
 Detailed Design arrives in phase 7. Until then nothing pins a revision, and this flow shows what Site must already guarantee.
 

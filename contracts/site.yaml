@@ -169,7 +169,7 @@ paths:
         - site-imports
       summary: Start a site import
       description: >-
-        Starts a draft to review, from 1 of 2 things. From an uploaded KML or KMZ file: the file must be an upload of the tenant's (POST /v1/sites/uploads), and 1 that cannot be read, or that holds no point, line or area, makes no draft. When the project has a site, the file's shapes are matched with its plots and obstacles. From the site's current revision, without a file: names and obstacle facts can then change, and obstacles can be added, redrawn and removed by hand, but no plot changes, and a project without a site gets 404. A project has at most 1 change in progress (ADR 043), so while it has a draft, a second is refused with 409. The response is a summary; the shapes have their own addresses. Needs site:manage.
+        Starts a draft to review, from 1 of 2 things. From an uploaded KML or KMZ file: the file must be an upload of the tenant's (POST /v1/sites/uploads), and 1 that cannot be read, or that holds no point, line or area, makes no draft. When the project has a site, the file's shapes are matched with its plots and obstacles, and each clear match is taken (A106). When at least 1 plot matches, the suggested plots and obstacles are taken too, so that only the check is left (A111). From the site's current revision, without a file: names and obstacle facts can then change, and obstacles can be added, redrawn and removed by hand, but no plot changes, and a project without a site gets 404. A project has at most 1 change in progress (ADR 043), so while it has a draft, a second is refused with 409. The response is a summary; the shapes have their own addresses. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IdempotencyKey"
       requestBody:
@@ -1005,7 +1005,7 @@ paths:
         - site-imports
       summary: List what an import changes
       description: >-
-        What confirming the import does to each plot and obstacle of the revision it started from, in 1 read: first those of that revision, then the added ones in the file's order. A proposed match counts as a correction until it is answered. Empty for a project that had no site. A kind limits it to the changes of that kind, such as the plots and obstacles that the readiness's removed notice counts. A client reads them again after a change. Sent compressed to a client that accepts gzip. Needs site:read.
+        What confirming the import does to each plot and obstacle of the revision it started from, in 1 read: first those of that revision, then the added ones in the file's order. A matched shape that differs counts as a correction. Empty for a project that had no site. A kind limits it to the changes of that kind, such as the plots and obstacles that the readiness's removed notice counts. A client reads them again after a change. Sent compressed to a client that accepts gzip. Needs site:read.
       parameters:
         - name: kind
           in: query
@@ -1030,6 +1030,12 @@ paths:
                     place: 1
                     corrected:
                       - shape
+                    areaBefore:
+                      value: 121400
+                      unit: m2
+                    areaAfter:
+                      value: 118250
+                      unit: m2
                   - kind: removed
                     mark: obstacle
                     name: Farm road
@@ -1065,7 +1071,7 @@ paths:
         - site-imports
       summary: List the shapes that may be a plot or obstacle
       description: >-
-        The draft's shapes that may be a plot or obstacle of the revision that the import started from, whether or not 1 was proposed. An area is proposed only when it covers at least half of the plot or obstacle, or is the largest piece of a plot whose pieces cover at least half of it together (Q65, Q67). For an area, the shapes that share more than 1 m² of land with it, each with how much of it they cover, largest first. For an obstacle that is a line or a point, the shapes of the same kind within 10 m, each with its distance, nearest first; between 2 lines, the largest distance counts (Q39). The user chooses 1 of them with confirm-match. Every other shape of the draft is listed apart, with why it cannot be chosen (A38). A plot or obstacle that the revision does not have is not found. Needs site:read.
+        The draft's shapes that may be a plot or obstacle of the revision that the import started from, whether or not 1 is matched with it. An area is matched by the import only when it covers at least half of the plot or obstacle, or is the largest piece of a plot whose pieces cover at least half of it together (Q65, Q67). For an area, the shapes that share more than 1 m² of land with it, each with how much of it they cover, largest first. For an obstacle that is a line or a point, the shapes of the same kind within 10 m, each with its distance, nearest first; between 2 lines, the largest distance counts (Q39). The user chooses 1 of them with confirm-match. Every other shape of the draft is listed apart, with why it cannot be chosen (A38). A plot or obstacle that the revision does not have is not found. Needs site:read.
       responses:
         "200":
           description: The shapes to choose from.
@@ -2037,7 +2043,7 @@ paths:
         - site-review
       summary: Confirm a match
       description: >-
-        Says that the shape is this plot or obstacle of the site's current revision, so that it keeps its ID. It may be another than the 1 proposed, if it is among the match candidates: an obstacle takes only a shape of its own form, so its type always fits. The shape is marked as what it is there, with its name and facts, and another shape that was matched with it no longer is. The response is the import's new summary. Needs site:manage.
+        Changes a match: says that the shape is this plot or obstacle of the site's current revision, so that it keeps its ID (A107). It may be any of the match candidates: an obstacle takes only a shape of its own form, so its type always fits. The shape is marked as what it is there, with its name and facts, and another shape that was matched with it is new, as mark-as-new makes it. All of this is 1 change to undo. The response is the import's new summary. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IfMatch"
       requestBody:
@@ -2187,7 +2193,7 @@ paths:
         - site-review
       summary: Mark a matched shape as new
       description: >-
-        Says that the shape is not the plot or obstacle it was matched with, but a new one. The response is the import's new summary. Needs site:manage.
+        Changes a match: says that the shape is not the plot or obstacle it was matched with, but a new one. It takes its name from the file, and an obstacle takes the type that its name stands for, or has none yet. The import takes no other match for that plot or obstacle (A114). This is 1 change to undo. The response is the import's new summary. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IfMatch"
       responses:
@@ -4373,8 +4379,9 @@ components:
         - plot_01kc7v2m3n4p5q6r7s8t9v0w1z
     MatchState:
       type: string
+      deprecated: true
       description: >-
-        How sure a match is. An identical shape matched by itself; a proposed match waits for the user's answer; a confirmed match is the user's answer.
+        Goes with the build of A106: no match waits for an answer, and the changes say whether a plot or obstacle is corrected. Until then: an identical shape matched by itself; a proposed match waits for the user's answer; a confirmed match is the user's answer.
       enum:
         - identical
         - proposed
@@ -4402,8 +4409,9 @@ components:
           $ref: "#/components/schemas/IfNew"
     IfNew:
       type: string
+      deprecated: true
       description: >-
-        What happens to the plot or obstacle that the site has now when the user says that the shape is not it, but a new one. It is removed, or, when it is an obstacle added by hand, it is kept when it is on the new land and dropped when it is not (Q88). One that the user removed stays removed. Worked out again when the plots change. Present only for a match that waits for an answer, and absent while the draft has no plot.
+        Goes with the build of A106: the user changes a match, sees the result and can undo it. Until then: what happens to the plot or obstacle that the site has now when the user says that the shape is not it, but a new one. It is removed, or, when it is an obstacle added by hand, it is kept when it is on the new land and dropped when it is not (Q88). One that the user removed stays removed. Worked out again when the plots change. Present only for a match that waits for an answer, and absent while the draft has no plot.
       enum:
         - removed
         - kept
@@ -4583,6 +4591,12 @@ components:
           description: What is different about it. Empty unless it is corrected.
           items:
             $ref: "#/components/schemas/Correction"
+        areaBefore:
+          description: For a plot whose shape is corrected, its area in the revision that the import started from (A108). Absent for any other change.
+          $ref: "./shared.yaml#/components/schemas/Area"
+        areaAfter:
+          description: The area of that plot after the change. Absent while its boundary has an open defect.
+          $ref: "./shared.yaml#/components/schemas/Area"
     SiteChanges:
       type: object
       description: >-
@@ -5043,7 +5057,7 @@ components:
           description: How much of the plot's land it covers, from 0 to 1.
         matched:
           type: boolean
-          description: Whether it is the piece that is proposed or confirmed as the plot. Exactly 1 is.
+          description: Whether it is the piece that is matched with the plot. Exactly 1 is.
         mark:
           description: What it is marked as. Absent when it is not marked.
           $ref: "#/components/schemas/Mark"
@@ -5105,6 +5119,9 @@ components:
           format: int32
           minimum: 1
           description: The site's current revision when the import started. Absent for a project that had no site.
+        differentLand:
+          type: boolean
+          description: Whether no plot of the file matched a plot of the current revision when the import started. The review then has the steps of a first import (A109). It stays the same for the draft (A116). Absent for a project that had no site, and for a draft that started from the current revision.
         state:
           $ref: "#/components/schemas/ImportState"
         source:
@@ -5248,7 +5265,7 @@ components:
           type: integer
           format: int32
           minimum: 0
-          description: How many questions wait for the user. A question is an open defect in an obstacle, or a proposed match without an answer, also the 1 that a joined outline gets when it is accepted.
+          description: How many questions wait for the user. A question is an open defect in an obstacle (A62, A106).
         questionsAnswered:
           type: integer
           format: int32
@@ -6004,7 +6021,8 @@ components:
             $ref: "#/components/schemas/ObstacleId"
     ProblemKind:
       type: string
-      description: Why a draft cannot be confirmed yet.
+      description: >-
+        Why a draft cannot be confirmed yet. The value unanswered-match goes with the build of A106, because no match waits for an answer.
       enum:
         - open-defect
         - no-type
