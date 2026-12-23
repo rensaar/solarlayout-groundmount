@@ -86,17 +86,17 @@ Press **Change points**. The joined plot is left out and its 12 points are selec
 
 ## 11. A corrected file
 
-In a new project, import `synthetic-corrected-before.kml`. Mark **Plot 1** and **Plot 2** as plots. Mark **TL** as an obstacle, with the type **Transmission line** and a voltage of 220 kV. Confirm: revision 1.
+In a new project, import `synthetic-corrected-before.kml`. Press **Accept 2 as plots**, **Accept 1 obstacle**, then **Save**: revision 1, with **Plot 1**, **Plot 2** and the transmission line **TL**.
 
-On the site page, open **Change site**, press **Replace with a new file** and drop `synthetic-corrected-after.kml`. **Plot 1** is identical and starts marked as before. **Plot 2** and **TL** show **Match to answer**.
+On the project page, open **Change site**, press **Replace with a new file** and drop `synthetic-corrected-after.kml`. The import has 1 screen, **Check the changes**, as the backend matches each plot and obstacle itself ([ADR 053](../adr/053-the-import-takes-clear-matches.md)). It shows the total area, now 23.2 ha and before 24.0 ha, and each group closed with its count:
 
-Select **TL**: **Proposed: TL, corrected.** It lies within 5 m of the current TL, as the file moves it about 5 m east. Press **Choose another**: the tag on **TL** says **TL · 5 m**, and on each plot **an area, and TL is a line**. Press **Cancel**, then **Confirm match**: TL is marked as an obstacle, with its type and voltage kept.
+- **Corrected**, 2: **Plot 2**, **Now 11.2 ha, was 12.0 ha**, and **TL**, **Shape changed**. The file moves TL about 5 m east. Press **Plot 2**: the map shows its old and its new outline, and **Matched with** names its shape in the file, or **None**.
+- **Not changed**, 1: **Plot 1**.
+- **Good to know**, 1: **TL · Voltage not known**.
 
-Select **Plot 2**: **Proposed: Plot 2, corrected.** It overlaps the current Plot 2 by 93%.
+Set **Matched with** for **Plot 2** to **None**. The plot goes to **Removed** and its shape to **Added**. Press **Undo**: Plot 2 is corrected again. Then press **Save**. The project page opens and says **The site is now at revision 2**.
 
-Press **Choose another**. The map's status chip says **Choose the shape that replaces Plot 2**, with **Cancel**. The current Plot 2 shows dash-dot, labelled **Plot 2 now**. Each row in the list carries its tag after the name: **Plot 2 · 93%** for the candidate, and **Plot 1 · shares no land with Plot 2** and **TL · shares no land with Plot 2** for the others. The tag repeats the name, as the map needs it (library finding 15). Pick **Plot 2** in the list: it is marked as a plot, matched.
-
-Confirm the import. The **Revisions** tab lists **Revision 2**, **Current**, with `synthetic-corrected-after.kml`, and **Revision 1** with `synthetic-corrected-before.kml`, each with its date, who added it, and a button to download the original file.
+The **Revisions** tab lists **Revision 2**, **Current**, with `synthetic-corrected-after.kml`, and **Revision 1** with `synthetic-corrected-before.kml`, each with its date, who added it, and a button to download the original file.
 
 ```bash
 docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select p.revision, p.name, p.id, round(p.area_m2) area_m2 from site_plot p join site_revision r on r.site_id = p.site_id and r.number = p.revision where r.file_name like '"'"'synthetic-corrected%'"'"' order by p.name, p.revision"'
@@ -108,7 +108,7 @@ Each plot has the same ID in both revisions. Plot 2's area changes from `119999`
 docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select revision, id, obstacle_kind, line_voltage_v, round(ST_X(ST_StartPoint(shape))::numeric, 8) lon from site_obstacle where name = '"'"'TL'"'"' order by site_id, revision"'
 ```
 
-TL has the same ID, `TRANSMISSION_LINE` and a voltage of `220000` V in both revisions. Its start moves from `75.00594353` to `75.00599306`.
+TL has the same ID and `TRANSMISSION_LINE` in both revisions, and no voltage, as nobody gave one. Its start moves from `75.00594353` to `75.00599306`.
 
 ### Edit the site without a file
 
@@ -126,15 +126,15 @@ On the site page, open **Change site** and press **Edit site**, then go back wit
 
 Import `synthetic-corrected-after.kml` again and leave its review with **Back**. On the project page, open **Change site** and press **Remove site**. The question says how many revisions stay in the record, and that the import in review, `synthetic-corrected-after.kml`, is discarded. Press **Remove site**: a message says **Site removed**, and the project page has **Add the site** again. The site, its revisions and its imports stay in the database, with the site `REMOVED` ([ADR 049](../adr/049-a-site-can-be-removed.md)). A new import makes a new site, at revision 1.
 
-### A match moved from another plot
+### Another shape for a plot
 
-In a new project, import `synthetic-moved-match-before.kml`: 2 plots that share half their land. Mark both as plots and confirm. Then import `synthetic-moved-match-after.kml`. **Plot 1** is identical and starts matched; **Plot 2** shows **Match to answer**, with 95%.
+In a new project, import `synthetic-moved-match-before.kml`: 2 plots that share half their land. Its outline is 1 plot, joined from both. Press **Accept 1 as a plot**, **Continue without obstacles**, then **Save**. Replace it with `synthetic-moved-match-after.kml`: **Corrected**, 1, **Now 6.9 ha, was 6.7 ha**.
 
-Select **Plot 2** and press **Choose another**. Plot 1's row says **Plot 1 · 50% · matched to Plot 1**: choosing it moves its match. Pick it. The shape that was Plot 1 becomes **Plot 2**, and the other shape is not marked. **Nothing stops the confirmation**.
+Press the plot. **Matched with** offers its joined shape first, then **Plot 1**, **Plot 2** and **None**. Choose **Plot 1**: the plot is **Now 4.5 ha, was 6.7 ha**, and keeps its ID. **Undo** takes the joined shape again.
 
-Above the map, switch **Use** to **Changes**. The legend says **Corrected 1** and **Removed 1**: Plot 1 has no shape now, and confirming would remove it. Its outline lies under Plot 2's, so the map shows Plot 2's label over it. The legend also counts the shape not marked as **Unchanged** (library finding 17).
+### Something to fix
 
-Press **Confirm import**. The dialog says **Confirming removes 1 plot or obstacle of the current revision**, as the import's readiness counts it (Q55). Good to know does not list it yet (library finding 18). Press **Cancel**, then discard the import.
+When a boundary in the new file is open or crosses itself, **To fix** comes first, and is open. Its row opens the question that puts it right, as in steps 8 and 9, and the answer leads back to the changes.
 
 ## 12. On a phone
 
