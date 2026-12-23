@@ -11,6 +11,23 @@ import { duration } from "@rensaar/tokens";
 
 const PAUSE = Number.parseFloat(duration["duration-accept"]);
 
+/**
+ * The same action, once what is typed in a box is taken. On an iPhone, a tap on
+ * a button leaves the focus in the box, so the action would go out first.
+ */
+export function afterTyping(act: () => void): () => void;
+export function afterTyping(
+  act: (() => void) | undefined,
+): (() => void) | undefined;
+export function afterTyping(act: (() => void) | undefined) {
+  if (!act) return undefined;
+  return () => {
+    const box = document.activeElement;
+    if (box instanceof HTMLInputElement) box.blur();
+    act();
+  };
+}
+
 export interface AsTyped<T> {
   /** What the draft has. */
   value: T;

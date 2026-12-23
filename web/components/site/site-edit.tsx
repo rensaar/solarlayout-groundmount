@@ -410,7 +410,12 @@ export function SiteEdit({
   const steps = (step: typeof undoChange) => () => {
     setRemovedId(undefined);
     redraw(undefined);
-    change((version) => step({ ...ref, version }));
+    change(async (version, now) =>
+      // A value typed just before leaves nothing to redo.
+      step === redoChange && !now.canRedo
+        ? undefined
+        : step({ ...ref, version }),
+    );
   };
   const types = useMemo(
     () =>

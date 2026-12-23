@@ -29,6 +29,7 @@ import { useReviewSize } from "../review-layout/use-review-size";
 import { NameField } from "../shape-details/NameField";
 import type { ShapeFacts } from "../shape-details/obstacle-facts";
 import { ObstacleFacts } from "../shape-details/ObstacleFacts";
+import { afterTyping } from "../shape-details/use-as-typed";
 import type { SiteShape } from "../site-map";
 import { RecordFacts } from "../site-summary/RecordFacts";
 import { formOf } from "../site-summary/RecordHead";
@@ -364,7 +365,9 @@ export function EditSite({
                   onShow={onShow}
                   onChange={onChange}
                   onRemove={(id) => {
-                    act(id, onRemove);
+                    afterTyping(() => {
+                      act(id, onRemove);
+                    })();
                   }}
                   words={words}
                 />

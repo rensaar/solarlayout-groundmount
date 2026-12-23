@@ -155,7 +155,11 @@ export function ImportWizard({
         onUndo={draft.canUndo ? undo : undefined}
         onRedo={
           draft.canRedo
-            ? () => change((version) => redoChange({ ...ref, version }))
+            ? () =>
+                change(async (version, now) =>
+                  // A value typed just before leaves nothing to redo.
+                  now.canRedo ? redoChange({ ...ref, version }) : undefined,
+                )
             : undefined
         }
         onDiscard={() => setDiscarding(true)}

@@ -188,11 +188,16 @@ export function useObstacles(w: Wizard): Stage & {
           }}
         >
           {isByHand ? (
-            <NameField shape={shape} onChange={describe} words={words} />
+            <NameField
+              key={`name-${shape.id}`}
+              shape={shape}
+              onChange={describe}
+              words={words}
+            />
           ) : null}
           <ObstacleFacts
             brief
-            key={shape.id}
+            key={`facts-${shape.id}`}
             words={words}
             shapes={[shape]}
             onChange={describe}

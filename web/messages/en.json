@@ -720,7 +720,7 @@
           }
         },
         "how": {
-          "point": "Its details can be changed after.",
+          "point": "You can change its details later.",
           "line": "Draw it on the map, point by point.",
           "area": "Draw it on the map, corner by corner."
         }
