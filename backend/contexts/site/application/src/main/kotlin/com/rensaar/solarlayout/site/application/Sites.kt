@@ -57,9 +57,11 @@ class ConfirmSiteImport(
         addingSiteTo: (ProjectId) -> Unit,
     ): SiteOverview {
         val now = ports.clock.now()
+        // Read before the draft: a query after it costs far more (ReviewBasis).
+        val setbacks = stores.setbackRules()
         val draft = stores.imports.at(ref)
         val site = stores.sites.ofProject(draft.projectId)
-        val (confirmed, land) = draft.confirm(site?.currentRevision, now)
+        val (confirmed, land) = draft.confirm(site?.currentRevision, setbacks, now)
         val stored = stores.imports.replace(confirmed, actor.userId)
         val overview =
             if (site == null) {

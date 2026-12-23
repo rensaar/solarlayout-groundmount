@@ -9,6 +9,7 @@ import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.SiteSuggestions
+import com.rensaar.solarlayout.site.domain.reviewed
 
 /**
  * What an import is reviewed against: the project's [site], the revision that
@@ -53,4 +54,10 @@ internal fun SiteStores.importWithBasis(id: SiteImportId): Pair<SiteImport, Revi
     val import = imports.find(id)
     if (basis == null || import == null) throw NotFound("site import $id")
     return import to basis
+}
+
+/** As [importWithBasis], with only the obstacles added by hand that the import keeps or the user removed (Q88). */
+internal fun SiteStores.reviewedWithBasis(id: SiteImportId): Pair<SiteImport, ReviewBasis> {
+    val (import, basis) = importWithBasis(id)
+    return import.reviewed(basis.setbacks).import to basis
 }

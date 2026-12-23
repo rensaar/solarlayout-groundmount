@@ -126,3 +126,9 @@ fun SiteImport.mark(
 
 /** The draft shape at [place]. */
 operator fun SiteImport.get(place: Int) = shapes.single { it.place == place }
+
+/** Confirms the draft with the default setbacks. */
+fun SiteImport.confirm(
+    currentRevision: Int?,
+    at: Instant,
+) = confirm(currentRevision, SetbackRules(Setbacks.table), at)

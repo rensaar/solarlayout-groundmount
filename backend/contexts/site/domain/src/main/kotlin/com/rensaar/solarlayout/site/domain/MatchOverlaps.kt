@@ -107,7 +107,7 @@ private fun <T> List<DraftShape>.measured(
 fun SiteImport.matchCandidates(
     id: LandId,
     current: SiteRevision,
-): MatchCandidates? = if (id in current.landIds) MatchOverlaps(current).choices(id, shapes) else null
+): MatchCandidates? = if (id in current.landIds) MatchOverlaps(current).choices(id, ownShapes) else null
 
 /**
  * How alike a draft shape and a plot or obstacle of the [current] revision

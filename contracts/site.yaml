@@ -5131,6 +5131,11 @@ components:
           description: Each plot that holds shapes without a mark, in the file's order. They are left out unless the user marks them. It does not stop a confirmation. The shapes list and the facts take the place as insidePlot, to show those shapes.
           items:
             $ref: "#/components/schemas/ShapesInside"
+        droppedObstacles:
+          type: integer
+          format: int32
+          minimum: 0
+          description: In an import from a file, how many obstacles added by hand are left out because they are not on the new land. Worked out again when the plots change. Absent while the draft has no plot, and in a draft that started from the current revision.
         suggestedOutlines:
           type: integer
           format: int32

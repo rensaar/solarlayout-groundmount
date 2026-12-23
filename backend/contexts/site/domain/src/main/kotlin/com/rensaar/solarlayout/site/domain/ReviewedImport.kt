@@ -1,0 +1,43 @@
+package com.rensaar.solarlayout.site.domain
+
+/**
+ * An import as the user reviews it. Of the obstacles added by hand in the
+ * revision that it started from, the [import] holds the kept ones and those
+ * that the user removed, and [droppedObstacles] says how many are not on the
+ * new land (Q88, A83). It is null while there is no plot, and for a draft
+ * without a file, which drops none.
+ */
+data class ReviewedImport(
+    val import: SiteImport,
+    val droppedObstacles: Int?,
+)
+
+/**
+ * Finds which obstacles added by hand this import from a file keeps: those
+ * near a plot, by the [rules] for a suggested obstacle (A80). A shape of the
+ * file that is the same obstacle, or that waits for the user to say so, stands
+ * in its place (A82, A90).
+ *
+ * The draft stores each of them and never which are kept, so this is right
+ * after each change of the plots, and after Undo and Redo (A91). It grows as
+ * [NearbyLand] does.
+ */
+fun SiteImport.reviewed(rules: SetbackRules): ReviewedImport {
+    val carried = shapes.filter(::isCarriedOver)
+    if (source.editedFrom != null) return ReviewedImport(this, null)
+    val inFile = ownShapes.filter { it.landId != null || it.awaitsAnswer }.mapNotNull { it.match?.id }.toSet()
+    val (removed, others) = carried.filter { it.match?.id !in inFile }.partition(::isRemoved)
+    val plots = nearbyPlots(rules)
+    val kept = others.filter { plots?.isNear(it.shape) == true }
+    val shown = (kept + removed).map { it.place }.toSet()
+    return ReviewedImport(
+        import = copy(shapes = shapes.filter { !isCarriedOver(it) || it.place in shown }),
+        droppedObstacles = plots?.let { others.size - kept.size },
+    )
+}
+
+/** Whether this is an obstacle added by hand that an import from a file holds beside the shapes of the file. */
+internal fun SiteImport.isCarriedOver(shape: DraftShape) = source.editedFrom == null && shape.origin == Origin.BY_HAND
+
+/** The shapes without the obstacles added by hand that an import from a file holds beside them. */
+val SiteImport.ownShapes: List<DraftShape> get() = shapes.filterNot(::isCarriedOver)
