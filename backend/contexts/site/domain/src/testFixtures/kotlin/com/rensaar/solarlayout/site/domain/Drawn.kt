@@ -135,6 +135,13 @@ fun SiteImport.confirmMatch(
     current: SiteRevision,
 ) = confirmMatch(place, id, current, Drawn.starting, Drawn.now)
 
+fun SiteImport.resolve(
+    place: Int,
+    resolution: Resolution,
+    current: SiteRevision?,
+    at: Instant,
+) = resolve(place, resolution, current, Drawn.starting, at)
+
 fun SiteImport.markAsNew(place: Int) = markAsNew(place, Drawn.starting, Drawn.now)
 
 /** The draft shape at [place]. */

@@ -21,6 +21,31 @@ internal fun SiteImport.takingSuggested(
 }
 
 /**
+ * The draft of a corrected file after the user fixed the area at [place]: when
+ * that is new land, the outline that it is now a part of, or the area alone,
+ * becomes a plot by the same rules as at the start. It brings in no other land,
+ * and what the user said or marked stays (A121).
+ */
+internal fun SiteImport.takingFixed(
+    place: Int,
+    found: List<FoundOutline>,
+    suggestions: SiteSuggestions,
+    names: DefaultNames,
+): SiteImport {
+    val outline = found.firstOrNull { place in it.outline.places }
+    if (outline == null || shapeAt(place).mark != null) return this
+    return copy(shapes = PlotsToTake(this, suggestions, names).takenWith(place, outline))
+}
+
+/** The shapes that the user marked, named, described, joined or matched. A fix alone says nothing about the land. */
+private val SiteImport.saidByUser: Set<Int>
+    get() =
+        changes
+            .filter { !it.isUndone && it.action != UserAction.RESOLVE && it.action != UserAction.UNDO_REPAIR }
+            .flatMap { change -> change.shapes.map { it.place } + change.added.map { it.place } }
+            .toSet()
+
+/**
  * Finds the plots that a corrected file adds to those that the [import] has
  * matched. An outline without a matched plot is new land. One that holds
  * matched plots gives its other areas, when those plots cover at least half of
@@ -39,7 +64,48 @@ private class PlotsToTake(
 
     fun takenFrom(found: List<FoundOutline>): List<DraftShape> {
         val land = suggestions.landOf(import).toSet()
-        val plots = found.filter { it.outline in land }.flatMap(::plotsOf)
+        return adding(found.filter { it.outline in land }.flatMap(::plotsOf))
+    }
+
+    /**
+     * The shapes with the area at [place] as a plot, or the [outline] that it
+     * is a part of. New plots inside that outline are then a part of it. If the
+     * user said something about 1 of its areas, the area at [place] stays alone.
+     */
+    fun takenWith(
+        place: Int,
+        outline: FoundOutline,
+    ): List<DraftShape> {
+        val taken = plotsWith(place, outline).firstOrNull { it.place == place || place in it.joinedFrom }
+        if (taken == null || outline.outline !in suggestions.landOf(import)) return shapes
+        return adding(listOf(taken)).replacing(Enclosure(checkNotNull(taken.plotShape)), taken.place)
+    }
+
+    private fun plotsWith(
+        place: Int,
+        outline: FoundOutline,
+    ): List<DraftShape> {
+        val land = Enclosure(outline.shape)
+        val inside = shapes.filter { it.mark == Mark.PLOT && land.holds(it.shape) }
+        val said = import.saidByUser
+        val isFree = (inside.map { it.place } + outline.outline.places).none(said::contains)
+        val isMatched = inside.any { it.landId is PlotId }
+        return if (isFree || isMatched) plotsOf(outline) else listOfNotNull(alone(place, inside))
+    }
+
+    /** The area at [place] as a plot, unless a plot [inside] the outline would be the same land (A113). */
+    private fun alone(
+        place: Int,
+        inside: List<DraftShape>,
+    ): DraftShape? {
+        val area = byPlace.getValue(place).markedAs(Mark.PLOT)
+        val land = area.plotShape?.let(::Enclosure) ?: return null
+        return area.named(free).takeIf { plot ->
+            suggestions.typeOf(plot) == null && inside.none { land.holds(it.shape) }
+        }
+    }
+
+    private fun adding(plots: List<DraftShape>): List<DraftShape> {
         val (known, joined) = plots.partition { it.place in byPlace }
         return shapes.with(known) + joined.mapIndexed { i, plot -> plot.copy(place = shapes.size + i + 1) }
     }

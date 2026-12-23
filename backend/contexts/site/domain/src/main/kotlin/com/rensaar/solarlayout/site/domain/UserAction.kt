@@ -76,22 +76,22 @@ internal fun SiteImport.changeShapes(
 
 /**
  * The draft with another boundary for the shape at [place], matched again.
- * When the file draws it as an area, the outlines are found again (A55).
+ * When the file draws it as an area, the outlines are found again (A55), and
+ * [take] says what else the import takes among them.
  */
-internal fun SiteImport.changeBoundary(
+internal fun SiteImport.withBoundary(
     place: Int,
     current: SiteRevision?,
-    at: Instant,
-    action: UserAction,
     checked: (DraftShape) -> DraftShape,
-): SiteImport =
-    change(at, action) {
-        refuseFixedShapes()
-        val shape = shapeAt(place)
-        val fixed = copy(shapes = shapes.with(checked(shape)))
-        if (!shape.isDrawnAsArea) return@change fixed.matched(current, place)
-        val found = OutlineSuggestions.findIn(fixed.ownShapes)
-        fixed
-            .copy(suggestedOutlines = found.map { it.outline })
-            .matched(current, place, found)
-    }
+    take: SiteImport.(List<FoundOutline>) -> SiteImport = { this },
+): SiteImport {
+    refuseFixedShapes()
+    val shape = shapeAt(place)
+    val fixed = copy(shapes = shapes.with(checked(shape)))
+    if (!shape.isDrawnAsArea) return fixed.matched(current, place)
+    val found = OutlineSuggestions.findIn(fixed.ownShapes)
+    return fixed
+        .copy(suggestedOutlines = found.map { it.outline })
+        .matched(current, place, found)
+        .take(found)
+}

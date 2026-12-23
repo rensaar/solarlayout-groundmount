@@ -158,12 +158,19 @@ data class SiteImport(
             }
         }
 
+    /** Fixes the boundary at [place]. In a corrected file, new land is then taken as at the start (A121). */
     fun resolve(
         place: Int,
         resolution: Resolution,
         current: SiteRevision?,
+        starting: StartingFacts,
         at: Instant,
-    ): SiteImport = changeBoundary(place, current, at, UserAction.RESOLVE) { it.resolved(resolution) }
+    ): SiteImport =
+        change(at, UserAction.RESOLVE) {
+            withBoundary(place, current, { it.resolved(resolution) }) { found ->
+                if (differentLand == false) starting.takenIn(this, place, found) else this
+            }
+        }
 
     /**
      * Undoes a repair, which leaves the defect undone, or what the user
@@ -174,7 +181,10 @@ data class SiteImport(
         defect: DefectKind,
         current: SiteRevision?,
         at: Instant,
-    ): SiteImport = changeBoundary(place, current, at, UserAction.UNDO_REPAIR) { it.undone(defect) }
+    ): SiteImport =
+        change(at, UserAction.UNDO_REPAIR) {
+            withBoundary(place, current, { it.undone(defect) })
+        }
 
     /**
      * The user says that the shape at [place] is this plot or obstacle of the
