@@ -196,7 +196,7 @@ class SitePersistenceTest {
                 .undoRepair(OPEN, DefectKind.GAP, site.revision, now())
                 .acceptOutlines(setOf(1), ObstacleWords(ObstacleWordList.words), Drawn.names, site.revision, now())
                 .mark(Selection.Places(OPEN, TOWER), Mark.OBSTACLE, Drawn.names, now())
-                .resolve(OPEN, Resolution.CloseWithStraightLine, site.revision, now())
+                .resolve(OPEN, Resolution.CloseWithStraightLine, site.revision, Drawn.starting, now())
                 .describe(TOWER, "Tree", tree, now())
                 .checkObstacles(now())
                 .confirmMatch(JOINED, site.revision.plots[0].id, site.revision, Drawn.starting, now())
