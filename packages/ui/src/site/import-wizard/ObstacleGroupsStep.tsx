@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { ChevronDown, ChevronRight, TriangleAlert } from "lucide-react";
 import { Button, Checkbox, cn, Icon } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
-import { fill, type Plural, plural } from "../../lib/words";
+import { fill, plural } from "../../lib/words";
 import { type HandObstacles, HandSection, SectionHead } from "./HandObstacles";
 import { StepPanel } from "./StepPanel";
 import type { ObstacleGroupsWords } from "./words";
@@ -42,12 +42,10 @@ export interface ObstacleGroupsStepProps {
   onClearedChange: (ids: string[]) => void;
   /** Opens 1 to correct it. Absent while they are only suggested, so there is nothing to correct yet. */
   onOpen?: (id: string) => void;
-  /** What the main button says it does with them. Goes on with them when absent. */
-  action?: Plural;
   /** Mark more shapes. */
   onMore: () => void;
-  onBack: () => void;
-  onNext: () => void;
+  /** Goes to the screen of this step before it. The steps in the bar lead to the others. */
+  onBack?: () => void;
   pending?: boolean;
 }
 
@@ -65,19 +63,14 @@ export function ObstacleGroupsStep({
   cleared,
   onClearedChange,
   onOpen,
-  action = words.wizard.obstacles.keep,
   onMore,
   onBack,
-  onNext,
   pending = false,
 }: ObstacleGroupsStepProps) {
   const say = words.wizard.obstacles;
   const out = new Set(cleared);
   const panel = useRef<HTMLElement>(null);
   const inFile = groups.flatMap(({ obstacles }) => obstacles);
-  const kept =
-    inFile.filter(({ id }) => !out.has(id)).length +
-    (byHand?.shapes.length ?? 0);
   const keep = (ids: readonly string[], on: boolean) => {
     const next = new Set(out);
     for (const id of ids)
@@ -91,11 +84,7 @@ export function ObstacleGroupsStep({
       title={title}
       body={body}
       link={{ label: say.groups.more, onClick: onMore }}
-      back={{ label: words.wizard.back, onClick: onBack }}
-      primary={{
-        label: kept === 0 ? say.without : plural(kept, action),
-        onClick: onNext,
-      }}
+      back={onBack && { label: words.wizard.back, onClick: onBack }}
       pending={pending}
     >
       <HandSection

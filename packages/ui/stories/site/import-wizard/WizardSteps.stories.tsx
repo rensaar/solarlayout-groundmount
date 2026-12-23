@@ -153,17 +153,12 @@ export const ObstaclesAgain = meta.story({
         onClearedChange={clear}
         onOpen={open}
         onMore={fn()}
-        onBack={fn()}
-        onNext={fn()}
       />
     </Panel>
   ),
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
     const lines = words.edit.groups.lines;
-    await expect(
-      c.getByRole("button", { name: plural(2, obstacles.keep) }),
-    ).toBeVisible();
     await userEvent.click(
       c.getByRole("checkbox", { name: new RegExp(`^${lines}`) }),
     );
@@ -226,8 +221,6 @@ function KeptByHand() {
         onClearedChange={fn()}
         onOpen={openByHand}
         onMore={fn()}
-        onBack={fn()}
-        onNext={fn()}
       />
     </Panel>
   );
@@ -244,16 +237,10 @@ export const ObstaclesAddedByHand = meta.story({
     const c = within(canvasElement);
     const remove = (name: string) =>
       c.getByRole("button", { name: fill(words.edit.removeOne, { name }) });
-    const goesOnWith = (count: number) =>
-      expect(
-        c.getByRole("button", { name: plural(count, obstacles.keep) }),
-      ).toBeVisible();
-    await goesOnWith(3);
     await userEvent.click(c.getByRole("button", { name: /^Tree 1/ }));
     await expect(openByHand).toHaveBeenLastCalledWith("9");
     await userEvent.click(remove("Tree 1"));
     await expect(remove("Tree 2")).toHaveFocus();
-    await goesOnWith(2);
     await userEvent.click(remove("Tree 2"));
     await expect(
       c.getByRole("heading", { name: obstacles.again.title }),
@@ -261,7 +248,6 @@ export const ObstaclesAddedByHand = meta.story({
     await expect(
       c.queryByRole("heading", { name: obstacles.byHand.title }),
     ).toBeNull();
-    await goesOnWith(1);
   },
 });
 
@@ -274,7 +260,6 @@ export const SuggestedObstacles = meta.story({
         words={words}
         title={obstacles.suggested.title}
         body={obstacles.suggested.body}
-        action={obstacles.suggested.accept}
         groups={[
           {
             id: "transmission-line",
@@ -297,8 +282,6 @@ export const SuggestedObstacles = meta.story({
         cleared={[]}
         onClearedChange={fn()}
         onMore={fn()}
-        onBack={fn()}
-        onNext={fn()}
       />
     </Panel>
   ),

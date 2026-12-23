@@ -34,7 +34,7 @@ export interface StepPanelProps extends Omit<
   fill?: (heading: ReactNode) => ReactNode;
 }
 
-/** A step's panel: what it asks, the answer, and 1 main button at the foot. */
+/** A step's panel: what it asks and the answer. The main button is at the foot where it acts on what is chosen here, and in the bar where it goes on. */
 export function StepPanel({
   kicker,
   title,
@@ -108,7 +108,7 @@ export function StepPanel({
           {way}
         </div>
       )}
-      {primary ? (
+      {primary || back ? (
         <div className="grid shrink-0 gap-2 border-t border-default p-3">
           {reasons.map((reason) => (
             <div key={reason.label} className="flex items-center gap-2">
@@ -129,20 +129,22 @@ export function StepPanel({
                 {back.label}
               </Button>
             ) : null}
-            <Button
-              variant="primary"
-              size={size}
-              loading={pending}
-              disabled={primary.disabled ?? false}
-              onClick={primary.onClick}
-              // A long answer takes 2 lines beside Back.
-              className={cn(
-                "h-auto min-w-0 flex-1 py-1 whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-control-lg",
-                size === "lg" ? "min-h-control-lg" : "min-h-control-md",
-              )}
-            >
-              <span className="min-w-0 wrap-anywhere">{primary.label}</span>
-            </Button>
+            {primary ? (
+              <Button
+                variant="primary"
+                size={size}
+                loading={pending}
+                disabled={primary.disabled ?? false}
+                onClick={primary.onClick}
+                // A long answer takes 2 lines beside Back.
+                className={cn(
+                  "h-auto min-w-0 flex-1 py-1 whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-control-lg",
+                  size === "lg" ? "min-h-control-lg" : "min-h-control-md",
+                )}
+              >
+                <span className="min-w-0 wrap-anywhere">{primary.label}</span>
+              </Button>
+            ) : null}
           </div>
         </div>
       ) : null}

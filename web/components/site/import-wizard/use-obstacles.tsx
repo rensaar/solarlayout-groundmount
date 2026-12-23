@@ -43,13 +43,16 @@ import { nameOf, type Stage, useChoice, type Wizard, sizeOf } from "./stage";
 import { useSweep } from "./use-boundary";
 
 const words = messages.site;
-const { obstacles: say, changes, choose, back } = words.wizard;
+const { boundary, obstacles: say, changes, choose } = words.wizard;
 const TYPES = Object.entries(words.shape.type) as [ObstacleType, string][];
 
 /** What a line lacks, by the API's reason to check its voltage. */
 const voltageMissing = (reason: VoltageToCheck | undefined) =>
   reason &&
   (reason === "not-known" ? say.missing["not-known"] : say.missing.voltage);
+
+/** The bar's button. */
+const goOn = (onClick: () => void) => ({ label: boundary.next, onClick });
 
 /** Step 2: what stands on the land. */
 export function useObstacles(w: Wizard): Stage & {
@@ -121,7 +124,6 @@ export function useObstacles(w: Wizard): Stage & {
     },
   };
   const focus = shapes.filter((it) => it.use === "plot").map((it) => it.id);
-  const toBoundary = { label: back, onClick: () => w.go("boundary") };
   const checked = draft.progress?.obstaclesChecked === true;
   const waiting = draft.progress?.obstaclesSuggested === true;
   const next = () => {
@@ -244,6 +246,23 @@ export function useObstacles(w: Wizard): Stage & {
       show,
       screen: "obstacle-groups",
       focus,
+      primary: goOn(() => {
+        if (cleared.length === 0) return next();
+        w.change(
+          (version) =>
+            markShapes({
+              ...w.ref,
+              version,
+              selection: { places: cleared.map(Number) },
+              mark: "left-out",
+            }),
+          () => {
+            setCleared([]);
+            if (checked) next();
+          },
+        );
+        if (!checked) next();
+      }),
       panel: (
         <ObstacleGroupsStep
           words={words}
@@ -269,24 +288,6 @@ export function useObstacles(w: Wizard): Stage & {
           onClearedChange={setCleared}
           onOpen={edit}
           onMore={() => show("all")}
-          onBack={toBoundary.onClick}
-          onNext={() => {
-            if (cleared.length === 0) return next();
-            w.change(
-              (version) =>
-                markShapes({
-                  ...w.ref,
-                  version,
-                  selection: { places: cleared.map(Number) },
-                  mark: "left-out",
-                }),
-              () => {
-                setCleared([]);
-                if (checked) next();
-              },
-            );
-            if (!checked) next();
-          }}
           pending={w.pending}
         />
       ),
@@ -320,6 +321,19 @@ export function useObstacles(w: Wizard): Stage & {
       show,
       screen: "suggested-obstacles",
       focus,
+      primary: goOn(() =>
+        w.change(
+          (version) =>
+            acceptObstacles({
+              ...w.ref,
+              version,
+              places: suggested
+                .filter((it) => !out.has(it.id))
+                .map((it) => Number(it.id)),
+            }),
+          () => w.go(),
+        ),
+      ),
       panel: (
         <SuggestedObstacles
           groups={groupsOf(suggested, {
@@ -334,20 +348,7 @@ export function useObstacles(w: Wizard): Stage & {
           cleared={refused}
           onClearedChange={setRefused}
           onMore={() => show("all")}
-          onBack={count > 0 ? () => setKept(false) : toBoundary.onClick}
-          onNext={() =>
-            w.change(
-              (version) =>
-                acceptObstacles({
-                  ...w.ref,
-                  version,
-                  places: suggested
-                    .filter((it) => !out.has(it.id))
-                    .map((it) => Number(it.id)),
-                }),
-              () => w.go(),
-            )
-          }
+          onBack={count > 0 ? () => setKept(false) : undefined}
           pending={w.pending}
         />
       ),
@@ -368,14 +369,13 @@ export function useObstacles(w: Wizard): Stage & {
     return {
       show,
       screen: "no-obstacles",
+      primary: goOn(next),
       focus,
       panel: (
         <StepPanel
           title={say.none.title}
           body={say.none.body}
           link={{ label: say.none.mark, onClick: () => show("all") }}
-          back={toBoundary}
-          primary={{ label: say.without, onClick: next }}
           pending={w.pending}
         />
       ),
@@ -388,16 +388,14 @@ export function useObstacles(w: Wizard): Stage & {
       setKept(true);
     },
   };
+  /** The way on is in the bar. Here is what is done with what is selected, and the way back to a list. */
   const primary =
     selected.length === 0 && w.corrected
       ? toChanges
       : selected.length === 0 && waiting
         ? toSuggestions
         : selected.length === 0
-          ? {
-              label: count === 0 ? say.without : plural(count, say.keep),
-              onClick: next,
-            }
+          ? undefined
           : {
               label: type
                 ? plural(selected.length, say.mark[type])
@@ -429,6 +427,8 @@ export function useObstacles(w: Wizard): Stage & {
     show,
     screen: "mark-obstacles",
     focus,
+    primary:
+      selected.length > 0 || waiting || w.corrected ? undefined : goOn(next),
     panel: (
       <MarkObstacles
         shapes={shapes}
@@ -463,7 +463,6 @@ export function useObstacles(w: Wizard): Stage & {
                     onClick: () => setScreen("list"),
                   }
         }
-        back={w.corrected ? undefined : toBoundary}
         primary={primary}
         pending={w.pending}
       />
@@ -480,17 +479,16 @@ export function useObstacles(w: Wizard): Stage & {
 
 /** The obstacles that the names in the file suggest, all selected. */
 function SuggestedObstacles(
-  props: Omit<ObstacleGroupsStepProps, "words" | "title" | "body" | "action">,
+  props: Omit<ObstacleGroupsStepProps, "words" | "title" | "body">,
 ) {
   const phone = useWizardSize() === "phone";
-  const { title, body, bodyShort, accept } = say.suggested;
+  const { title, body, bodyShort } = say.suggested;
   return (
     <ObstacleGroupsStep
       {...props}
       words={words}
       title={title}
       body={phone ? bodyShort : body}
-      action={accept}
     />
   );
 }
@@ -512,7 +510,7 @@ function MarkObstacles({
   type: ObstacleType | undefined;
   onType: (type: ObstacleType) => void;
   choosing: ShapeChoosing;
-} & Pick<StepPanelProps, "link" | "back" | "primary" | "pending">) {
+} & Pick<StepPanelProps, "link" | "primary" | "pending">) {
   const phone = useWizardSize() === "phone";
   return (
     <StepPanel

@@ -142,7 +142,7 @@ export const GoingOn = meta.story({
         <StepPanel
           title={say[at]}
           primary={{
-            label: wizard.obstacles.without,
+            label: boundary.next,
             onClick: () => {
               setAt("obstacles");
             },
