@@ -9,8 +9,19 @@ import {
   useRef,
   useState,
 } from "react";
-import { ArrowLeft, LocateFixed, Move, PencilLine, Trash2 } from "lucide-react";
-import { Accordion, AccordionItem, Badge, Button, cn, Icon } from "@rensaar/ui";
+import { ArrowLeft, LocateFixed, Move, PencilLine } from "lucide-react";
+import {
+  Accordion,
+  AccordionItem,
+  Badge,
+  Button,
+  cn,
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+  Icon,
+} from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
 import { useMergedRefs } from "../../lib/refs";
 import { fill, plural } from "../../lib/words";
@@ -20,8 +31,8 @@ import type { ShapeFacts } from "../shape-details/obstacle-facts";
 import { ObstacleFacts } from "../shape-details/ObstacleFacts";
 import type { SiteShape } from "../site-map";
 import { RecordFacts } from "../site-summary/RecordFacts";
-import { kindOf } from "../site-summary/RecordHead";
-import { formatArea } from "../size";
+import { formOf } from "../site-summary/RecordHead";
+import { formatArea, formatLength } from "../size";
 import {
   AddButton,
   type Adding,
@@ -33,6 +44,7 @@ import {
 import { EditSiteBar, type EditSiteBarProps } from "./EditSiteBar";
 import { groupOf, groupsOf } from "./groups";
 import { RemovedItem, rowOf, SiteItem, typeAndSize } from "./SiteItems";
+import type { EditSiteWords } from "./words";
 
 export interface EditSiteProps
   extends
@@ -54,7 +66,7 @@ export interface EditSiteProps
   /** Flies the map to it. */
   onShow: (id: string) => void;
   /** A change to the selected plot's name, or to the obstacle's name and facts. */
-  onChange: (facts: ShapeFacts) => void;
+  onChange: (facts: ShapeFacts) => void | Promise<boolean>;
   onRemove: (id: string) => void;
   onBringBack: (id: string) => void;
   /** What the person can draw, in the order to list it. Without any, nothing can be added. */
@@ -537,9 +549,23 @@ function useStable(handlers: RowHandlers): RowHandlers {
   return stable;
 }
 
+/** What an obstacle is, how long a line is, and where it came from: "Building · area · added by hand". */
+const aboutOf = (
+  shape: SiteShape,
+  { shape: { type }, details }: EditSiteWords,
+) =>
+  [
+    shape.obstacleType && type[shape.obstacleType],
+    details.kind[formOf(shape)],
+    shape.length === undefined ? undefined : formatLength(shape.length),
+    shape.redrawable ? details.byHand : details.fromFile,
+  ]
+    .filter(Boolean)
+    .join(details.head.separator);
+
 /**
- * The selected plot or obstacle: its name, its facts, and Remove for an
- * obstacle.
+ * The selected plot or obstacle: its name, its facts, and what can be done
+ * with an obstacle.
  */
 function Selected({
   shape,
@@ -557,11 +583,14 @@ function Selected({
   shape: SiteShape;
   redraw: Ref<HTMLButtonElement>;
 }) {
-  const { edit } = words;
+  const { edit, details } = words;
+  const isPoint = shape.geometry.type === "Point";
   return (
     <div className="grid gap-4 p-4">
       <div className="flex min-h-control-sm items-center gap-2">
-        <p className="flex-1 text-sm text-muted">{kindOf(shape, words)}</p>
+        <p className="flex-1 text-sm text-muted">
+          {shape.use === "plot" ? details.plot : aboutOf(shape, words)}
+        </p>
         <Button
           variant="ghost"
           size="sm"
@@ -580,29 +609,44 @@ function Selected({
       ) : (
         <RecordFacts shape={shape} words={words} />
       )}
+      {shape.use === "obstacle" && shape.area !== undefined ? (
+        <DescriptionList size="sm">
+          <DescriptionItem>
+            <DescriptionTerm>{words.site.record.area}</DescriptionTerm>
+            <DescriptionDetails numeric>
+              {formatArea(shape.area)}
+            </DescriptionDetails>
+          </DescriptionItem>
+        </DescriptionList>
+      ) : null}
       {onRedraw && shape.redrawable && !redrawing ? (
-        <Button
-          ref={redraw}
-          onClick={() => {
-            onRedraw(shape.id);
-          }}
-        >
-          <Icon icon={shape.geometry.type === "Point" ? Move : PencilLine} />
-          {shape.geometry.type === "Point"
-            ? edit.redraw.move
-            : edit.redraw.again}
-        </Button>
+        <div>
+          <Button
+            ref={redraw}
+            size="sm"
+            onClick={() => {
+              onRedraw(shape.id);
+            }}
+          >
+            <Icon icon={isPoint ? Move : PencilLine} />
+            {isPoint ? edit.redraw.move : edit.redraw.again}
+          </Button>
+        </div>
       ) : null}
       {shape.use === "obstacle" && !redrawing ? (
-        <Button
-          variant="danger-secondary"
-          onClick={() => {
-            onRemove(shape.id);
-          }}
-        >
-          <Icon icon={Trash2} />
-          {edit.remove}
-        </Button>
+        <div className="border-t border-default pt-4">
+          <Button
+            variant="danger-secondary"
+            size="sm"
+            onClick={() => {
+              onRemove(shape.id);
+            }}
+          >
+            {fill(edit.removeOne, {
+              name: edit.draw.noun[shape.obstacleType ?? "other"],
+            })}
+          </Button>
+        </div>
       ) : null}
     </div>
   );

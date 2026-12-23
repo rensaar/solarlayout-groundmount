@@ -326,7 +326,6 @@ export const Details = meta.story({
     const name = c.getByRole("textbox", { name: details.name });
     await userEvent.clear(name);
     await userEvent.type(name, "North line");
-    await expect(args.onChange).not.toHaveBeenCalled();
     await userEvent.tab();
     await expect(args.onChange).toHaveBeenLastCalledWith({
       name: "North line",

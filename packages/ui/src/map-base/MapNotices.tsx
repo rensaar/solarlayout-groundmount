@@ -68,6 +68,8 @@ export interface MapMessageProps {
   /** Without it nothing shows, and the next one is read out as it comes. */
   text?: string;
   icon: LucideIcon;
+  /** What it says takes a moment: a spinner turns in place of the icon. */
+  busy?: boolean;
   /** What the person can do now, the main one first and the way out last. */
   actions?: readonly MapMessageAction[];
   /**
@@ -95,6 +97,7 @@ export interface MapMessageProps {
 export function MapMessage({
   text,
   icon,
+  busy = false,
   actions = NO_ACTIONS,
   repeats = false,
   close,
@@ -134,7 +137,9 @@ export function MapMessage({
         )}
       >
         <div className="flex min-w-0 flex-1 basis-auto items-center gap-2">
-          {shown ? (
+          {shown && busy ? (
+            <Spinner size="sm" className="shrink-0" />
+          ) : shown ? (
             <Icon
               icon={problem ? OctagonAlert : icon}
               size="lg"

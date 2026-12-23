@@ -377,7 +377,7 @@ export const SuggestedObstacles = meta.story({
               {
                 id: "tl-2",
                 name: "TL-1",
-                missing: words.details.voltageNotKnown,
+                missing: obstacles.missing.voltage,
               },
             ],
           },

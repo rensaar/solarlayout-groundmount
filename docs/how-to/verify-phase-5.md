@@ -115,7 +115,7 @@ TL has the same ID, `TRANSMISSION_LINE` and a voltage of `220000` V in both revi
 On the site page, open **Transmission lines** under **Obstacles** and select **TL**. Its record takes the lists' place, with **Edit names and facts** and **Remove obstacle**. Press **Remove obstacle**. **Edit site** opens, with the message **TL is removed.** and its **Undo** over the map, where TL is gone. In the panel, **Removed**, with a **1**, takes the place of the line with the site's area.
 
 - Open **Removed** and press **Bring back**: TL is on the site again, with its type and voltage, and **Save** is off, as nothing is changed.
-- Open **Transmission lines**, select **TL**, give it another name and press Enter. **Save** is on, and **Undo** in the bar takes the name back.
+- Open **Transmission lines**, select **TL** and type another name. A second after the last key, a check mark shows in the box. **Save** is on, and **Undo** in the bar takes the name back.
 - Remove TL again and press **Save**. The site page opens and says **Saved as revision 3**, **1 obstacle removed**. The **Revisions** tab lists revision 3, **Edited from revision 2**.
 
 ### 1 change in progress

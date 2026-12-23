@@ -14,11 +14,14 @@ const FORM = {
   Polygon: "area",
 } as const;
 
+/** What it is drawn as. */
+export const formOf = ({ geometry }: SiteShape) => FORM[geometry.type];
+
 /** What it is: "Plot", or "Obstacle · area". */
-export const kindOf = (shape: SiteShape, { details }: RecordHeadWords) =>
+const kindOf = (shape: SiteShape, { details }: RecordHeadWords) =>
   shape.use === "plot"
     ? details.plot
-    : [details.obstacle, details.kind[FORM[shape.geometry.type]]].join(
+    : [details.obstacle, details.kind[formOf(shape)]].join(
         details.head.separator,
       );
 

@@ -4,17 +4,16 @@ import { useState } from "react";
 import { Undo2 } from "lucide-react";
 import {
   Button,
-  Checkbox,
   Field,
   Icon,
   InspectorFields,
-  NumberInput,
-  Segment,
-  SegmentedControl,
+  Radio,
+  RadioGroup,
   Select,
 } from "@rensaar/ui";
 import { fill, listed, plural } from "../../lib/words";
 import type { ObstacleType, SiteShape } from "../site-map";
+import { FactField } from "./FactField";
 import {
   factsCleared,
   type ShapeFacts,
@@ -29,8 +28,8 @@ import type { ShapeDetailsWords } from "./words";
 export interface ObstacleFactsProps {
   words: ShapeDetailsWords;
   shapes: readonly [SiteShape, ...SiteShape[]];
-  /** A change to every one of them. A key with an undefined value clears that fact. */
-  onChange: (facts: ShapeFacts) => void;
+  /** A change to every one of them. A key with an undefined value clears that fact. The answer says whether the draft has it. */
+  onChange: (facts: ShapeFacts) => void | Promise<boolean>;
   /** Only the questions, for a step that says elsewhere what is to check. */
   brief?: boolean;
 }
@@ -87,10 +86,6 @@ export function ObstacleFacts({
   const width = shared(shapes, (s) => s.width);
   const voltage = shared(shapes, (s) => s.voltage);
   const current = shared(shapes, (s) => s.current);
-  const steps = {
-    incrementLabel: details.increase,
-    decrementLabel: details.decrease,
-  };
   const hasHeight = shapes.every((s) => takes(s, "height"));
   const hasCanopy = shapes.every((s) => takes(s, "canopy-width"));
   const wide = shapes.every((s) => takes(s, "width"));
@@ -98,23 +93,19 @@ export function ObstacleFacts({
   const hasCurrent =
     shapes.every((s) => takes(s, "line-current")) &&
     (!brief || voltage.mixed || voltage.value !== undefined);
-  const notKnown = hasVoltage && !voltage.mixed && voltage.value === undefined;
   const toCheck = brief ? undefined : voltageProblem(shapes, words.fix);
-  /** "Voltage not known" was unticked, and the voltage is still to be typed. */
-  const [giving, setGiving] = useState(false);
   const [lastCleared, setCleared] = useState<Cleared>();
   // An undo elsewhere on the page brings the old type and its facts back.
   const cleared = type.value === lastCleared?.to ? lastCleared : undefined;
 
   const changeType = (next: ObstacleType) => {
     const gone = shapes.length === 1 ? factsCleared(only) : undefined;
-    setGiving(false);
     setCleared(
       gone && only.obstacleType
         ? { from: only.obstacleType, to: next, facts: gone }
         : undefined,
     );
-    onChange({ obstacleType: next });
+    void onChange({ obstacleType: next });
   };
 
   const gone = cleared ? clearedWords(cleared.facts, details) : [];
@@ -143,116 +134,67 @@ export function ObstacleFacts({
           </Select>
         </Field>
         {hasVoltage ? (
-          <Field
+          <FactField
             label={details.voltage}
-            help={brief ? details.voltageHelp : undefined}
-            className={brief ? "col-span-full" : undefined}
-            data-part="voltage"
-          >
-            <NumberInput
-              {...steps}
-              size="sm"
-              unit="kV"
-              min={0}
-              value={voltage.value ?? null}
-              mixed={voltage.mixed}
-              placeholder={
-                voltage.mixed
-                  ? details.mixed
-                  : giving
-                    ? undefined
-                    : details.notKnown
-              }
-              disabled={notKnown && !giving && !brief}
-              onValueCommit={(next) => {
-                if (next === (voltage.value ?? null)) return;
-                setGiving(false);
-                onChange({ voltage: next ?? undefined });
-              }}
-            />
-          </Field>
+            help={brief ? details.voltageHelp : details.voltageEmpty}
+            className="col-span-full"
+            unit="kV"
+            value={voltage.value}
+            mixed={voltage.mixed}
+            onAccept={(next) => onChange({ voltage: next })}
+            words={words}
+          />
         ) : null}
         {hasCurrent ? (
-          <SegmentedControl
+          <RadioGroup
             label={details.current}
+            orientation="horizontal"
+            className="col-span-full"
             value={current.value ?? ""}
             onValueChange={(next) => {
-              onChange({ current: next as "AC" | "DC" });
+              void onChange({ current: next as "AC" | "DC" });
             }}
           >
-            <Segment value="AC">{details.currents.AC}</Segment>
-            <Segment value="DC">{details.currents.DC}</Segment>
-          </SegmentedControl>
-        ) : null}
-        {hasVoltage && !brief ? (
-          <Checkbox
-            className="col-span-full"
-            checked={notKnown && !giving}
-            onCheckedChange={(checked) => {
-              setGiving(!checked);
-              if (checked && !notKnown) onChange({ voltage: undefined });
-            }}
-          >
-            {details.voltageNotKnown}
-          </Checkbox>
+            <Radio value="AC">{details.currents.AC}</Radio>
+            <Radio value="DC">{details.currents.DC}</Radio>
+          </RadioGroup>
         ) : null}
         {hasHeight ? (
-          <Field label={details.height}>
-            <NumberInput
-              {...steps}
-              size="sm"
-              unit="m"
-              min={0}
-              required
-              value={height.value ?? null}
-              mixed={height.mixed}
-              placeholder={height.mixed ? details.mixed : undefined}
-              onValueCommit={(next) => {
-                // It always has a value, so an empty field changes nothing.
-                if (next !== null && next !== height.value)
-                  onChange({ height: next });
-              }}
-            />
-          </Field>
+          <FactField
+            label={details.height}
+            className={hasCanopy ? undefined : "col-span-full"}
+            unit="m"
+            required
+            value={height.value}
+            mixed={height.mixed}
+            onAccept={(next) => onChange({ height: next })}
+            words={words}
+          />
         ) : null}
         {hasCanopy ? (
-          <Field label={details.canopyWidth}>
-            <NumberInput
-              {...steps}
-              size="sm"
-              unit="m"
-              min={0}
-              required
-              value={canopyWidth.value ?? null}
-              mixed={canopyWidth.mixed}
-              placeholder={canopyWidth.mixed ? details.mixed : undefined}
-              onValueCommit={(next) => {
-                if (next !== null && next !== canopyWidth.value)
-                  onChange({ canopyWidth: next });
-              }}
-            />
-          </Field>
+          <FactField
+            label={details.canopyWidth}
+            className={hasHeight ? undefined : "col-span-full"}
+            unit="m"
+            required
+            value={canopyWidth.value}
+            mixed={canopyWidth.mixed}
+            onAccept={(next) => onChange({ canopyWidth: next })}
+            words={words}
+          />
         ) : null}
         {wide ? (
-          <Field
+          <FactField
             label={details.width}
             optional
             optionalLabel={details.optional}
-          >
-            <NumberInput
-              {...steps}
-              size="sm"
-              unit="m"
-              min={0}
-              value={width.value ?? null}
-              mixed={width.mixed}
-              placeholder={width.mixed ? details.mixed : undefined}
-              onValueCommit={(next) => {
-                if (next !== (width.value ?? null))
-                  onChange({ width: next ?? undefined });
-              }}
-            />
-          </Field>
+            className="col-span-full"
+            unit="m"
+            value={width.value}
+            mixed={width.mixed}
+            onAccept={(next) => onChange({ width: next })}
+            words={words}
+          />
         ) : null}
       </InspectorFields>
       {wide ? <p className="text-sm text-muted">{details.widthHelp}</p> : null}
@@ -277,7 +219,7 @@ export function ObstacleFacts({
               size="sm"
               onClick={() => {
                 setCleared(undefined);
-                onChange({ obstacleType: cleared.from, ...cleared.facts });
+                void onChange({ obstacleType: cleared.from, ...cleared.facts });
               }}
             >
               <Icon icon={Undo2} />

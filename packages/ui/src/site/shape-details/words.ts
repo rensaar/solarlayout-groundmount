@@ -17,6 +17,8 @@ export interface ShapeDetailsWords {
   details: {
     mixed: string;
     name: string;
+    /** What a screen reader says as a value is taken. */
+    updated: string;
     type: string;
     chooseType: string;
     height: string;
@@ -28,9 +30,8 @@ export interface ShapeDetailsWords {
     decrease: string;
     widthHelp: string;
     voltage: string;
-    notKnown: string;
-    voltageNotKnown: string;
     voltageHelp: string;
+    voltageEmpty: string;
     current: string;
     currents: { AC: string; DC: string };
     typeCleared: { text: string; were: Plural };
