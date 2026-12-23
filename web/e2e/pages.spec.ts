@@ -703,7 +703,7 @@ test("an obstacle removed from the site can be brought back until it is saved", 
     page.getByText(fill(edit.removedMessage, { name: "TL" })),
   ).toBeVisible();
   const save = page.getByRole("button", {
-    name: fill(edit.save, { revision: 2 }),
+    name: edit.save,
   });
   const remove = page.getByRole("button", {
     name: fill(edit.removeOne, { name: "TL" }),
@@ -711,8 +711,23 @@ test("an obstacle removed from the site can be brought back until it is saved", 
   await expect(save).toBeEnabled();
   await expectAccessible(page);
 
+  // It is brought back from the list of the removed.
+  const group = (name: string) =>
+    page.getByRole("button", { name: new RegExp(`^${name} \\d`) });
+  await group(edit.removed).click();
   await page
     .getByRole("button", { name: fill(edit.bringBackOne, { name: "TL" }) })
+    .click();
+  await group(edit.groups.lines).click();
+  await expect(remove).toBeVisible();
+  await expect(save).toBeDisabled();
+
+  // Or at once, from the message.
+  await remove.click();
+  // The bar has an Undo too.
+  await page
+    .getByRole("button", { name: messages.site.wizard.undo })
+    .last()
     .click();
   await expect(remove).toBeVisible();
   await expect(save).toBeDisabled();
@@ -786,9 +801,12 @@ test("a tree is on the site once the draft has it, also when an answer is lost",
     // Not added, it can be placed again.
     await expect(place).toHaveCount(done ? 0 : 1);
   }
+  await page
+    .getByRole("button", { name: new RegExp(`^${edit.groups.trees} \\d`) })
+    .press("Enter");
   await expect(tree(2)).toBeVisible();
   await expect(tree(3)).toHaveCount(0);
-  await expect(button(fill(edit.save, { revision: 2 }))).toBeEnabled();
+  await expect(button(edit.save)).toBeEnabled();
 });
 
 test("saving waits for a tree on its way, and saves nothing when that one is lost", async ({
@@ -804,7 +822,7 @@ test("saving waits for a tree on its way, and saves nothing when that one is los
   const noun = draw.noun.tree;
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
-  const save = button(fill(edit.save, { revision: 2 }));
+  const save = button(edit.save);
   const place = button(fill(draw.point.place, { noun }));
   await button(edit.add.start).press("Enter");
   await button(shape.type.tree).press("Enter");
@@ -996,9 +1014,9 @@ test("Edit site fits the width @layout", async ({ page }) => {
   const { edit } = messages.site;
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(edit.title);
   await expect(page.getByRole("application")).toBeInViewport({ ratio: 1 });
-  await expect(
-    page.getByRole("button", { name: fill(edit.save, { revision: 2 }) }),
-  ).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: edit.save })).toBeInViewport({
+    ratio: 1,
+  });
   await expectNoSidewaysScroll(page);
 });
 

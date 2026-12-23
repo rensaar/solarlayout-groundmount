@@ -151,6 +151,9 @@ export interface SiteMapProps extends Omit<
    * wherever the tools are on.
    */
   onSweep?: (area: SweptArea, how: "only" | "add" | "remove") => void;
+  /** Whether the legend's list shows, when the app keeps the choice. */
+  legendOpen?: boolean;
+  onLegendOpenChange?: (open: boolean) => void;
   /** Pan and Select area. Off where people only look. Default true. */
   tools?: boolean;
   /**
@@ -308,6 +311,8 @@ export function SiteMap({
   shapes,
   selectedIds,
   onSelectedIdsChange,
+  legendOpen,
+  onLegendOpenChange,
   onSweep,
   tools: offered = true,
   toggles = false,
@@ -1289,6 +1294,8 @@ export function SiteMap({
                 compact={compact}
                 title={legend.title}
                 items={legend.items}
+                open={legendOpen}
+                onOpenChange={onLegendOpenChange}
                 icon={List}
               />
             ) : null}

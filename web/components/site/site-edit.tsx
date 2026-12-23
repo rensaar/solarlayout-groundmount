@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Info, Trash2 } from "lucide-react";
+import { Info } from "lucide-react";
 import { ToastViewport } from "@rensaar/ui";
 import type { MapPosition } from "@solarlayout/ui/map-base";
 import { type Adding, EditSite } from "@solarlayout/ui/site/edit-site";
@@ -45,26 +45,10 @@ import { projectPath, sitePath } from "@/lib/routes";
 import { ChangeNotes, DiscardDialog } from "./review-notes";
 import { useChanges } from "./use-changes";
 import { useDrawnShape } from "./use-drawn-shape";
+import { useLegend } from "./use-legend";
 import { useReview } from "./use-review";
 
 const e = messages.site.edit;
-
-/** The map's words, in which a shape that is left out is a removed obstacle. */
-const MAP_WORDS = {
-  ...messages.site,
-  map: {
-    ...messages.site.map,
-    layers: { ...messages.site.map.layers, leftOut: e.removedLayer },
-    say: {
-      ...messages.site.map.say,
-      use: { ...messages.site.map.say.use, "left-out": e.removedSaid },
-    },
-  },
-  legend: {
-    ...messages.site.legend,
-    use: { ...messages.site.legend.use, "left-out": e.removed },
-  },
-};
 
 /** The words for drawing a form of this type. A point is placed at once, so it has nothing to finish or remove. */
 const drawWords = (kind: ShapeKind, type: ObstacleType) => {
@@ -113,7 +97,6 @@ export function SiteEdit({
   project,
   review,
   revision,
-  nextRevision,
   obstacleTypes,
   startAt,
 }: {
@@ -121,8 +104,6 @@ export function SiteEdit({
   review: Review;
   /** The revision that the draft started from. */
   revision: number;
-  /** The revision that saving makes. */
-  nextRevision: number;
   /** Each obstacle type with its ways to draw, in the order to list them. */
   obstacleTypes: ObstacleTypeToDraw[];
   /** The plot or obstacle that the person chose on the site, by its place. */
@@ -139,6 +120,7 @@ export function SiteEdit({
   const [selectedId, setSelectedId] = useState(
     wasRemoved ? undefined : chosen?.id,
   );
+  /** What was just removed, by its place. */
   const [removedId, setRemovedId] = useState(
     wasRemoved ? chosen.id : undefined,
   );
@@ -158,6 +140,7 @@ export function SiteEdit({
   /** What was just added, by its place, and what it was drawn as. */
   const [added, setAdded] = useState<{ id: string; as: Drawn }>();
   const drawn = useDrawnShape();
+  const legend = useLegend();
   /** The obstacle that is moved or drawn again, by its place. */
   const [redrawingId, setRedrawingId] = useState<string>();
   /** The point that is on its way to another place. */
@@ -378,6 +361,7 @@ export function SiteEdit({
   function describe(facts: ShapeFacts) {
     const shape = selectedId === undefined ? undefined : byId.get(selectedId);
     if (shape === undefined) return;
+    setRemovedId(undefined);
     change((version) =>
       describeShape({
         ...ref,
@@ -460,9 +444,14 @@ export function SiteEdit({
     return { text: fill(first, about), textAtCross: fill(firstAtCross, about) };
   }
 
+  const changed = draft.changes ?? NO_CHANGES;
   // An undo takes it away again.
   const newest = added && byId.get(added.id);
   const removed = removedId === undefined ? undefined : byId.get(removedId);
+  /** It was the last change. After a reload of the page it may not be. */
+  const canUndoRemoval =
+    draft.canUndo &&
+    (removedId !== startAt || (changed.removed === 1 && changed.added === 0));
   /** What the map says: the step of a drawing, or what was just done. */
   const message: SiteMapProps["message"] =
     drawnType && kind
@@ -487,15 +476,30 @@ export function SiteEdit({
               removed?.use === "left-out"
                 ? fill(e.removedMessage, { name: removed.name })
                 : undefined,
-            icon: Trash2,
+            icon: Info,
+            actions: canUndoRemoval
+              ? [
+                  {
+                    label: messages.site.wizard.undo,
+                    onClick: () => {
+                      steps(undoChange)();
+                      map.current?.focus();
+                    },
+                  },
+                ]
+              : [],
             close: {
               label: e.hideMessage,
               onClose: () => setRemovedId(undefined),
             },
           };
 
+  /** A removed obstacle is gone from the map. */
+  const onMap = useMemo(
+    () => shapes.filter(({ use }) => use !== "left-out"),
+    [shapes],
+  );
   const hasCorners = count > 0;
-  const changed = draft.changes ?? NO_CHANGES;
 
   return (
     <>
@@ -510,6 +514,7 @@ export function SiteEdit({
         onRedo={draft.canRedo && !hasCorners ? steps(redoChange) : undefined}
         onDiscard={() => setDiscarding(true)}
         shapes={shapes}
+        area={draft.areaOfPlots?.value}
         selectedId={selectedId}
         onSelect={(id) => leave(() => select(id))}
         types={types}
@@ -524,17 +529,17 @@ export function SiteEdit({
           move(id, removeObstacle, () => setRemovedId(id));
         }}
         onBringBack={(id) => move(id, bringBackObstacle)}
-        changes={changed.added + changed.removed + changed.corrected}
-        nextRevision={nextRevision}
+        changed={changed.added + changed.removed + changed.corrected > 0}
         onSave={() => leave(save)}
         saving={saving}
         pending={pending}
         map={
           <SiteMap
-            words={MAP_WORDS}
+            {...legend}
+            words={messages.site}
             className="h-full"
             mapRef={map}
-            shapes={shapes}
+            shapes={onMap}
             selectedIds={selectedId === undefined ? [] : [selectedId]}
             onSelectedIdsChange={(ids) => select(ids[0])}
             drawing={

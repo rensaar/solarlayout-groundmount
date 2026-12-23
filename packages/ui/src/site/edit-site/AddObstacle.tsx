@@ -42,7 +42,7 @@ export function AddButton({
   ref?: Ref<HTMLButtonElement>;
 }) {
   return (
-    <Button ref={ref} className="w-full" onClick={onClick}>
+    <Button ref={ref} size="sm" className="shrink-0" onClick={onClick}>
       <Icon icon={Plus} />
       {add.start}
     </Button>
@@ -50,18 +50,19 @@ export function AddButton({
 }
 
 /** The panel's heading, with 1 action beside it. */
-function PanelHead({
-  id,
+export function PanelHead({
   title,
+  before,
   children,
 }: {
-  id?: string;
   title: string;
+  before?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <div className="flex min-h-control-3xl shrink-0 items-center gap-2 border-b border-default px-4 py-2">
-      <h2 id={id} className="flex-1 text-lg font-semibold text-strong">
+      {before}
+      <h2 className="min-w-0 flex-1 text-lg font-semibold wrap-anywhere text-strong">
         {title}
       </h2>
       {children}

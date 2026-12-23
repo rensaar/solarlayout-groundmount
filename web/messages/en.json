@@ -687,9 +687,8 @@
     "edit": {
       "title": "Edit site",
       "from": "{project} · from revision {revision}",
-      "fromShort": "From revision {revision}",
-      "back": "Back to the project. The changes are kept as a draft",
-      "all": "All changes",
+      "back": "Back to the project",
+      "all": "All plots and obstacles",
       "cancel": "Cancel",
       "add": {
         "start": "Add an obstacle",
@@ -707,12 +706,6 @@
           "road": "Add a road",
           "transmission-line": "Add a transmission line",
           "other": "Add an obstacle"
-        },
-        "added": "Added",
-        "facts": {
-          "height": "{value} m high",
-          "canopyWidth": "canopy {value} m wide",
-          "separator": ", "
         },
         "drawAs": "Draw it as",
         "kinds": {
@@ -751,13 +744,22 @@
           "done": "{name} drawn again."
         }
       },
+      "site": "Site",
+      "groups": {
+        "plots": "Plots",
+        "water": "Water",
+        "buildings": "Buildings",
+        "trees": "Trees",
+        "lines": "Transmission lines",
+        "roads": "Roads",
+        "others": "Other obstacles"
+      },
       "removed": "Removed",
-      "onSite": "On the site",
       "removeOne": "Remove {name}",
       "bringBack": "Bring back",
       "bringBackOne": "Bring back {name}",
       "remove": "Remove obstacle",
-      "removedMessage": "{name} removed. Save the change, or bring it back.",
+      "removedMessage": "{name} is removed.",
       "hideMessage": "Hide this message",
       "draw": {
         "noun": {
@@ -808,12 +810,7 @@
           "action": "Stop drawing"
         }
       },
-      "unsaved": {
-        "none": "No changes yet",
-        "one": "# change not saved",
-        "many": "# changes not saved"
-      },
-      "save": "Save as revision {revision}",
+      "save": "Save",
       "saved": "Saved as revision {revision}",
       "savedChanges": {
         "added": {
@@ -837,8 +834,7 @@
         "keep": "Keep the changes",
         "action": "Discard changes"
       },
-      "removedLayer": "Removed obstacles",
-      "removedSaid": "removed"
+      "height": "{value} m high"
     },
     "page": {
       "title": "Site",

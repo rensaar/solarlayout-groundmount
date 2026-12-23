@@ -2,6 +2,7 @@ import type { Plural } from "../../lib/words";
 import type { DrawingForm } from "../../map-base";
 import type { ObstacleType } from "../site-map";
 import type { ShapeDetailsWords } from "../shape-details/words";
+import type { SiteGroup } from "./groups";
 import type { RecordHeadWords, SiteRecordWords } from "../site-summary/words";
 
 /** The part of the app's catalog that Edit site shows. */
@@ -9,7 +10,6 @@ export interface EditSiteWords {
   edit: {
     title: string;
     from: string;
-    fromShort: string;
     back: string;
     all: string;
     cancel: string;
@@ -22,8 +22,6 @@ export interface EditSiteWords {
       example: Partial<Record<ObstacleType, string>>;
       /** The heading while it is drawn: "Add a tree". */
       title: Record<ObstacleType, string>;
-      /** The heading over what this edit added. */
-      added: string;
       /** What a type with more than 1 form is drawn as. */
       drawAs: string;
       kinds: Record<DrawingForm, string>;
@@ -33,19 +31,20 @@ export interface EditSiteWords {
       >;
       /** How each form is drawn. */
       how: Record<DrawingForm, string>;
-      /** What an added obstacle got: "10 m high, canopy 5 m wide". */
-      facts: { height: string; canopyWidth: string; separator: string };
     };
     /** Changing the shape of an obstacle that was added by hand: a point is moved, and a line or an area is drawn again. */
     redraw: { move: string; again: string };
+    /** The heading over the list. */
+    site: string;
+    groups: Record<SiteGroup, string>;
     removed: string;
-    onSite: string;
+    /** For an obstacle that has no size: "10 m high". */
+    height: string;
     /** The button's name beside an obstacle: "Remove Pond". */
     removeOne: string;
     bringBack: string;
     bringBackOne: string;
     remove: string;
-    unsaved: Plural & { none: string };
     save: string;
     discard: string;
   };
@@ -56,4 +55,5 @@ export interface EditSiteWords {
   fix: ShapeDetailsWords["fix"];
   map: ShapeDetailsWords["map"];
   site: RecordHeadWords["site"] & SiteRecordWords["site"];
+  summary: { count: { plot: Plural; obstacle: Plural } };
 }

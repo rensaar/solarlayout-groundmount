@@ -22,6 +22,7 @@ import { messages } from "@/lib/messages";
 import { projectPath, reviewPath } from "@/lib/routes";
 import { ChangeInProgress, continueLabel } from "./change-in-progress";
 import { ChangeSite, useSiteEdit } from "./change-site";
+import { useLegend } from "./use-legend";
 
 const p = messages.site.page;
 
@@ -82,6 +83,7 @@ export function SiteView({
   const mapRef = useRef<SiteMapHandle>(null);
   const edit = useSiteEdit(project.id);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const legend = useLegend();
   const [panel, setPanel] = useState("site");
   const [layers, setLayers] = useState(LAYERS);
 
@@ -129,6 +131,7 @@ export function SiteView({
         }
         map={
           <SiteMap
+            {...legend}
             words={messages.site}
             className="h-full"
             mapRef={mapRef}

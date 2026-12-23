@@ -14,6 +14,14 @@ const FORM = {
   Polygon: "area",
 } as const;
 
+/** What it is: "Plot", or "Obstacle · area". */
+export const kindOf = (shape: SiteShape, { details }: RecordHeadWords) =>
+  shape.use === "plot"
+    ? details.plot
+    : [details.obstacle, details.kind[FORM[shape.geometry.type]]].join(
+        details.head.separator,
+      );
+
 /** A plot's or an obstacle's name over what the panel says of it, with the way back to the list. */
 export function RecordHead({
   shape,
@@ -33,13 +41,7 @@ export function RecordHead({
   /** The way back, which gets the focus when the list goes. */
   ref?: Ref<HTMLButtonElement>;
 }) {
-  const { details, site } = words;
-  const kind =
-    shape.use === "plot"
-      ? details.plot
-      : [details.obstacle, details.kind[FORM[shape.geometry.type]]].join(
-          details.head.separator,
-        );
+  const { site } = words;
   return (
     <div className="grid gap-4">
       {onBack ? (
@@ -59,7 +61,7 @@ export function RecordHead({
           <h2 className="text-lg font-semibold wrap-anywhere text-strong">
             {shape.name}
           </h2>
-          <p className="mt-1 text-sm text-muted">{kind}</p>
+          <p className="mt-1 text-sm text-muted">{kindOf(shape, words)}</p>
         </div>
         {onShow ? (
           <Button

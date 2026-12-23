@@ -4,10 +4,9 @@ import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { Info } from "lucide-react";
 import { Button, Count, Icon } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
-import { fill, plural } from "../../lib/words";
+import { plural } from "../../lib/words";
 import { rowOf, SiteItem } from "../edit-site/SiteItems";
 import type { SiteShape } from "../site-map";
-import { sizeGiven } from "../site-map/describe";
 import type { ObstacleGroupsWords } from "./words";
 
 /** Obstacles that the person added by hand before this file. */
@@ -119,14 +118,7 @@ export function HandSection({
             <SiteItem
               key={shape.id}
               shape={shape}
-              size={
-                sizeGiven(shape) ??
-                (shape.height === undefined
-                  ? undefined
-                  : fill(words.edit.add.facts.height, {
-                      value: String(shape.height),
-                    }))
-              }
+              about={shape.obstacleType && words.shape.type[shape.obstacleType]}
               missing={byHand.missing?.(shape)}
               words={words}
               onSelect={(id) => onOpen?.(id)}
