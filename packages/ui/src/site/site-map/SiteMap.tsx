@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { component, duration, size } from "@rensaar/tokens";
 import {
+  Button,
   CanvasLegend,
   CanvasToolbar,
   type CanvasToolGroup,
@@ -45,13 +46,12 @@ import {
   ImageryStatus,
   MapAttribution,
   MapCompass,
+  MapCross,
   type MapDrawing,
-  MapDrawTools,
   type MapImagery,
-  MapMessage,
-  type MapMessageProps,
   type MapPosition,
-  messageShows,
+  MapStep,
+  type MapStepMessage,
   type MapTokens,
   MapZoom,
   readMapTokens,
@@ -184,10 +184,7 @@ export interface SiteMapProps extends Omit<
    */
   drawing?: SiteMapDrawing;
   /** What the person can do next, over the map. It takes the place of what the imagery has to say. */
-  message?: Omit<MapMessageProps, "aside"> & {
-    /** The same for someone who draws with the cross at the map's centre, by touch or with keys. */
-    textAtCross?: string;
-  };
+  message?: MapStepMessage;
   /** What a fix would do. */
   preview?: SiteMapPreview;
   /** Outlines drawn over the shapes with their names, such as the suggested ones being chosen. Keep the same array while it is the same. */
@@ -274,15 +271,14 @@ interface Marquee {
   to: { x: number; y: number };
 }
 
-/** What the message says for the way of drawing in use. */
-function messageAt(
-  given: SiteMapProps["message"],
-  cross: boolean,
-): MapMessageProps | undefined {
-  if (!given) return undefined;
-  const { textAtCross = given.text, ...rest } = given;
-  return cross ? { ...rest, text: textAtCross } : rest;
-}
+/** The corners of a box, by its edges in degrees. */
+const cornersOf = (box: ReturnType<typeof boundsOf>): MapPosition[] =>
+  box
+    ? [
+        [box[0], box[1]],
+        [box[2], box[3]],
+      ]
+    : [];
 
 /**
  * The drawn area on the screen. Its sides run north and east, so on a turned
@@ -326,7 +322,7 @@ export function SiteMap({
   onMark,
   pick,
   drawing,
-  message: messageGiven,
+  message,
   startAt,
   preview,
   outlines,
@@ -438,7 +434,6 @@ export function SiteMap({
     [drawing, obstacleType],
   );
   const draw = useDrawing(map, surface, drawn);
-  const message = messageAt(messageGiven, drawing !== undefined && draw.cross);
   const drawingNow = drawing !== undefined;
   const moves = drawingNow ? undefined : movable;
   const held = useMemo(() => {
@@ -1002,6 +997,20 @@ export function SiteMap({
     if (act(event)) event.preventDefault();
   };
 
+  // --- What to do next -----------------------------------------------------
+
+  /** On a narrow map the message for a drawing is where thumbs are, in the place of the legend and the zoom. */
+  const docked = compact && drawing !== undefined && draw.cross;
+  /** What the message may not cover: what is drawn, or else what is selected. */
+  const inHand = useMemo(
+    () =>
+      drawing
+        ? drawing.corners
+        : chosen.length === 1
+          ? chosen.flatMap((shape) => cornersOf(boundsOf([shape.geometry])))
+          : [],
+    [drawing, chosen],
+  );
   // --- What is said --------------------------------------------------------
 
   const counted = chosen.length;
@@ -1080,6 +1089,11 @@ export function SiteMap({
             icon={MonitorX}
             title={words.noMap.title}
             description={noMapDescription ?? words.noMap.body}
+            action={
+              drawing ? (
+                <Button onClick={drawing.onStop}>{drawing.words.cancel}</Button>
+              ) : undefined
+            }
           />
         </div>
         {bulkBar}
@@ -1219,9 +1233,19 @@ export function SiteMap({
         </PickStatus>
       ) : null}
       {message ? (
-        <MapMessage {...message} aside={short && compact && !!drawing} />
+        <MapStep
+          message={message}
+          drawing={drawn}
+          state={draw}
+          docked={docked}
+          map={map}
+          clearOf={inHand}
+          onClosed={() => {
+            surface.current?.focus({ preventScroll: true });
+          }}
+        />
       ) : null}
-      {map && drawn ? <MapDrawTools drawing={drawn} state={draw} /> : null}
+      {map && drawn && draw.cross ? <MapCross /> : null}
       <ImageryStatus
         words={words.imagery}
         state={
@@ -1245,11 +1269,11 @@ export function SiteMap({
           below,
         )}
       >
-        {/* On a narrow map the buttons of a drawing are here. */}
+        {/* The message for a drawing is here on a narrow map, with the cross. */}
         <div
           className={cn(
             "pointer-events-auto grid min-w-0 justify-items-start gap-2",
-            drawing && compact && "invisible",
+            docked && "invisible",
           )}
         >
           {/* A phone's map above a question has no room for it. */}
@@ -1279,13 +1303,12 @@ export function SiteMap({
             />
           </div>
         </div>
-        {scale === undefined ? null : (
+        {scale === undefined || docked ? null : (
           <div className="pointer-events-auto flex-none">
             <MapZoom
               compact={compact}
               // A phone's map has no room for a message beside the column.
-              // While drawing they stay: not everyone can pinch.
-              fitOnly={tight || (short && !drawing && messageShows(message))}
+              fitOnly={tight || (short && message?.text !== undefined)}
               scale={scale}
               words={words}
               onScaleChange={(next) => {

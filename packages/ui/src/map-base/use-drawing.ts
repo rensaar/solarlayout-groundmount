@@ -50,15 +50,13 @@ export interface MapDrawing {
 }
 
 export interface MapDrawingWords {
-  /** What the buttons are for: "Drawing". */
-  label: string;
-  /** Places what is at the cross: "Place here". */
+  /** Places what is at the cross: "Place corner". */
   place: string;
   /** "Finish area". A point has none. */
   finish?: string;
   /** "Remove last corner". A point has none. */
   removeLast?: string;
-  stop: string;
+  cancel: string;
 }
 
 const MARKER = Number.parseFloat(size["map-marker-size"]);
@@ -67,6 +65,8 @@ export const REACH = {
   mouse: Number.parseFloat(size["target-compact"]) / 2,
   touch: Number.parseFloat(size["target-touch"]) / 2,
 };
+/** From this many corners an area has a side to close. */
+const ENCLOSES = 3;
 /** A press that moves less than this is a click. */
 export const SLACK = Number.parseFloat(size["map-point-radius"]);
 /** How far an arrow key moves the map under the cross. */
@@ -123,6 +123,8 @@ export function useDrawing(
   };
   /** The pointer is on a corner, which it can move. */
   const [over, setOver] = useState(false);
+  /** The pointer is on an area's first corner, where a click finishes it. */
+  const [closing, setClosing] = useState(false);
 
   /** The corner at a place on the screen, the last placed first. */
   const cornerAt = useCallback(
@@ -158,19 +160,23 @@ export function useDrawing(
       if (
         form === "area" &&
         first &&
-        corners.length > 2 &&
+        corners.length >= ENCLOSES &&
         cornerAt(pointer.current, REACH.mouse) === 0
       )
         return first;
       return map.unproject([pointer.current.x, pointer.current.y]).toArray();
     };
+    const next = under();
+    const closes = form === "area" && next !== undefined && next === corners[0];
+    setClosing(closes);
     setFeatures(
       map,
       DRAWING,
       drawingFeatures({
         form,
         corners: held ? corners.with(held.index, held.at) : corners,
-        next: under(),
+        next,
+        closes,
         problem,
         circle: wideCircle(map, circle),
         icon,
@@ -209,6 +215,7 @@ export function useDrawing(
       map.doubleClickZoom.enable();
       pointer.current = null;
       press.current = null;
+      setClosing(false);
       // A finger that is down now is let go when nobody listens here.
       down.clear();
       wish.current = null;
@@ -404,5 +411,5 @@ export function useDrawing(
     }
   };
 
-  return { cross, over, handlers, onKey, place, finish, removeLast };
+  return { cross, over, closing, handlers, onKey, place, finish, removeLast };
 }

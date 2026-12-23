@@ -690,11 +690,24 @@
       "fromShort": "From revision {revision}",
       "back": "Back to the project. The changes are kept as a draft",
       "all": "All changes",
+      "cancel": "Cancel",
       "add": {
         "start": "Add an obstacle",
-        "another": "Add another obstacle",
-        "choose": "What do you want to add?",
-        "next": "The next one",
+        "choose": "What is it?",
+        "example": {
+          "building": "Such as a temple or a pump room",
+          "water-body": "Such as a pond"
+        },
+        "title": {
+          "tree": "Add a tree",
+          "building": "Add a building",
+          "water-body": "Add a water body",
+          "stream": "Add a stream",
+          "canal": "Add a canal",
+          "road": "Add a road",
+          "transmission-line": "Add a transmission line",
+          "other": "Add an obstacle"
+        },
         "added": "Added",
         "facts": {
           "height": "{value} m high",
@@ -703,28 +716,38 @@
         },
         "drawAs": "Draw it as",
         "kinds": {
-          "point": "Point",
-          "line": "Line",
-          "area": "Area"
+          "point": "A point",
+          "line": "A line",
+          "area": "An area"
+        },
+        "meaning": {
+          "tree": {
+            "point": "1 tree",
+            "area": "A group of trees"
+          }
+        },
+        "how": {
+          "point": "Its details can be changed after.",
+          "line": "Draw it on the map, point by point.",
+          "area": "Draw it on the map, corner by corner."
         }
       },
       "redraw": {
         "move": "Move",
         "again": "Draw again",
-        "cancelMove": "Cancel move",
         "point": {
           "next": "Click the new place for {name}.",
-          "nextAtCross": "Move the map until the cross is on the new place for {name}, then choose Place here.",
+          "nextAtCross": "Move the map to put the cross on the new place for {name}.",
           "done": "{name} moved."
         },
         "line": {
           "first": "Draw {name} again. Click the first point.",
-          "firstAtCross": "Draw {name} again. Move the map until the cross is on the first point, then choose Place here.",
+          "firstAtCross": "Draw {name} again. Move the map to put the cross on the first point.",
           "done": "{name} drawn again."
         },
         "area": {
           "first": "Draw {name} again. Click the first corner.",
-          "firstAtCross": "Draw {name} again. Move the map until the cross is on the first corner, then choose Place here.",
+          "firstAtCross": "Draw {name} again. Move the map to put the cross on the first corner.",
           "done": "{name} drawn again."
         }
       },
@@ -736,56 +759,52 @@
       "remove": "Remove obstacle",
       "removedMessage": "{name} removed. Save the change, or bring it back.",
       "hideMessage": "Hide this message",
-      "showMessage": "Show what to do next",
       "draw": {
-        "label": "Drawing",
-        "place": "Place here",
-        "stop": "Stop drawing",
-        "choose": "Choose what to add. Then draw it here.",
-        "point": {
-          "next": {
-            "tree": "Click the map where the tree stands.",
-            "other": "Click the map where the obstacle stands."
-          },
-          "nextAtCross": {
-            "tree": "Move the map until the cross is on the tree, then choose Place here.",
-            "other": "Move the map until the cross is on the obstacle, then choose Place here."
-          },
-          "added": "{name} added. Click for the next one, or save.",
-          "addedAtCross": "{name} added. Move the map to the next one, or save."
+        "noun": {
+          "tree": "tree",
+          "building": "building",
+          "water-body": "water body",
+          "stream": "stream",
+          "canal": "canal",
+          "road": "road",
+          "transmission-line": "line",
+          "other": "obstacle"
         },
-        "area": {
-          "first": "Click the first corner.",
-          "firstAtCross": "Move the map until the cross is on the first corner, then choose Place here.",
-          "next": "Click the next corner.",
-          "nextAtCross": "Place the next corner.",
-          "nextOrFinish": "Click the next corner, or finish the area.",
-          "placeOrFinish": "Place the next corner, or finish the area.",
-          "crossesItself": "This area crosses itself. Move or remove a corner.",
-          "added": "{name} added. Click the first corner of the next one, or save.",
-          "addedAtCross": "{name} added. Move the map to the next one, or save.",
-          "finish": "Finish area",
-          "removeLast": "Remove last corner"
+        "added": "{name} is added.",
+        "another": "Add another {noun}",
+        "point": {
+          "next": "Click where the {noun} stands.",
+          "nextAtCross": "Move the map to put the cross where the {noun} stands.",
+          "place": "Place {noun}"
         },
         "line": {
-          "first": "Click the first point.",
-          "firstAtCross": "Move the map until the cross is on the first point, then choose Place here.",
+          "first": "Click the first point of the {noun}.",
+          "firstAtCross": "Move the map to put the cross on the first point of the {noun}.",
           "next": "Click the next point.",
-          "nextAtCross": "Place the next point.",
-          "nextOrFinish": "Click the next point, or finish the line.",
-          "placeOrFinish": "Place the next point, or finish the line.",
-          "added": "{name} added. Click the first point of the next one, or save.",
-          "addedAtCross": "{name} added. Move the map to the next one, or save.",
+          "nextAtCross": "Move the map to put the cross on the next point.",
+          "nextOrFinish": "Click the next point. Double-click to finish.",
+          "place": "Place point",
           "finish": "Finish line",
           "removeLast": "Remove last point"
         },
-        "voltage": {
-          "ask": "{name} added. Give its voltage, if you know it.",
-          "given": "{voltage} kV is set. Add another obstacle, or save."
+        "area": {
+          "first": "Click the first corner of the {noun}.",
+          "firstAtCross": "Move the map to put the cross on the first corner of the {noun}.",
+          "next": "Click the next corner.",
+          "nextAtCross": "Move the map to put the cross on the next corner.",
+          "nextOrFinish": "Click the next corner. Click the first corner or double-click to finish.",
+          "onFirst": "Click to finish the {noun}.",
+          "crossesItself": "This area crosses itself. Move a corner or remove the last one.",
+          "place": "Place corner",
+          "finish": "Finish area",
+          "removeLast": "Remove last corner"
         },
         "leave": {
           "title": "Stop drawing?",
-          "text": "What you have drawn so far is lost.",
+          "line": "The {noun} has {count} points. It is not added if you stop now.",
+          "area": "The {noun} has {count} corners. It is not added if you stop now.",
+          "again": "{name} keeps its present shape if you stop now.",
+          "stay": "Keep drawing",
           "action": "Stop drawing"
         }
       },

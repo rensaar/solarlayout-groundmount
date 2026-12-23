@@ -11,6 +11,7 @@ import {
 } from ".";
 import { circleAround } from "./drawing";
 import { anchorOf, areaOf, boundsOf, contains, cornerOf } from "./geometry";
+import { goesLow } from "./use-clear-place";
 
 const square = (x: number, y: number, side: number): MapPosition[] => [
   [x, y],
@@ -174,5 +175,32 @@ describe("imagery", () => {
     tile();
     wait(10_000);
     expect(state()).toMatchObject({ state: "failed", broken: false });
+  });
+});
+
+describe("where a message goes", () => {
+  const room = { left: 0, right: 800, top: 60, bottom: 500 };
+  const message = { width: 400, height: 40 };
+  const at = (top: number, bottom: number) => ({
+    left: 350,
+    right: 450,
+    top,
+    bottom,
+  });
+
+  it("goes to the foot when it covers what is drawn, and stays there while it is clear", () => {
+    expect(goesLow(false, room, message, at(200, 300))).toBe(false);
+    expect(goesLow(false, room, message, at(80, 300))).toBe(true);
+    expect(goesLow(true, room, message, at(200, 300))).toBe(true);
+    expect(goesLow(true, room, message, at(200, 480))).toBe(false);
+  });
+
+  it("stays where it is when what is drawn is at both ends", () => {
+    expect(goesLow(false, room, message, at(80, 480))).toBe(false);
+    expect(goesLow(true, room, message, at(80, 480))).toBe(true);
+  });
+
+  it("is at the top for a new drawing", () => {
+    expect(goesLow(true, room, message, undefined)).toBe(false);
   });
 });
