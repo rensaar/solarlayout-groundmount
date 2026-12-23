@@ -15,7 +15,6 @@ import com.rensaar.solarlayout.site.domain.LineCurrent
 import com.rensaar.solarlayout.site.domain.LineShape
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.Match
-import com.rensaar.solarlayout.site.domain.MatchState
 import com.rensaar.solarlayout.site.domain.NotShown
 import com.rensaar.solarlayout.site.domain.NotShownKind
 import com.rensaar.solarlayout.site.domain.ObstacleFacts
@@ -165,12 +164,11 @@ internal fun LandId.markOfRow() = if (this is PlotId) Mark.PLOT else Mark.OBSTAC
 class MatchColumns(
     @Enumerated(EnumType.STRING) @Column(name = "match_mark") var mark: Mark,
     @Column(name = "match_id") var id: UUID,
-    @Enumerated(EnumType.STRING) @Column(name = "match_state") var state: MatchState,
 ) {
-    fun toDomain() = Match(landIdOf(mark, id), state)
+    fun toDomain() = Match(landIdOf(mark, id))
 
     companion object {
-        fun of(match: Match) = MatchColumns(match.id.markOfRow(), match.id.uuid, match.state)
+        fun of(match: Match) = MatchColumns(match.id.markOfRow(), match.id.uuid)
     }
 }
 
