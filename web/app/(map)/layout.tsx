@@ -1,4 +1,5 @@
 import { ToastProvider } from "@rensaar/ui";
+import { Leaving } from "@/components/leaving";
 import { NotDone } from "@/components/not-done";
 import { Notices } from "@/components/notices";
 
@@ -9,9 +10,11 @@ import { Notices } from "@/components/notices";
 export default function MapLayout({ children }: LayoutProps<"/">) {
   return (
     <ToastProvider>
-      <main id="main" className="h-dvh">
-        {children}
-      </main>
+      <Leaving>
+        <main id="main" className="h-dvh">
+          {children}
+        </main>
+      </Leaving>
       <NotDone />
       {/* The map holds the viewport that they show in. */}
       <Notices />

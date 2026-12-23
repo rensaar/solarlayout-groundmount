@@ -17,10 +17,17 @@ import { useReviewSize } from "../review-layout/use-review-size";
 import { NameField } from "../shape-details/NameField";
 import type { ShapeFacts } from "../shape-details/obstacle-facts";
 import { ObstacleFacts } from "../shape-details/ObstacleFacts";
-import type { ObstacleType, SiteShape } from "../site-map";
+import type { SiteShape } from "../site-map";
 import { RecordFacts } from "../site-summary/RecordFacts";
 import { RecordHead } from "../site-summary/RecordHead";
-import { AddButton, type Adding, ChooseType, DrawnType } from "./AddObstacle";
+import {
+  AddButton,
+  type Adding,
+  ChooseType,
+  DrawnType,
+  formsOf,
+  type TypeToDraw,
+} from "./AddObstacle";
 import { EditSiteBar, type EditSiteBarProps } from "./EditSiteBar";
 import { Items, rowOf, SiteItem } from "./SiteItems";
 
@@ -46,7 +53,7 @@ export interface EditSiteProps
   onRemove: (id: string) => void;
   onBringBack: (id: string) => void;
   /** What the person can draw, in the order to list it. Without any, nothing can be added. */
-  types?: readonly ObstacleType[];
+  types?: readonly TypeToDraw[];
   /**
    * An obstacle is being added. Once it has a type the map draws it, and on a
    * phone the map then has the list's height too.
@@ -54,6 +61,11 @@ export interface EditSiteProps
   adding?: Adding;
   /** The person begins to add, chooses a type, or with undefined goes back. */
   onAdding?: (adding: Adding | undefined) => void;
+  /**
+   * The selected obstacle was just drawn and there is something to ask about
+   * it: its details then hold only the questions, and the way to the next one.
+   */
+  asks?: boolean;
   /** How many plots and obstacles the change adds, removes or corrects: the API's count. */
   changes: number;
   /** The number of the revision that saving makes. */
@@ -90,6 +102,7 @@ export function EditSite({
   types = [],
   adding,
   onAdding,
+  asks = false,
   changes,
   nextRevision,
   onSave,
@@ -166,6 +179,16 @@ export function EditSite({
     if (step === "list") add.current?.focus();
     else if (step === "choose") firstType.current?.focus();
   }, [step]);
+
+  // The button that finished the drawing went with it. What is asked is in
+  // sight, also where the panel is short.
+  useEffect(() => {
+    if (!asks) return;
+    if (document.activeElement === document.body) back.current?.focus();
+    panel.current
+      ?.querySelector("[data-part=voltage]")
+      ?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [asks, panel]);
 
   const open = (id: string) => {
     next.current = { id, part: "back" };
@@ -259,12 +282,17 @@ export function EditSite({
               <div
                 className={cn(
                   "grid shrink-0 gap-4 border-b border-default p-4",
-                  drawing && "@max-tablet/review:hidden",
+                  drawing &&
+                    formsOf(types, drawing).length < 2 &&
+                    "@max-tablet/review:hidden",
                 )}
               >
                 {drawing && added.length === 0 ? null : (
                   <AddButton
                     ref={add}
+                    className={
+                      drawing ? "@max-tablet/review:hidden" : undefined
+                    }
                     another={added.length > 0}
                     onClick={() => {
                       onAdding?.({});
@@ -275,10 +303,11 @@ export function EditSite({
                 {drawing ? (
                   <DrawnType
                     type={drawing}
+                    form={adding?.form}
                     types={types}
                     another={added.length > 0}
-                    onChange={(type) => {
-                      onAdding?.({ type });
+                    onChange={(next) => {
+                      onAdding?.(next);
                     }}
                     words={words}
                   />
@@ -309,6 +338,13 @@ export function EditSite({
                   onBack={() => {
                     close(selected.id);
                   }}
+                  onAddAnother={
+                    asks
+                      ? () => {
+                          onAdding?.({});
+                        }
+                      : undefined
+                  }
                   onShow={onShow}
                   onChange={onChange}
                   onRemove={(id) => {
@@ -447,7 +483,8 @@ function useSteadyList(added: number) {
       panel.current.scrollBy({ top: top - was, behavior: "instant" });
   });
   const onScroll = () => {
-    if (panel.current && !away.current) place.current = panel.current.scrollTop;
+    if (panel.current && list.current && !away.current)
+      place.current = panel.current.scrollTop;
   };
   return { panel, list, onScroll };
 }
@@ -478,11 +515,15 @@ function useStable(handlers: RowHandlers): RowHandlers {
   return stable;
 }
 
-/** The selected plot or obstacle: its name, its facts, and Remove for an obstacle. */
+/**
+ * The selected plot or obstacle: its name, its facts, and Remove for an
+ * obstacle. One that was just drawn leads on to the next.
+ */
 function Selected({
   shape,
   back,
   onBack,
+  onAddAnother,
   onShow,
   onChange,
   onRemove,
@@ -495,6 +536,7 @@ function Selected({
   shape: SiteShape;
   back: Ref<HTMLButtonElement>;
   onBack: () => void;
+  onAddAnother?: () => void;
 }) {
   const { edit } = words;
   const removed = shape.use === "left-out";
@@ -512,10 +554,18 @@ function Selected({
         <NameField shape={shape} onChange={onChange} words={words} />
       )}
       {shape.use === "obstacle" ? (
-        <ObstacleFacts shapes={[shape]} onChange={onChange} words={words} />
+        <ObstacleFacts
+          brief={onAddAnother !== undefined}
+          shapes={[shape]}
+          onChange={onChange}
+          words={words}
+        />
       ) : (
         <RecordFacts shape={shape} words={words} />
       )}
+      {onAddAnother && !removed ? (
+        <AddButton another onClick={onAddAnother} words={edit} />
+      ) : null}
       {removed ? (
         <Button
           onClick={() => {

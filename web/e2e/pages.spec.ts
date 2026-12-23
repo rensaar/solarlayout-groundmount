@@ -797,6 +797,103 @@ test("saving waits for a tree on its way, and saves nothing when that one is los
   ).toBeVisible();
 });
 
+test("an area is finished once the API can use it, and is not lost without a question", async ({
+  page,
+}) => {
+  await signInAsTestUser(page);
+  const id = ownProject();
+  await discardDraft(id);
+  await startEdit(id);
+  await page.goto(`/projects/${id}/imports/${id.replace("prj_", "simp_")}`);
+  const { edit, shape } = messages.site;
+  const { area, leave, stop } = edit.draw;
+  const button = (name: string) => page.getByRole("button", { name });
+  const finish = button(area.finish);
+  const pond = page.getByRole("button", { name: /^Pond 1/ });
+  const place = async (...keys: string[]) => {
+    for (const key of keys) await page.keyboard.press(key);
+    await page.keyboard.press("Enter");
+  };
+  await button(edit.add.start).press("Enter");
+  await button(shape.type["water-body"]).press("Enter");
+  await button(edit.draw.place).waitFor();
+  await place();
+  await place("ArrowRight");
+  await expect(button(area.removeLast)).toBeVisible();
+  await expect(finish).toHaveCount(0);
+  await place("ArrowDown");
+  await expect(finish).toBeEnabled();
+  await place("ArrowLeft");
+  await place("ArrowLeft");
+  await expect(page.getByText(area.crossesItself)).toBeVisible();
+  await expect(finish).toBeDisabled();
+  await expectAccessible(page);
+  await page.keyboard.press("Escape");
+  await expect(finish).toBeEnabled();
+
+  // A way out asks, and staying keeps the corners.
+  const question = page.getByRole("dialog", { name: leave.title });
+  for (const out of [stop, edit.back]) {
+    await button(out).click();
+    await question.getByRole("button", { name: messages.leave.stay }).click();
+    await expect(question).toBeHidden();
+    await expect(finish).toBeEnabled();
+  }
+
+  // Without an answer the draft says whether it was added.
+  for (const done of [false, true]) {
+    await page.route(
+      "**/imports/*",
+      async (route) => {
+        if (done) await route.fetch();
+        await route.abort();
+      },
+      { times: 1 },
+    );
+    await finish.click();
+    await button(messages.notDone.stay).click();
+    await expect(pond).toHaveCount(done ? 1 : 0);
+    await expect(finish).toHaveCount(done ? 0 : 1);
+  }
+  // While a corner stands it is what can be undone, and then the change is.
+  const undo = button(messages.site.wizard.undo);
+  await expect(undo).toBeEnabled();
+  await page.getByRole("application").focus();
+  await place("ArrowUp");
+  await expect(undo).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(undo).toBeEnabled();
+  // Nothing is drawn now, so nothing is asked.
+  await button(stop).click();
+  await expect(button(edit.add.another)).toBeVisible();
+});
+
+test("a transmission line that was drawn asks for its voltage", async ({
+  page,
+}) => {
+  await signInAsTestUser(page);
+  const id = ownProject();
+  await discardDraft(id);
+  await startEdit(id);
+  await page.goto(`/projects/${id}/imports/${id.replace("prj_", "simp_")}`);
+  const { details, edit, shape } = messages.site;
+  const button = (name: string) => page.getByRole("button", { name });
+  await button(edit.add.start).press("Enter");
+  await button(shape.type["transmission-line"]).press("Enter");
+  await button(edit.draw.place).waitFor();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await button(edit.draw.line.finish).click();
+  await expect(
+    page.getByText(fill(edit.draw.voltage.ask, { name: "Line 1" })),
+  ).toBeVisible();
+  await expect(page.getByLabel(details.voltage)).toBeVisible();
+  await expectAccessible(page);
+  await button(edit.add.another).click();
+  await expect(button(shape.type["transmission-line"])).toBeVisible();
+});
+
 test("Edit site fits the width @layout", async ({ page }) => {
   await signInAsTestUser(page);
   const id = ownProject();

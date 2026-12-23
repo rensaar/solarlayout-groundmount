@@ -28,6 +28,12 @@ const HUTS = Array.from({ length: 40 }, (_, i) => ({
   name: `Hut ${String(i + 1)}`,
 }));
 
+const TYPES: ComponentProps<typeof EditSite>["types"] = [
+  { type: "tree", forms: ["point", "area"] },
+  { type: "water-body", forms: ["area"] },
+  { type: "transmission-line", forms: ["line"] },
+];
+
 /** Keeps the draft, as the API does. */
 function Example({
   shapes: first,
@@ -78,21 +84,33 @@ const tree = (n: number): SiteShape => ({
   change: "added",
 });
 
+const NEW_LINE: SiteShape = {
+  ...POWER_LINE,
+  id: "line-new",
+  name: "Transmission line 1",
+  voltage: undefined,
+  change: "added",
+};
+
 /** Its map only stands for the drawing: 1 button places a tree and 1 stops. */
 function Drawing({ shapes: first, ...props }: ComponentProps<typeof EditSite>) {
   const [trees, setTrees] = useState(0);
   const [adding, setAdding] = useState(props.adding);
-  const [selectedId, setSelectedId] = useState<string>();
+  const [selectedId, setSelectedId] = useState(props.selectedId);
   return (
     <EditSite
       {...props}
+      asks={props.asks && selectedId === props.selectedId}
       shapes={[
         ...first,
         ...Array.from({ length: trees }, (_, i) => tree(i + 1)),
       ]}
       changes={trees}
       adding={adding}
-      onAdding={setAdding}
+      onAdding={(next) => {
+        setAdding(next);
+        setSelectedId(undefined);
+      }}
       selectedId={selectedId}
       onSelect={setSelectedId}
       map={
@@ -211,7 +229,7 @@ export const RemovingAndBringingBack = meta.story({
 /** The person chooses what to add, draws it, and has the way to the next one under the focus. */
 export const Adding = meta.story({
   tags: ["in-dark"],
-  args: { types: ["tree", "other"], shapes: [...HUTS, PLOT_2] },
+  args: { types: TYPES, shapes: [...HUTS, PLOT_2] },
   render: (args) => <Drawing {...args} />,
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
@@ -226,6 +244,11 @@ export const Adding = meta.story({
     await expect(c.getByRole("combobox", { name: details.type })).toHaveValue(
       "tree",
     );
+    // The usual form first, and another on choice.
+    const form = (name: string) => c.getByRole("radio", { name });
+    await expect(form(edit.add.kinds.point)).toBeChecked();
+    await userEvent.click(form(edit.add.kinds.area));
+    await expect(form(edit.add.kinds.area)).toBeChecked();
     await userEvent.click(button(edit.draw.place));
     // In sight of someone at the top of the list, with what the tree got.
     await expect(
@@ -246,13 +269,57 @@ export const Adding = meta.story({
 
 export const ChoosingAType = meta.story({
   tags: ["!test"],
-  args: { types: ["tree", "other"], adding: {} },
+  args: { types: TYPES, adding: {} },
+});
+
+/** A line was just drawn: its voltage is asked, in sight on a phone too, and the way on is to the next one. */
+export const AskingForTheVoltage = meta.story({
+  globals: atMobile,
+  args: {
+    types: TYPES,
+    selectedId: NEW_LINE.id,
+    asks: true,
+    shapes: [...ON_SITE, NEW_LINE],
+  },
+  // The browser's own bars leave less than the whole height.
+  render: (args) => (
+    <div className="grid h-dvh grid-rows-6">
+      <div className="row-span-5 min-h-0">
+        <Drawing {...args} className="h-full" />
+      </div>
+    </div>
+  ),
+  play: async ({ args, canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(c.getByRole("button", { name: edit.all })).toHaveFocus();
+    const save = c.getByRole("button", {
+      name: fill(edit.save, { revision: "4" }),
+    });
+    await expect(
+      c.getByText(details.voltageHelp).getBoundingClientRect().bottom,
+    ).toBeLessThan(save.getBoundingClientRect().top);
+    await userEvent.type(
+      c.getByRole("textbox", { name: details.voltage }),
+      "132{Enter}",
+    );
+    await expect(args.onChange).toHaveBeenLastCalledWith({ voltage: 132 });
+    await userEvent.click(c.getByRole("button", { name: edit.add.another }));
+    await userEvent.click(c.getByRole("button", { name: edit.all }));
+    // The list is at its top, however far the details were scrolled.
+    await expect(
+      c.getByRole("heading", { name: edit.add.added }).getBoundingClientRect()
+        .top,
+    ).toBeGreaterThan(
+      c.getByRole("button", { name: edit.add.another }).getBoundingClientRect()
+        .bottom,
+    );
+  },
 });
 
 /** On a phone a drawing has the list's height. The list comes back where the person was in it. */
 export const DrawingOnAPhone = meta.story({
   globals: atMobile,
-  args: { types: ["tree", "other"], shapes: [...HUTS, PLOT_2] },
+  args: { types: TYPES, shapes: [...HUTS, PLOT_2] },
   render: (args) => <Drawing {...args} />,
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
@@ -267,8 +334,13 @@ export const DrawingOnAPhone = meta.story({
     await userEvent.click(button(words.shape.type.tree));
     const map = button(edit.draw.stop).parentElement;
     await expect(row.checkVisibility()).toBe(false);
+    // Under the map there is only what a tree can be drawn as, and Save.
+    const forms = c.getByRole("radiogroup", { name: edit.add.drawAs });
     await expect(map?.getBoundingClientRect().bottom).toBeGreaterThan(
-      save.getBoundingClientRect().top - 32,
+      forms.getBoundingClientRect().top - 48,
+    );
+    await expect(forms.getBoundingClientRect().bottom).toBeGreaterThan(
+      save.getBoundingClientRect().top - 48,
     );
     await userEvent.click(button(edit.draw.place));
     await userEvent.click(button(edit.draw.place));

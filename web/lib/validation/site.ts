@@ -115,14 +115,25 @@ const positionSchema = z.tuple([
   z.number().min(-90).max(90),
 ]);
 
+const cornersSchema = z.array(positionSchema).min(1).max(100_000);
+
+const drawnSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("Point"), coordinates: positionSchema }),
+  z.object({ type: z.literal("LineString"), coordinates: cornersSchema }),
+  z.object({
+    type: z.literal("Polygon"),
+    coordinates: z.array(cornersSchema).length(1),
+  }),
+]);
+
 /** An obstacle drawn on the map. Whether its type can have this form is the backend's to say. */
 export const addSchema = draftSchema.extend({
   type: obstacleTypeSchema,
-  geometry: z.object({
-    type: z.literal("Point"),
-    coordinates: positionSchema,
-  }),
+  geometry: drawnSchema,
 });
+
+/** A shape as drawn so far. */
+export const checkShapeSchema = addSchema.pick({ type: true, geometry: true });
 
 /** A plot or obstacle of the draft's starting revision, for the shapes that may be it. */
 export const candidatesSchema = z.object({

@@ -16,7 +16,7 @@ import {
   type ReviewNow,
 } from "@/application/site/view";
 import type { SiteShape } from "@solarlayout/ui/site/site-map";
-import type { SiteImport } from "@/domain/site";
+import type { ObstacleFact, SiteImport } from "@/domain/site";
 import { rereadReview } from "@/components/site/actions";
 
 /**
@@ -98,6 +98,14 @@ export function useReview({ now: first, geometry }: Review) {
     const read = draftShapes(geometry, facts, draft.overlaps);
     return read.find((it) => it.id === shape.id) ?? shape;
   };
+  /** Whether the obstacle at [place] takes this fact, in the draft as the last answer left it. */
+  const takesNow = (place: number, fact: ObstacleFact) => {
+    const shape = latest.current.facts.shapes.find((it) => it.place === place);
+    return shape?.factsTaken.some(
+      ({ type, facts }) =>
+        type === shape.obstacle?.type && facts.includes(fact),
+    );
+  };
   const factsById = useMemo(
     () => Object.fromEntries(facts.shapes.map((it) => [String(it.place), it])),
     [facts],
@@ -117,6 +125,7 @@ export function useReview({ now: first, geometry }: Review) {
     /** Each shape, by its id on the map. */
     byId,
     shapeNow,
+    takesNow,
     /** Each shape's facts, by its id on the map. */
     facts: factsById,
     /** The parts of each boundary that crosses itself, by its id on the map. */

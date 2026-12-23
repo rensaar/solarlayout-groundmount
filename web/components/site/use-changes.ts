@@ -45,6 +45,7 @@ export function useChanges(
     step: Change,
     failedBefore: number,
     done?: (passed: number) => void,
+    lost?: (now: SiteImport) => void,
   ) {
     if (ended.current) return;
     const result = await step(
@@ -58,6 +59,7 @@ export function useChanges(
       // Without an answer it may have been carried out, and why it was refused
       // may be in a draft that changed meanwhile: the draft says which.
       latest.current = (await reread()) ?? latest.current;
+      if (!result) lost?.(latest.current);
       return;
     }
     if ("left" in result) {
@@ -76,8 +78,12 @@ export function useChanges(
   return {
     /** A change is on its way. */
     pending: waiting > 0,
-    /** [done] runs once the page has the draft as the change left it, with how many shapes it passed over. */
-    change(step: Change, done?: (passed: number) => void) {
+    /** [done] runs once the page has the draft as the change left it, with how many shapes it passed over. [lost] runs when it gave no answer, once the draft was read again. */
+    change(
+      step: Change,
+      done?: (passed: number) => void,
+      lost?: (now: SiteImport) => void,
+    ) {
       // What the page says of an older change ends with a new one. A change
       // that only had to wait clears nothing, so no message goes unread.
       setFailure(undefined);
@@ -85,7 +91,7 @@ export function useChanges(
       setWaiting((n) => n + 1);
       const failedBefore = failed.current;
       const turn = queue.current
-        .then(() => run(step, failedBefore, done))
+        .then(() => run(step, failedBefore, done, lost))
         .finally(() => setWaiting((n) => n - 1));
       // A change that failed does not stop the ones after it.
       queue.current = turn.catch(() => undefined);

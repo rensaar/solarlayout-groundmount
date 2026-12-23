@@ -2,7 +2,16 @@
 
 import { type Ref, useId } from "react";
 import { ChevronRight, Plus } from "lucide-react";
-import { Button, Field, Icon, Select } from "@rensaar/ui";
+import {
+  Button,
+  cn,
+  Field,
+  Icon,
+  Segment,
+  SegmentedControl,
+  Select,
+} from "@rensaar/ui";
+import type { DrawingForm } from "../../map-base";
 import type { ObstacleType } from "../site-map";
 import { OBSTACLES } from "../site-map/map-icons";
 import type { EditSiteWords } from "./words";
@@ -10,22 +19,35 @@ import type { EditSiteWords } from "./words";
 /** Adding an obstacle: without a type the person is choosing 1, and with it they draw it on the map. */
 export interface Adding {
   type?: ObstacleType;
+  /** What it is drawn as: the first of the type's forms until the person chooses. */
+  form?: DrawingForm;
 }
+
+/** An obstacle type, with what it can be drawn as, the usual form first. */
+export interface TypeToDraw {
+  type: ObstacleType;
+  forms: readonly DrawingForm[];
+}
+
+export const formsOf = (types: readonly TypeToDraw[], type: ObstacleType) =>
+  types.find((it) => it.type === type)?.forms ?? [];
 
 /** Begins an obstacle, or the next one. */
 export function AddButton({
   another,
   onClick,
   words: { add },
+  className,
   ref,
 }: {
   another: boolean;
   onClick: () => void;
   words: EditSiteWords["edit"];
+  className?: string;
   ref?: Ref<HTMLButtonElement>;
 }) {
   return (
-    <Button ref={ref} className="w-full" onClick={onClick}>
+    <Button ref={ref} className={cn("w-full", className)} onClick={onClick}>
       <Icon icon={Plus} />
       {another ? add.another : add.start}
     </Button>
@@ -39,7 +61,7 @@ export function ChooseType({
   words,
   ref,
 }: {
-  types: readonly ObstacleType[];
+  types: readonly TypeToDraw[];
   onChoose: (type: ObstacleType) => void;
   words: EditSiteWords;
   /** The first of them, which gets the focus as they come. */
@@ -52,7 +74,7 @@ export function ChooseType({
         {words.edit.add.choose}
       </h2>
       <ul className="border-t border-default">
-        {types.map((type, i) => (
+        {types.map(({ type }, i) => (
           <li key={type} className="border-b border-default">
             <button
               ref={i === 0 ? ref : undefined}
@@ -73,43 +95,64 @@ export function ChooseType({
   );
 }
 
-/** What is being drawn, which can become another type at any time. */
+/**
+ * What is being drawn, which can become another type or form at any time. On a
+ * phone the map has the room, and only the forms are there to choose.
+ */
 export function DrawnType({
   type,
+  form,
   types,
   another,
   onChange,
   words,
 }: {
   type: ObstacleType;
-  types: readonly ObstacleType[];
+  form?: DrawingForm;
+  types: readonly TypeToDraw[];
   /** There is 1 already. */
   another: boolean;
-  onChange: (type: ObstacleType) => void;
+  onChange: (adding: Adding) => void;
   words: EditSiteWords;
 }) {
   const { add } = words.edit;
+  const forms = formsOf(types, type);
   return (
     <div className="grid gap-4">
-      <h2 className="text-lg font-semibold text-strong">
+      <h2 className="text-lg font-semibold text-strong @max-tablet/review:hidden">
         {another ? add.next : add.start}
       </h2>
-      <Field label={words.details.type}>
+      <Field label={words.details.type} className="@max-tablet/review:hidden">
         <Select
           size="sm"
           required
           value={type}
           onChange={(event) => {
-            onChange(event.target.value as ObstacleType);
+            onChange({ type: event.target.value as ObstacleType });
           }}
         >
-          {types.map((value) => (
+          {types.map(({ type: value }) => (
             <option key={value} value={value}>
               {words.shape.type[value]}
             </option>
           ))}
         </Select>
       </Field>
+      {forms.length > 1 ? (
+        <SegmentedControl
+          label={add.drawAs}
+          value={form ?? forms[0]}
+          onValueChange={(next) => {
+            onChange({ type, form: next as DrawingForm });
+          }}
+        >
+          {forms.map((it) => (
+            <Segment key={it} value={it}>
+              {add.kinds[it]}
+            </Segment>
+          ))}
+        </SegmentedControl>
+      ) : null}
     </div>
   );
 }

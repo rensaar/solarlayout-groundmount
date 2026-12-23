@@ -700,6 +700,12 @@
           "height": "{value} m high",
           "canopyWidth": "canopy {value} m wide",
           "separator": ", "
+        },
+        "drawAs": "Draw it as",
+        "kinds": {
+          "point": "Point",
+          "line": "Line",
+          "area": "Area"
         }
       },
       "removed": "Removed",
@@ -729,12 +735,38 @@
           "addedAtCross": "{name} added. Move the map to the next one, or save."
         },
         "area": {
+          "first": "Click the first corner.",
+          "firstAtCross": "Move the map until the cross is on the first corner, then choose Place here.",
           "next": "Click the next corner.",
+          "nextAtCross": "Place the next corner.",
           "nextOrFinish": "Click the next corner, or finish the area.",
           "placeOrFinish": "Place the next corner, or finish the area.",
           "crossesItself": "This area crosses itself. Move or remove a corner.",
+          "added": "{name} added. Click the first corner of the next one, or save.",
+          "addedAtCross": "{name} added. Move the map to the next one, or save.",
           "finish": "Finish area",
           "removeLast": "Remove last corner"
+        },
+        "line": {
+          "first": "Click the first point.",
+          "firstAtCross": "Move the map until the cross is on the first point, then choose Place here.",
+          "next": "Click the next point.",
+          "nextAtCross": "Place the next point.",
+          "nextOrFinish": "Click the next point, or finish the line.",
+          "placeOrFinish": "Place the next point, or finish the line.",
+          "added": "{name} added. Click the first point of the next one, or save.",
+          "addedAtCross": "{name} added. Move the map to the next one, or save.",
+          "finish": "Finish line",
+          "removeLast": "Remove last point"
+        },
+        "voltage": {
+          "ask": "{name} added. Give its voltage, if you know it.",
+          "given": "{voltage} kV is set. Add another obstacle, or save."
+        },
+        "leave": {
+          "title": "Stop drawing?",
+          "text": "What you have drawn so far is lost.",
+          "action": "Stop drawing"
         }
       },
       "unsaved": {

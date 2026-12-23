@@ -9,6 +9,7 @@ import {
 } from "@/application/site/file-problems";
 import type { ReviewOutcome } from "@/application/site/ports";
 import type {
+  DrawnShapeProblem,
   LandFileUpload,
   MatchCandidates,
   PassedOver,
@@ -28,6 +29,7 @@ import {
   acceptSchema,
   addSchema,
   candidatesSchema,
+  checkShapeSchema,
   describeSchema,
   draftSchema,
   editSchema,
@@ -274,6 +276,14 @@ export async function discardImport(request: unknown): Promise<ReviewStep> {
   const step = stepOf(input, await site.discardImport(refOf(input)));
   if (step.ok) leaveFor(projectPath(input.projectId), input.projectId);
   return step;
+}
+
+/** Whether a shape, as drawn so far, can be used. It changes nothing. */
+export async function checkShape(
+  request: unknown,
+): Promise<{ problem?: DrawnShapeProblem }> {
+  const { type, geometry } = checkShapeSchema.parse(request);
+  return { problem: await site.checkShape(type, geometry) };
 }
 
 /** Adds an obstacle that the person drew. */
