@@ -7,7 +7,7 @@ export type DrawingForm = "point" | "line" | "area";
 export interface DrawingFeature {
   type: "Feature";
   properties: {
-    kind: "fill" | "edge" | "next" | "ground" | "marker" | "corner";
+    kind: "fill" | "edge" | "next" | "ground" | "marker" | "corner" | "ring";
     /** The whole outline is drawn as a problem. */
     problem?: boolean;
     /** The corner that also finishes an area. */
@@ -46,6 +46,7 @@ export function drawingFeatures({
   form,
   corners,
   next,
+  closes = false,
   problem = false,
   circle,
   icon,
@@ -54,6 +55,8 @@ export function drawingFeatures({
   corners: readonly MapPosition[];
   /** Where the next click goes. Without it nothing follows the pointer. */
   next?: MapPosition;
+  /** That is an area's first corner, which gets a ring. */
+  closes?: boolean;
   problem?: boolean;
   /** The width of the ground circle of a point, in metres. */
   circle?: number;
@@ -103,5 +106,6 @@ export function drawingFeatures({
         { first: area && i === 0 },
       ),
     ),
+    ...(closes ? [make("ring", { type: "Point", coordinates: first })] : []),
   ];
 }

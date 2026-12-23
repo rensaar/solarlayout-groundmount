@@ -10,6 +10,7 @@ import {
   within,
 } from "storybook/test";
 import { Button } from "@rensaar/ui";
+import { fill } from "../../../src/lib/words";
 import type { MapPosition } from "../../../src/map-base";
 import {
   SiteMap,
@@ -19,19 +20,19 @@ import {
 import preview from "../../../.storybook/preview";
 import { atMobile, atSidewaysTablet } from "../../viewports";
 import { words } from "../../words";
-import { drag, named, readMap } from "./map-play";
+import { drag, LOADING, named, readMap } from "./map-play";
 import { at, PLOT_2, SITE } from "./site-demo";
 
-const { draw, hideMessage, showMessage } = words.edit;
+const { cancel, draw, hideMessage } = words.edit;
+const { noun } = draw;
 
 const AREA: SiteMapDrawing["words"] = {
-  label: draw.label,
-  place: draw.place,
+  cancel,
+  place: draw.area.place,
   finish: draw.area.finish,
   removeLast: draw.area.removeLast,
-  stop: draw.stop,
 };
-const TREE = { label: draw.label, place: draw.place, stop: draw.stop };
+const TREE = { cancel, place: fill(draw.point.place, { noun: noun.tree }) };
 
 /**
  * A page that keeps the corners. What can be finished is the API's to say, so
@@ -78,8 +79,6 @@ const message = (text: string, problem = false) => ({
   text,
   problem,
   icon: Info,
-  closeLabel: hideMessage,
-  onClose: () => undefined,
 });
 
 /** Drawing an obstacle on the site's map. */
@@ -93,7 +92,11 @@ const meta = preview.meta({
     onSelectedIdsChange: fn(),
     className: "h-dvh",
     drawing,
-    message: message(draw.area.nextOrFinish),
+    message: {
+      ...message(draw.area.nextOrFinish),
+      textAtCross: draw.area.nextAtCross,
+      textOnFirst: fill(draw.area.onFirst, { noun: noun["water-body"] }),
+    },
   },
   render: (args) => <Page {...args} />,
 });
@@ -125,17 +128,16 @@ const placeOf = (el: HTMLElement) => {
 
 /**
  * With a mouse: each click places a corner. 2 quick ones finish, and so does 1
- * on the first corner. The buttons stay at the map's foot.
+ * on the first corner, where the message says so.
  */
 export const AnArea = meta.story({
   tags: ["in-dark"],
   args: { drawing: { ...drawing, corners: [] } },
   play: async ({ args, canvasElement }) => {
-    const { c, map, isDrawn } = await readMap(canvasElement);
+    const { c, map, isDrawn, says } = await readMap(canvasElement);
     await isDrawn();
     // There is a way out before there is a drawing.
-    const stop = c.getByRole("button", { name: draw.stop });
-    const before = placeOf(stop);
+    await expect(c.getByRole("button", { name: cancel })).toBeVisible();
     await click(map, 0.4, 0.4);
     await click(map, 0.6, 0.4);
     await expect(
@@ -146,17 +148,37 @@ export const AnArea = meta.story({
     await waitFor(() =>
       expect(c.getByRole("button", { name: draw.area.finish })).toBeEnabled(),
     );
-    await expect(placeOf(stop)).toEqual(before);
     // The second click of a double-click is on the corner of the first.
     await click(map, 0.45, 0.65);
     await click(map, 0.45, 0.65);
     await expect(cornersOf()).toHaveLength(4);
     await expect(args.drawing.onFinish).toHaveBeenCalledOnce();
     await click(map, 0.4, 0.4);
+    await says(fill(draw.area.onFirst, { noun: noun["water-body"] }));
     await expect(args.drawing.onFinish).toHaveBeenCalledTimes(2);
     await expect(cornersOf()).toHaveLength(4);
     // Nothing on the map was chosen.
     await expect(args.onSelectedIdsChange).not.toHaveBeenCalled();
+  },
+});
+
+/** The message goes to the map's foot once the drawing is under it, and stays there while it is clear. */
+export const ClearOfTheDrawing = meta.story({
+  args: { drawing: { ...drawing, corners: [] } },
+  play: async ({ canvasElement }) => {
+    const { c, map, isDrawn } = await readMap(canvasElement);
+    await isDrawn();
+    const top = () =>
+      c.getByRole("button", { name: cancel }).getBoundingClientRect().top;
+    const middle = map.getBoundingClientRect().height / 2;
+    await expect(top()).toBeLessThan(middle);
+    await click(map, 0.5, 0.14);
+    await waitFor(() => expect(top()).toBeGreaterThan(middle));
+    await click(map, 0.6, 0.4);
+    await userEvent.click(
+      c.getByRole("button", { name: draw.area.removeLast }),
+    );
+    await expect(top()).toBeGreaterThan(middle);
   },
 });
 
@@ -237,7 +259,7 @@ export const APoint = meta.story({
       circle: 40,
       words: TREE,
     },
-    message: message(draw.point.next.tree),
+    message: message(fill(draw.point.next, { noun: noun.tree })),
   },
   tags: ["!test"],
 });
@@ -366,7 +388,7 @@ export const DrawingAgain = meta.story({
     await isDrawn();
     const finger = { bubbles: true, pointerId: 7, pointerType: "touch" };
     await fireEvent(map, new PointerEvent("pointerdown", finger));
-    await userEvent.click(c.getByRole("button", { name: draw.place }));
+    await userEvent.click(c.getByRole("button", { name: TREE.place }));
     await fireEvent(map, new PointerEvent("pointerup", finger));
     // The same with a finger that was down as it started.
     await fireEvent(map, new PointerEvent("pointerdown", finger));
@@ -380,12 +402,11 @@ export const DrawingAgain = meta.story({
 });
 
 /**
- * On a phone the cross and the land around it are in sight, and so are + and −.
- * The map has the height that the list has when nobody draws.
+ * On a phone the message is at the map's foot, where thumbs are, and the cross
+ * and the land around it are in sight. The button that places keeps its spot.
  */
 export const OnAPhone = meta.story({
   globals: atMobile,
-  args: { message: message(draw.area.placeOrFinish) },
   play: async ({ canvasElement }) => {
     const { c, map, isDrawn } = await readMap(canvasElement);
     await isDrawn();
@@ -405,45 +426,34 @@ export const OnAPhone = meta.story({
     await press("pointerdown");
     await press("pointerup");
     await expect(drawing.onCornersChange).not.toHaveBeenCalled();
-    const placeHere = c.getByRole("button", { name: draw.place });
-    await userEvent.click(placeHere);
+    const place = c.getByRole("button", { name: AREA.place });
+    await userEvent.click(place);
     await expect(cornersOf()).toHaveLength(4);
-    const cross = canvasElement
-      .querySelector('[data-part="cross"]')
-      ?.getBoundingClientRect();
-    const clear = [
-      ...canvasElement.querySelectorAll('[data-chrome="top"]'),
-      within(canvasElement).getByRole("group", { name: draw.label }),
-      c.getByRole("group", { name: words.map.zoom.label }),
-    ].map((el) => el.getBoundingClientRect());
-    for (const box of clear)
-      await expect(
-        box.bottom <= (cross?.top ?? 0) ||
-          box.top >= (cross?.bottom ?? 0) ||
-          box.left >= (cross?.right ?? 0),
-      ).toBe(true);
+    const cross = canvasElement.querySelector('[data-part="cross"]');
+    await expect(
+      c.getByText(draw.area.nextAtCross).getBoundingClientRect().top,
+    ).toBeGreaterThan(cross?.getBoundingClientRect().bottom ?? Infinity);
     // A second tap is on the same button, whichever others came or went.
-    const withAll = placeOf(placeHere);
+    const withAll = placeOf(place);
     while (cornersOf().length > 0)
       await userEvent.click(
         c.getByRole("button", { name: draw.area.removeLast }),
       );
-    await expect(placeOf(placeHere)).toEqual(withAll);
+    await expect(placeOf(place)).toEqual(withAll);
   },
 });
 
-/** On a tablet held sideways "Place here" is at the right end, so that a second tap is on it again whichever others came or went. */
+/** On a tablet held sideways the button that places is at the right end, so that a second tap is on it again whichever others came or went. */
 export const OnASidewaysTablet = meta.story({
   globals: atSidewaysTablet,
   args: {
     drawing: { ...drawing, corners: [] },
-    message: message(draw.area.firstAtCross),
   },
   play: async ({ canvasElement }) => {
     const { c, map, isDrawn } = await readMap(canvasElement);
     await isDrawn();
     await drag(map, [0.3, 0.3], [0.3, 0.3], { pointerType: "touch" });
-    const placeHere = c.getByRole("button", { name: draw.place });
+    const placeHere = c.getByRole("button", { name: AREA.place });
     const before = placeOf(placeHere);
     // The map moves under the cross between them.
     for (const key of ["ArrowRight", "ArrowDown", "ArrowLeft"]) {
@@ -455,62 +465,36 @@ export const OnASidewaysTablet = meta.story({
     await expect(
       c.getByRole("button", { name: draw.area.finish }),
     ).toBeVisible();
-    // The keyboard goes from it along the row.
-    placeHere.focus();
-    await userEvent.tab();
-    await expect(
-      c.getByRole("button", { name: draw.area.finish }),
-    ).toHaveFocus();
   },
 });
 
-/**
- * A phone's map that is too short for + and − beside a message has them again
- * once it is closed, and always while a person draws.
- */
+/** A phone's map that is too short for + and − beside a message has them again once it is closed. */
 export const ZoomOnAShortMap = meta.story({
   globals: atMobile,
   args: { className: "aspect-5/4" },
-  render: function Short({ message: shown, drawing: given, ...args }) {
-    const [closed, setClosed] = useState(true);
-    const [drawn, setDrawn] = useState(false);
-    const props = {
-      ...args,
-      message: shown && {
-        ...shown,
-        // The person starts to draw once the message is read.
-        onClose: () => {
-          setClosed(true);
-          setDrawn(true);
-        },
-        closed: closed
-          ? {
-              showLabel: showMessage,
-              onShow: () => {
-                setClosed(false);
-              },
-            }
-          : undefined,
-      },
-    };
-    return drawn ? <Page {...props} drawing={given} /> : <SiteMap {...props} />;
+  render: function Short({ message: shown, ...args }) {
+    const [closed, setClosed] = useState(false);
+    return (
+      <SiteMap
+        {...args}
+        drawing={undefined}
+        message={
+          closed || !shown
+            ? undefined
+            : {
+                ...shown,
+                close: { label: hideMessage, onClose: () => setClosed(true) },
+              }
+        }
+      />
+    );
   },
   play: async ({ canvasElement }) => {
-    const { c } = await readMap(canvasElement);
+    const c = within(canvasElement);
     const zoomIn = () => c.queryByRole("button", named(words.map.zoom.in));
-    const show = () =>
-      userEvent.click(c.getByRole("button", { name: showMessage }));
-    await show();
-    await waitFor(() => expect(zoomIn()).toBeNull());
+    await c.findByRole("button", named(words.map.zoom.fit), LOADING);
+    await expect(zoomIn()).toBeNull();
     await userEvent.click(c.getByRole("button", { name: hideMessage }));
-    await show();
-    // Both can be pressed: neither is under the other.
-    const close = c.getByRole("button", { name: hideMessage });
-    await waitFor(() => expect(close).toBeVisible());
-    const zoom = c.getByRole("group", { name: words.map.zoom.label });
-    await expect(zoomIn()).toBeVisible();
-    await expect(close.getBoundingClientRect().right).toBeLessThanOrEqual(
-      zoom.getBoundingClientRect().left,
-    );
+    await waitFor(() => expect(zoomIn()).toBeVisible());
   },
 });

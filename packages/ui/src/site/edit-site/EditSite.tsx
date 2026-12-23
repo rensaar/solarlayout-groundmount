@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { ArrowLeft, Move, PencilLine, Trash2 } from "lucide-react";
+import { Move, PencilLine, Trash2 } from "lucide-react";
 import { Button, cn, Icon } from "@rensaar/ui";
 import { useMergedRefs } from "../../lib/refs";
 import { fill, plural } from "../../lib/words";
@@ -25,7 +25,6 @@ import {
   type Adding,
   ChooseType,
   DrawnType,
-  formsOf,
   type TypeToDraw,
 } from "./AddObstacle";
 import { EditSiteBar, type EditSiteBarProps } from "./EditSiteBar";
@@ -61,11 +60,6 @@ export interface EditSiteProps
   adding?: Adding;
   /** The person begins to add, chooses a type, or with undefined goes back. */
   onAdding?: (adding: Adding | undefined) => void;
-  /**
-   * The selected obstacle was just drawn and there is something to ask about
-   * it: its details then hold only the questions, and the way to the next one.
-   */
-  asks?: boolean;
   /** The person wants to move the selected obstacle, or to draw it again. */
   onRedraw?: (id: string) => void;
   /** The map takes the selected obstacle's new shape. On a phone it then has the list's height too. */
@@ -106,7 +100,6 @@ export function EditSite({
   types = [],
   adding,
   onAdding,
-  asks = false,
   onRedraw,
   redrawing = false,
   changes,
@@ -136,9 +129,10 @@ export function EditSite({
   const selected = shapes.find((shape) => shape.id === selectedId);
   const drawing = adding?.type;
   const choosing = adding !== undefined && drawing === undefined;
-  /** A choice has the list's place, and on a phone a drawing has its height. */
+  /** Adding has the list's place, and on a phone the map has its height while something is drawn. */
   const isOnMap = drawing !== undefined || (redrawing && !!selected);
-  const isListAway = (!selected && choosing) || (isOnMap && size === "phone");
+  const isListAway =
+    (!selected && adding !== undefined) || (isOnMap && size === "phone");
 
   /** Where the focus goes once the button that had it is gone. */
   const next = useRef<Next>(undefined);
@@ -182,7 +176,8 @@ export function EditSite({
     if (lastStep.current === step) return;
     lastStep.current = step;
     if (document.activeElement !== document.body) return;
-    if (step === "list") add.current?.focus();
+    // What was added is open: its details have the way back to the list.
+    if (step === "list") (back.current ?? add.current)?.focus();
     else if (step === "choose") firstType.current?.focus();
   }, [step]);
 
@@ -193,16 +188,6 @@ export function EditSite({
       if (document.activeElement === document.body) redraw.current?.focus();
     wasRedrawing.current = redrawing;
   }, [redrawing]);
-
-  // The button that finished the drawing went with it. What is asked is in
-  // sight, also where the panel is short.
-  useEffect(() => {
-    if (!asks) return;
-    if (document.activeElement === document.body) back.current?.focus();
-    panel.current
-      ?.querySelector("[data-part=voltage]")
-      ?.scrollIntoView({ block: "nearest", behavior: "instant" });
-  }, [asks, panel]);
 
   const open = (id: string) => {
     next.current = { id, part: "back" };
@@ -271,61 +256,37 @@ export function EditSite({
             )}
           >
             {selected ? null : choosing ? (
-              <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="-ml-2 justify-self-start"
+              <ChooseType
+                ref={firstType}
+                types={types}
+                onChoose={(type) => {
+                  onAdding?.({ type });
+                }}
+                onCancel={() => {
+                  onAdding?.(undefined);
+                }}
+                words={words}
+              />
+            ) : drawing ? (
+              <DrawnType
+                type={drawing}
+                form={adding?.form}
+                types={types}
+                onChange={(next) => {
+                  onAdding?.(next);
+                }}
+                phone={size === "phone"}
+                words={words}
+              />
+            ) : types.length > 0 ? (
+              <div className="shrink-0 border-b border-default p-4">
+                <AddButton
+                  ref={add}
                   onClick={() => {
-                    onAdding?.(undefined);
+                    onAdding?.({});
                   }}
-                >
-                  <Icon icon={ArrowLeft} />
-                  {edit.all}
-                </Button>
-                <ChooseType
-                  ref={firstType}
-                  types={types}
-                  onChoose={(type) => {
-                    onAdding?.({ type });
-                  }}
-                  words={words}
+                  words={edit}
                 />
-              </div>
-            ) : drawing || types.length > 0 ? (
-              <div
-                className={cn(
-                  "grid shrink-0 gap-4 border-b border-default p-4",
-                  drawing &&
-                    formsOf(types, drawing).length < 2 &&
-                    "@max-tablet/review:hidden",
-                )}
-              >
-                {drawing && added.length === 0 ? null : (
-                  <AddButton
-                    ref={add}
-                    className={
-                      drawing ? "@max-tablet/review:hidden" : undefined
-                    }
-                    another={added.length > 0}
-                    onClick={() => {
-                      onAdding?.({});
-                    }}
-                    words={edit}
-                  />
-                )}
-                {drawing ? (
-                  <DrawnType
-                    type={drawing}
-                    form={adding?.form}
-                    types={types}
-                    another={added.length > 0}
-                    onChange={(next) => {
-                      onAdding?.(next);
-                    }}
-                    words={words}
-                  />
-                ) : null}
               </div>
             ) : null}
             <div
@@ -333,8 +294,10 @@ export function EditSite({
               key={selected ? "one" : "all"}
               onScroll={onScroll}
               className={cn(
-                "min-h-0 overflow-y-auto text-md text-default",
-                isListAway ? "h-0 flex-none" : "flex-1",
+                "min-h-0 text-md text-default",
+                isListAway
+                  ? "h-0 flex-none overflow-hidden"
+                  : "flex-1 overflow-y-auto",
               )}
               style={{
                 // `useSteadyList` does this, also where the browser does not.
@@ -352,15 +315,8 @@ export function EditSite({
                   onBack={() => {
                     close(selected.id);
                   }}
-                  onAddAnother={
-                    asks
-                      ? () => {
-                          onAdding?.({});
-                        }
-                      : undefined
-                  }
                   redraw={redraw}
-                  onRedraw={asks ? undefined : onRedraw}
+                  onRedraw={onRedraw}
                   redrawing={redrawing}
                   onShow={onShow}
                   onChange={onChange}
@@ -417,7 +373,7 @@ export function EditSite({
                 </>
               )}
             </div>
-            <div className="flex shrink-0 items-center gap-2 border-t border-default px-4 py-3">
+            <div className="mt-auto flex shrink-0 items-center gap-2 border-t border-default px-4 py-3">
               <p className="flex-1 text-sm text-muted tabular-nums">
                 {changes === 0
                   ? edit.unsaved.none
@@ -534,13 +490,12 @@ function useStable(handlers: RowHandlers): RowHandlers {
 
 /**
  * The selected plot or obstacle: its name, its facts, and Remove for an
- * obstacle. One that was just drawn leads on to the next.
+ * obstacle.
  */
 function Selected({
   shape,
   back,
   onBack,
-  onAddAnother,
   redraw,
   onRedraw,
   redrawing,
@@ -562,7 +517,6 @@ function Selected({
   shape: SiteShape;
   back: Ref<HTMLButtonElement>;
   onBack: () => void;
-  onAddAnother?: () => void;
   redraw: Ref<HTMLButtonElement>;
 }) {
   const { edit } = words;
@@ -581,18 +535,10 @@ function Selected({
         <NameField shape={shape} onChange={onChange} words={words} />
       )}
       {shape.use === "obstacle" ? (
-        <ObstacleFacts
-          brief={onAddAnother !== undefined}
-          shapes={[shape]}
-          onChange={onChange}
-          words={words}
-        />
+        <ObstacleFacts shapes={[shape]} onChange={onChange} words={words} />
       ) : (
         <RecordFacts shape={shape} words={words} />
       )}
-      {onAddAnother && !removed ? (
-        <AddButton another onClick={onAddAnother} words={edit} />
-      ) : null}
       {onRedraw && shape.redrawable && !removed && !redrawing ? (
         <Button
           ref={redraw}

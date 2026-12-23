@@ -1,8 +1,17 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { ImageOff, type LucideIcon, OctagonAlert, X } from "lucide-react";
+import type { Map as MapLibre } from "maplibre-gl";
 import { Button, cn, Icon, Spinner } from "@rensaar/ui";
+import type { MapPosition } from "./types";
+import { useClearPlace } from "./use-clear-place";
 import type { ImageryState } from "./use-imagery";
 import type { MapBaseWords } from "./words";
 
@@ -46,110 +55,138 @@ export function MapStatus({
   );
 }
 
+/** A button of a message, for the step that its text is about. */
+export interface MapMessageAction {
+  label: string;
+  onClick: (event: MouseEvent) => void;
+  /** The step's main one, of which there is 1. */
+  primary?: boolean;
+  disabled?: boolean;
+}
+
 export interface MapMessageProps {
   /** Without it nothing shows, and the next one is read out as it comes. */
   text?: string;
   icon: LucideIcon;
-  onClose: () => void;
-  /** "Hide this message". */
-  closeLabel: string;
+  /** What the person can do now, the main one first and the way out last. */
+  actions?: readonly MapMessageAction[];
   /**
-   * The person closed the messages, for the next ones too. Each is still read
-   * out, and a small button brings them back. Leave it out for a message that
-   * is gone once it is closed.
+   * The first of `actions` is pressed again and again, such as Place corner.
+   * It then keeps its place, at the right end, while others come and go.
    */
-  closed?: { showLabel: string; onShow: () => void };
-  /**
-   * The text says what is wrong and must be put right first. It shows also
-   * when the messages are closed, and cannot be closed.
-   */
+  repeats?: boolean;
+  /** Leave it out for a message with the buttons of a step in progress. */
+  close?: { label: string; onClose: () => void };
+  /** The text says what is wrong and must be put right first. It cannot be closed. */
   problem?: boolean;
-  /** The map is too short for the message above the zoom: it goes beside it. */
-  aside?: boolean;
+  /** At the foot of a narrow map, where thumbs are. */
+  docked?: boolean;
+  /** The map, and what a message may not cover on it. */
+  map?: MapLibre | null;
+  clearOf?: readonly MapPosition[];
 }
 
-/** Whether a message is over the map now, and not only the button for it. */
-export const messageShows = (
-  message: Pick<MapMessageProps, "text" | "problem" | "closed"> | undefined,
-): boolean =>
-  message?.text !== undefined &&
-  (message.problem === true || message.closed === undefined);
-
 /**
- * What a person can do next, over the map (the design system's MapGuide card).
- * It is opaque, so that it reads on pale soil as on trees. It rises as it
- * comes; when its text changes, a ring says so.
+ * What a person can do now, over the map, with the buttons for it (the design
+ * system's MapGuide card). It is opaque, so that it reads on pale soil as on
+ * trees. It rises as it comes; when its text changes, a ring says so. It is
+ * at the top, and goes to the foot when it would cover what is drawn there.
  */
 export function MapMessage({
   text,
   icon,
-  onClose,
-  closeLabel,
-  closed,
+  actions = NO_ACTIONS,
+  repeats = false,
+  close,
   problem = false,
-  aside = false,
+  docked = false,
+  map = null,
+  clearOf = NOWHERE,
 }: MapMessageProps) {
-  const shown = messageShows({ text, problem, closed });
-  const [step, setStep] = useState({ text, shown, turn: 0 });
-  if (step.text !== text || step.shown !== shown)
-    setStep({ text, shown, turn: shown && step.shown ? step.turn + 1 : 0 });
-
-  // Closing takes the button that was pressed away, and so does showing.
-  const pressed = useRef(false);
-  const other = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (pressed.current) other.current?.focus({ preventScroll: true });
-    pressed.current = false;
-  }, [shown]);
+  const shown = text !== undefined;
+  const [step, setStep] = useState({ text, turn: 0 });
+  if (step.text !== text)
+    setStep({
+      text,
+      turn: shown && step.text !== undefined ? step.turn + 1 : 0,
+    });
+  const room = useRef<HTMLDivElement>(null);
+  const low = useClearPlace(map, room, clearOf) || docked;
+  const closes = shown && !problem ? close : undefined;
 
   return (
     <div
-      className={
-        aside
-          ? "pointer-events-none absolute top-3 right-16 left-3 z-sticky flex justify-center"
-          : UNDER_TOOLS
-      }
+      ref={room}
+      className={cn(
+        // From under the top row to above the zoom.
+        "pointer-events-none absolute inset-x-3 top-canvas-beside-tools bottom-map-foot z-sticky mt-2 mb-16 flex flex-col items-center @max-tablet/map:bottom-map-foot-narrow pointer-coarse:mt-4",
+        docked ? "@max-tablet/map:mb-0" : "@max-tablet/map:mb-12",
+        low && "justify-end",
+      )}
     >
       <div
-        data-chrome={shown ? "top" : undefined}
+        data-chrome={shown ? (low ? "bottom" : "top") : undefined}
         className={cn(
           shown &&
-            "pointer-events-auto relative flex min-h-touch max-w-prose animate-dialog items-start gap-2 rounded-md bg-surface py-2 pr-2 pl-3 font-sans text-md font-medium text-strong @max-tablet/map:w-full @max-tablet/map:max-w-none",
+            "pointer-events-auto relative flex min-h-touch max-w-app animate-dialog flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-surface py-1.5 pr-1.5 pl-3 font-sans text-md font-medium text-strong @max-tablet/map:w-full",
+          shown && repeats && "w-full max-w-prose",
           shown && (problem ? "danger-ring" : "casing-edge"),
         )}
       >
-        {shown ? (
-          <Icon
-            icon={problem ? OctagonAlert : icon}
-            size="lg"
+        <div className="flex min-w-0 flex-1 basis-auto items-center gap-2">
+          {shown ? (
+            <Icon
+              icon={problem ? OctagonAlert : icon}
+              size="lg"
+              className={cn(
+                "shrink-0",
+                problem ? "text-danger" : "text-brand-text",
+              )}
+            />
+          ) : null}
+          {/* Always there, so a screen reader hears what appears in them. */}
+          <span
+            className={
+              shown ? "min-w-0 flex-1 py-0.5 wrap-anywhere" : "sr-only"
+            }
+          >
+            <span role="status">{problem ? null : text}</span>
+            <span role="alert">{problem ? text : null}</span>
+          </span>
+        </div>
+        {shown && actions.length > 0 ? (
+          <div
             className={cn(
-              "mt-1 shrink-0 pointer-coarse:mt-2",
-              problem ? "text-danger" : "text-brand-text",
+              "ml-auto flex flex-wrap justify-end gap-2 @max-tablet/map:order-last @max-tablet/map:basis-full",
+              repeats && "basis-full",
             )}
-          />
+          >
+            {(repeats ? actions.toReversed() : actions).map(
+              ({ label, onClick, primary, disabled }) => (
+                <Button
+                  key={label}
+                  variant={primary ? "primary" : "secondary"}
+                  size="sm"
+                  className={cn(
+                    "pointer-coarse:min-h-touch",
+                    primary && repeats && "@max-tablet/map:min-w-1/2",
+                  )}
+                  disabled={disabled}
+                  onClick={onClick}
+                >
+                  {label}
+                </Button>
+              ),
+            )}
+          </div>
         ) : null}
-        {/* Always there, so a screen reader hears what appears in them. */}
-        <span
-          className={
-            shown
-              ? "min-w-0 flex-1 py-1 pr-2 wrap-anywhere pointer-coarse:py-2"
-              : "sr-only"
-          }
-        >
-          <span role="status">{problem ? null : text}</span>
-          <span role="alert">{problem ? text : null}</span>
-        </span>
-        {shown && !problem ? (
+        {closes ? (
           <Button
-            ref={other}
             variant="ghost"
             size="sm"
             iconOnly
-            aria-label={closeLabel}
-            onClick={() => {
-              pressed.current = true;
-              onClose();
-            }}
+            aria-label={closes.label}
+            onClick={closes.onClose}
           >
             <Icon icon={X} />
           </Button>
@@ -158,29 +195,12 @@ export function MapMessage({
           <AttentionRing key={step.turn} first={step.turn === 0} />
         ) : null}
       </div>
-      {closed && !shown && text !== undefined ? (
-        <div
-          data-chrome="top"
-          className="pointer-events-auto rounded-sm glass-chrome"
-        >
-          <Button
-            ref={other}
-            variant="ghost"
-            size="sm"
-            aria-expanded={false}
-            onClick={() => {
-              pressed.current = true;
-              closed.onShow();
-            }}
-          >
-            <Icon icon={icon} />
-            {closed.showLabel}
-          </Button>
-        </div>
-      ) : null}
     </div>
   );
 }
+
+const NO_ACTIONS: readonly MapMessageAction[] = [];
+const NOWHERE: readonly MapPosition[] = [];
 
 /** How long the ring stands where it does not pulse, in milliseconds. */
 const STILL = 2_000;

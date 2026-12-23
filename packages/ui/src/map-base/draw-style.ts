@@ -68,6 +68,14 @@ export function drawStyle(t: MapTokens, ground: GroundLook): MapContent {
       },
     ];
   };
+  const ring = (color: string, width: number) =>
+    ({
+      "circle-radius": t.number("map-marker-size") / 2,
+      "circle-opacity": 0,
+      "circle-stroke-color": color,
+      "circle-stroke-width": width,
+    }) as const;
+  const selected = t.number("map-line-width-selected");
   return {
     sources: {
       [DRAWING]: {
@@ -134,6 +142,23 @@ export function drawStyle(t: MapTokens, ground: GroundLook): MapContent {
         },
         // It is part of the line: it comes and goes with it.
         paint: { "icon-opacity-transition": { duration: 0 } },
+      },
+      {
+        id: "drawing-ring-casing",
+        type: "circle",
+        source: DRAWING,
+        filter: is("ring"),
+        paint: {
+          ...ring(t.color("color-map-casing"), selected + 2 * casing),
+          "circle-radius": t.number("map-marker-size") / 2 - casing,
+        },
+      },
+      {
+        id: "drawing-ring",
+        type: "circle",
+        source: DRAWING,
+        filter: is("ring"),
+        paint: ring(selection, selected),
       },
       {
         id: "drawing-marker",

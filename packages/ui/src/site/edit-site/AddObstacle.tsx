@@ -1,15 +1,14 @@
 "use client";
 
-import { type Ref, useId } from "react";
+import { type ReactNode, type Ref, useId } from "react";
 import { ChevronRight, Plus } from "lucide-react";
 import {
   Button,
-  cn,
-  Field,
   Icon,
+  Radio,
+  RadioGroup,
   Segment,
   SegmentedControl,
-  Select,
 } from "@rensaar/ui";
 import type { DrawingForm } from "../../map-base";
 import type { ObstacleType } from "../site-map";
@@ -29,130 +28,159 @@ export interface TypeToDraw {
   forms: readonly DrawingForm[];
 }
 
-export const formsOf = (types: readonly TypeToDraw[], type: ObstacleType) =>
+const formsOf = (types: readonly TypeToDraw[], type: ObstacleType) =>
   types.find((it) => it.type === type)?.forms ?? [];
 
-/** Begins an obstacle, or the next one. */
+/** Begins an obstacle. */
 export function AddButton({
-  another,
   onClick,
   words: { add },
-  className,
   ref,
 }: {
-  another: boolean;
   onClick: () => void;
   words: EditSiteWords["edit"];
-  className?: string;
   ref?: Ref<HTMLButtonElement>;
 }) {
   return (
-    <Button ref={ref} className={cn("w-full", className)} onClick={onClick}>
+    <Button ref={ref} className="w-full" onClick={onClick}>
       <Icon icon={Plus} />
-      {another ? add.another : add.start}
+      {add.start}
     </Button>
   );
 }
 
-/** What can be drawn, each to choose at once. */
+/** The panel's heading, with 1 action beside it. */
+function PanelHead({
+  id,
+  title,
+  children,
+}: {
+  id?: string;
+  title: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-control-3xl shrink-0 items-center gap-2 border-b border-default px-4 py-2">
+      <h2 id={id} className="flex-1 text-lg font-semibold text-strong">
+        {title}
+      </h2>
+      {children}
+    </div>
+  );
+}
+
+/** What can be drawn. Each is chosen at once, so they are buttons. */
 export function ChooseType({
   types,
   onChoose,
+  onCancel,
   words,
   ref,
 }: {
   types: readonly TypeToDraw[];
   onChoose: (type: ObstacleType) => void;
+  onCancel: () => void;
   words: EditSiteWords;
   /** The first of them, which gets the focus as they come. */
   ref?: Ref<HTMLButtonElement>;
 }) {
   const id = useId();
+  const { add } = words.edit;
   return (
-    <section aria-labelledby={id} className="grid gap-4">
-      <h2 id={id} className="text-lg font-semibold text-strong">
-        {words.edit.add.choose}
-      </h2>
-      <ul className="border-t border-default">
-        {types.map(({ type }, i) => (
-          <li key={type} className="border-b border-default">
-            <button
-              ref={i === 0 ? ref : undefined}
-              type="button"
-              onClick={() => {
-                onChoose(type);
-              }}
-              className="flex min-h-touch w-full cursor-pointer items-center gap-3 rounded-sm px-3 text-left text-md text-strong hover:bg-state-hover focus-visible:focus-inside"
-            >
-              <Icon icon={OBSTACLES[type].icon} className="text-muted" />
-              <span className="min-w-0 flex-1">{words.shape.type[type]}</span>
-              <Icon icon={ChevronRight} className="text-muted" />
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <>
+      <PanelHead title={add.start}>
+        <Button size="sm" onClick={onCancel}>
+          {words.edit.cancel}
+        </Button>
+      </PanelHead>
+      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        <p id={id} className="mb-2 text-sm font-medium text-strong">
+          {add.choose}
+        </p>
+        <ul aria-labelledby={id} className="border-t border-default">
+          {types.map(({ type }, i) => (
+            <li key={type} className="border-b border-default">
+              <button
+                ref={i === 0 ? ref : undefined}
+                type="button"
+                onClick={() => {
+                  onChoose(type);
+                }}
+                className="flex min-h-touch w-full cursor-pointer items-center gap-3 rounded-sm px-3 py-1 text-left text-md text-strong hover:bg-state-hover focus-visible:focus-inside"
+              >
+                <Icon icon={OBSTACLES[type].icon} className="text-muted" />
+                <span className="min-w-0 flex-1">
+                  <span className="block">{words.shape.type[type]}</span>{" "}
+                  {add.example[type] ? (
+                    <span className="block text-sm text-muted">
+                      {add.example[type]}
+                    </span>
+                  ) : null}
+                </span>
+                <Icon icon={ChevronRight} className="text-muted" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
   );
 }
 
 /**
- * What is being drawn, which can become another type or form at any time. On a
- * phone the map has the room, and only the forms are there to choose.
+ * What is being drawn, and what it can be drawn as. On a phone the map has the
+ * room, and only the forms are there to choose.
  */
 export function DrawnType({
   type,
   form,
   types,
-  another,
   onChange,
+  phone,
   words,
 }: {
   type: ObstacleType;
   form?: DrawingForm;
   types: readonly TypeToDraw[];
-  /** There is 1 already. */
-  another: boolean;
   onChange: (adding: Adding) => void;
+  phone: boolean;
   words: EditSiteWords;
 }) {
   const { add } = words.edit;
   const forms = formsOf(types, type);
+  const drawn = form ?? forms[0];
+  const choice = {
+    label: add.drawAs,
+    value: drawn,
+    onValueChange: (next: string) => {
+      onChange({ type, form: next as DrawingForm });
+    },
+  };
+  if (phone)
+    return forms.length > 1 ? (
+      <SegmentedControl {...choice} className="p-4">
+        {forms.map((it) => (
+          <Segment key={it} value={it}>
+            {add.kinds[it]}
+          </Segment>
+        ))}
+      </SegmentedControl>
+    ) : null;
   return (
-    <div className="grid gap-4">
-      <h2 className="text-lg font-semibold text-strong @max-tablet/review:hidden">
-        {another ? add.next : add.start}
-      </h2>
-      <Field label={words.details.type} className="@max-tablet/review:hidden">
-        <Select
-          size="sm"
-          required
-          value={type}
-          onChange={(event) => {
-            onChange({ type: event.target.value as ObstacleType });
-          }}
-        >
-          {types.map(({ type: value }) => (
-            <option key={value} value={value}>
-              {words.shape.type[value]}
-            </option>
-          ))}
-        </Select>
-      </Field>
-      {forms.length > 1 ? (
-        <SegmentedControl
-          label={add.drawAs}
-          value={form ?? forms[0]}
-          onValueChange={(next) => {
-            onChange({ type, form: next as DrawingForm });
-          }}
-        >
-          {forms.map((it) => (
-            <Segment key={it} value={it}>
-              {add.kinds[it]}
-            </Segment>
-          ))}
-        </SegmentedControl>
-      ) : null}
-    </div>
+    <>
+      <PanelHead title={add.title[type]} />
+      <div className="grid content-start gap-4 overflow-y-auto p-4 text-md text-default">
+        {forms.length > 1 ? (
+          <RadioGroup {...choice}>
+            {forms.map((it) => (
+              <Radio key={it} value={it} description={add.meaning[type]?.[it]}>
+                {add.kinds[it]}
+              </Radio>
+            ))}
+          </RadioGroup>
+        ) : null}
+        {drawn ? <p>{add.how[drawn]}</p> : null}
+      </div>
+    </>
   );
 }

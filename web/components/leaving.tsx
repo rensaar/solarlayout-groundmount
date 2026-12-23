@@ -36,6 +36,8 @@ export interface LeaveQuestion {
   text: string;
   /** The button that leaves. */
   action: string;
+  /** The button that stays, when it says more than the usual one. Leaving is then an ordinary step, and not a danger. */
+  stay?: string;
 }
 
 /** What the page has that is not saved, and how it drops it. */
@@ -84,13 +86,13 @@ export function useUnsaved(
 ) {
   const { hold, mayDrop } = use(LeavingContext);
   const drop = useEffectEvent(onLeave);
-  const { title, text, action } = question ?? {};
+  const { title, text, action, stay } = question ?? {};
   useEffect(() => {
     if (title === undefined || text === undefined || action === undefined)
       return;
-    hold({ question: { title, text, action }, drop: () => drop() });
+    hold({ question: { title, text, action, stay }, drop: () => drop() });
     return () => hold(undefined);
-  }, [hold, title, text, action]);
+  }, [hold, title, text, action, stay]);
   // As the page hides or goes, after an action that the person agreed to.
   useLayoutEffect(
     () => () => {
@@ -182,10 +184,10 @@ export function Leaving({ children }: { children: ReactNode }) {
           </DialogBody>
           <DialogActions>
             <DialogClose asChild>
-              <Button>{l.stay}</Button>
+              <Button>{asked?.stay ?? l.stay}</Button>
             </DialogClose>
             <Button
-              variant="danger"
+              variant={asked?.stay === undefined ? "danger" : "primary"}
               onClick={() => {
                 setOpen(false);
                 asked?.go();

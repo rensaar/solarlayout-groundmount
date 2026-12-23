@@ -13,14 +13,9 @@ export { MAP_FONT, mapLetterSpacing } from "./map-fonts";
 export type { MapContent } from "./map-style";
 export { type MapTokens, readMapTokens } from "./map-tokens";
 export { MapCompass } from "./MapCompass";
-export {
-  type MapDrawAction,
-  MapDrawActions,
-  type MapDrawActionsProps,
-} from "./MapDrawActions";
+export { MapCross } from "./MapCross";
 export { addDrawImages, drawStyle } from "./draw-style";
 export { circleAround, type DrawingForm } from "./drawing";
-export { MapDrawTools } from "./MapDrawTools";
 export {
   type MapDrawing,
   type MapDrawingWords,
@@ -32,10 +27,11 @@ export {
   ImageryStatus,
   MapAttribution,
   MapMessage,
+  type MapMessageAction,
   type MapMessageProps,
-  messageShows,
   MapStatus,
 } from "./MapNotices";
+export { MapStep, type MapStepMessage } from "./MapStep";
 export { MapZoom, type MapZoomProps } from "./MapZoom";
 export type {
   MapGeometry,
