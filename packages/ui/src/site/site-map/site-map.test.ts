@@ -26,7 +26,6 @@ const say: SiteMapWords["map"]["say"] = {
     other: "",
   },
   status: { defect: "", "to-check": "look", repair: "mended" },
-  match: "same?",
 };
 const legend: SiteMapWords["legend"] = {
   title: "",
@@ -35,7 +34,6 @@ const legend: SiteMapWords["legend"] = {
   added: "",
   corrected: "",
   removed: "",
-  match: "",
   use: { plot: "", obstacle: "", unmarked: "", "left-out": "" },
   status: { defect: "", "to-check": "", repair: "" },
   preview: { title: "", buildable: "", plots: "", obstacles: "" },
@@ -44,7 +42,6 @@ const change = {
   added: "{name} +",
   removed: "{name} -",
   corrected: "{name} ~",
-  match: "{name} ?",
 };
 
 const square = (x: number, y: number, side: number): MapPosition[] => [
@@ -97,7 +94,7 @@ describe("sizes", () => {
 describe("where things sit", () => {
   it("fits a view to the shape before too, where that is drawn", () => {
     const before = polygon(square(1, 1, 0.001));
-    const moved = shape({ change: "match", previous: before });
+    const moved = shape({ change: "corrected", previous: before });
     expect(extentOf(moved, "changes")).toEqual([moved.geometry, before]);
     expect(extentOf(moved, "use")).toEqual([moved.geometry]);
   });
@@ -254,7 +251,6 @@ describe("markers", () => {
     ["added", "Plot 2 +"],
     ["removed", "Plot 2 -"],
     ["corrected", "Plot 2 ~"],
-    ["match", "Plot 2 ?"],
     ["unchanged", "Plot 2"],
   ] as const)("labels a shape that is %s with what happened", (kind, text) => {
     expect(
@@ -292,13 +288,12 @@ it("describes a shape with its kind, the size it is given and all that is open",
     obstacleType: "building",
     area: 45_000,
     statuses: ["repair", "to-check"],
-    change: "match",
   });
   expect(describeShape(house, say)).toBe(
-    "Pump house, a house, 4.5 ha, look, mended, same?",
+    "Pump house, a house, 4.5 ha, look, mended",
   );
   expect(describeShape({ ...house, area: undefined }, say)).toBe(
-    "Pump house, a house, look, mended, same?",
+    "Pump house, a house, look, mended",
   );
 });
 

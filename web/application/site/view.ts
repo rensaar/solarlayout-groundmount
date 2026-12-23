@@ -3,7 +3,6 @@ import {
   formatLength as lengthText,
 } from "@solarlayout/ui/site/size";
 import { plural } from "../projects/view";
-import type { LandKind } from "./fixes";
 import type { ShapeFacts } from "@solarlayout/ui/site/shape-details";
 import type { SiteShape } from "@solarlayout/ui/site/site-map";
 import type { SiteRevision as RevisionShown } from "@solarlayout/ui/site/site-revisions";
@@ -15,6 +14,7 @@ import type {
   Length,
   ObstacleDescription,
   ShapeGeometry,
+  ShapeKind,
   SiteChange,
   SiteImport,
   SiteRevision,
@@ -216,8 +216,10 @@ export function savedChanges(
 }
 
 /** A plot or obstacle of the current site, as a match names and draws it. */
-export interface CurrentLand extends LandKind {
+export interface CurrentLand {
   name: string;
+  use: "plot" | "obstacle";
+  kind: ShapeKind;
   geometry: Geometry;
 }
 
@@ -243,6 +245,10 @@ export const hasSteps = (draft: SiteImport): boolean =>
  */
 export const comparesWithSite = (draft: SiteImport): boolean =>
   draft.startedFrom !== undefined && hasSteps(draft);
+
+/** Whether a draft is a corrected file of the site's own land: it has 1 screen, what the file changes. */
+export const isCorrectedFile = (draft: SiteImport): boolean =>
+  draft.differentLand === false;
 
 /** A draft under review: what never changes, and how it is now. */
 export interface Review {

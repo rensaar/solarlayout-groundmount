@@ -146,10 +146,7 @@ const FLAG: Record<(typeof MARKERS)[MarkerKind]["tone"], string> = {
 function flagsOf(shape: SiteShape, view: SiteMapView): MarkerKind[] {
   const change = shape.change === "unchanged" ? undefined : shape.change;
   if (view === "changes") return change ? [change] : [];
-  return [
-    ...statusesOf(shape),
-    ...(change === "match" ? (["match"] as const) : []),
-  ];
+  return [...statusesOf(shape)];
 }
 
 /** As the map draws it: a point obstacle is its type's marker. */

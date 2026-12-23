@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Defect, DraftShape, Part } from "@/domain/site";
-import { fixesOf, pickTagOf } from "./fixes";
+import { fixesOf } from "./fixes";
 
 const m = (value: number) => ({ value, unit: "m" as const });
 const m2 = (value: number) => ({ value, unit: "m2" as const });
@@ -102,29 +102,5 @@ describe("the fix a shape's problem gets", () => {
     expect(fixesOf(withDefect(loopInAHole))).toEqual([
       { kind: "other", reason: "loop-in-a-hole" },
     ]);
-  });
-});
-
-describe("why a shape can or cannot replace a plot or obstacle", () => {
-  const choices = {
-    candidates: [
-      { place: 4, overlap: 0.93 },
-      { place: 5, distance: m(4.8) },
-    ],
-    notCandidates: [{ place: 6, cause: "too-far" as const, limit: m(10) }],
-  };
-
-  it("says when choosing a candidate moves its match from another", () => {
-    const matched = shape({ match: { id: "plot_2", state: "confirmed" } });
-    expect(pickTagOf(matched, "plot_1", choices)).toEqual({
-      cause: "overlap",
-      overlap: 0.93,
-      movesFrom: "plot_2",
-    });
-    // Already this land's own match: nothing moves.
-    expect(pickTagOf(matched, "plot_2", choices)).toEqual({
-      cause: "overlap",
-      overlap: 0.93,
-    });
   });
 });

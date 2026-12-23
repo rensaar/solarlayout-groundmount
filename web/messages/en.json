@@ -573,7 +573,7 @@
     },
     "inReview": {
       "title": "Import in review",
-      "body": "{file}, started {date}. The draft is kept until you confirm or discard it.",
+      "body": "{file}, started {date}. The draft is kept until you save or discard it.",
       "bodyEdit": "Started from revision {revision} on {date}. The draft is kept until you save or discard it.",
       "held": "{file}, started {date}. To continue it, restore the project.",
       "heldEdit": "Started from revision {revision} on {date}. To continue it, restore the project.",
@@ -642,20 +642,7 @@
       "notFoundDetail": "The address may be mistyped, or the import may belong to another project.",
       "back": "Back to the project. The draft is kept",
       "fix": {
-        "closingPreview": "{gap}, closes as a straight line",
-        "candidate": "{name} · {figure}",
-        "candidateMatched": "{name} · {figure} · matched to {other}",
-        "pointNotPlot": "{name} · a point cannot be a plot",
-        "otherKind": "{name} · {kind}, and {current} is {wanted}",
-        "kinds": {
-          "area": "an area",
-          "line": "a line",
-          "point": "a point"
-        },
-        "joinedNotObstacle": "{name} · a joined plot cannot be an obstacle",
-        "noOverlap": "{name} · shares no land with {current}",
-        "onlyLeftOut": "{name} · can only be left out",
-        "tooFar": "{name} · more than {limit} from {current}"
+        "closingPreview": "{gap}, closes as a straight line"
       },
       "more": "More",
       "passedOver": {
@@ -844,7 +831,7 @@
       "back": "Back to the project",
       "importDialog": {
         "title": "Replace with a new file",
-        "body": "The file's shapes are matched with the site's plots and obstacles. The site changes only when you confirm the import.",
+        "body": "The file's shapes are matched with the site's plots and obstacles. The site changes only when you save the import.",
         "cancel": "Cancel"
       },
       "panels": {
@@ -958,15 +945,6 @@
         "empty": "No open defects",
         "match": "shapes with an open defect"
       },
-      "unansweredMatch": {
-        "chip": "Matches to answer",
-        "found": {
-          "one": "# match to answer",
-          "many": "# matches to answer"
-        },
-        "empty": "No matches to answer",
-        "match": "matches to answer"
-      },
       "noType": {
         "chip": "No type",
         "found": {
@@ -1076,9 +1054,6 @@
       "decrease": "Decrease"
     },
     "fix": {
-      "choosingMatch": {
-        "status": "Choose the shape that replaces {name}"
-      },
       "voltageNotKnown": {
         "body": "It takes the largest AC setback in the table until you give the voltage.",
         "title": "{name}: voltage not known."
@@ -1097,7 +1072,7 @@
       },
       "noMap": {
         "title": "This browser cannot show the map",
-        "body": "Every shape is in the list. You can mark, fix and confirm from there."
+        "body": "Every shape is in the list. You can mark, fix and save from there."
       },
       "label": {
         "one": "Site map, # shape",
@@ -1114,8 +1089,7 @@
       "change": {
         "added": "{name}, new",
         "removed": "{name}, removed",
-        "corrected": "{name}, corrected",
-        "match": "{name}?"
+        "corrected": "{name}, corrected"
       },
       "inViewFar": "{inView} · zoom in to see labels",
       "pickCancel": "Cancel",
@@ -1166,8 +1140,7 @@
           "defect": "open defect",
           "to-check": "to check",
           "repair": "repaired"
-        },
-        "match": "1 match to answer"
+        }
       },
       "north": {
         "up": "North is up",
@@ -1184,7 +1157,6 @@
       "added": "Added",
       "corrected": "Corrected",
       "removed": "Removed",
-      "match": "Match to answer",
       "title": "Legend",
       "use": {
         "plot": "Plots",
@@ -1292,7 +1264,6 @@
         "defect": "Open defect",
         "to-check": "To check",
         "repair": "Repaired, can be undone",
-        "match": "Match to answer",
         "added": "Added",
         "removed": "Removed",
         "corrected": "Corrected"
@@ -1405,6 +1376,7 @@
         },
         "compare": "Compare it with the land you leased.",
         "revisionArea": "Revision {revision} has {area}.",
+        "current": "Revision {revision}",
         "list": "Suggested outlines",
         "match": {
           "same": "Not changed",
@@ -1572,16 +1544,6 @@
             "one": "Show # more",
             "many": "Show # more"
           },
-          "name": {
-            "tree": "Trees",
-            "building": "Buildings",
-            "water-body": "Water bodies",
-            "stream": "Streams",
-            "canal": "Canals",
-            "road": "Roads",
-            "transmission-line": "Transmission lines",
-            "other": "Other obstacles"
-          },
           "changed": {
             "one": "# changed",
             "many": "# changed"
@@ -1656,42 +1618,6 @@
           "obstacle": "It will not be an obstacle",
           "area": "It is not part of the site"
         },
-        "split": {
-          "title": {
-            "one": "{name} is now # piece",
-            "many": "{name} is now # pieces"
-          },
-          "body": {
-            "one": "The piece stays in your site as {name}.",
-            "many": "All the pieces stay in your site. Choose the one that continues as {name}. Each other piece becomes a new plot."
-          },
-          "larger": "{area}, the larger piece",
-          "action": "Continue with {name}"
-        },
-        "match": {
-          "title": "Is this still {name}?",
-          "current": "Revision {revision}",
-          "new": "New file",
-          "overlap": "The new file draws it in a different place. The new outline covers {overlap} of it.",
-          "distance": "The new file draws it in a different place, {distance} away.",
-          "yes": "Yes, it is {name}",
-          "corrected": "Its shape is corrected",
-          "no": {
-            "plot": "No, it is a new plot",
-            "obstacle": "No, it is a new obstacle"
-          },
-          "ifNew": {
-            "removed": "{name} is removed",
-            "kept": "{name} is kept too",
-            "dropped": "{name} is not on the new land, so it is left out"
-          },
-          "another": "Choose another shape"
-        },
-        "pick": {
-          "title": "Which shape is {name}?",
-          "body": "Select its shape in the new file, on the map or here.",
-          "back": "Back to the question"
-        },
         "answered": {
           "title": "No question is left",
           "body": {
@@ -1704,7 +1630,7 @@
       "check": {
         "title": "Check your site",
         "again": "Check what changes",
-        "body": "Confirming makes revision {revision} of the site.",
+        "body": "Saving makes revision {revision} of the site.",
         "total": {
           "one": "Total area of # plot",
           "many": "Total area of # plots"
@@ -1729,7 +1655,7 @@
           "removed": "Removed",
           "unchanged": "Not changed"
         },
-        "before": "Before you confirm",
+        "before": "Before you save",
         "good": "Good to know",
         "notice": {
           "removed": {
@@ -1765,10 +1691,10 @@
           "see": "Show",
           "hide": "Hide"
         },
-        "confirm": "Confirm import",
+        "confirm": "Save",
         "outOfDate": {
           "title": "The site has changed",
-          "body": "A new revision was made after this import began, so it cannot be confirmed. Discard it, then import the file again.",
+          "body": "A new revision was made after this import began, so it cannot be saved. Discard it, then import the file again.",
           "action": "Discard this import"
         }
       },
@@ -1777,6 +1703,58 @@
         "body": "Your choices in this import are deleted. The file on your computer stays as it is.",
         "keep": "Keep the import",
         "action": "Discard import"
+      },
+      "changes": {
+        "page": "New land file",
+        "from": "{project} · {file}",
+        "title": "Check the changes",
+        "area": {
+          "now": "Total area, new",
+          "before": "Before",
+          "notKnown": "Not known yet"
+        },
+        "none": "This file changes nothing on the site.",
+        "groups": {
+          "fix": "To fix",
+          "corrected": "Corrected",
+          "added": "Added",
+          "removed": "Removed",
+          "unchanged": "Not changed",
+          "good": "Good to know"
+        },
+        "areas": "Now {now}, was {before}",
+        "shape": "Shape changed",
+        "facts": "Details changed",
+        "match": {
+          "label": "Matched with",
+          "none": "None",
+          "nothing": "No shape in the file is close enough to be {name}."
+        },
+        "type": {
+          "label": "Type of {name}",
+          "missing": "Choose what it is, or leave it out."
+        },
+        "more": {
+          "title": "Is something missing?",
+          "land": "Choose manually",
+          "obstacles": "Mark shapes as obstacles"
+        },
+        "back": "Back to the changes",
+        "reason": {
+          "open-defect": {
+            "one": "# shape needs to be fixed.",
+            "many": "# shapes need to be fixed."
+          },
+          "no-type": {
+            "one": "# shape needs a type.",
+            "many": "# shapes need a type."
+          },
+          "no-plot": "The site needs at least 1 plot."
+        },
+        "beside": {
+          "one": "# area beside your plots was not added",
+          "many": "# areas beside your plots were not added"
+        }
       }
     }
   },

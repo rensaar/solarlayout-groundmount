@@ -20,6 +20,9 @@ export interface Stage {
   map?: Partial<SiteMapProps>;
   /** The map shows a problem up close, which needs the room on a phone. */
   closeUp?: boolean;
+  /** On a phone the panel has the whole screen, until the person moves it down. */
+  covers?: boolean;
+  onCoversChange?: (covers: boolean) => void;
   /** The shapes that the map flies to when the screen opens. */
   focus?: readonly string[];
 }
@@ -37,6 +40,8 @@ export interface Wizard extends Omit<
   onMap: readonly SiteShape[];
   land: Record<string, CurrentLand>;
   from: Review["from"];
+  /** The file corrects the site's own land: it has 1 screen, and no steps. */
+  corrected: boolean;
   /** Names the draft for a change. Its version is the change's. */
   ref: { projectId: string; importId: string };
   pending: boolean;

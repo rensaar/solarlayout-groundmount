@@ -3,11 +3,16 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Toast, ToastViewport } from "@rensaar/ui";
-import { StepPanel, WizardLayout } from "@solarlayout/ui/site/import-wizard";
+import {
+  ChangesBar,
+  StepPanel,
+  WizardBar,
+  WizardLayout,
+} from "@solarlayout/ui/site/import-wizard";
 import { SiteMap, type SiteMapHandle } from "@solarlayout/ui/site/site-map";
 import { byOrigin } from "@/application/site/shapes";
 import { currentStep, stepsOf, type StepId } from "@/application/site/wizard";
-import type { Review } from "@/application/site/view";
+import { isCorrectedFile, type Review } from "@/application/site/view";
 import {
   confirmImport,
   discardImport,
@@ -25,6 +30,7 @@ import { useReview } from "../use-review";
 import type { Stage, Wizard } from "./stage";
 import { useBoundary } from "./use-boundary";
 import { placeOf, repairsOf, useCheck } from "./use-check";
+import { useCorrected } from "./use-corrected";
 import { useObstacles } from "./use-obstacles";
 import { useQuestions } from "./use-questions";
 
@@ -33,34 +39,38 @@ const { wizard } = words;
 
 /**
  * An import from a land file, 1 step at a time: the boundary, the obstacles,
- * the questions, the check. Every change goes to the backend, which decides
+ * the questions, the check. A corrected file of the site's own land has only
+ * the check of what it changes. Every change goes to the backend, which decides
  * it and says what is done; the steps show the draft as it is after it.
  */
 export function ImportWizard({
-  projectId,
+  project,
   review,
   progress: first,
 }: {
-  projectId: string;
+  project: { id: string; name: string };
   review: Review;
   progress: ImportProgress;
 }) {
   const router = useRouter();
+  const projectId = project.id;
   const { reread, ...now } = useReview(review);
   const { draft, shapes, facts } = now;
   const changes = useChanges(draft, reread);
   const { change } = changes;
   const map = useRef<SiteMapHandle>(null);
-  // A new file for a site that exists starts with its land, which the user
-  // has not seen yet, also when some of it is matched already.
+  const corrected = isCorrectedFile(draft);
+  // Different land starts with the land, which the user has not seen yet.
   const [chosen, setChosen] = useState<StepId | undefined>(
-    draft.startedFrom !== undefined && !draft.canUndo ? "boundary" : undefined,
+    draft.startedFrom !== undefined && !corrected && !draft.canUndo
+      ? "boundary"
+      : undefined,
   );
   const [said, setSaid] = useState<{ text: string; undo: () => void }>();
   const [discarding, setDiscarding] = useState(false);
   const legend = useLegend();
   const steps = stepsOf(draft.progress ?? first);
-  const at = currentStep(steps, chosen);
+  const at = corrected ? (chosen ?? "check") : currentStep(steps, chosen);
   const ref = { projectId, importId: draft.id };
   const undo = () => {
     setSaid(undefined);
@@ -92,6 +102,7 @@ export function ImportWizard({
     onMap,
     land: review.land,
     from: review.from,
+    corrected,
     ref,
     pending: changes.pending,
     change,
@@ -104,16 +115,22 @@ export function ImportWizard({
   const boundary = useBoundary(w);
   const obstacles = useObstacles(w);
   const questions = useQuestions(w);
-  const check = useCheck(w, {
-    map,
-    onConfirm: () =>
-      // A confirmed draft opens the site; only a refusal comes back.
-      change((version) => confirmImport({ ...ref, version })),
-    onObstacles: (what) => {
-      obstacles.show(what);
-      setChosen("obstacles");
-    },
-  });
+  const [saving, setSaving] = useState(false);
+  const save = () => {
+    setSaving(true);
+    // A confirmed draft opens the site; only a refusal comes back.
+    void change((version) => confirmImport({ ...ref, version })).then(
+      (isSaved) => {
+        if (!isSaved) setSaving(false);
+      },
+    );
+  };
+  const onObstacles: Parameters<typeof useCheck>[1]["onObstacles"] = (what) => {
+    obstacles.show(what);
+    setChosen("obstacles");
+  };
+  const check = useCheck(w, { map, onConfirm: save, onObstacles });
+  const changed = useCorrected(w, { map, onObstacles });
   const outOfDate = draft.readiness.blockers.some(
     (it) => it.kind === "out-of-date",
   );
@@ -131,7 +148,9 @@ export function ImportWizard({
           />
         ),
       }
-    : { boundary, obstacles, questions, check }[at];
+    : { boundary, obstacles, questions, check: corrected ? changed : check }[
+        at
+      ];
 
   const { screen, focus } = stage;
   const shown = useRef(screen);
@@ -141,28 +160,50 @@ export function ImportWizard({
     if (focus && focus.length > 0) map.current?.zoomTo(focus);
   }, [screen, focus]);
 
+  const bar = {
+    file: draft.source.file?.name ?? "",
+    onLeave: () => router.push(projectPath(projectId)),
+    onUndo: draft.canUndo ? undo : undefined,
+    onRedo: draft.canRedo
+      ? () =>
+          void change(async (version, now) =>
+            // A value typed just before leaves nothing to redo.
+            now.canRedo ? redoChange({ ...ref, version }) : undefined,
+          )
+      : undefined,
+    onDiscard: () => setDiscarding(true),
+  };
+
   return (
     <>
       <WizardLayout
         words={words}
         className="h-full"
-        file={draft.source.file?.name ?? ""}
-        steps={steps}
-        current={at}
-        onStep={w.go}
-        onLeave={() => router.push(projectPath(projectId))}
-        leaveLabel={words.review.back}
-        onUndo={draft.canUndo ? undo : undefined}
-        onRedo={
-          draft.canRedo
-            ? () =>
-                change(async (version, now) =>
-                  // A value typed just before leaves nothing to redo.
-                  now.canRedo ? redoChange({ ...ref, version }) : undefined,
-                )
-            : undefined
+        bar={
+          corrected ? (
+            <ChangesBar
+              {...bar}
+              words={words}
+              project={project.name}
+              // The screens that this one opens have their own way back.
+              onSave={stage === changed ? save : undefined}
+              canSave={draft.progress?.readyToConfirm === true}
+              reason={stage === changed ? changed.reason : undefined}
+              saving={saving}
+            />
+          ) : (
+            <WizardBar
+              {...bar}
+              words={words}
+              steps={steps}
+              current={at}
+              onStep={w.go}
+              leaveLabel={words.review.back}
+            />
+          )
         }
-        onDiscard={() => setDiscarding(true)}
+        covers={stage.covers}
+        onCoversChange={stage.onCoversChange}
         screen={screen}
         closeUp={stage.closeUp ?? false}
         pending={changes.pending}

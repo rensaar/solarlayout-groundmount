@@ -72,7 +72,7 @@ export const Draft = meta.story({
     const c = within(canvasElement);
     const row = (name: string) => c.getByRole("treeitem", { name });
     const plot1 = rowName("Plot 1", use.plot, flag.repair);
-    const plot2 = rowName("Plot 2", use.plot, flag.match);
+    const plot2 = rowName("Plot 2", use.plot, flag.defect);
     const plot3 = rowName("Plot 3", use.plot);
 
     row(plot2).focus();
@@ -208,10 +208,10 @@ export const Choosing = meta.story({
   args: {
     shapes: DRAFT.filter((shape) => shape.use === "plot"),
     pick: {
-      prompt: fill(words.fix.choosingMatch.status, { name: "Plot 2" }),
+      prompt: "Choose a shape for Plot 2.",
       tagOf: (shape) =>
         shape.id === "plot-3"
-          ? fill(words.review.fix.onlyLeftOut, { name: shape.name })
+          ? `${shape.name} · can only be left out`
           : `${shape.name} · ${shape.id === "plot-2" ? "91%" : "0%"}`,
       canPick: (shape) => shape.id !== "plot-3",
       onPick: fn(),
@@ -279,7 +279,7 @@ export const NarrowerFilter = meta.story({
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
     await expect(c.getByRole("status")).toHaveTextContent(
-      plural(2, filters.openDefect.found),
+      plural(3, filters.openDefect.found),
     );
     await expect(
       c.getByRole("radio", { name: filterButton(filters.toResolve.chip, 4) }),

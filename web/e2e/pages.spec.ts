@@ -367,6 +367,31 @@ test("a person whose account has no name finds their own revisions", async ({
   ).toBeVisible();
 });
 
+test("a corrected file has 1 screen: what it changes, and Save", async ({
+  page,
+}) => {
+  await signInAsTestUser(page);
+  const id = "01kc7v2m3n4p5q6r7s8t9v0w2a";
+  await page.goto(`/projects/prj_${id}/imports/simp_${id}`);
+  const { edit, wizard } = messages.site;
+  const { changes } = wizard;
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(
+    changes.title,
+  );
+  await expect(
+    page.getByRole("button", { name: edit.save, exact: true }),
+  ).toBeEnabled();
+
+  // The contract's changes: Plot 1 is corrected, and Farm road is removed.
+  const group = (name: string) =>
+    page.getByRole("button", { name: new RegExp(`^${name}`) });
+  await group(changes.groups.corrected).click();
+  await expect(group(changes.groups.fix)).toHaveCount(0);
+  await page.getByRole("button", { name: /^Plot 1/ }).click();
+  await expect(page.getByLabel(changes.match.label)).toHaveValue("1");
+  await expectAccessible(page);
+});
+
 test("an import that cannot be confirmed says why, and leads to each answer", async ({
   page,
 }) => {

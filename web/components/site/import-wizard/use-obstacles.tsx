@@ -16,7 +16,12 @@ import {
   type ShapeFacts,
 } from "@solarlayout/ui/site/shape-details";
 import { type ShapeChoosing, ShapeList } from "@solarlayout/ui/site/shape-list";
-import type { ObstacleType, SiteShape } from "@solarlayout/ui/site/site-map";
+import { groupsOf as inGroups } from "@solarlayout/ui/site/edit-site";
+import type {
+  ObstacleType,
+  SiteShape,
+  VoltageToCheck,
+} from "@solarlayout/ui/site/site-map";
 import { fill, plural } from "@/application/projects/view";
 import { selectionOf } from "@/application/site/selection";
 import {
@@ -38,20 +43,13 @@ import { nameOf, type Stage, useChoice, type Wizard, sizeOf } from "./stage";
 import { useSweep } from "./use-boundary";
 
 const words = messages.site;
-const { obstacles: say, choose, back } = words.wizard;
+const { obstacles: say, changes, choose, back } = words.wizard;
 const TYPES = Object.entries(words.shape.type) as [ObstacleType, string][];
 
-/** The order of the groups. */
-const GROUPS = [
-  "transmission-line",
-  "road",
-  "stream",
-  "canal",
-  "water-body",
-  "building",
-  "tree",
-  "other",
-] as const satisfies readonly ObstacleType[];
+/** What a line lacks, by the API's reason to check its voltage. */
+const voltageMissing = (reason: VoltageToCheck | undefined) =>
+  reason &&
+  (reason === "not-known" ? say.missing["not-known"] : say.missing.voltage);
 
 /** The obstacles to list: all of them, or those that a line of the last step is about. */
 type Listed = "marked" | "voltage";
@@ -107,10 +105,7 @@ export function useObstacles(w: Wizard): Stage & {
   const missing = (shape: SiteShape) => {
     const { blockers = [], voltageToCheck } = facts[shape.id] ?? {};
     if (blockers.includes("no-type")) return say.missing["no-type"];
-    if (voltageToCheck === undefined) return undefined;
-    return voltageToCheck === "not-known"
-      ? say.missing["not-known"]
-      : say.missing.voltage;
+    return voltageMissing(voltageToCheck);
   };
   const isListed = (shape: SiteShape) => {
     if (shape.use !== "obstacle") return false;
@@ -129,6 +124,14 @@ export function useObstacles(w: Wizard): Stage & {
     setScreen(what === "marked" ? "list" : "mark");
     setOnly(what === "all" ? undefined : what);
   };
+  const toChanges = {
+    label: changes.back,
+    onClick: () => {
+      setEditing(undefined);
+      setScreen(undefined);
+      w.go();
+    },
+  };
   const focus = shapes.filter((it) => it.use === "plot").map((it) => it.id);
   const toBoundary = { label: back, onClick: () => w.go("boundary") };
   const checked = draft.progress?.obstaclesChecked === true;
@@ -144,7 +147,7 @@ export function useObstacles(w: Wizard): Stage & {
   };
 
   const shape = editing === undefined ? undefined : w.byId.get(editing);
-  const isByHand = shape && facts[shape.id]?.origin === "by-hand";
+  const isByHand = shape && facts[shape.id]?.removable === true;
   if (shape?.use === "obstacle") {
     const name = nameOf(shape, shape.id);
     const { length, area } = shape;
@@ -178,6 +181,7 @@ export function useObstacles(w: Wizard): Stage & {
           primary={{
             label: say.editor.done,
             onClick: () => {
+              if (w.corrected) return toChanges.onClick();
               // One that has its type now is no longer in the list.
               const next = givingTypes
                 ? untyped[untyped.indexOf(shape.id) + 1]
@@ -208,6 +212,7 @@ export function useObstacles(w: Wizard): Stage & {
                 variant="danger-secondary"
                 onClick={() => {
                   setEditing(undefined);
+                  if (w.corrected) toChanges.onClick();
                   remove(shape);
                 }}
               >
@@ -232,11 +237,9 @@ export function useObstacles(w: Wizard): Stage & {
     const changeOf = new Map(
       w.changes.map((it) => [String(it.place), it.kind]),
     );
-    // The file has them all only when none was left out or added by hand.
-    const asBefore =
-      inFile.length ===
-        Object.values(w.land).filter((it) => it.use === "obstacle").length &&
-      inFile.every((it) => changeOf.get(it.id) === "unchanged");
+    const asBefore = w.changes.every(
+      (it) => it.mark !== "obstacle" || it.kind === "unchanged",
+    );
     const heading = w.from
       ? {
           title: say.again.title,
@@ -340,11 +343,8 @@ export function useObstacles(w: Wizard): Stage & {
               const volts = byPlace.get(it.id)?.lineVoltage;
               return volts ? formatVoltage(volts) : sizeOf(it);
             },
-            missing: ({ id, obstacleType }) =>
-              obstacleType === "transmission-line" &&
-              byPlace.get(id)?.lineVoltage === undefined
-                ? say.missing["not-known"]
-                : undefined,
+            missing: ({ id }) =>
+              voltageMissing(byPlace.get(id)?.voltageToCheck),
           })}
           leftOut={count === 0 ? leftOut : undefined}
           cleared={refused}
@@ -380,8 +380,7 @@ export function useObstacles(w: Wizard): Stage & {
     };
   }
 
-  // In a new file for a site, one of its obstacles may still wait for its match.
-  if (!w.from && screen === undefined && count === 0 && !checked)
+  if (screen === undefined && count === 0 && !checked)
     return {
       show,
       screen: "no-obstacles",
@@ -406,40 +405,42 @@ export function useObstacles(w: Wizard): Stage & {
     },
   };
   const primary =
-    selected.length === 0 && waiting
-      ? toSuggestions
-      : selected.length === 0
-        ? {
-            label: count === 0 ? say.without : plural(count, say.keep),
-            onClick: next,
-          }
-        : {
-            label: type
-              ? plural(selected.length, say.mark[type])
-              : say.needsType,
-            disabled: type === undefined,
-            onClick: () => {
-              if (!type) return;
-              const sent = selected.length;
-              w.change(
-                (version) =>
-                  markShapes({
-                    ...w.ref,
-                    version,
-                    selection: selectionOf(
-                      selected,
-                      shapes,
-                      draft.version,
-                      sweep.swept(),
-                    ),
-                    mark: "obstacle",
-                    type,
-                  }),
-                (passed) =>
-                  w.say(plural(sent - passed, say.marked[type]), "last"),
-              );
-            },
-          };
+    selected.length === 0 && w.corrected
+      ? toChanges
+      : selected.length === 0 && waiting
+        ? toSuggestions
+        : selected.length === 0
+          ? {
+              label: count === 0 ? say.without : plural(count, say.keep),
+              onClick: next,
+            }
+          : {
+              label: type
+                ? plural(selected.length, say.mark[type])
+                : say.needsType,
+              disabled: type === undefined,
+              onClick: () => {
+                if (!type) return;
+                const sent = selected.length;
+                w.change(
+                  (version) =>
+                    markShapes({
+                      ...w.ref,
+                      version,
+                      selection: selectionOf(
+                        selected,
+                        shapes,
+                        draft.version,
+                        sweep.swept(),
+                      ),
+                      mark: "obstacle",
+                      type,
+                    }),
+                  (passed) =>
+                    w.say(plural(sent - passed, say.marked[type]), "last"),
+                );
+              },
+            };
   return {
     show,
     screen: "mark-obstacles",
@@ -466,18 +467,22 @@ export function useObstacles(w: Wizard): Stage & {
           only: listed ? isListed : undefined,
         }}
         link={
-          waiting && selected.length > 0
-            ? toSuggestions
-            : waiting || count === 0
-              ? undefined
-              : listed
-                ? { label: say.seeAll, onClick: () => show("all") }
-                : {
-                    label: plural(count, say.see),
-                    onClick: () => show("marked"),
-                  }
+          w.corrected
+            ? selected.length > 0
+              ? toChanges
+              : undefined
+            : waiting && selected.length > 0
+              ? toSuggestions
+              : waiting || count === 0
+                ? undefined
+                : listed
+                  ? { label: say.seeAll, onClick: () => show("all") }
+                  : {
+                      label: plural(count, say.see),
+                      onClick: () => show("marked"),
+                    }
         }
-        back={toBoundary}
+        back={w.corrected ? undefined : toBoundary}
         primary={primary}
         pending={w.pending}
       />
@@ -565,7 +570,7 @@ function MarkObstacles({
   );
 }
 
-/** The obstacles by type. With [changeOf], each type says what the new file does to it. */
+/** The obstacles in the groups of Edit site. With [changeOf], each group says what the new file does to it. */
 function groupsOf(
   obstacles: readonly SiteShape[],
   {
@@ -594,21 +599,15 @@ function groupsOf(
       ? notes.join(words.details.head.separator)
       : words.wizard.boundary.match.same;
   };
-  return [...GROUPS, undefined].flatMap((type) => {
-    const mine = obstacles.filter((it) => it.obstacleType === type);
-    if (mine.length === 0) return [];
-    return [
-      {
-        id: type ?? "none",
-        name: type ? groups.name[type] : say.missing["no-type"],
-        note: changeOf && changesIn(mine, changeOf),
-        obstacles: mine.map((it) => ({
-          id: it.id,
-          name: nameOf(it, it.id),
-          note: noteOf(it),
-          missing: missing(it),
-        })),
-      },
-    ];
-  });
+  return inGroups(obstacles).map(({ group, shapes }) => ({
+    id: group,
+    name: words.edit.groups[group],
+    note: changeOf && changesIn(shapes, changeOf),
+    obstacles: shapes.map((it) => ({
+      id: it.id,
+      name: nameOf(it, it.id),
+      note: noteOf(it),
+      missing: missing(it),
+    })),
+  }));
 }

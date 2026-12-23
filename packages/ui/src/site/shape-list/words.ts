@@ -21,7 +21,6 @@ export type FilterKey =
   | "leftOut"
   | "toResolve"
   | "openDefect"
-  | "unansweredMatch"
   | "noType"
   | "splitPlot"
   | "lineToCheck"

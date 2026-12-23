@@ -137,10 +137,7 @@ describe("a draft's shapes on the map", () => {
   it("say which obstacle added by hand is not on the current site yet", () => {
     const byHand = { mark: "obstacle", origin: "by-hand" } as const;
     const [added, before] = draftShapes(
-      [
-        feature(1, byHand),
-        feature(2, { ...byHand, match: { id: "obs_1", state: "identical" } }),
-      ],
+      [feature(1, byHand), feature(2, { ...byHand, match: { id: "obs_1" } })],
       [],
     );
     expect([added?.change, before?.change]).toEqual(["added", undefined]);
@@ -152,7 +149,7 @@ describe("a draft's shapes on the map", () => {
         feature(1, { blockers: ["no-type", "open-defect"] }),
         feature(2, { voltageToCheck: "not-known" }),
         // It has no type either, and the API does not ask for one.
-        feature(3, { blockers: ["unanswered-match"] }),
+        feature(3, { mark: "obstacle" }),
       ],
       [],
     );
@@ -209,7 +206,7 @@ describe("the shapes the Changes view draws", () => {
   const shapes = draftShapes(
     [
       feature(1),
-      feature(2, { match: { id: "plot_2", state: "proposed", overlap: 0.9 } }),
+      feature(2, { match: { id: "plot_2", overlap: 0.9 } }),
       feature(3),
     ],
     [],
@@ -248,10 +245,10 @@ describe("the shapes the Changes view draws", () => {
     land,
   );
 
-  it("marks each shape with its change, and keeps a proposed match as a match", () => {
+  it("marks each shape with its change, and a corrected one with the shape it had", () => {
     expect(changed.map((it) => [it.id, it.change])).toEqual([
       ["1", "unchanged"],
-      ["2", "match"],
+      ["2", "corrected"],
       ["3", "added"],
       ["removed-obs_1", "removed"],
     ]);

@@ -402,13 +402,6 @@ export function siteStyle(
       ...cased("closing", all(is("kind", "closing")), selection, wide, {
         source: OVERLAY,
       }),
-      ...cased(
-        "link",
-        all(is("kind", "link")),
-        t.color("color-map-link"),
-        thin,
-        { dash: "map-dash-link" },
-      ),
       ...(leftOut
         ? dot(
             "left-out-point",

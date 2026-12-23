@@ -58,18 +58,17 @@ export type OtherReason =
   "too-few-corners" | "hole-cannot-be-cut" | "loop-in-a-hole";
 export type DefectState = "open" | "undone" | "repaired" | "resolved";
 export type ImportState = "draft" | "confirmed" | "discarded";
-export type MatchState = "identical" | "proposed" | "confirmed";
 export type ChangeKind = "added" | "removed" | "corrected" | "unchanged";
 
 /** What stops a draft from being confirmed. The backend decides. */
-export type BlockerKind =
-  "open-defect" | "no-type" | "unanswered-match" | "no-plot" | "out-of-date";
+export type BlockerKind = "open-defect" | "no-type" | "no-plot" | "out-of-date";
 
 /** What is good to know before confirming. It never stops it. */
 export type NoticeKind =
   | "unmarked"
   | "inside-plot"
   | "split-plot"
+  | "beside-plot"
   | "line-to-check"
   | "joined-plot"
   | "removed";
@@ -132,13 +131,10 @@ export interface ObstacleDescription {
 /** A match with a plot or an obstacle of the current site. */
 export interface Match {
   id: string;
-  state: MatchState;
   /** For a plot or obstacle that is an area: how much of it the shape covers, from 0 to 1. */
   overlap?: number;
   /** For an obstacle that is a line or a point: how far the shape lies from it. */
   distance?: Length;
-  /** While it waits for an answer: what "No" does to the plot or obstacle that the site has. */
-  ifNew?: "removed" | "kept" | "dropped";
 }
 
 /** A shape that may be a plot or obstacle, with exactly 1 of its overlap or its distance. */
@@ -189,6 +185,10 @@ export interface SiteChange {
   /** Absent for a removed one. */
   place?: number;
   corrected: ("shape" | "name" | "facts")[];
+  /** For a plot whose shape is corrected. */
+  areaBefore?: Area;
+  /** Absent while its boundary has an open defect. */
+  areaAfter?: Area;
 }
 
 /** 1 of the parts a boundary that crosses itself falls into, with its area as a plot. */
@@ -208,10 +208,12 @@ export interface ImportProgress {
   plotsAccepted: number;
   /** The plots with an open defect, in the file's order. They are not questions. */
   plotsToFix: { place: number; name?: string }[];
+  boundaryDone: boolean;
   obstaclesWithoutType: number;
   /** Whether the user said that the obstacles are complete, for the plots as they are now. */
   obstaclesChecked: boolean;
-  questionsOpen: number;
+  /** The places of the obstacles that they are about. */
+  questionsOpen: number[];
   questionsAnswered: number;
   readyToConfirm: boolean;
 }
@@ -222,6 +224,8 @@ export interface SiteImport {
   projectId: string;
   siteId?: string;
   startedFrom?: number;
+  /** No plot of the file matched the site's as the draft started. Absent without a site, and for an edit of it. */
+  differentLand?: boolean;
   state: ImportState;
   source: Source;
   shapes: {
@@ -304,6 +308,8 @@ export interface DraftShape {
   mark?: Mark;
   /** For an obstacle: where it came from. */
   origin?: "file" | "by-hand";
+  /** Whether it can be removed from the site. */
+  removable?: boolean;
   joinedFrom: number[];
   /** The area the file states, as the file writes it. */
   areaInFile?: string;
@@ -401,6 +407,8 @@ export interface SuggestedOutline {
   area: Area;
   /** Whether its shape is marked as a plot. */
   accepted: boolean;
+  /** Whether it still waits for the user. */
+  waits: boolean;
   /** The plot of the current revision that it is, or is a piece of. */
   match?: { id: string; name: string; piece: boolean; shapeChanged: boolean };
   geometry: Geometry;
@@ -417,6 +425,7 @@ export interface SiteSuggestion {
     type: ObstacleType;
     /** Absent when it is not known. */
     lineVoltage?: { value: number; unit: "V" };
+    voltageToCheck?: "not-known" | "above-table";
   }[];
 }
 

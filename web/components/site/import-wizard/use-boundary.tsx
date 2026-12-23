@@ -30,7 +30,7 @@ import { defectQuestion, revisionLabel } from "./questions";
 import { nameOf, sizeOf, type Stage, useChoice, type Wizard } from "./stage";
 
 const words = messages.site;
-const { boundary, choose, question } = words.wizard;
+const { boundary, changes, choose, question } = words.wizard;
 
 const NOTHING_TO_FIX = { areasToFix: [], plotsToFix: [] };
 
@@ -57,11 +57,8 @@ export function useBoundary(w: Wizard): Stage {
   );
   const [joining, setJoining] = useChoice(draft.version, false);
   // Until the land is accepted, every outline that nobody has cleared is chosen.
-  const asked = draft.progress?.plotsSuggested === true;
-  const cleared = (it: SuggestedOutline) =>
-    placesOf(it).every((place) => facts[String(place)]?.mark !== undefined);
   const atFirst = outlines
-    .filter((it) => it.accepted || (asked && !cleared(it)))
+    .filter((it) => it.accepted || it.waits)
     .map((it) => it.number);
   const [chosen, setChosen] = useChoice<readonly number[]>(
     draft.version,
@@ -75,7 +72,7 @@ export function useBoundary(w: Wizard): Stage {
 
   const land = outlines.flatMap(placesOf).map(String);
 
-  if (view.kind === "fix") {
+  if (view.kind === "fix" && !w.corrected) {
     const id = String(view.place);
     const defect = defectQuestion(w, id);
     if (defect) {
@@ -113,9 +110,11 @@ export function useBoundary(w: Wizard): Stage {
     }
   }
 
-  const byHand = manually ?? (view.kind === "choose" || joining);
-  const back =
-    outlines.length > 0
+  const byHand =
+    w.corrected || (manually ?? (view.kind === "choose" || joining));
+  const back = w.corrected
+    ? { label: changes.back, onClick: () => w.go() }
+    : outlines.length > 0
       ? {
           label: choose.land.suggestions,
           onClick: () => {

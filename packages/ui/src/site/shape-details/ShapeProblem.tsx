@@ -1,7 +1,6 @@
 import type { ComponentPropsWithRef, ReactNode } from "react";
 import {
   Info,
-  Link2,
   type LucideIcon,
   OctagonAlert,
   TriangleAlert,
@@ -9,14 +8,12 @@ import {
 } from "lucide-react";
 import { cn, Icon } from "@rensaar/ui";
 
-export type ShapeProblemKind =
-  "defect" | "to-check" | "repair" | "match" | "note";
+export type ShapeProblemKind = "defect" | "to-check" | "repair" | "note";
 
 const KINDS: Record<ShapeProblemKind, { icon: LucideIcon; ink: string }> = {
   defect: { icon: OctagonAlert, ink: "text-danger" },
   "to-check": { icon: TriangleAlert, ink: "text-warning" },
   repair: { icon: Wrench, ink: "text-muted" },
-  match: { icon: Link2, ink: "text-warning" },
   note: { icon: Info, ink: "text-muted" },
 };
 

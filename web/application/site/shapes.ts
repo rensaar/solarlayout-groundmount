@@ -95,8 +95,7 @@ export function byOrigin(
 
 /** An obstacle added by hand that is not on the current site is new. */
 function changeOf({ match, origin }: DraftShape) {
-  if (match) return match.state === "proposed" ? "match" : undefined;
-  return origin === "by-hand" ? "added" : undefined;
+  return !match && origin === "by-hand" ? "added" : undefined;
 }
 
 function statusesOf({ defects, voltageToCheck, blockers }: DraftShape) {
@@ -121,15 +120,8 @@ function shown(geometry: Geometry): SiteShape["geometry"] {
   return geometry;
 }
 
-/**
- * The shapes as the map's Changes view draws them, from what confirming the
- * import does (the API's change list). A proposed match stays a match until
- * it is answered, with the current shape behind it. A removed plot or
- * obstacle has no shape in the file, so it is drawn where the current site
- * has it. Only the map takes these: a removed one is not in the list.
- */
 /** The map's id for a plot or obstacle that confirming removes. */
-const removedId = (id: string) => `removed-${id}`;
+export const removedId = (id: string) => `removed-${id}`;
 
 /** The map ids of the plots and obstacles that confirming removes, from the API's changes. */
 export function removedIds(changes: readonly SiteChange[]): string[] {
@@ -138,6 +130,12 @@ export function removedIds(changes: readonly SiteChange[]): string[] {
   );
 }
 
+/**
+ * The shapes as the map's Changes view draws them, from what confirming the
+ * import does (the API's change list). A corrected one has the shape it had
+ * behind it. A removed plot or obstacle has no shape in the file, so it is
+ * drawn where the current site has it.
+ */
 export function withChanges(
   shapes: readonly SiteShape[],
   changes: readonly SiteChange[],
@@ -155,7 +153,7 @@ export function withChanges(
       change.id === undefined ? undefined : land[change.id]?.geometry;
     return {
       ...shape,
-      change: shape.change === "match" ? "match" : change.kind,
+      change: change.kind,
       ...(previous !== undefined && change.kind !== "unchanged"
         ? { previous }
         : {}),

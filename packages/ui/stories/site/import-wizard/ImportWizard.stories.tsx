@@ -6,7 +6,10 @@ import {
   type BoundaryOutline,
   BoundaryStep,
   StepPanel,
+  WizardBar,
+  type WizardBarProps,
   WizardLayout,
+  type WizardLayoutProps,
   type WizardStep,
 } from "../../../src/site/import-wizard";
 import { atMobile } from "../../viewports";
@@ -30,11 +33,37 @@ const OUTLINES: readonly BoundaryOutline[] = [
   { number: 3, area: "4.3 ha", joinedFrom: 0 },
 ];
 
+/** The layout with the bar of the steps. */
+function Wizard({
+  file,
+  steps,
+  current,
+  onStep,
+  onLeave,
+  leaveLabel,
+  onUndo,
+  onRedo,
+  onDiscard,
+  ...props
+}: Omit<WizardBarProps, "words"> & Omit<WizardLayoutProps, "bar" | "words">) {
+  return (
+    <WizardLayout
+      {...props}
+      words={words}
+      bar={
+        <WizardBar
+          {...{ words, file, steps, current, onStep, onLeave, leaveLabel }}
+          {...{ onUndo, onRedo, onDiscard }}
+        />
+      }
+    />
+  );
+}
+
 const meta = preview.meta({
   title: "Site/Import wizard",
-  component: WizardLayout,
+  component: Wizard,
   args: {
-    words,
     file: "Example land.kmz",
     steps: STEPS.map((it) => ({ ...it, done: false })),
     current: "boundary",
@@ -56,10 +85,10 @@ const meta = preview.meta({
     ),
     children: null,
   },
-  render: function Wizard(args) {
+  render: function Steps(args) {
     const [chosen, setChosen] = useState<readonly number[]>([1, 2, 3]);
     return (
-      <WizardLayout {...args}>
+      <Wizard {...args}>
         <BoundaryStep
           words={words}
           outlines={OUTLINES}
@@ -70,7 +99,7 @@ const meta = preview.meta({
           onManually={fn()}
           onNext={fn()}
         />
-      </WizardLayout>
+      </Wizard>
     );
   },
 });
@@ -81,10 +110,10 @@ export const Card = meta.story({ tags: ["in-dark", "!test"] });
 /** The focus goes to each new screen's title, so its main button is not pressed by mistake. */
 export const GoingOn = meta.story({
   args: { steps: STEPS, onUndo: fn() },
-  render: function Wizard({ onStep, ...args }) {
+  render: function Steps({ onStep, ...args }) {
     const [at, setAt] = useState<"boundary" | "obstacles">("obstacles");
     return (
-      <WizardLayout
+      <Wizard
         {...args}
         current={at}
         screen={at}
@@ -102,7 +131,7 @@ export const GoingOn = meta.story({
             },
           }}
         />
-      </WizardLayout>
+      </Wizard>
     );
   },
   play: async ({ args, canvasElement }) => {

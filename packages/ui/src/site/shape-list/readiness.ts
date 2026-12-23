@@ -1,6 +1,5 @@
 /** What stops a draft from being confirmed. */
-export type BlockerKind =
-  "out-of-date" | "no-plot" | "open-defect" | "unanswered-match" | "no-type";
+export type BlockerKind = "out-of-date" | "no-plot" | "open-defect" | "no-type";
 
 /** What is good to know before confirming, and never stops it. */
 export type NoticeKind =
