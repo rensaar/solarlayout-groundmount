@@ -276,7 +276,7 @@ type Drawn =
 /** The first place that no shape of the contract's draft has. */
 const FIRST_ADDED = 1_001;
 
-/** Edit site: the draft, its facts, an added obstacle with its later shapes, and an obstacle's removal and return. */
+/** Edit site: the draft, its facts, an added obstacle with its later shapes, and an obstacle's removal, its undo and its return. */
 function edit(
   method: string,
   path: string,
@@ -310,6 +310,13 @@ function edit(
     case "POST bring-back":
       now.removed.delete(place);
       return editOf(draft, now, place);
+    // Only a removal can be undone here.
+    case "POST undo": {
+      const last = [...now.removed].at(-1);
+      if (last === undefined) return undefined;
+      now.removed.delete(last);
+      return editOf(draft, now, last);
+    }
     case "POST confirm": {
       edits.delete(draft);
       ended.add(draft);

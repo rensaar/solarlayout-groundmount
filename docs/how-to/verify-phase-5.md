@@ -112,11 +112,11 @@ TL has the same ID, `TRANSMISSION_LINE` and a voltage of `220000` V in both revi
 
 ### Edit the site without a file
 
-On the site page, open **Transmission lines** under **Obstacles** and select **TL**. Its record takes the lists' place, with **Edit names and facts** and **Remove obstacle**. Press **Remove obstacle**. **Edit site** opens, with the message **TL removed. Save the change, or bring it back.** on the map, where TL is dotted. The panel lists TL under **Removed**, and the 2 plots under **On the site**. The foot says **1 change not saved**.
+On the site page, open **Transmission lines** under **Obstacles** and select **TL**. Its record takes the lists' place, with **Edit names and facts** and **Remove obstacle**. Press **Remove obstacle**. **Edit site** opens, with the message **TL is removed.** and its **Undo** over the map, where TL is gone. In the panel, **Removed**, with a **1**, takes the place of the line with the site's area.
 
-- Press **Bring back**: TL is on the site again, with its type and voltage, and **Save as revision 3** is off, as nothing is changed.
-- Select **TL** in the list, give it another name and press Enter. The foot says **1 change not saved**, and **Undo** in the bar takes the name back.
-- Remove TL again and press **Save as revision 3**. The site page opens and says **Saved as revision 3**, **1 obstacle removed**. The **Revisions** tab lists revision 3, **Edited from revision 2**.
+- Open **Removed** and press **Bring back**: TL is on the site again, with its type and voltage, and **Save** is off, as nothing is changed.
+- Open **Transmission lines**, select **TL**, give it another name and press Enter. **Save** is on, and **Undo** in the bar takes the name back.
+- Remove TL again and press **Save**. The site page opens and says **Saved as revision 3**, **1 obstacle removed**. The **Revisions** tab lists revision 3, **Edited from revision 2**.
 
 ### 1 change in progress
 

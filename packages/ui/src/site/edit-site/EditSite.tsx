@@ -9,8 +9,9 @@ import {
   useRef,
   useState,
 } from "react";
-import { Move, PencilLine, Trash2 } from "lucide-react";
-import { Button, cn, Icon } from "@rensaar/ui";
+import { ArrowLeft, LocateFixed, Move, PencilLine, Trash2 } from "lucide-react";
+import { Accordion, AccordionItem, Badge, Button, cn, Icon } from "@rensaar/ui";
+import { formatCount } from "../../lib/count";
 import { useMergedRefs } from "../../lib/refs";
 import { fill, plural } from "../../lib/words";
 import { useReviewSize } from "../review-layout/use-review-size";
@@ -19,16 +20,19 @@ import type { ShapeFacts } from "../shape-details/obstacle-facts";
 import { ObstacleFacts } from "../shape-details/ObstacleFacts";
 import type { SiteShape } from "../site-map";
 import { RecordFacts } from "../site-summary/RecordFacts";
-import { RecordHead } from "../site-summary/RecordHead";
+import { kindOf } from "../site-summary/RecordHead";
+import { formatArea } from "../size";
 import {
   AddButton,
   type Adding,
   ChooseType,
   DrawnType,
+  PanelHead,
   type TypeToDraw,
 } from "./AddObstacle";
 import { EditSiteBar, type EditSiteBarProps } from "./EditSiteBar";
-import { Items, rowOf, SiteItem } from "./SiteItems";
+import { groupOf, groupsOf } from "./groups";
+import { RemovedItem, rowOf, SiteItem, typeAndSize } from "./SiteItems";
 
 export interface EditSiteProps
   extends
@@ -42,6 +46,8 @@ export interface EditSiteProps
    * left out. Keep the same objects while they are the same.
    */
   shapes: readonly SiteShape[];
+  /** The plots' total area, in square metres: the API's figure. */
+  area?: number;
   /** The one whose details show in the list's place. */
   selectedId?: string;
   onSelect: (id: string | undefined) => void;
@@ -64,13 +70,6 @@ export interface EditSiteProps
   onRedraw?: (id: string) => void;
   /** The map takes the selected obstacle's new shape. On a phone it then has the list's height too. */
   redrawing?: boolean;
-  /** How many plots and obstacles the change adds, removes or corrects: the API's count. */
-  changes: number;
-  /** The number of the revision that saving makes. */
-  nextRevision: number;
-  onSave: () => void;
-  /** The save is on its way. */
-  saving?: boolean;
   /** A change is on its way. */
   pending?: boolean;
   /** A `SiteMap`. Give it the whole height: `className="h-full"`. */
@@ -78,8 +77,8 @@ export interface EditSiteProps
 }
 
 /**
- * A change to the site without a file: what is removed and what is on the
- * site beside the map, and 1 button that saves it all as the next revision.
+ * A change to the site without a file: what is on the site in groups beside
+ * the map, what is removed, and 1 button that saves it all as the next revision.
  * On a phone the map stays in view above the list.
  */
 export function EditSite({
@@ -91,6 +90,7 @@ export function EditSite({
   onRedo,
   onDiscard,
   shapes,
+  area,
   selectedId,
   onSelect,
   onShow,
@@ -102,10 +102,9 @@ export function EditSite({
   onAdding,
   onRedraw,
   redrawing = false,
-  changes,
-  nextRevision,
   onSave,
-  saving = false,
+  changed,
+  saving,
   pending = false,
   map,
   className,
@@ -118,22 +117,23 @@ export function EditSite({
   const back = useRef<HTMLButtonElement>(null);
   const { edit } = words;
   const removed = shapes.filter((shape) => shape.use === "left-out");
-  const obstacles = shapes.filter((shape) => shape.use === "obstacle");
-  const isAdded = (shape: SiteShape) => shape.change === "added";
-  const added = obstacles.filter(isAdded);
-  const onSite = [
-    ...obstacles.filter((shape) => !isAdded(shape)),
-    ...shapes.filter((shape) => shape.use === "plot"),
-  ];
-  const { panel, list: onSiteList, onScroll } = useSteadyList(added.length);
-  const selected = shapes.find((shape) => shape.id === selectedId);
+  const onSite = shapes.filter((shape) => shape.use !== "left-out");
+  const groups = groupsOf(onSite);
+  /** The groups that are open. They stay so while something else has the panel. */
+  const [openGroups, setOpenGroups] = useState<string[]>([]);
+  const selected = onSite.find((shape) => shape.id === selectedId);
   const drawing = adding?.type;
   const choosing = adding !== undefined && drawing === undefined;
   /** Adding has the list's place, and on a phone the map has its height while something is drawn. */
   const isOnMap = drawing !== undefined || (redrawing && !!selected);
   const isListAway =
     (!selected && adding !== undefined) || (isOnMap && size === "phone");
+  const { panel, above, onScroll } = useSteadyList(
+    removed.length,
+    !selected && !isListAway,
+  );
 
+  const add = useRef<HTMLButtonElement>(null);
   /** Where the focus goes once the button that had it is gone. */
   const next = useRef<Next>(undefined);
   useEffect(() => {
@@ -159,16 +159,11 @@ export function EditSite({
         shapes.filter(({ use }) => use === to.was).map(({ id }) => id),
       );
       const near = to.near.find((id) => there.has(id));
-      const target =
-        near === undefined
-          ? onSiteList.current?.querySelector<HTMLElement>("h2")
-          : partOf(near);
-      target?.focus();
+      ((near !== undefined && partOf(near)) || add.current)?.focus();
     }
   });
 
   // The button that was pressed goes with the step that it ends.
-  const add = useRef<HTMLButtonElement>(null);
   const firstType = useRef<HTMLButtonElement>(null);
   const step = choosing ? "choose" : drawing ? "draw" : "list";
   const lastStep = useRef(step);
@@ -193,19 +188,28 @@ export function EditSite({
     next.current = { id, part: "back" };
     onSelect(id);
   };
-  const close = (id: string) => {
-    next.current = { id, part: "open" };
+  const close = (shape: SiteShape) => {
+    next.current = { id: shape.id, part: "open" };
+    // Its row is there to go on from.
+    const group = groupOf(shape);
+    if (!openGroups.includes(group)) setOpenGroups([...openGroups, group]);
     onSelect(undefined);
   };
   /**
-   * The obstacle goes to the other list. The focus stays in this one: on the
-   * obstacle after it, or on the one before it when it was the last.
+   * The obstacle leaves its group, or comes back to it. The focus stays where
+   * it was: on the obstacle after it, or on the one before it when it was the
+   * last.
    */
   const act = (id: string, change: (id: string) => void) => {
-    const was = shapes.find((shape) => shape.id === id)?.use;
-    if (was) {
+    const its = shapes.find((shape) => shape.id === id);
+    if (its) {
+      const was = its.use;
       const ids = shapes
-        .filter(({ use }) => use === was)
+        .filter(
+          (shape) =>
+            shape.use === was &&
+            (was === "left-out" || groupOf(shape) === groupOf(its)),
+        )
         .map((shape) => shape.id);
       const at = ids.indexOf(id);
       const near = [...ids.slice(at + 1), ...ids.slice(0, at).reverse()];
@@ -222,6 +226,19 @@ export function EditSite({
       act(id, onBringBack);
     },
   });
+
+  const addButton =
+    types.length > 0 && !redrawing ? (
+      <AddButton
+        ref={add}
+        onClick={() => {
+          onAdding?.({});
+        }}
+        words={edit}
+      />
+    ) : null;
+  const { separator } = words.details.head;
+  const plots = onSite.filter(({ use }) => use === "plot").length;
 
   return (
     <div
@@ -242,6 +259,9 @@ export function EditSite({
           onUndo={onUndo}
           onRedo={onRedo}
           onDiscard={onDiscard}
+          onSave={onSave}
+          changed={changed}
+          saving={saving}
           phone={size === "phone"}
         />
         <p role="status" className="sr-only">
@@ -251,11 +271,34 @@ export function EditSite({
           <div
             className={cn(
               "order-last flex min-h-0 min-w-0 flex-col border-t border-default bg-surface @tablet/review:order-none @tablet/review:border-t-0 @tablet/review:border-r",
-              // On a phone only the foot of the panel stays under a drawing.
+              // On a phone only what a type can be drawn as stays under a drawing.
               isOnMap ? "flex-none" : "flex-3",
             )}
           >
-            {selected ? null : choosing ? (
+            {selected ? (
+              isOnMap && size === "phone" ? null : (
+                <PanelHead
+                  title={selected.name}
+                  before={
+                    <Button
+                      ref={back}
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      aria-label={edit.all}
+                      className="-ml-2 shrink-0"
+                      onClick={() => {
+                        close(selected);
+                      }}
+                    >
+                      <Icon icon={ArrowLeft} />
+                    </Button>
+                  }
+                >
+                  {addButton}
+                </PanelHead>
+              )
+            ) : choosing ? (
               <ChooseType
                 ref={firstType}
                 types={types}
@@ -278,17 +321,9 @@ export function EditSite({
                 phone={size === "phone"}
                 words={words}
               />
-            ) : types.length > 0 ? (
-              <div className="shrink-0 border-b border-default p-4">
-                <AddButton
-                  ref={add}
-                  onClick={() => {
-                    onAdding?.({});
-                  }}
-                  words={edit}
-                />
-              </div>
-            ) : null}
+            ) : (
+              <PanelHead title={edit.site}>{addButton}</PanelHead>
+            )}
             <div
               ref={panel}
               key={selected ? "one" : "all"}
@@ -311,10 +346,6 @@ export function EditSite({
                 <Selected
                   key={selected.id}
                   shape={selected}
-                  back={back}
-                  onBack={() => {
-                    close(selected.id);
-                  }}
                   redraw={redraw}
                   onRedraw={onRedraw}
                   redrawing={redrawing}
@@ -323,71 +354,85 @@ export function EditSite({
                   onRemove={(id) => {
                     act(id, onRemove);
                   }}
-                  onBringBack={(id) => {
-                    act(id, onBringBack);
-                  }}
                   words={words}
                 />
               ) : (
                 <>
-                  {added.length > 0 ? (
-                    <Items title={edit.add.added} count={added.length}>
-                      {added.map((shape) => (
-                        <SiteItem
-                          key={shape.id}
-                          added
-                          shape={shape}
-                          words={words}
-                          {...handlers}
-                        />
+                  <div ref={above} className="border-b border-default px-4">
+                    {removed.length > 0 ? (
+                      <Accordion flush>
+                        <AccordionItem
+                          value="removed"
+                          title={edit.removed}
+                          summary={
+                            <Badge tone="warning">
+                              {formatCount(removed.length)}
+                            </Badge>
+                          }
+                        >
+                          <ul className="*:pl-3 *:pr-1">
+                            {removed.map((shape) => (
+                              <RemovedItem
+                                key={shape.id}
+                                shape={shape}
+                                size={typeAndSize(shape, words, separator)}
+                                onBringBack={handlers.onBringBack}
+                                words={words}
+                              />
+                            ))}
+                          </ul>
+                        </AccordionItem>
+                      </Accordion>
+                    ) : (
+                      // As high as the line of the removed, which takes its place.
+                      <p className="flex min-h-control-xl items-center text-sm text-muted tabular-nums">
+                        {[
+                          ...(area === undefined ? [] : [formatArea(area)]),
+                          plural(plots, words.summary.count.plot),
+                          plural(
+                            onSite.length - plots,
+                            words.summary.count.obstacle,
+                          ),
+                        ].join(separator)}
+                      </p>
+                    )}
+                  </div>
+                  <div className="px-4 py-2">
+                    <Accordion
+                      flush
+                      value={openGroups}
+                      onValueChange={setOpenGroups}
+                    >
+                      {groups.map(({ group, shapes: its }) => (
+                        <AccordionItem
+                          key={group}
+                          value={group}
+                          title={edit.groups[group]}
+                          summary={formatCount(its.length)}
+                        >
+                          <ul className="*:pl-3 *:pr-1">
+                            {its.map((shape) => (
+                              <SiteItem
+                                key={shape.id}
+                                shape={shape}
+                                size={
+                                  // The other groups are of 1 type.
+                                  group === "water"
+                                    ? typeAndSize(shape, words, separator)
+                                    : undefined
+                                }
+                                words={words}
+                                onSelect={handlers.onSelect}
+                                onRemove={handlers.onRemove}
+                              />
+                            ))}
+                          </ul>
+                        </AccordionItem>
                       ))}
-                    </Items>
-                  ) : null}
-                  {removed.length > 0 ? (
-                    <Items title={edit.removed} count={removed.length}>
-                      {removed.map((shape) => (
-                        <SiteItem
-                          key={shape.id}
-                          removed
-                          shape={shape}
-                          words={words}
-                          {...handlers}
-                        />
-                      ))}
-                    </Items>
-                  ) : null}
-                  <Items
-                    ref={onSiteList}
-                    title={edit.onSite}
-                    count={onSite.length}
-                  >
-                    {onSite.map((shape) => (
-                      <SiteItem
-                        key={shape.id}
-                        shape={shape}
-                        words={words}
-                        {...handlers}
-                      />
-                    ))}
-                  </Items>
+                    </Accordion>
+                  </div>
                 </>
               )}
-            </div>
-            <div className="mt-auto flex shrink-0 items-center gap-2 border-t border-default px-4 py-3">
-              <p className="flex-1 text-sm text-muted tabular-nums">
-                {changes === 0
-                  ? edit.unsaved.none
-                  : plural(changes, edit.unsaved)}
-              </p>
-              <Button
-                variant="primary"
-                size={size === "desktop" ? "md" : "lg"}
-                loading={saving}
-                disabled={changes === 0}
-                onClick={onSave}
-              >
-                {fill(edit.save, { revision: String(nextRevision) })}
-              </Button>
             </div>
           </div>
           <div
@@ -417,49 +462,53 @@ type Next =
   | undefined;
 
 /**
- * For a panel that scrolls: keeps the list where it is on the screen when
- * what is above it grows, and when what is above it changes out of sight.
- * What was `added` comes above it in sight of someone at the top. While the
- * panel is hidden its place is kept, for when it is back.
+ * For a panel that scrolls: keeps the list where it is on the screen when a
+ * row comes or goes in the part above it, as `count` tells. When the person
+ * opens or closes that part, the list moves as they expect. While something
+ * else has the panel, the list's place is kept.
  */
-function useSteadyList(added: number) {
+function useSteadyList(count: number, isShown: boolean) {
   const panel = useRef<HTMLDivElement>(null);
-  const list = useRef<HTMLElement>(null);
-  const last = useRef<number>(undefined);
-  const lastAdded = useRef(added);
+  const above = useRef<HTMLDivElement>(null);
+  const last = useRef({ count, height: 0 });
   const place = useRef(0);
-  const away = useRef(false);
+
+  // The part above opens and closes over time, without a render.
+  useEffect(() => {
+    if (!isShown || !above.current) return;
+    const part = above.current;
+    const observer = new ResizeObserver(() => {
+      last.current.height = part.offsetHeight;
+    });
+    observer.observe(part);
+    return () => {
+      observer.disconnect();
+    };
+  }, [isShown]);
+
+  // Not every browser keeps the place of what was hidden.
   useLayoutEffect(() => {
-    if (panel.current && list.current && panel.current.clientHeight === 0) {
-      away.current = true;
-      return;
-    }
+    if (isShown && panel.current) panel.current.scrollTop = place.current;
+  }, [isShown]);
+
+  useLayoutEffect(() => {
     const was = last.current;
-    const more = added > lastAdded.current;
-    last.current = undefined;
-    lastAdded.current = added;
-    if (!panel.current || !list.current) {
-      away.current = false;
-      return;
-    }
-    // Not every browser keeps it.
-    if (away.current) panel.current.scrollTop = place.current;
-    away.current = false;
-    const { scrollTop } = panel.current;
-    const top =
-      list.current.getBoundingClientRect().top -
-      panel.current.getBoundingClientRect().top +
-      scrollTop;
-    last.current = top;
-    if (was === undefined || top === was || (more && scrollTop === 0)) return;
-    if (top > was || was < scrollTop)
-      panel.current.scrollBy({ top: top - was, behavior: "instant" });
-  });
+    if (!isShown || !panel.current || !above.current) return;
+    const height = above.current.offsetHeight;
+    last.current = { count, height };
+    if (count === was.count) return;
+    // Where the person sees the removed, the list below closes the gap.
+    if (height > was.height || was.height < panel.current.scrollTop)
+      panel.current.scrollBy({
+        top: height - was.height,
+        behavior: "instant",
+      });
+  }, [count, isShown]);
+
   const onScroll = () => {
-    if (panel.current && list.current && !away.current)
-      place.current = panel.current.scrollTop;
+    if (isShown && panel.current) place.current = panel.current.scrollTop;
   };
-  return { panel, list, onScroll };
+  return { panel, above, onScroll };
 }
 
 interface RowHandlers {
@@ -494,52 +543,44 @@ function useStable(handlers: RowHandlers): RowHandlers {
  */
 function Selected({
   shape,
-  back,
-  onBack,
   redraw,
   onRedraw,
   redrawing,
   onShow,
   onChange,
   onRemove,
-  onBringBack,
   words,
 }: Pick<
   EditSiteProps,
-  | "onShow"
-  | "onChange"
-  | "onRemove"
-  | "onBringBack"
-  | "onRedraw"
-  | "redrawing"
-  | "words"
+  "onShow" | "onChange" | "onRemove" | "onRedraw" | "redrawing" | "words"
 > & {
   shape: SiteShape;
-  back: Ref<HTMLButtonElement>;
-  onBack: () => void;
   redraw: Ref<HTMLButtonElement>;
 }) {
   const { edit } = words;
-  const removed = shape.use === "left-out";
   return (
     <div className="grid gap-4 p-4">
-      <RecordHead
-        ref={back}
-        shape={shape}
-        back={edit.all}
-        onBack={onBack}
-        onShow={onShow}
-        words={words}
-      />
-      {removed ? null : (
-        <NameField shape={shape} onChange={onChange} words={words} />
-      )}
+      <div className="flex min-h-control-sm items-center gap-2">
+        <p className="flex-1 text-sm text-muted">{kindOf(shape, words)}</p>
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          aria-label={fill(words.site.show.label, { name: shape.name })}
+          onClick={() => {
+            onShow(shape.id);
+          }}
+        >
+          <Icon icon={LocateFixed} />
+        </Button>
+      </div>
+      <NameField shape={shape} onChange={onChange} words={words} />
       {shape.use === "obstacle" ? (
         <ObstacleFacts shapes={[shape]} onChange={onChange} words={words} />
       ) : (
         <RecordFacts shape={shape} words={words} />
       )}
-      {onRedraw && shape.redrawable && !removed && !redrawing ? (
+      {onRedraw && shape.redrawable && !redrawing ? (
         <Button
           ref={redraw}
           onClick={() => {
@@ -552,15 +593,7 @@ function Selected({
             : edit.redraw.again}
         </Button>
       ) : null}
-      {removed ? (
-        <Button
-          onClick={() => {
-            onBringBack(shape.id);
-          }}
-        >
-          {edit.bringBack}
-        </Button>
-      ) : shape.use === "obstacle" && !redrawing ? (
+      {shape.use === "obstacle" && !redrawing ? (
         <Button
           variant="danger-secondary"
           onClick={() => {
