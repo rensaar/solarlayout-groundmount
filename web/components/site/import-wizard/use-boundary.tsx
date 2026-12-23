@@ -26,7 +26,7 @@ import {
 } from "@/components/site/actions";
 import type { SuggestedOutline } from "@/domain/site";
 import { messages } from "@/lib/messages";
-import { defectQuestion, revisionLabel } from "./questions";
+import { defectQuestion } from "./questions";
 import { nameOf, sizeOf, type Stage, useChoice, type Wizard } from "./stage";
 
 const words = messages.site;
@@ -132,7 +132,7 @@ export function useBoundary(w: Wizard): Stage {
           title={boundary.none.title}
           body={boundary.none.body}
           primary={{
-            label: boundary.manually,
+            label: changes.more.land,
             onClick: () => setManually(true),
           }}
         />
@@ -183,9 +183,26 @@ export function useBoundary(w: Wizard): Stage {
           setChosen(chosen),
         );
     };
+    const next = () => {
+      if (accepted) return w.go();
+      w.change(
+        (version) =>
+          acceptOutlines({
+            ...w.ref,
+            version,
+            numbers: mine.map((it) => it.number),
+          }),
+        () => w.go(),
+      );
+    };
     return {
       screen: "suggestions",
       focus: land,
+      primary: {
+        label: boundary.next,
+        disabled: mine.length === 0,
+        onClick: next,
+      },
       panel: (
         <BoundaryStep
           words={words}
@@ -193,41 +210,12 @@ export function useBoundary(w: Wizard): Stage {
             number: it.number,
             name: it.name,
             area: formatArea(it.area),
-            joinedFrom: it.joinedFrom.length,
-            match: it.match,
           }))}
           chosen={chosen}
           onChosenChange={toggle}
-          // Suggested outlines never share land, so their areas add up (Q28).
-          total={formatArea({
-            value: mine.reduce((sum, it) => sum + it.area.value, 0),
-            unit: "m2",
-          })}
-          revision={
-            w.from && {
-              number: w.from.number,
-              note: fill(boundary.revisionArea, {
-                revision: w.from.number,
-                area: formatArea(w.from.area),
-              }),
-            }
-          }
-          accepted={accepted}
-          rechecks={draft.progress?.obstaclesChecked ?? false}
+          revision={w.from?.number}
+          rechecks={!accepted && draft.progress?.obstaclesChecked === true}
           onManually={() => setManually(true)}
-          onNext={() => {
-            if (accepted) return w.go();
-            w.change(
-              (version) =>
-                acceptOutlines({
-                  ...w.ref,
-                  version,
-                  numbers: mine.map((it) => it.number),
-                }),
-              () => w.go(),
-            );
-          }}
-          pending={w.pending}
         />
       ),
       map: {
@@ -432,28 +420,13 @@ function drawn(
       : // Its name is on the cleared outline.
         { ...shape, name, label: "", use: "unmarked" };
   });
-  const over = outlines.flatMap((it): SiteMapOutline[] => {
-    const mine: SiteMapOutline[] = chosen.includes(it.number)
-      ? []
-      : [
-          {
-            geometry: it.geometry,
-            label: outlineName(words, it),
-            look: "cleared",
-          },
-        ];
-    const land = it.match?.shapeChanged ? w.land[it.match.id] : undefined;
-    return land
-      ? [
-          ...mine,
-          {
-            geometry: land.geometry,
-            label: revisionLabel(w),
-            look: "current",
-          },
-        ]
-      : mine;
-  });
+  const over = outlines
+    .filter((it) => !chosen.includes(it.number))
+    .map((it): SiteMapOutline => ({
+      geometry: it.geometry,
+      label: outlineName(words, it),
+      look: "cleared",
+    }));
   return { shapes, outlines: over };
 }
 

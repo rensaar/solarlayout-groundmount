@@ -24,9 +24,12 @@ import {
   MenuSeparator,
   MenuTrigger,
   Stepper,
+  Tooltip,
+  TooltipProvider,
 } from "@rensaar/ui";
 import { fill } from "../../lib/words";
 import { afterTyping } from "../shape-details/use-as-typed";
+import type { StepAction } from "./StepPanel";
 import { useWizardSize } from "./wizard-size";
 import type { WizardFrameWords, WizardStepId } from "./words";
 
@@ -39,7 +42,8 @@ export interface WizardStep {
 
 export interface WizardBarProps {
   words: WizardFrameWords;
-  /** The file the import is from. */
+  project: string;
+  /** The name of the file that the import is from. */
   file: string;
   steps: readonly WizardStep[];
   current: WizardStepId;
@@ -52,12 +56,17 @@ export interface WizardBarProps {
   onUndo?: () => void;
   onRedo?: () => void;
   onDiscard: () => void;
+  /** Goes on, or saves. Absent on a screen that has its own button. */
+  primary?: StepAction & { loading?: boolean };
+  /** Why the main button is off. A phone has it in the panel, where there is room. */
+  reason?: string;
 }
 
-/** The bar over the wizard: where it is, the steps, and Undo. */
+/** The bar over the wizard: where it is, the steps, Undo, and the way on. */
 export function WizardBar(props: WizardBarProps) {
   const {
     words,
+    project,
     file,
     steps,
     current,
@@ -67,6 +76,8 @@ export function WizardBar(props: WizardBarProps) {
     onUndo,
     onRedo,
     onDiscard,
+    primary,
+    reason,
   } = props;
   const size = useWizardSize();
   const phone = size === "phone";
@@ -76,14 +87,19 @@ export function WizardBar(props: WizardBarProps) {
   return (
     <>
       <header className="flex h-topbar-height min-w-0 items-center gap-3 border-b border-default bg-surface px-3 font-sans">
-        <Button
-          variant="ghost"
-          iconOnly
-          aria-label={leaveLabel}
-          onClick={onLeave}
-        >
-          <Icon icon={ArrowLeft} />
-        </Button>
+        <TooltipProvider>
+          <Tooltip content={leaveLabel}>
+            <Button
+              variant="soft"
+              iconOnly
+              aria-label={leaveLabel}
+              onClick={onLeave}
+              className="shrink-0"
+            >
+              <Icon icon={ArrowLeft} />
+            </Button>
+          </Tooltip>
+        </TooltipProvider>
         <div className="min-w-0 flex-1">
           <h1
             className={cn(
@@ -101,7 +117,9 @@ export function WizardBar(props: WizardBarProps) {
               onStep={onStep}
             />
           ) : (
-            <p className="truncate text-xs text-muted">{file}</p>
+            <p className="truncate text-xs text-muted">
+              {fill(wizard.changes.from, { project, file })}
+            </p>
           )}
         </div>
         {size === "desktop" ? (
@@ -138,6 +156,22 @@ export function WizardBar(props: WizardBarProps) {
               </Button>
             </>
           )}
+          {reason && !phone ? (
+            <p role="status" className="px-2 text-sm text-muted">
+              {reason}
+            </p>
+          ) : null}
+          {primary ? (
+            <Button
+              variant="primary"
+              loading={primary.loading ?? false}
+              disabled={primary.disabled ?? false}
+              onClick={afterTyping(primary.onClick)}
+              className="shrink-0"
+            >
+              {primary.label}
+            </Button>
+          ) : null}
           <Menu>
             <MenuTrigger asChild>
               <Button variant="ghost" iconOnly aria-label={review.more}>

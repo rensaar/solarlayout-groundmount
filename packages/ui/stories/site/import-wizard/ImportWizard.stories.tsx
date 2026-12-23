@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
-import { fill, plural } from "../../../src/lib/words";
+import { fill } from "../../../src/lib/words";
 import {
   type BoundaryOutline,
   BoundaryStep,
@@ -28,13 +28,14 @@ const STEPS: readonly WizardStep[] = [
 ];
 
 const OUTLINES: readonly BoundaryOutline[] = [
-  { number: 1, name: "Block A", area: "186.4 ha", joinedFrom: 0 },
-  { number: 2, name: "Block B", area: "92.7 ha", joinedFrom: 24 },
-  { number: 3, area: "4.3 ha", joinedFrom: 0 },
+  { number: 1, name: "Block A", area: "186.4 ha" },
+  { number: 2, name: "Block B", area: "92.7 ha" },
+  { number: 3, area: "4.3 ha" },
 ];
 
 /** The layout with the bar of the steps. */
 function Wizard({
+  project,
   file,
   steps,
   current,
@@ -44,6 +45,8 @@ function Wizard({
   onUndo,
   onRedo,
   onDiscard,
+  primary,
+  reason,
   ...props
 }: Omit<WizardBarProps, "words"> & Omit<WizardLayoutProps, "bar" | "words">) {
   return (
@@ -52,8 +55,17 @@ function Wizard({
       words={words}
       bar={
         <WizardBar
-          {...{ words, file, steps, current, onStep, onLeave, leaveLabel }}
-          {...{ onUndo, onRedo, onDiscard }}
+          {...{
+            words,
+            project,
+            file,
+            steps,
+            current,
+            onStep,
+            onLeave,
+            leaveLabel,
+          }}
+          {...{ onUndo, onRedo, onDiscard, primary, reason }}
         />
       }
     />
@@ -64,6 +76,7 @@ const meta = preview.meta({
   title: "Site/Import wizard",
   component: Wizard,
   args: {
+    project: "Rampura North",
     file: "Example land.kmz",
     steps: STEPS.map((it) => ({ ...it, done: false })),
     current: "boundary",
@@ -88,16 +101,20 @@ const meta = preview.meta({
   render: function Steps(args) {
     const [chosen, setChosen] = useState<readonly number[]>([1, 2, 3]);
     return (
-      <Wizard {...args}>
+      <Wizard
+        {...args}
+        primary={{
+          label: boundary.next,
+          disabled: chosen.length === 0,
+          onClick: fn(),
+        }}
+      >
         <BoundaryStep
           words={words}
           outlines={OUTLINES}
           chosen={chosen}
           onChosenChange={setChosen}
-          total="283.4 ha"
-          accepted={false}
           onManually={fn()}
-          onNext={fn()}
         />
       </Wizard>
     );
@@ -197,18 +214,14 @@ export const StepsOnAPhone = meta.story({
   },
 });
 
-/** Clearing an outline takes it out of what the main button accepts. */
-export const ClearingAnOutline = meta.story({
+/** The bar goes on with the outlines that are ticked, so with none it is off. */
+export const NoOutlineTicked = meta.story({
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
-    await userEvent.click(c.getByRole("checkbox", { name: /Block A/ }));
-    await expect(
-      c.getByRole("button", { name: plural(2, boundary.accept) }),
-    ).toBeEnabled();
+    const next = c.getByRole("button", { name: boundary.next });
+    await expect(next).toBeEnabled();
     for (const box of c.getAllByRole("checkbox", { checked: true }))
       await userEvent.click(box);
-    await expect(
-      c.getByRole("button", { name: boundary.accept.none }),
-    ).toBeDisabled();
+    await expect(next).toBeDisabled();
   },
 });

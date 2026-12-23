@@ -52,6 +52,7 @@ export async function review(
           name: it.name,
           geometry: it.geometry,
           use: "obstacle",
+          type: it.type,
           kind: kindOf(it.geometry),
         },
       ]),

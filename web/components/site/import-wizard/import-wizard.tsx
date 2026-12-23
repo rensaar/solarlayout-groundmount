@@ -30,7 +30,6 @@ import { useReview } from "../use-review";
 import type { Stage, Wizard } from "./stage";
 import { useBoundary } from "./use-boundary";
 import { placeOf, repairsOf, useCheck } from "./use-check";
-import { useCorrected } from "./use-corrected";
 import { useObstacles } from "./use-obstacles";
 import { useQuestions } from "./use-questions";
 
@@ -125,12 +124,13 @@ export function ImportWizard({
       },
     );
   };
-  const onObstacles: Parameters<typeof useCheck>[1]["onObstacles"] = (what) => {
-    obstacles.show(what);
-    setChosen("obstacles");
-  };
-  const check = useCheck(w, { map, onConfirm: save, onObstacles });
-  const changed = useCorrected(w, { map, onObstacles });
+  const check = useCheck(w, {
+    map,
+    onObstacles: (what) => {
+      obstacles.show(what);
+      setChosen("obstacles");
+    },
+  });
   const outOfDate = draft.readiness.blockers.some(
     (it) => it.kind === "out-of-date",
   );
@@ -148,9 +148,19 @@ export function ImportWizard({
           />
         ),
       }
-    : { boundary, obstacles, questions, check: corrected ? changed : check }[
-        at
-      ];
+    : { boundary, obstacles, questions, check }[at];
+
+  const canSave = draft.progress?.readyToConfirm === true;
+  const reason = stage === check ? check.reason : undefined;
+  const primary =
+    stage === check
+      ? {
+          label: words.edit.save,
+          onClick: save,
+          disabled: !canSave,
+          loading: saving,
+        }
+      : stage.primary && { ...stage.primary, loading: changes.pending };
 
   const { screen, focus } = stage;
   const shown = useRef(screen);
@@ -186,18 +196,21 @@ export function ImportWizard({
               words={words}
               project={project.name}
               // The screens that this one opens have their own way back.
-              onSave={stage === changed ? save : undefined}
-              canSave={draft.progress?.readyToConfirm === true}
-              reason={stage === changed ? changed.reason : undefined}
+              onSave={stage === check ? save : undefined}
+              canSave={canSave}
+              reason={reason}
               saving={saving}
             />
           ) : (
             <WizardBar
               {...bar}
+              project={project.name}
               words={words}
               steps={steps}
               current={at}
               onStep={w.go}
+              primary={primary}
+              reason={reason}
               leaveLabel={words.review.back}
             />
           )

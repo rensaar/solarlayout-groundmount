@@ -35,15 +35,15 @@ Drop `synthetic-external-entity.kml` on the drop zone. The section says **This K
 
 ## 5. Import a file
 
-Drop `Budharmora.kmz`. The review opens on its own page, full window: **Budharmora.kmz · 16 shapes**, 8 parcels and 8 label points in the folder **Budharmora Land**, all **Not marked**. With the key set, the 8 parcels sit on the field boundaries in the imagery, near Budharmora in Gujarat, and the attribution **Powered by Esri** shows at the foot of the map.
+Drop `Budharmora.kmz`. The review opens on its own page, full window, at the step **Boundary**. It says **Tick the plots that are your land**, with 1 row, **Outline 1**, 24.5 ha, ticked: the boundary around the file's 8 parcels. With the key set, the parcels sit on the field boundaries in the imagery, near Budharmora in Gujarat, and the attribution **Powered by Esri** shows at the foot of the map.
 
-Press **Confirm import** now. It refuses: **Resolve 1 thing before you confirm**, **No plot marked yet**, with the count of shapes left out if you confirm.
+Clear the box. **Continue** is off, as a site has at least 1 plot. Tick it again.
 
-## 6. Mark the plots and confirm
+## 6. Mark the plots and save
 
-In the list, select the parcel `31/1`, then Shift-select the parcel `30`: **8 shapes selected**. In the details, press **Plot**. The summary shows **8 plots**, **8 not marked** and **Nothing stops the confirmation**.
+To keep each parcel as a plot of its own, press **Choose manually** and tick the folder **Budharmora Land**: its 8 parcels and their 8 label points. Press **Accept 16 as plots**. The parcels are plots, and the points stay other shapes, as a point has no area.
 
-Press **Confirm import**. The project page opens and says **The site is ready**, saved as revision 1. Press **Open site**: **Budharmora · revision 1 · 24.4 ha**.
+Press **Continue without obstacles**. The last step, **Check your site**, shows the total area, 24.4 ha, and each group closed with its count: **Added**, 8, and **Good to know**, 1. Press **Save**. The project page opens and says **The site is ready**, saved as revision 1. Press **Open site**.
 
 | Value                  | Shown                                        |
 | ---------------------- | -------------------------------------------- |
@@ -62,31 +62,27 @@ docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "sel
 ```
 
 - `site_revision`: `1 | 244250 | 2491 | Asia/Kolkata | 70.19744 | 23.34754 | Budharmora.kmz | 3224 | WGS 84`. Area and perimeter are worked out once, on a plane centred on the site (ADR 041). The time zone comes from the centroid.
-- `audit_log`: `site-import.started`, `site-import.shapes-marked` and `site-import.confirmed`, and later in this walkthrough `site-import.defect-resolved`, `site-import.repair-undone`, `site-import.points-joined` and `site-import.match-confirmed`.
+- `audit_log`: `site-import.started`, `site-import.shapes-marked`, `site-import.obstacles-checked` and `site-import.confirmed`, and later in this walkthrough `site-import.defect-resolved`, `site-import.repair-undone`, `site-import.points-joined` and `site-import.match-confirmed`.
 
 ## 8. An open boundary
 
-In a new project, import `synthetic-open-boundary.kml`: 2 lines, **Plot with a gap of 40 m** and **Plot with a gap of 150 m**. A line is checked for a gap only once it is marked as a plot (N3).
+In a new project, import `synthetic-open-boundary.kml`: 2 lines, **Plot with a gap of 40 m** and **Plot with a gap of 150 m**. The review says **No boundary found**, as neither line is closed. Press **Choose manually**, tick both lines and press **Accept 2 as plots**.
 
-Select **Plot with a gap of 150 m** and press **Plot**. **Problems** says **The boundary is open.** Its ends are 150 m apart, more than the 100 m that closes by itself. Hover **Close with a straight line**: the map draws the closing line, labelled **150 m, closes as a straight line**. Press it. The plot gets its area, 12.0 ha, and the panel says **Repaired: a 150 m gap was closed.** with **Undo repair**. Marking the 40 m line as a plot closes it by itself, as a repair that can be undone.
+The review says **Fix this area first**: the ends of the second line are 150 m apart, and only a gap of up to 100 m is closed for you. The choices are **Close it with a straight line**, 150 m, and **Leave Plot with a gap of 150 m out**. Press **Close the gap**, then **Continue without obstacles**. The last step shows 24.0 ha and **Added**, 2. **Good to know** says **1 repair was made for you**, the gap of 40 m, with its **Undo**.
 
 ## 9. A boundary that crosses itself
 
-In a new project, import `synthetic-crossing.kml` and select **Plot 1**. **Problems** says **The boundary crosses itself.** The loop is 100 m², more than the 1 m² removed by itself. It offers **Keep part A · 12.0 ha**, the larger part, chosen first, and **Keep part B · 100 m²**.
+In a new project, import `synthetic-crossing.kml`. The review says **Fix this area first**, as the boundary of **Plot 1** crosses itself. The loop is 100 m², more than the 1 m² removed by itself. The choices are **Keep part A**, 12.0 ha, the larger part, chosen first, **Keep part B**, 100 m², and **Leave Plot 1 out**.
 
-- Choose part B: the map labels it as kept and draws the other part as dropped.
-- Choose part A again and press **Keep part A**. The panel says **Repaired: 1 part of the boundary was kept.** Press **Undo repair**: the choice of parts comes back.
-- Press **Plot**, then **Confirm import**. It refuses: **Resolve 1 thing before you confirm**, **1 open defect**. An open defect in a used shape stops the confirmation.
+The steps **Obstacles** and **Check** stay locked until the area is fixed, so an open defect stops the import. Press **Keep part A**. **Plot 1**, 12.0 ha, is in the list, ticked. Press **Continue** and **Continue without obstacles**: **Save** is on.
 
 ## 10. Points walked around a plot
 
-In a new project, import `synthetic-walked-points.kml`: 12 corner points and 1 plot joined from them in file order. Select the plot. **Problems** says **Check this plot.** It joins Corner 1 to Corner 12 in file order, and closes from Corner 12 back to Corner 1 (190 m), with **Accept as plot**, **Change points** and **Leave the points out**.
-
-Press **Change points**. The joined plot is left out and its 12 points are selected, with **Join into a plot** in the selection bar. Press it: a new **Plot 1** is joined from the points.
+In a new project, import `synthetic-walked-points.kml`: 12 corner points and 1 plot joined from them in file order. **Plot 1**, 11.2 ha, is in the list, ticked. Compare its outline with the land on the map, then press **Continue**. To join other points, clear its box, press **Choose manually** and tick the points: press **Continue with 12 points**, check the order on the map, and press **Join 12 points into a plot**.
 
 ## 11. A corrected file
 
-In a new project, import `synthetic-corrected-before.kml`. Press **Accept 2 as plots**, **Accept 1 obstacle**, then **Save**: revision 1, with **Plot 1**, **Plot 2** and the transmission line **TL**.
+In a new project, import `synthetic-corrected-before.kml`. Press **Continue**, **Accept 1 obstacle**, then **Save**: revision 1, with **Plot 1**, **Plot 2** and the transmission line **TL**.
 
 On the project page, open **Change site**, press **Replace with a new file** and drop `synthetic-corrected-after.kml`. The import has 1 screen, **Check the changes**, as the backend matches each plot and obstacle itself ([ADR 053](../adr/053-the-import-takes-clear-matches.md)). It shows the total area, now 23.2 ha and before 24.0 ha, and each group closed with its count:
 
@@ -128,9 +124,13 @@ Import `synthetic-corrected-after.kml` again and leave its review with **Back**.
 
 ### Another shape for a plot
 
-In a new project, import `synthetic-moved-match-before.kml`: 2 plots that share half their land. Its outline is 1 plot, joined from both. Press **Accept 1 as a plot**, **Continue without obstacles**, then **Save**. Replace it with `synthetic-moved-match-after.kml`: **Corrected**, 1, **Now 6.9 ha, was 6.7 ha**.
+In a new project, import `synthetic-moved-match-before.kml`: 2 plots that share half their land. Its outline is 1 plot, joined from both. Press **Continue**, **Continue without obstacles**, then **Save**. Replace it with `synthetic-moved-match-after.kml`: **Corrected**, 1, **Now 6.9 ha, was 6.7 ha**.
 
 Press the plot. **Matched with** offers its joined shape first, then **Plot 1**, **Plot 2** and **None**. Choose **Plot 1**: the plot is **Now 4.5 ha, was 6.7 ha**, and keeps its ID. **Undo** takes the joined shape again.
+
+### Different land
+
+Import `Budharmora.kmz` again over the site of `synthetic-corrected-before.kml`. No plot matches, so the 3 steps of a first import follow. The first says **This land does not match revision 1.** The last, **Check the changes**, shows the total area, new 24.5 ha and before 24.0 ha, with **Added**, 1, and **Removed**, 3. Open **Removed** and press **Plot 1**: the map goes to where it was. Press **More** and **Discard import** to leave the site as it is.
 
 ### Something to fix
 
@@ -146,7 +146,7 @@ The exit check: fixture files land in the right place on the map; an unreadable 
 
 - **The right place:** step 5 shows Budharmora's parcels on its fields. `KmlLandFileReaderTest` reads every sample file against `expected.json`, keeps every digit of each position, and refuses each crafted file. `LocalPlaneTest` checks area, perimeter and centroid against proj4j.
 - **Refused files:** step 4, and `KmlLandFileReaderTest`: a DTD, a file that is not KML, a KMZ with no KML or cut short, more than 1,000 entries, more than 100 times its size unpacked, more than 200 MB unpacked, and an upload over the land file limit.
-- **Open defects:** step 9, and `SiteImportTest` and `SiteUseCasesTest`: a refused confirmation lists every reason and changes nothing.
+- **Open defects:** steps 8 and 9, and `SiteImportTest` and `SiteUseCasesTest`: a refused confirmation lists every reason and changes nothing.
 - `SiteApiTest` runs against real Postgres, PostGIS and SeaweedFS: a recorded file becomes the project's site and comes back byte for byte; a corrected file and an edit make revisions 2 and 3 with the same IDs; 2 confirmations at the same moment make 1 site; another tenant finds nothing; and the largest recorded file, of 15,672 shapes, opens for review within 10 seconds.
 
 Arun Patra checks the slice himself on his own sample files (Q20).

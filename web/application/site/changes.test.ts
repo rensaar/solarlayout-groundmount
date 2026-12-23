@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SiteChange } from "@/domain/site";
-import { changeGroups, closestShapes } from "./corrected-file";
+import { changeGroups, closestShapes } from "./changes";
 
 const change = (facts: Partial<SiteChange>): SiteChange => ({
   kind: "unchanged",
@@ -11,7 +11,7 @@ const change = (facts: Partial<SiteChange>): SiteChange => ({
 
 const NOTHING = { areasToFix: [], plotsToFix: [], questionsOpen: [] };
 
-describe("what a corrected file changes, in groups", () => {
+describe("what an import changes, in groups", () => {
   it("lists all that needs a fix: areas, plots and obstacles", () => {
     const { fix } = changeGroups([], {
       areasToFix: [{ place: 9 }],

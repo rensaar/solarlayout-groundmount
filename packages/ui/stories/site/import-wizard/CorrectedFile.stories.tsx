@@ -218,6 +218,27 @@ export const NothingChanged = meta.story({
   },
 });
 
+/** The last step of a first import: nothing is before it, and the steps asked what to keep. */
+export const FirstImport = meta.story({
+  tags: ["!test"],
+  args: {
+    areaBefore: undefined,
+    open: ["added"],
+    corrected: [],
+    removed: [],
+    unchanged: [],
+    added: [
+      { id: "a", name: "Block A", note: words.shape.use.plot },
+      { id: "c", name: "Farm pond", note: type["water-body"] },
+      { id: "d", name: "Polygon 0399", types: ["building", "road"] },
+    ],
+    onKeep: undefined,
+    onMatch: undefined,
+    onLand: undefined,
+    onObstacles: undefined,
+  },
+});
+
 /** The row that had the focus goes with the change that it made: the title then has it. */
 export const RowGoes = meta.story({
   args: { open: ["unchanged"] },

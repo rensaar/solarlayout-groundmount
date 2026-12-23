@@ -13,7 +13,6 @@ export {
   type ChangesStepProps,
   type MatchOptions,
 } from "./ChangesStep";
-export { CheckStep, type CheckStepProps } from "./CheckStep";
 export { type Choice, ChoiceStep, type ChoiceStepProps } from "./ChoiceStep";
 export type { MadeRepair } from "./GoodToKnow";
 export { type HandObstacles, LeftOutNote } from "./HandObstacles";
@@ -33,8 +32,6 @@ export type {
   ChangeGroupId,
   ChangesBarWords,
   ChangesWords,
-  CheckNoticeKind,
-  CheckWords,
   JoinPointsWords,
   ObstacleGroupsWords,
   WizardFrameWords,

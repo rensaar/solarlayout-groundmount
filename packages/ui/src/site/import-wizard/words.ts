@@ -25,29 +25,20 @@ export interface WizardFrameWords {
     undo: string;
     redo: string;
     working: string;
+    changes: { from: string };
   };
 }
 
 export interface BoundaryWords {
-  outlines: { unnamed: string; joined: Plural };
-  details: { head: { separator: string } };
+  outlines: { unnamed: string };
   wizard: {
-    back: string;
     boundary: {
       title: string;
-      body: string;
-      bodyShort: string;
-      again: { title: string; body: string };
-      total: Plural;
-      compare: string;
+      different: string;
       list: string;
-      match: { same: string; changed: string; piece: string };
-      manually: string;
-      accept: { none: string } & Plural;
-      keep: Plural;
       recheck: string;
-      none: { title: string; body: string };
     };
+    changes: { more: { title: string; land: string } };
   };
 }
 
@@ -81,37 +72,12 @@ export interface ObstacleGroupsWords extends SiteItemWords {
   };
 }
 
-export interface CheckWords {
-  summary: { blocker: { noType: Plural } };
-  wizard: {
-    back: string;
-    check: {
-      title: string;
-      again: string;
-      body: string;
-      total: Plural;
-      counts: { plots: Plural; obstacles: Plural; leftOut: Plural };
-      changes: {
-        added: string;
-        corrected: string;
-        removed: string;
-        unchanged: string;
-      };
-      before: string;
-      good: string;
-      notice: Record<CheckNoticeKind, Plural>;
-      repairs: RepairWords;
-      confirm: string;
-    };
-  };
-}
-
 export interface ChangesBarWords extends SaveBarWords {
   review: SaveBarWords["review"] & { back: string; discardMenu: string };
   wizard: SaveBarWords["wizard"] & { changes: { page: string; from: string } };
 }
 
-/** The groups of what a corrected file changes, in their order. */
+/** The groups of what an import changes, in their order. */
 export type ChangeGroupId =
   "fix" | "corrected" | "added" | "removed" | "unchanged" | "good";
 
@@ -120,11 +86,11 @@ export interface ChangesWords {
   edit: { removeOne: string };
   shape: { type: Record<ObstacleType, string> };
   wizard: {
-    check: { repairs: RepairWords };
+    check: { title: string; repairs: RepairWords };
     obstacles: { groups: { rest: Plural } };
     changes: {
       title: string;
-      area: { now: string; before: string; notKnown: string };
+      area: { only: string; now: string; before: string; notKnown: string };
       none: string;
       groups: Record<ChangeGroupId, string>;
       match: { label: string; none: string; nothing: string };
@@ -133,7 +99,3 @@ export interface ChangesWords {
     };
   };
 }
-
-/** What is good to know before confirming. */
-export type CheckNoticeKind =
-  "removed" | "split-plot" | "overlap" | "line-to-check" | "left-out";

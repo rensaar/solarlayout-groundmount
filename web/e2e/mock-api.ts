@@ -375,8 +375,10 @@ function untypedDraft(
     };
   else if (asked !== "GET ") return undefined;
   const count = facts.shapes.length - given.size;
+  const ready = readyExample as { progress: object };
   return {
-    ...(readyExample as object),
+    ...ready,
+    progress: { ...ready.progress, readyToConfirm: count === 0 },
     id: draft,
     projectId: draft.replace("simp_", "prj_"),
     linesToCheck: [],
