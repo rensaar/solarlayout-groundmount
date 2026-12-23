@@ -190,6 +190,9 @@ class KeptObstaclesTest {
         val choices = checkNotNull(draft.matchCandidates(current.obstacles.first().id, current))
         (choices.candidates + choices.notCandidates).map { it.place }.sorted() shouldContainExactly listOf(1, 2)
         val place = draft.placeOf("Pond")
+        val withOthers = draft.mark(Selection.Places(1, 2, place), Mark.LEFT_OUT, names, now)
+        withOthers.leftOut.map { it.place } shouldContainExactly listOf(1, 2)
+        withOthers.shapes.last() shouldBe draft.shapes.last()
         listOf<() -> SiteImport>(
             { draft.mark(place, Mark.PLOT) },
             { draft.markAsNew(place, names, now) },

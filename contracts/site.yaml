@@ -679,7 +679,7 @@ paths:
         - site-imports
       summary: Get the geometry of an import's shapes
       description: >-
-        The geometry of every shape that the import started with, as uploaded, in 1 read for a map. It never changes, so a client reads it once. What the import makes of them, such as a joined plot or a repair, comes with the facts. Sent compressed to a client that accepts gzip. Needs site:read.
+        The geometry of every shape that the import started with, as uploaded, in 1 read for a map. It never changes, so a client reads it once. It also has each obstacle added by hand that is now left out because it is not on the new land, since a change to the plots can bring it back. A client draws only the shapes that the facts list. What the import makes of them, such as a joined plot or a repair, comes with the facts. Sent compressed to a client that accepts gzip. Needs site:read.
       responses:
         "200":
           description: The geometry of the shapes.
@@ -1440,7 +1440,7 @@ paths:
         - site-review
       summary: Mark shapes
       description: >-
-        Marks each selected shape as a plot, an obstacle or left out. Obstacles may get their type in the same change. A line marked as a plot is checked as a boundary. Shapes that cannot be it, such as points for a plot or for a road, are passed over, unless no other shape is selected. The response is the import's new summary, with how many shapes were passed over, by cause. Needs site:manage.
+        Marks each selected shape as a plot, an obstacle or left out. Obstacles may get their type in the same change. A line marked as a plot is checked as a boundary. Shapes that cannot be it, such as points for a plot or for a road, are passed over, unless no other shape is selected. An obstacle that was added by hand before the import is left alone in the same way, and is not in the count. It is removed or brought back instead. The response is the import's new summary, with how many shapes were passed over, by cause. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IfMatch"
       requestBody:

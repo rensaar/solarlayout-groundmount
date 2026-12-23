@@ -255,14 +255,18 @@ fun SiteImport.canJoin(shape: DraftShape): Boolean =
 
 internal fun SiteImport.shapeAt(place: Int) = shapes.firstOrNull { it.place == place } ?: throw UnknownShape(place)
 
-/** The selected shapes. An obstacle added by hand is removed or brought back instead, never marked. */
+/**
+ * The selected shapes. An obstacle added by hand is left alone, as it is
+ * removed or brought back instead, unless nothing else is selected.
+ */
 fun SiteImport.selected(selection: Selection): List<DraftShape> {
+    val selected = ownShapes.filter(selection::selects)
     if (selection is Selection.Places) {
         val unknown = selection.places - shapes.map { it.place }.toSet()
         if (unknown.isNotEmpty()) throw UnknownShape(unknown.first())
-        refuseUnless(shapes.none { it.place in selection.places && isCarriedOver(it) }, Refusal.CANNOT_BE_THAT)
+        refuseUnless(selected.isNotEmpty() || selection.places.isEmpty(), Refusal.CANNOT_BE_THAT)
     }
-    return ownShapes.filter(selection::selects)
+    return selected
 }
 
 private fun SiteImport.join(selected: List<DraftShape>) = joinedPlot(selected, shapes.size + 1)
