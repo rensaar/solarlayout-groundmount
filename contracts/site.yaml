@@ -679,7 +679,7 @@ paths:
         - site-imports
       summary: Get the geometry of an import's shapes
       description: >-
-        The geometry of every shape that the import started with, as uploaded, in 1 read for a map. It never changes, so a client reads it once. What the import makes of them, such as a joined plot or a repair, comes with the facts. Sent compressed to a client that accepts gzip. Needs site:read.
+        The geometry of every shape that the import started with, as uploaded, in 1 read for a map. It never changes, so a client reads it once. It also has each obstacle added by hand that is now left out because it is not on the new land, since a change to the plots can bring it back. A client draws only the shapes that the facts list. What the import makes of them, such as a joined plot or a repair, comes with the facts. Sent compressed to a client that accepts gzip. Needs site:read.
       responses:
         "200":
           description: The geometry of the shapes.
@@ -1440,7 +1440,7 @@ paths:
         - site-review
       summary: Mark shapes
       description: >-
-        Marks each selected shape as a plot, an obstacle or left out. Obstacles may get their type in the same change. A line marked as a plot is checked as a boundary. Shapes that cannot be it, such as points for a plot or for a road, are passed over, unless no other shape is selected. The response is the import's new summary, with how many shapes were passed over, by cause. Needs site:manage.
+        Marks each selected shape as a plot, an obstacle or left out. Obstacles may get their type in the same change. A line marked as a plot is checked as a boundary. Shapes that cannot be it, such as points for a plot or for a road, are passed over, unless no other shape is selected. An obstacle that was added by hand before the import is left alone in the same way, and is not in the count. It is removed or brought back instead. The response is the import's new summary, with how many shapes were passed over, by cause. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IfMatch"
       requestBody:
@@ -4398,6 +4398,16 @@ components:
           description: >-
             For an obstacle that is a line or a point, how far the shape lies from it, in metres: between 2 lines, the largest distance (Q39). Absent for a plot or obstacle that is an area, which has the overlap instead.
           $ref: "./shared.yaml#/components/schemas/Length"
+        ifNew:
+          $ref: "#/components/schemas/IfNew"
+    IfNew:
+      type: string
+      description: >-
+        What happens to the plot or obstacle that the site has now when the user says that the shape is not it, but a new one. It is removed, or, when it is an obstacle added by hand, it is kept when it is on the new land and dropped when it is not (Q88). One that the user removed stays removed. Worked out again when the plots change. Present only for a match that waits for an answer, and absent while the draft has no plot.
+      enum:
+        - removed
+        - kept
+        - dropped
     OverlapFraction:
       type: number
       format: double
@@ -5131,6 +5141,11 @@ components:
           description: Each plot that holds shapes without a mark, in the file's order. They are left out unless the user marks them. It does not stop a confirmation. The shapes list and the facts take the place as insidePlot, to show those shapes.
           items:
             $ref: "#/components/schemas/ShapesInside"
+        droppedObstacles:
+          type: integer
+          format: int32
+          minimum: 0
+          description: In an import from a file, how many obstacles added by hand are left out because they are not on the new land. Worked out again when the plots change. Absent while the draft has no plot, and in a draft that started from the current revision.
         suggestedOutlines:
           type: integer
           format: int32

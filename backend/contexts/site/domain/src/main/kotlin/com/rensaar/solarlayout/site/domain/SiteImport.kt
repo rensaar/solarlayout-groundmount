@@ -85,7 +85,7 @@ data class SiteImport(
     val leftOut: List<DraftShape>
         get() {
             val joined = shapes.filter { it.isUsed }.flatMap { it.joinedFrom }.toSet()
-            return shapes.filter { !it.isUsed && it.joinedFrom.isEmpty() && it.place !in joined }
+            return ownShapes.filter { !it.isUsed && it.joinedFrom.isEmpty() && it.place !in joined }
         }
 
     /** The file's shapes that nobody has marked, which are left out too. */
@@ -175,6 +175,7 @@ data class SiteImport(
         changeShapes(at, UserAction.CONFIRM_MATCH) {
             refuseUnless(current.number == startedFrom && id in current.landIds, Refusal.NO_SUCH_MATCH)
             val shape = shapeAt(place)
+            refuseUnless(!isCarriedOver(shape), Refusal.NO_SUCH_MATCH)
             refuseUnless(id.mark in shape.marks, Refusal.CANNOT_BE_THAT)
             // An obstacle's type and facts fit only the form it has (A95).
             val isSameForm = id !is ObstacleId || current.obstacle(id).shape.form == shape.drawn.form
@@ -190,7 +191,7 @@ data class SiteImport(
     ): SiteImport =
         changeShapes(at, UserAction.MARK_AS_NEW) {
             val shape = shapeAt(place)
-            val match = shape.match ?: throw ChangeRefused(Refusal.NO_SUCH_MATCH)
+            val match = shape.match.takeUnless { isCarriedOver(shape) } ?: throw ChangeRefused(Refusal.NO_SUCH_MATCH)
             shapes.with(shape.markedAs(match.id.mark).copy(match = null).named(shapes.freeNames(names)))
         }
 
@@ -221,16 +222,19 @@ data class SiteImport(
     /**
      * The import confirmed, with the land it gives to the site. Fails with
      * every reason at once when the draft is not ready, or when the site's
-     * [currentRevision] is not the one it started from.
+     * [currentRevision] is not the one it started from. The setback [rules]
+     * say how near a plot an obstacle added by hand is kept (A80).
      */
     fun confirm(
         currentRevision: Int?,
+        rules: SetbackRules,
         at: Instant,
     ): ConfirmedImport {
         val confirmed = closed(ImportState.CONFIRMED, at)
         val problems = blockers(currentRevision)
         if (problems.isNotEmpty()) throw ConfirmationRefused(problems)
-        val land = ConfirmedLand(shapes.mapNotNull { it.toPlot() }, shapes.mapNotNull { it.toObstacle() }, source)
+        val used = reviewed(rules).import.shapes
+        val land = ConfirmedLand(used.mapNotNull { it.toPlot() }, used.mapNotNull { it.toObstacle() }, source)
         return ConfirmedImport(confirmed, land)
     }
 
@@ -247,16 +251,22 @@ data class SiteImport(
 
 /** Whether [shape] can be joined with others into a plot: a point, while the draft takes new shapes (Q29, Q36). */
 fun SiteImport.canJoin(shape: DraftShape): Boolean =
-    isDraft && source.editedFrom == null && shape.uploaded is PointShape
+    isDraft && source.editedFrom == null && !isCarriedOver(shape) && shape.uploaded is PointShape
 
 internal fun SiteImport.shapeAt(place: Int) = shapes.firstOrNull { it.place == place } ?: throw UnknownShape(place)
 
-internal fun SiteImport.selected(selection: Selection): List<DraftShape> {
+/**
+ * The selected shapes. An obstacle added by hand is left alone, as it is
+ * removed or brought back instead, unless nothing else is selected.
+ */
+fun SiteImport.selected(selection: Selection): List<DraftShape> {
+    val selected = ownShapes.filter(selection::selects)
     if (selection is Selection.Places) {
         val unknown = selection.places - shapes.map { it.place }.toSet()
         if (unknown.isNotEmpty()) throw UnknownShape(unknown.first())
+        refuseUnless(selected.isNotEmpty() || selection.places.isEmpty(), Refusal.CANNOT_BE_THAT)
     }
-    return shapes.filter(selection::selects)
+    return selected
 }
 
 private fun SiteImport.join(selected: List<DraftShape>) = joinedPlot(selected, shapes.size + 1)
@@ -300,7 +310,8 @@ class NewImports(
     /**
      * A draft of what was read from a file. Areas are checked at once. A file
      * with only points also gets 1 plot joined from them. Shapes are matched
-     * with the [current] revision, if the project has a site. Refused when the
+     * with the [current] revision, if the project has a site, and its obstacles
+     * added by hand come after them (Q88). Refused when the
      * project has a change in progress.
      */
     fun fromFile(
@@ -325,7 +336,7 @@ class NewImports(
             }
         val draft = (shapes + listOfNotNull(joined)).let { if (current == null) it else Matching(current).match(it) }
         return emptyDraft(project, current, uploaded.source, at).copy(
-            shapes = draft,
+            shapes = draft + current?.obstaclesByHand(after = draft.size).orEmpty(),
             notShown = uploaded.notShown,
             suggestedOutlines = OutlineSuggestions.suggestFrom(shapes),
         )
@@ -354,11 +365,7 @@ class NewImports(
     ): SiteImport {
         refuseSecond(project)
         val shapes =
-            current.landIds.mapIndexed { i, id ->
-                val origin = if (id is ObstacleId) current.obstacle(id).origin else Origin.FILE
-                DraftShape(i + 1, current.nameOf(id), emptyList(), current.shapeOf(id), origin = origin)
-                    .matchedAs(Match(id, MatchState.IDENTICAL), current)
-            }
+            current.landIds.mapIndexed { i, id -> current.asDraftShape(id, place = i + 1) }
         val source = Source(at, by, editedFrom = current.number)
         return emptyDraft(project, current, source, at).copy(shapes = shapes)
     }
@@ -383,3 +390,19 @@ class NewImports(
         updatedAt = at,
     )
 }
+
+/** The plot or obstacle with this [id] as a draft shape, which is already what it is in this revision. */
+private fun SiteRevision.asDraftShape(
+    id: LandId,
+    place: Int,
+): DraftShape {
+    val origin = if (id is ObstacleId) obstacle(id).origin else Origin.FILE
+    return DraftShape(place, nameOf(id), emptyList(), shapeOf(id), origin = origin)
+        .matchedAs(Match(id, MatchState.IDENTICAL), this)
+}
+
+/** The obstacles added by hand, for a draft with this many shapes before them. */
+private fun SiteRevision.obstaclesByHand(after: Int): List<DraftShape> =
+    obstacles
+        .filter { it.origin == Origin.BY_HAND }
+        .mapIndexed { i, obstacle -> asDraftShape(obstacle.id, after + i + 1) }

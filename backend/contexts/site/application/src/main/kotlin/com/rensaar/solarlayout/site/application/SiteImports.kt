@@ -39,6 +39,7 @@ import com.rensaar.solarlayout.site.domain.overlaps
 import com.rensaar.solarlayout.site.domain.placesInside
 import com.rensaar.solarlayout.site.domain.progress
 import com.rensaar.solarlayout.site.domain.readiness
+import com.rensaar.solarlayout.site.domain.reviewed
 import com.rensaar.solarlayout.site.domain.splitPlots
 import com.rensaar.solarlayout.site.domain.voltagesToCheck
 import java.time.LocalDate
@@ -50,7 +51,8 @@ import java.time.LocalDate
  * [nextRevision], which confirming makes.
  * The changes are null for a project that had no site, as there is nothing to
  * compare with. The next revision is null once the import is closed, as it can
- * no longer make one. After a change to a draft without a file, the
+ * no longer make one. The [droppedObstacles] are how many obstacles added by
+ * hand are not on the new land (Q88). After a change to a draft without a file, the
  * [changedFacts] are what it made different.
  */
 data class ImportReview(
@@ -63,22 +65,31 @@ data class ImportReview(
     val progress: ImportProgress?,
     val areaOfPlots: Area?,
     val nextRevision: Int?,
+    val droppedObstacles: Int? = null,
     val changedFacts: ChangedFacts? = null,
 )
 
 /** This import with what its review shows, against its [basis]. */
-internal fun SiteImport.review(basis: ReviewBasis) =
-    ImportReview(
-        import = this,
-        overlaps = overlaps(),
-        splitPlots = basis.startedFrom?.let(::splitPlots).orEmpty(),
-        linesToCheck = shapes.voltagesToCheck(basis.setbacks).keys,
-        changes = basis.startedFrom?.let(::changesAgainst),
-        readiness = readiness(basis),
-        progress = progress(basis.site?.currentRevision, basis.suggestions),
-        areaOfPlots = areaOfPlots(),
-        nextRevision = if (isDraft) basis.site.nextRevision else null,
-    )
+internal fun SiteImport.review(basis: ReviewBasis): ImportReview {
+    val (import, dropped) = reviewed(basis.setbacks)
+    return import.reviewAs(basis, dropped)
+}
+
+private fun SiteImport.reviewAs(
+    basis: ReviewBasis,
+    dropped: Int?,
+) = ImportReview(
+    import = this,
+    overlaps = overlaps(),
+    splitPlots = basis.startedFrom?.let(::splitPlots).orEmpty(),
+    linesToCheck = shapes.voltagesToCheck(basis.setbacks).keys,
+    changes = basis.startedFrom?.let(::changesAgainst),
+    readiness = readiness(basis),
+    progress = progress(basis.site?.currentRevision, basis.suggestions),
+    areaOfPlots = areaOfPlots(),
+    nextRevision = if (isDraft) basis.site.nextRevision else null,
+    droppedObstacles = dropped,
+)
 
 /** This import's readiness, against the site's current revision and the revision it started from. */
 internal fun SiteImport.readiness(basis: ReviewBasis) =
@@ -272,7 +283,8 @@ class ListDraftShapes(
         command: Query,
     ): Result =
         ports.transactions.read {
-            val (import, basis) = stores.importWithBasis(command.importId)
+            val (reviewed, basis) = stores.reviewedWithBasis(command.importId)
+            val import = reviewed.import
             val readiness = import.readiness(basis)
             val places = command.filter.placesPassing(import) { readiness }
             val after = command.after ?: 0
@@ -281,7 +293,7 @@ class ListDraftShapes(
                     import.shapes.filter { it.place > after && (places == null || it.place in places) },
                     command.limit,
                 )
-            Result(page, import.factsOf(page.items, basis, readiness))
+            Result(page, import.factsOf(page.items, basis, readiness, reviewed.ifNew))
         }
 }
 
@@ -312,12 +324,13 @@ class ListSiteChanges(
         actor: Actor,
         command: Query,
     ): Result {
-        val (import, startedFrom) =
-            ports.transactions.read {
-                val import = stores.imports.find(command.importId) ?: throw NotFound("site import ${command.importId}")
-                import to stores.startOf(import)
+        val (reviewed, basis) = ports.transactions.read { stores.reviewedWithBasis(command.importId) }
+        val import = reviewed.import
+        val changes =
+            basis.startedFrom?.let(import::changesAgainst).orEmpty().filter {
+                command.kind in
+                    setOf(null, it.kind)
             }
-        val changes = startedFrom?.let(import::changesAgainst).orEmpty().filter { command.kind in setOf(null, it.kind) }
         return Result(import.version, changes)
     }
 }
@@ -364,11 +377,12 @@ class GetDraftFacts(
         command: Query,
     ): Result =
         ports.transactions.read {
-            val (import, basis) = stores.importWithBasis(command.importId)
+            val (reviewed, basis) = stores.reviewedWithBasis(command.importId)
+            val import = reviewed.import
             val readiness = import.readiness(basis)
             val places = command.filter.placesPassing(import) { readiness }
             val shapes = if (places == null) import.shapes else import.shapes.filter { it.place in places }
-            Result(import, shapes, import.factsOf(shapes, basis, readiness))
+            Result(import, shapes, import.factsOf(shapes, basis, readiness, reviewed.ifNew))
         }
 }
 

@@ -52,6 +52,7 @@ import com.rensaar.solarlayout.site.domain.acceptOutlines
 import com.rensaar.solarlayout.site.domain.addObstacle
 import com.rensaar.solarlayout.site.domain.canRedo
 import com.rensaar.solarlayout.site.domain.checkObstacles
+import com.rensaar.solarlayout.site.domain.confirm
 import com.rensaar.solarlayout.site.domain.redo
 import com.rensaar.solarlayout.site.domain.redrawObstacle
 import com.rensaar.solarlayout.site.domain.removeObstacle
@@ -255,6 +256,15 @@ class SitePersistenceTest {
         second.revision.obstacles
             .map { it.origin }
             .toSet() shouldBe setOf(Origin.BY_HAND)
+
+        // A draft of a new file holds them after its own shape.
+        val newFile = draft(tenant, site.site.projectId, listOf(shape("A")), second.revision)
+        inTenant(tenant) {
+            imports.replace(checkNotNull(imports.find(edit.id)).discard(now()), user)
+            imports.add(newFile, key, user)
+        }
+        newFile.shapes.map { it.origin } shouldBe listOf(Origin.FILE) + second.revision.obstacles.map { it.origin }
+        read(tenant) { imports.find(newFile.id) } shouldBe newFile
     }
 
     @Test

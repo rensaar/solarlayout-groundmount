@@ -7,7 +7,8 @@ import org.locationtech.jts.geom.Geometry
  * Finds which draft shape is which plot or obstacle of the [current]
  * revision. An identical shape matches by itself. For the others it only
  * proposes 1 shape, and the user decides. No plot or obstacle is ever
- * matched by 2 shapes.
+ * matched by 2 shapes of the file. An obstacle added by hand that the draft
+ * holds beside them keeps its own match ([reviewed]).
  */
 internal class Matching(
     private val current: SiteRevision,
@@ -84,17 +85,18 @@ internal class Matching(
             } else {
                 candidatesOf(freed + loose.map(::onPlane).filter { it.isOnPlane })
             }
-        val settled = shapes.mapNotNull { it.match }.filter { it.state != MatchState.PROPOSED }.map { it.id }
+        val fromFile = shapes.filter { it.origin == Origin.FILE }
+        val settled = fromFile.mapNotNull { it.match }.filter { it.state != MatchState.PROPOSED }.map { it.id }
         val lands = current.landIds - settled.toSet()
         val matches = identical(lands, candidates)
-        val open = lands - shapes.mapNotNull { it.match?.id }.toSet()
+        val open = lands - fromFile.mapNotNull { it.match?.id }.toSet()
         proposals.addTo(matches, open, pieces, free.map { it.place }.toSet())
         val taken = matches.values.map { it.id }.toSet()
         return shapes.map { shape ->
             val match = matches[shape.place]
             when {
                 match != null -> shape.matchedAs(match, current)
-                shape.match?.id in taken -> shape.copy(match = null)
+                shape.origin == Origin.FILE && shape.match?.id in taken -> shape.copy(match = null)
                 else -> shape
             }
         }
@@ -140,8 +142,9 @@ internal fun LocalPlane.apart(
     other: Shape,
 ): Double = DiscreteHausdorffDistance.distance(geometryOf(shape), geometryOf(other))
 
-/** The draft without a match for this [id], which another shape takes. */
-internal fun List<DraftShape>.releasing(id: LandId) = map { if (it.match?.id == id) it.copy(match = null) else it }
+/** The draft without a match for this [id], which another shape takes. An obstacle added by hand stays what it is. */
+internal fun List<DraftShape>.releasing(id: LandId) =
+    map { if (it.origin == Origin.FILE && it.match?.id == id) it.copy(match = null) else it }
 
 /** The shapes with [shape] in its place. */
 internal fun List<DraftShape>.with(shape: DraftShape) = with(listOf(shape))

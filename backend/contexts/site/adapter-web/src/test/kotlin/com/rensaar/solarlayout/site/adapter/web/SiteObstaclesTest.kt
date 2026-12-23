@@ -118,6 +118,53 @@ class SiteObstaclesTest : SiteWebTest() {
     }
 
     @Test
+    fun `a new file keeps an obstacle added by hand near its plots, and counts the one that it drops`() {
+        val edit = edit()
+        review(edit, 0, "obstacles", """{"type": "tree", "geometry": $POINT}""")
+        review(edit, 1, "confirm")
+        val import = start("$SQUARE\n$FAR_SQUARE")
+        val address = "/v1/site-imports/$import"
+
+        read(address).andExpect {
+            jsonPath("$.droppedObstacles") { value(0) }
+            jsonPath("$.changes.unchanged") { value(2) }
+            jsonPath("$.shapes.points") { value(0) }
+        }
+        read("$address/facts").andExpect {
+            jsonPath("$.shapes[2].origin") { value("by-hand") }
+            jsonPath("$.shapes[2].mark") { value("obstacle") }
+            jsonPath("$.shapes[2].redrawable") { value(false) }
+        }
+        review(import, 0, "mark", """{"selection": {"places": [1]}, "mark": "left-out"}""").andExpect {
+            jsonPath("$.import.marked.plots") { value(0) }
+            jsonPath("$.import.droppedObstacles") { doesNotExist() }
+        }
+        review(import, 1, "mark", """{"selection": {"places": [2]}, "mark": "plot"}""").andExpect {
+            jsonPath("$.import.droppedObstacles") { value(1) }
+            jsonPath("$.import.changes.removed") { value(2) }
+        }
+        read("$address/facts").andExpect { jsonPath("$.shapes[*].place") { value(contains(1, 2)) } }
+        // It can come back with the plots, so the map has its geometry from the start.
+        read("$address/geometry").andExpect { jsonPath("$.shapes[*].place") { value(contains(1, 2, 3)) } }
+    }
+
+    @Test
+    fun `a match that waits for an answer says what No does, in the facts and in the list`() {
+        val edit = edit()
+        review(edit, 0, "obstacles", """{"type": "tree", "geometry": $POINT}""")
+        review(edit, 1, "confirm")
+        val import = start("$SQUARE\n$NEAR_POINT")
+        val address = "/v1/site-imports/$import"
+
+        read("$address/facts").andExpect {
+            jsonPath("$.shapes[1].match.state") { value("proposed") }
+            jsonPath("$.shapes[1].match.ifNew") { value("kept") }
+            jsonPath("$.shapes[0].match.ifNew") { doesNotExist() }
+        }
+        read("$address/shapes").andExpect { jsonPath("$.items[1].match.ifNew") { value("kept") } }
+    }
+
+    @Test
     fun `each refusal is a problem that says whether the draft or the request is the cause`() {
         val fromFile = start("$SQUARE\n$LINE")
         review(fromFile, 0, "mark", """{"selection": {"places": [2]}, "mark": "obstacle"}""")
@@ -206,7 +253,9 @@ class SiteObstaclesTest : SiteWebTest() {
     }
 
     private companion object {
+        const val FAR_SQUARE = "area f 76,25 76.01,25 76.01,25.01 76,25.01 76,25"
         const val POINT = """{"type": "Point", "coordinates": [75.001, 25.001]}"""
+        const val NEAR_POINT = "point n 75.00102,25.001"
         const val RING = "[[75.001,25.001],[75.002,25.001],[75.002,25.002],[75.001,25.001]]"
         const val AREA = """{"type": "Polygon", "coordinates": [$RING]}"""
         const val BOW =

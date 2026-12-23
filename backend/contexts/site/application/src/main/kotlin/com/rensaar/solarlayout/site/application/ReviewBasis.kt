@@ -3,12 +3,14 @@ package com.rensaar.solarlayout.site.application
 import com.rensaar.solarlayout.application.NotFound
 import com.rensaar.solarlayout.site.domain.ObstacleWords
 import com.rensaar.solarlayout.site.domain.ProjectId
+import com.rensaar.solarlayout.site.domain.ReviewedImport
 import com.rensaar.solarlayout.site.domain.SetbackRules
 import com.rensaar.solarlayout.site.domain.Site
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.SiteSuggestions
+import com.rensaar.solarlayout.site.domain.reviewed
 
 /**
  * What an import is reviewed against: the project's [site], the revision that
@@ -53,4 +55,10 @@ internal fun SiteStores.importWithBasis(id: SiteImportId): Pair<SiteImport, Revi
     val import = imports.find(id)
     if (basis == null || import == null) throw NotFound("site import $id")
     return import to basis
+}
+
+/** As [importWithBasis], with only the obstacles added by hand that the import keeps or the user removed (Q88). */
+internal fun SiteStores.reviewedWithBasis(id: SiteImportId): Pair<ReviewedImport, ReviewBasis> {
+    val (import, basis) = importWithBasis(id)
+    return import.reviewed(basis.setbacks) to basis
 }

@@ -23,6 +23,7 @@ import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.Source
 import com.rensaar.solarlayout.site.domain.canRedo
 import com.rensaar.solarlayout.site.domain.canUndo
+import com.rensaar.solarlayout.site.domain.ownShapes
 import org.springframework.core.convert.converter.Converter
 import org.springframework.stereotype.Component
 import java.time.Instant
@@ -90,6 +91,7 @@ internal fun ImportReview.toResponse() =
         overlaps = overlaps.map { ApiOverlap(it.places.toList(), it.area.toDefectArea()) },
         splitPlots = splitPlots.map { it.toResponse() },
         shapesInside = import.shapesInside.map { it.toResponse() },
+        droppedObstacles = droppedObstacles,
         suggestedOutlines = import.suggestedOutlines.size,
         linesToCheck = linesToCheck.sorted(),
         fewestPointsToJoin = SiteImport.FEWEST_POINTS_TO_JOIN,
@@ -108,9 +110,9 @@ internal fun ImportReview.toResponse() =
         changed = changedFacts?.toResponse(),
     )
 
-/** The shapes by kind, as they are drawn now. A joined plot counts apart, because no file holds it. */
+/** The file's shapes by kind, as they are drawn now. A joined plot counts apart, because no file holds it. */
 private fun SiteImport.shapeCounts(): ShapeCounts {
-    val (drawn, joined) = shapes.partition { it.joinedFrom.isEmpty() }
+    val (drawn, joined) = ownShapes.partition { it.joinedFrom.isEmpty() }
     return ShapeCounts(
         points = drawn.count { it.drawn is PointShape },
         lines = drawn.count { it.drawn is LineShape },

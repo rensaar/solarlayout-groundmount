@@ -43,8 +43,17 @@ class SiteDatabaseCallsTest : SiteApi() {
         calls["mark 1 shape"] = callsOf { change(member, import, 1, "mark", first).first shouldBe OK }
         calls["save the site"] = callsOf { change(member, import, 2, "confirm").first shouldBe OK }
         calls["start an edit"] = callsOf { import = id(post(member, imports, EDIT)) }
-        change(member, import, 0, "obstacles", TREE).first shouldBe OK
-        calls["save the edit"] = callsOf { change(member, import, 1, "confirm").first shouldBe OK }
+        // Fewer than the shapes, as each is a request, but more on the larger site.
+        val trees = shapes / SHAPES_PER_TREE
+        repeat(trees) { change(member, import, it, "obstacles", TREE).first shouldBe OK }
+        calls["save the edit"] = callsOf { change(member, import, trees, "confirm").first shouldBe OK }
+        calls["start an import over the site"] =
+            callsOf { import = id(post(member, imports, startBody(upload(member, file), file.name))) }
+        listOf("", "/facts", "/changes").forEach {
+            calls["read the import over the site$it"] = callsOf { get(member, "/v1/site-imports/$import$it") }
+        }
+        calls["save the import over the site"] =
+            callsOf { change(member, import, 0, "confirm").first shouldBe OK }
         return calls
     }
 
@@ -68,5 +77,9 @@ class SiteDatabaseCallsTest : SiteApi() {
             }
         val kml = """<kml xmlns="http://www.opengis.net/kml/2.2"><Document>$areas</Document></kml>"""
         return File(folder, "huts-$shapes.kml").apply { writeText(kml) }
+    }
+
+    private companion object {
+        const val SHAPES_PER_TREE = 10
     }
 }

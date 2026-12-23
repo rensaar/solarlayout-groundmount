@@ -14,6 +14,7 @@ import com.rensaar.solarlayout.site.domain.isAccepted
 import com.rensaar.solarlayout.site.domain.nameOf
 import com.rensaar.solarlayout.site.domain.outlineMatches
 import com.rensaar.solarlayout.site.domain.placeOf
+import com.rensaar.solarlayout.site.domain.selected
 import com.rensaar.solarlayout.site.domain.shapeOf
 
 /** The outlines that a draft suggests as plots, the largest first (Q68, Q69). */
@@ -93,7 +94,7 @@ class ListShapesInMapArea(
     ): List<Int> {
         val import = ports.transactions.read { stores.imports.find(command.importId) }
         if (import == null) throw NotFound("site import ${command.importId}")
-        return import.shapes.filter(command.area::selects).map { it.place }
+        return import.selected(command.area).map { it.place }
     }
 }
 
