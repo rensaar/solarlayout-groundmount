@@ -4,7 +4,7 @@ The key flows of Site: who asks for what, which aggregate decides, and what othe
 
 ## Import a KMZ and create the site
 
-Status: Proposed. The flow without its obstacles was agreed on 20 Dec 2026 by Arun Patra.
+Status: Agreed, 23 Dec 2026, Arun Patra
 
 - **Trigger:** an engineer uploads a KML or KMZ file to a project that has no site.
 - **Outcome:** the project has a site at revision 1, or the engineer knows why the file was not accepted.
@@ -97,7 +97,7 @@ sequenceDiagram
 
 ## Import again while a design uses the site
 
-Status: Proposed
+Status: Agreed, 23 Dec 2026, Arun Patra
 
 - **Trigger:** an engineer uploads a corrected file for a project that has a site.
 - **Outcome:** the site has a new revision, in which a corrected plot keeps its ID, after 1 check. A design that pins the earlier revision does not change.
@@ -169,7 +169,7 @@ sequenceDiagram
 | 7        | An outline and an area inside it are never both taken, so 2 plots that touch stay 2, and a joined plot stays 1.                                                                                                                                                                                      | A111, A113, A117                         |
 | 8        | The engineer sees what changed against the current revision. No plot disappears without the engineer seeing it.                                                                                                                                                                                      | DDD review, Q24, Q26, A108               |
 | 9 to 12  | The engineer can change a match. The shape that loses it is new, with its name from the file.                                                                                                                                                                                                        | A107, A114                               |
-| 13 to 15 | What needs the engineer comes first, and nothing is saved before it is answered.                                                                                                                                                                                                                     | A62, B12, Q19                            |
+| 13 to 15 | What needs the engineer comes first, and nothing is saved before it is answered. An area to be fixed can be left out.                                                                                                                                                                                | Q101, A62, B12, Q19                      |
 | 16, 17   | The engineer can leave out each plot and obstacle.                                                                                                                                                                                                                                                   | A111                                     |
 | 18, 19   | The engineer can remove a kept obstacle. Undo brings it back.                                                                                                                                                                                                                                        | A83, Q78                                 |
 | 22       | A draft from an older revision cannot be confirmed.                                                                                                                                                                                                                                                  | DDD review, ADR 031                      |
