@@ -74,7 +74,12 @@ export function MapDrawTools({
   return (
     <>
       {cross ? <Cross /> : null}
-      <MapDrawActions label={words.label} primary={primary} others={others} />
+      <MapDrawActions
+        label={words.label}
+        primary={primary}
+        others={others}
+        repeats={cross}
+      />
     </>
   );
 }

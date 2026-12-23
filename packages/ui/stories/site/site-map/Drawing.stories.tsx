@@ -298,6 +298,64 @@ export const AndSelectsNothing = meta.story({
   },
 });
 
+const onMove = fn<(to: MapPosition) => void>();
+
+/** The first click places a tree, which is then selected and can be moved. */
+function Movable({ drawing, ...props }: ComponentProps<typeof Page>) {
+  const [tree, setTree] = useState<MapPosition>();
+  if (!tree)
+    return (
+      <SiteMap
+        {...props}
+        drawing={{ ...drawing, onCornersChange: ([at]) => setTree(at) }}
+      />
+    );
+  return (
+    <SiteMap
+      {...props}
+      shapes={[
+        ...props.shapes,
+        {
+          id: "tree",
+          name: "Tree 1",
+          use: "obstacle",
+          obstacleType: "tree",
+          canopyWidth: 5,
+          geometry: { type: "Point", coordinates: tree },
+        },
+      ]}
+      selectedIds={["tree"]}
+      movable={{ id: "tree", onMove }}
+    />
+  );
+}
+
+/** A drag moves a selected tree, and the page hears of it once. A drag beside it moves the map, and the tree with it. */
+export const MovingAPoint = meta.story({
+  args: { drawing: POINT, message: undefined },
+  render: (args) => <Movable {...args} />,
+  play: async ({ args, canvasElement }) => {
+    const { map, isDrawn } = await readMap(canvasElement);
+    await isDrawn();
+    await click(map, 0.4, 0.4);
+    // A press that stays where it is moves nothing, and the tree stays selected.
+    await click(map, 0.4, 0.4);
+    await drag(map, [0.6, 0.6], [0.7, 0.7]);
+    await expect(onMove).not.toHaveBeenCalled();
+    await expect(args.onSelectedIdsChange).not.toHaveBeenCalled();
+
+    await drag(map, [0.4, 0.4], [0.45, 0.5]);
+    await drag(map, [0.4, 0.4], [0.5, 0.5]);
+    await expect(onMove).toHaveBeenCalledTimes(2);
+    const [[near], [far]] = mocked(onMove).mock.calls as [
+      [MapPosition],
+      [MapPosition],
+    ];
+    await expect(far[0]).toBeGreaterThan(near[0]);
+    await expect(far[1]).toBeCloseTo(near[1], 9);
+  },
+});
+
 /** A finger that was down as a drawing stopped is not counted in the next one. */
 export const DrawingAgain = meta.story({
   // Any click that the map takes as a choice then changes what is selected.
@@ -371,6 +429,37 @@ export const OnAPhone = meta.story({
         c.getByRole("button", { name: draw.area.removeLast }),
       );
     await expect(placeOf(placeHere)).toEqual(withAll);
+  },
+});
+
+/** On a tablet held sideways "Place here" is at the right end, so that a second tap is on it again whichever others came or went. */
+export const OnASidewaysTablet = meta.story({
+  args: {
+    drawing: { ...drawing, corners: [] },
+    message: message(draw.area.firstAtCross),
+  },
+  play: async ({ canvasElement }) => {
+    const { c, map, isDrawn } = await readMap(canvasElement);
+    await isDrawn();
+    await drag(map, [0.3, 0.3], [0.3, 0.3], { pointerType: "touch" });
+    const placeHere = c.getByRole("button", { name: draw.place });
+    const before = placeOf(placeHere);
+    // The map moves under the cross between them.
+    for (const key of ["ArrowRight", "ArrowDown", "ArrowLeft"]) {
+      await userEvent.click(placeHere);
+      await expect(placeOf(placeHere)).toEqual(before);
+      map.focus();
+      await userEvent.keyboard(`{${key}}`);
+    }
+    await expect(
+      c.getByRole("button", { name: draw.area.finish }),
+    ).toBeVisible();
+    // The keyboard goes from it along the row.
+    placeHere.focus();
+    await userEvent.tab();
+    await expect(
+      c.getByRole("button", { name: draw.area.finish }),
+    ).toHaveFocus();
   },
 });
 

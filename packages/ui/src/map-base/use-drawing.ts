@@ -63,16 +63,22 @@ export interface MapDrawingWords {
 
 const MARKER = Number.parseFloat(size["map-marker-size"]);
 /** How near a corner a press is on it: half of the smallest target. */
-const REACH = {
+export const REACH = {
   mouse: Number.parseFloat(size["target-compact"]) / 2,
   touch: Number.parseFloat(size["target-touch"]) / 2,
 };
 /** A press that moves less than this is a click. */
-const SLACK = Number.parseFloat(size["map-point-radius"]);
+export const SLACK = Number.parseFloat(size["map-point-radius"]);
 /** How far an arrow key moves the map under the cross. */
 const NUDGE = Number.parseFloat(space["space-4"]);
 
-const isTouch = (event: PointerEvent) => event.pointerType === "touch";
+export const isTouch = (event: PointerEvent) => event.pointerType === "touch";
+/** A point's ground circle, once it is wider than the marker. */
+export const wideCircle = (map: MapLibre, width: number | undefined) =>
+  width !== undefined &&
+  width / metresPerPixel(map.getZoom(), map.getCenter().lat) > MARKER
+    ? width
+    : undefined;
 /** The second click of a double-click, which places no second point. For a line and an area it finishes. */
 const isAgain = (event: MouseEvent, drawing: MapDrawing | undefined) =>
   drawing?.form === "point" && event.detail > 1;
@@ -158,9 +164,6 @@ export function useDrawing(
         return first;
       return map.unproject([pointer.current.x, pointer.current.y]).toArray();
     };
-    const wide =
-      circle !== undefined &&
-      circle / metresPerPixel(map.getZoom(), map.getCenter().lat) > MARKER;
     setFeatures(
       map,
       DRAWING,
@@ -169,7 +172,7 @@ export function useDrawing(
         corners: held ? corners.with(held.index, held.at) : corners,
         next: under(),
         problem,
-        circle: wide ? circle : undefined,
+        circle: wideCircle(map, circle),
         icon,
       }),
     );

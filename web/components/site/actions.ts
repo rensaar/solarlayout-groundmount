@@ -26,6 +26,7 @@ export const describeShape = sent(actions.describeShape);
 export const discardImport = sent(actions.discardImport);
 export const checkShape = read(actions.checkShape);
 export const addObstacle = sent(actions.addObstacle);
+export const redrawObstacle = sent(actions.redrawObstacle);
 export const removeObstacle = sent(actions.removeObstacle);
 export const bringBackObstacle = sent(actions.bringBackObstacle);
 export const confirmImport = sent(actions.confirmImport);

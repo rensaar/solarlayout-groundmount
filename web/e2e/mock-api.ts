@@ -156,7 +156,7 @@ function end(path: string, named: string | null): number | undefined {
 /** What a test changed in a draft: the places of the obstacles that it removed, and what it added, with the type of each. */
 interface Edit {
   removed: Set<number>;
-  added: { place: number; type: string }[];
+  added: { place: number; type: string; geometry?: object }[];
 }
 
 /** The drafts that a test opened from a site's current revision, by ID. */
@@ -188,6 +188,7 @@ function editFacts({ removed, added }: Edit) {
   const drawn = added.map(({ place, type }, i) => ({
     ...changed.shapes[0],
     place,
+    ...(removed.has(place) && { mark: "left-out" }),
     name: `Tree ${String(i + 1)}`,
     ...(type === "transmission-line" && {
       name: "Line 1",
@@ -212,9 +213,10 @@ function editFacts({ removed, added }: Edit) {
       })),
       ...drawn,
     ],
-    madeGeometry: added.map(({ place }) => ({
+    madeGeometry: added.map(({ place, geometry }) => ({
       ...changed.madeGeometry[0],
       place,
+      ...(geometry && { drawn: geometry }),
     })),
   };
 }
@@ -268,8 +270,12 @@ type Drawn =
 /** The first place that no shape of the contract's draft has. */
 const FIRST_ADDED = 1_001;
 
-/** Edit site: the draft, its facts, an added obstacle, and an obstacle's removal and return. */
-function edit(method: string, path: string, type?: string): unknown {
+/** Edit site: the draft, its facts, an added obstacle with its later shapes, and an obstacle's removal and return. */
+function edit(
+  method: string,
+  path: string,
+  { type, geometry }: { type?: string; geometry?: object } = {},
+): unknown {
   const [draft = "", ...rest] = path
     .replace("/v1/site-imports/", "")
     .split("/");
@@ -284,9 +290,14 @@ function edit(method: string, path: string, type?: string): unknown {
       return editFacts(now);
     case "POST obstacles": {
       const next = FIRST_ADDED + now.added.length;
-      now.added.push({ place: next, type: type ?? "tree" });
+      now.added.push({ place: next, type: type ?? "tree", geometry });
       return { import: editOf(draft, now, next), place: next };
     }
+    case "POST redraw":
+      now.added = now.added.map((it) =>
+        it.place === place ? { ...it, geometry } : it,
+      );
+      return editOf(draft, now, place);
     case "POST remove":
       now.removed.add(place);
       return editOf(draft, now, place);
@@ -443,10 +454,13 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
     response.writeHead(200, { "content-type": "application/json" });
     return response.end(JSON.stringify(shapeCheck(drawn)));
   }
-  const adds = path.endsWith("/obstacles")
-    ? (JSON.parse((await sentWith(request)) || "{}") as { type?: string })
+  const drawn = /\/(obstacles|redraw)$/.test(path)
+    ? (JSON.parse((await sentWith(request)) || "{}") as {
+        type?: string;
+        geometry?: object;
+      })
     : undefined;
-  const edited = edit(method, path, adds?.type);
+  const edited = edit(method, path, drawn);
   if (edited !== undefined) {
     response.writeHead(200, { "content-type": "application/json" });
     return response.end(JSON.stringify(edited));

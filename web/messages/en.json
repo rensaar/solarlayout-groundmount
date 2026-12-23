@@ -708,6 +708,26 @@
           "area": "Area"
         }
       },
+      "redraw": {
+        "move": "Move",
+        "again": "Draw again",
+        "cancelMove": "Cancel move",
+        "point": {
+          "next": "Click the new place for {name}.",
+          "nextAtCross": "Move the map until the cross is on the new place for {name}, then choose Place here.",
+          "done": "{name} moved."
+        },
+        "line": {
+          "first": "Draw {name} again. Click the first point.",
+          "firstAtCross": "Draw {name} again. Move the map until the cross is on the first point, then choose Place here.",
+          "done": "{name} drawn again."
+        },
+        "area": {
+          "first": "Draw {name} again. Click the first corner.",
+          "firstAtCross": "Draw {name} again. Move the map until the cross is on the first corner, then choose Place here.",
+          "done": "{name} drawn again."
+        }
+      },
       "removed": "Removed",
       "onSite": "On the site",
       "removeOne": "Remove {name}",

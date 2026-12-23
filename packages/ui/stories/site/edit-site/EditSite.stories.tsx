@@ -380,6 +380,82 @@ export const Details = meta.story({
   },
 });
 
+/** Its map only stands for the new shape: 1 button places it. */
+function Redrawing(props: ComponentProps<typeof EditSite>) {
+  const [id, setId] = useState<string>();
+  return (
+    <Example
+      {...props}
+      redrawing={id !== undefined}
+      onRedraw={(next) => {
+        setId(next);
+        props.onRedraw?.(next);
+      }}
+      map={
+        <div className="flex h-full items-center justify-center bg-subtle">
+          {id === undefined ? null : (
+            <Button onClick={() => setId(undefined)}>{edit.draw.place}</Button>
+          )}
+        </div>
+      }
+    />
+  );
+}
+
+const TREE_1: SiteShape = {
+  ...tree(1),
+  geometry: { type: "Point", coordinates: [75.9, 17.6] },
+  redrawable: true,
+};
+const NEW_POND: SiteShape = {
+  ...PUMP_HOUSE,
+  id: "pond-new",
+  name: "Pond 1",
+  obstacleType: "water-body",
+  change: "added",
+  redrawable: true,
+};
+
+/**
+ * An obstacle that was added by hand can move, or be drawn again when it is a
+ * line or an area. On a phone the map then has the room, and the details come
+ * back after.
+ */
+export const MovingOrDrawingAgain = meta.story({
+  globals: atMobile,
+  args: {
+    shapes: [...ON_SITE, TREE_1, NEW_POND],
+    selectedId: TREE_1.id,
+    onRedraw: fn(),
+  },
+  render: (args) => <Redrawing {...args} />,
+  play: async ({ args, canvasElement }) => {
+    const c = within(canvasElement);
+    const button = (name: string) => c.getByRole("button", { name });
+    const open = async (name: string) => {
+      await userEvent.click(button(edit.all));
+      await userEvent.click(
+        c.getByRole("button", { name: new RegExp(`^${name}`) }),
+      );
+    };
+    const name = c.getByRole("textbox", { name: details.name });
+    await userEvent.click(button(edit.redraw.move));
+    await expect(args.onRedraw).toHaveBeenLastCalledWith(TREE_1.id);
+    await expect(name.checkVisibility()).toBe(false);
+    await userEvent.click(button(edit.draw.place));
+    await expect(name.checkVisibility()).toBe(true);
+    await expect(button(edit.redraw.move)).toHaveFocus();
+
+    await open(NEW_POND.name);
+    await expect(button(edit.redraw.again)).toBeVisible();
+    // The API says which can: a shape from a file stays as the file has it.
+    await open(PUMP_HOUSE.name);
+    await expect(
+      c.queryByRole("button", { name: edit.redraw.again }),
+    ).toBeNull();
+  },
+});
+
 /** A plot can only get another name here. */
 export const PlotDetails = meta.story({ args: { selectedId: PLOT_2.id } });
 

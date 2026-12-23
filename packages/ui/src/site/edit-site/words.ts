@@ -26,6 +26,8 @@ export interface EditSiteWords {
       /** What an added obstacle got: "10 m high, canopy 5 m wide". */
       facts: { height: string; canopyWidth: string; separator: string };
     };
+    /** Changing the shape of an obstacle that was added by hand: a point is moved, and a line or an area is drawn again. */
+    redraw: { move: string; again: string };
     removed: string;
     onSite: string;
     /** The button's name beside an obstacle: "Remove Pond". */

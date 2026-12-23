@@ -868,6 +868,78 @@ test("an area is finished once the API can use it, and is not lost without a que
   await expect(button(edit.add.another)).toBeVisible();
 });
 
+// Without an answer the draft says whether the obstacle has its new shape.
+test("an obstacle added by hand keeps its shape until the draft has the new one", async ({
+  page,
+}) => {
+  await signInAsTestUser(page);
+  const id = ownProject();
+  await discardDraft(id);
+  await startEdit(id);
+  await page.goto(`/projects/${id}/imports/${id.replace("prj_", "simp_")}`);
+  const { edit, shape } = messages.site;
+  const { draw, redraw } = edit;
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const place = async (...keys: string[]) => {
+    for (const key of keys) await page.keyboard.press(key);
+    await page.keyboard.press("Enter");
+  };
+  /** The next request to change something gives no answer, before or after it did its work. */
+  const lose = (done: boolean) =>
+    page.route(
+      "**/imports/*",
+      async (route) => {
+        if (done) await route.fetch();
+        await route.abort();
+      },
+      { times: 1 },
+    );
+  await button(edit.add.start).press("Enter");
+  await button(shape.type.tree).press("Enter");
+  await button(draw.place).waitFor();
+  await place();
+  await page.getByRole("button", { name: /^Tree 1/ }).click();
+
+  await button(redraw.move).press("Enter");
+  await expect(
+    page.getByText(fill(redraw.point.nextAtCross, { name: "Tree 1" })),
+  ).toBeVisible();
+  await expectAccessible(page);
+  for (const done of [false, true]) {
+    await lose(done);
+    await place("ArrowRight");
+    await button(messages.notDone.stay).click();
+    await expect(button(redraw.cancelMove)).toHaveCount(done ? 0 : 1);
+    await page.getByRole("application").focus();
+  }
+  await expect(button(redraw.move)).toBeVisible();
+
+  await button(edit.all).click();
+  await button(edit.add.another).click();
+  await button(shape.type["water-body"]).press("Enter");
+  const finish = button(draw.area.finish);
+  await place("ArrowRight");
+  await place("ArrowRight");
+  await place("ArrowDown");
+  await finish.click();
+  await page.getByRole("button", { name: /^Pond 1/ }).click();
+  await button(redraw.again).press("Enter");
+  await place("ArrowRight");
+  await place("ArrowRight");
+  await place("ArrowDown");
+  await expect(finish).toBeEnabled();
+  // A way out asks before the new shape is lost.
+  await button(edit.all).click();
+  await page
+    .getByRole("dialog", { name: draw.leave.title })
+    .getByRole("button", { name: messages.leave.stay })
+    .click();
+  await finish.click();
+  await expect(button(redraw.again)).toBeVisible();
+  await expect(finish).toHaveCount(0);
+});
+
 test("a transmission line that was drawn asks for its voltage", async ({
   page,
 }) => {
@@ -892,6 +964,20 @@ test("a transmission line that was drawn asks for its voltage", async ({
   await expectAccessible(page);
   await button(edit.add.another).click();
   await expect(button(shape.type["transmission-line"])).toBeVisible();
+
+  // Removing it ends the question, and says so.
+  await button(edit.all).click();
+  await button(edit.add.another).click();
+  await button(shape.type["transmission-line"]).press("Enter");
+  await button(edit.draw.place).waitFor();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await button(edit.draw.line.finish).click();
+  await page.getByRole("button", { name: edit.remove, exact: true }).click();
+  await expect(
+    page.getByText(fill(edit.removedMessage, { name: "Line 1" })),
+  ).toBeVisible();
 });
 
 test("Edit site fits the width @layout", async ({ page }) => {

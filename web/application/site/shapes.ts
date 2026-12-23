@@ -65,6 +65,7 @@ export function draftShapes(
         obstacle?.lineCurrent === "dc" ? "DC" : obstacle?.lineCurrent && "AC",
       voltageToCheck: shape.voltageToCheck,
       factsTaken: shape.factsTaken,
+      redrawable: shape.redrawable,
       joinable: shape.joinable,
       overlaps: shared.length > 0 ? shared : undefined,
       statuses: statusesOf(shape),

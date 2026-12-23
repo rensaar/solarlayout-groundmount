@@ -210,6 +210,12 @@ export interface SiteBackend {
     type: ObstacleType,
     geometry: Geometry,
   ): Promise<ReviewOutcome>;
+  /** Gives an obstacle that was added by hand a new shape. It keeps its name and type. */
+  redrawObstacle(
+    draft: DraftRef,
+    place: number,
+    geometry: Geometry,
+  ): Promise<ReviewOutcome>;
   /** Removes the obstacle from the draft. It can be brought back until the draft is confirmed. */
   removeObstacle(draft: DraftRef, place: number): Promise<ReviewOutcome>;
   /** Brings a removed obstacle back, with the name and facts it had. */

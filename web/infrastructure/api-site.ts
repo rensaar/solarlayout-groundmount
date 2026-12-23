@@ -295,6 +295,14 @@ export function apiSite(client: ApiClient): SiteBackend {
       return outcome.ok ? { ...outcome, place: answer.data?.place } : outcome;
     },
 
+    async redrawObstacle(draft, place, geometry) {
+      const answer = await api.POST(
+        "/v1/site-imports/{importId}/shapes/{place}/redraw",
+        { params: atPlace(draft, place), body: { geometry } },
+      );
+      return reviewOutcome(answer);
+    },
+
     async removeObstacle(draft, place) {
       const answer = await api.POST(
         "/v1/site-imports/{importId}/shapes/{place}/remove",

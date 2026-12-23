@@ -152,6 +152,15 @@ export async function addObstacle(
   return site.addObstacle(draft, type, geometry);
 }
 
+export async function redrawObstacle(
+  site: SiteBackend,
+  draft: DraftRef,
+  place: number,
+  geometry: Geometry,
+) {
+  return site.redrawObstacle(draft, place, geometry);
+}
+
 export async function removeObstacle(
   site: SiteBackend,
   draft: DraftRef,
