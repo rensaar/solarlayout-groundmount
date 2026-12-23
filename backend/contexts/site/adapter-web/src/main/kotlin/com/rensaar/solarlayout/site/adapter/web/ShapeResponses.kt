@@ -43,7 +43,8 @@ import com.rensaar.solarlayout.site.adapter.web.api.WayToDraw as ApiWayToDraw
  * The shape with the [facts] that the import finds about it:
  * the marks it can take and those it cannot, whether it can be joined, why
  * its voltage is to check, where an obstacle came from, its blockers and notices, and the overlap or the
- * distance of its match when that is known.
+ * distance of its match when that is known, with what "No" does while it waits
+ * for an answer.
  */
 internal fun DraftShape.toResponse(facts: ShapeFacts) =
     ApiDraftShape(
@@ -73,7 +74,7 @@ internal fun DraftShape.toResponse(facts: ShapeFacts) =
             measuredPerimeter?.let { DraftShapeMeasuredPerimeter(it.metres, DraftShapeMeasuredPerimeter.Unit.M) },
         measuredLength = measuredLength?.let { DraftShapeMeasuredLength(it.metres, DraftShapeMeasuredLength.Unit.M) },
         obstacle = if (place in facts.origins) obstacleFacts() else null,
-        match = match?.toResponse(facts.overlaps[place], facts.distances[place]),
+        match = match?.toResponse(facts.overlaps[place], facts.distances[place], facts.ifNew[place]),
     )
 
 private fun Length.toClosingLength() = DraftShapeClosingLength(metres, DraftShapeClosingLength.Unit.M)

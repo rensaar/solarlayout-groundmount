@@ -55,6 +55,8 @@ class KeptObstaclesTest {
 
     private val SiteImport.dropped get() = reviewed(rules).droppedObstacles
 
+    private val SiteImport.ifNew get() = reviewed(rules).ifNew
+
     /** Where the obstacle with this [name] added by hand is in the draft. */
     private fun SiteImport.placeOf(name: String) =
         shapes.single { it.origin == Origin.BY_HAND && it.name == name }.place
@@ -148,6 +150,50 @@ class KeptObstaclesTest {
         different.obstacles().map { it.id } shouldContainExactly listOf(null, id)
         asked.mark(2, Mark.LEFT_OUT).kept shouldContainExactly listOf("Old banyan")
         elsewhere.markAsNew(2, names, now).dropped shouldBe 1
+    }
+
+    @Test
+    fun `a question says what No does to the obstacle or plot that the site has, and No does it`() {
+        val well = ConfirmedObstacle(null, "Well", point(80, 80), Drawn.facts(ObstacleKind.OTHER, point(80, 80)))
+        val current = site(tree, byHand("Far", point(460, 50), ObstacleKind.TREE), well)
+        val ids = current.obstacles.map { it.id }
+        val near = listOf(point(53, 50), point(463, 50), point(83, 80))
+        val asked = newFile(current, rectangle(20, 20, 300, 300), others = near)
+
+        asked.ifNew shouldBe mapOf(2 to IfNew.KEPT, 3 to IfNew.DROPPED, 4 to IfNew.REMOVED)
+        val answered = (2..4).map { asked.markAsNew(it, names, now) }
+        answered.zip(ids) { draft, id -> draft.changeTo(id, current) } shouldContainExactly
+            listOf(ChangeKind.UNCHANGED, ChangeKind.REMOVED, ChangeKind.REMOVED)
+        answered.map { it.dropped } shouldContainExactly listOf(0, 1, 0)
+
+        val plot = draft(rectangle(10, 0, 100, 100), current = current).mark(1, Mark.PLOT)
+        plot.ifNew shouldBe mapOf(1 to IfNew.REMOVED)
+    }
+
+    @Test
+    fun `what No does follows the plots, and what the user did with the obstacle before`() {
+        val asked = newFile(site(tree), rectangle(20, 20, 300, 300), others = listOf(point(53, 50)))
+        val leftOut = asked.mark(2, Mark.LEFT_OUT)
+
+        val askedAgain = leftOut.removeObstacle(leftOut.placeOf("Old banyan"), now).mark(2, Mark.OBSTACLE)
+
+        asked.mark(1, Mark.LEFT_OUT).ifNew shouldBe emptyMap()
+        leftOut.ifNew shouldBe emptyMap()
+        askedAgain.ifNew shouldBe mapOf(2 to IfNew.REMOVED)
+        askedAgain.markAsNew(2, names, now).kept.shouldBeEmpty()
+    }
+
+    @Test
+    fun `choosing the shape of another question keeps the obstacle that is no longer asked about`() {
+        val current = site(tree, byHand("Young banyan", point(60, 50), ObstacleKind.TREE))
+        val others = listOf(point(52, 50), point(62, 50))
+        val asked = newFile(current, rectangle(20, 20, 300, 300), others = others)
+
+        val chosen = asked.confirmMatch(3, current.obstacles.first().id, current, now)
+
+        asked.ifNew shouldBe mapOf(2 to IfNew.KEPT, 3 to IfNew.KEPT)
+        chosen.ifNew shouldBe emptyMap()
+        chosen.kept shouldContainExactly listOf("Young banyan")
     }
 
     @Test

@@ -4398,6 +4398,16 @@ components:
           description: >-
             For an obstacle that is a line or a point, how far the shape lies from it, in metres: between 2 lines, the largest distance (Q39). Absent for a plot or obstacle that is an area, which has the overlap instead.
           $ref: "./shared.yaml#/components/schemas/Length"
+        ifNew:
+          $ref: "#/components/schemas/IfNew"
+    IfNew:
+      type: string
+      description: >-
+        What happens to the plot or obstacle that the site has now when the user says that the shape is not it, but a new one. It is removed, or, when it is an obstacle added by hand, it is kept when it is on the new land and dropped when it is not (Q88). One that the user removed stays removed. Worked out again when the plots change. Present only for a match that waits for an answer, and absent while the draft has no plot.
+      enum:
+        - removed
+        - kept
+        - dropped
     OverlapFraction:
       type: number
       format: double
