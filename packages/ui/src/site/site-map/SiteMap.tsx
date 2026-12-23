@@ -1182,9 +1182,7 @@ export function SiteMap({
       {message ? (
         <MapMessage {...message} aside={short && compact && !!drawing} />
       ) : null}
-      {map && drawn ? (
-        <MapDrawTools map={map} drawing={drawn} state={draw} />
-      ) : null}
+      {map && drawn ? <MapDrawTools drawing={drawn} state={draw} /> : null}
       <ImageryStatus
         words={words.imagery}
         state={
