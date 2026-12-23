@@ -77,6 +77,8 @@ export interface SiteShape {
     type: ObstacleType;
     facts: readonly ObstacleFact[];
   }[];
+  /** Its shape can be moved or drawn again. */
+  redrawable?: boolean;
   /** It can be joined with others into a plot. */
   joinable?: boolean;
   /** The plots this one overlaps, and the land they share in square metres. */

@@ -132,6 +132,9 @@ export const addSchema = draftSchema.extend({
   geometry: drawnSchema,
 });
 
+/** A new shape for an obstacle that was added by hand. */
+export const redrawSchema = shapeSchema.extend({ geometry: drawnSchema });
+
 /** A shape as drawn so far. */
 export const checkShapeSchema = addSchema.pick({ type: true, geometry: true });
 

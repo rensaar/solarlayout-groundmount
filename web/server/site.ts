@@ -179,6 +179,14 @@ export async function addObstacle(
   return commands.addObstacle(await site(), draft, type, geometry);
 }
 
+export async function redrawObstacle(
+  draft: DraftRef,
+  place: number,
+  geometry: Geometry,
+) {
+  return commands.redrawObstacle(await site(), draft, place, geometry);
+}
+
 export async function removeObstacle(draft: DraftRef, place: number) {
   return commands.removeObstacle(await site(), draft, place);
 }

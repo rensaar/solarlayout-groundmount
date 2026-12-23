@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { ArrowLeft, Move, PencilLine, Trash2 } from "lucide-react";
 import { Button, cn, Icon } from "@rensaar/ui";
 import { useMergedRefs } from "../../lib/refs";
 import { fill, plural } from "../../lib/words";
@@ -66,6 +66,10 @@ export interface EditSiteProps
    * it: its details then hold only the questions, and the way to the next one.
    */
   asks?: boolean;
+  /** The person wants to move the selected obstacle, or to draw it again. */
+  onRedraw?: (id: string) => void;
+  /** The map takes the selected obstacle's new shape. On a phone it then has the list's height too. */
+  redrawing?: boolean;
   /** How many plots and obstacles the change adds, removes or corrects: the API's count. */
   changes: number;
   /** The number of the revision that saving makes. */
@@ -103,6 +107,8 @@ export function EditSite({
   adding,
   onAdding,
   asks = false,
+  onRedraw,
+  redrawing = false,
   changes,
   nextRevision,
   onSave,
@@ -131,8 +137,8 @@ export function EditSite({
   const drawing = adding?.type;
   const choosing = adding !== undefined && drawing === undefined;
   /** A choice has the list's place, and on a phone a drawing has its height. */
-  const isListAway =
-    !selected && (choosing || (drawing !== undefined && size === "phone"));
+  const isOnMap = drawing !== undefined || (redrawing && !!selected);
+  const isListAway = (!selected && choosing) || (isOnMap && size === "phone");
 
   /** Where the focus goes once the button that had it is gone. */
   const next = useRef<Next>(undefined);
@@ -179,6 +185,14 @@ export function EditSite({
     if (step === "list") add.current?.focus();
     else if (step === "choose") firstType.current?.focus();
   }, [step]);
+
+  const redraw = useRef<HTMLButtonElement>(null);
+  const wasRedrawing = useRef(redrawing);
+  useEffect(() => {
+    if (wasRedrawing.current && !redrawing)
+      if (document.activeElement === document.body) redraw.current?.focus();
+    wasRedrawing.current = redrawing;
+  }, [redrawing]);
 
   // The button that finished the drawing went with it. What is asked is in
   // sight, also where the panel is short.
@@ -253,7 +267,7 @@ export function EditSite({
             className={cn(
               "order-last flex min-h-0 min-w-0 flex-col border-t border-default bg-surface @tablet/review:order-none @tablet/review:border-t-0 @tablet/review:border-r",
               // On a phone only the foot of the panel stays under a drawing.
-              drawing ? "flex-none" : "flex-3",
+              isOnMap ? "flex-none" : "flex-3",
             )}
           >
             {selected ? null : choosing ? (
@@ -345,6 +359,9 @@ export function EditSite({
                         }
                       : undefined
                   }
+                  redraw={redraw}
+                  onRedraw={asks ? undefined : onRedraw}
+                  redrawing={redrawing}
                   onShow={onShow}
                   onChange={onChange}
                   onRemove={(id) => {
@@ -420,7 +437,7 @@ export function EditSite({
           <div
             className={cn(
               "relative min-h-0 min-w-0 *:min-h-0",
-              drawing ? "flex-1" : "flex-2",
+              isOnMap ? "flex-1" : "flex-2",
             )}
           >
             {map}
@@ -524,6 +541,9 @@ function Selected({
   back,
   onBack,
   onAddAnother,
+  redraw,
+  onRedraw,
+  redrawing,
   onShow,
   onChange,
   onRemove,
@@ -531,12 +551,19 @@ function Selected({
   words,
 }: Pick<
   EditSiteProps,
-  "onShow" | "onChange" | "onRemove" | "onBringBack" | "words"
+  | "onShow"
+  | "onChange"
+  | "onRemove"
+  | "onBringBack"
+  | "onRedraw"
+  | "redrawing"
+  | "words"
 > & {
   shape: SiteShape;
   back: Ref<HTMLButtonElement>;
   onBack: () => void;
   onAddAnother?: () => void;
+  redraw: Ref<HTMLButtonElement>;
 }) {
   const { edit } = words;
   const removed = shape.use === "left-out";
@@ -566,6 +593,19 @@ function Selected({
       {onAddAnother && !removed ? (
         <AddButton another onClick={onAddAnother} words={edit} />
       ) : null}
+      {onRedraw && shape.redrawable && !removed && !redrawing ? (
+        <Button
+          ref={redraw}
+          onClick={() => {
+            onRedraw(shape.id);
+          }}
+        >
+          <Icon icon={shape.geometry.type === "Point" ? Move : PencilLine} />
+          {shape.geometry.type === "Point"
+            ? edit.redraw.move
+            : edit.redraw.again}
+        </Button>
+      ) : null}
       {removed ? (
         <Button
           onClick={() => {
@@ -574,7 +614,7 @@ function Selected({
         >
           {edit.bringBack}
         </Button>
-      ) : shape.use === "obstacle" ? (
+      ) : shape.use === "obstacle" && !redrawing ? (
         <Button
           variant="danger-secondary"
           onClick={() => {

@@ -50,6 +50,7 @@ import {
   type MapImagery,
   MapMessage,
   type MapMessageProps,
+  type MapPosition,
   messageShows,
   type MapTokens,
   MapZoom,
@@ -61,6 +62,7 @@ import {
   useDrawing,
   useImagery,
   useMap,
+  useMoving,
   zoomForScale,
 } from "../../map-base";
 import { anchorOf, boundsOf, distance, touches } from "../../map-base/geometry";
@@ -125,6 +127,14 @@ export interface SiteMapHandle {
 export interface SiteMapDrawing extends Omit<MapDrawing, "marker"> {
   /** What it is, for the marker of a point. */
   obstacleType: ObstacleType;
+}
+
+/** A point on the map that the person can drag to another place. */
+export interface SiteMapMovable {
+  id: string;
+  /** Where it was let go, until the shapes have it there. */
+  to?: MapPosition;
+  onMove: (to: MapPosition) => void;
 }
 
 export interface SiteMapProps extends Omit<
@@ -200,6 +210,11 @@ export interface SiteMapProps extends Omit<
   noMapDescription?: string;
   /** The app's words, from its catalog. */
   words: SiteMapWords;
+  /**
+   * A selected point that a drag moves, so that moving the map never moves
+   * one. Off while something is drawn.
+   */
+  movable?: SiteMapMovable;
   /** Something that just happened, for screen readers: "312 shapes marked as left out." */
   announcement?: string;
   mapRef?: Ref<SiteMapHandle>;
@@ -319,6 +334,7 @@ export function SiteMap({
   toasts,
   noMapDescription,
   words: { map: words, legend: legendWords },
+  movable,
   announcement,
   mapRef,
   className,
@@ -424,6 +440,20 @@ export function SiteMap({
   const draw = useDrawing(map, surface, drawn);
   const message = messageAt(messageGiven, drawing !== undefined && draw.cross);
   const drawingNow = drawing !== undefined;
+  const moves = drawingNow ? undefined : movable;
+  const held = useMemo(() => {
+    const shape = moves && byId.get(moves.id);
+    return moves && shape?.geometry.type === "Point"
+      ? {
+          at: shape.geometry.coordinates,
+          to: moves.to,
+          onMove: moves.onMove,
+          circle: shape.canopyWidth,
+          marker: shape.obstacleType && typeIcon(shape.obstacleType),
+        }
+      : undefined;
+  }, [moves, byId]);
+  const moving = useMoving(map, surface, held);
   // A finger that is down as a drawing starts or stops is let go elsewhere.
   useEffect(() => {
     pointers.current.clear();
@@ -780,7 +810,12 @@ export function SiteMap({
     setStepped(undefined);
     // Two fingers move the map, whatever the first had started.
     if (event.button !== 0 || pointers.current.size > 1) {
+      moving.cancel();
       letGo();
+      return;
+    }
+    if (moving.onPointerDown(event)) {
+      setHovered(undefined);
       return;
     }
     const at = place(event);
@@ -804,6 +839,7 @@ export function SiteMap({
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (moving.onPointerMove(event)) return;
     const at = place(event);
     const now = press.current;
     if (!now) {
@@ -825,6 +861,7 @@ export function SiteMap({
 
   const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
     pointers.current.delete(event.pointerId);
+    if (moving.onPointerUp(event)) return;
     const now = press.current;
     if (now?.id !== event.pointerId) return;
     const selecting = toggles || (tool === "select" && now.touch);
@@ -877,6 +914,7 @@ export function SiteMap({
   };
 
   const escape = (): boolean => {
+    if (moving.cancel()) return true;
     if (marquee) letGo();
     else if (pick) pick.onCancel();
     else if (tool === "select") setTool("pan");
@@ -1079,6 +1117,7 @@ export function SiteMap({
               onPointerUp,
               onPointerCancel: (event) => {
                 pointers.current.delete(event.pointerId);
+                moving.cancel();
                 letGo();
               },
               onPointerLeave: () => {
@@ -1091,7 +1130,7 @@ export function SiteMap({
           ref={host}
           className={cn(
             "absolute inset-0 touch-none overflow-hidden select-none [&_canvas]:absolute [&_canvas]:top-0 [&_canvas]:left-0",
-            drawing && draw.over
+            (drawing && draw.over) || moving.over
               ? "cursor-move"
               : hovered !== undefined && !marquee
                 ? "cursor-pointer"

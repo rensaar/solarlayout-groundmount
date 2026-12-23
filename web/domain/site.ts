@@ -313,6 +313,8 @@ export interface DraftShape {
   /** For a joined plot: from its last point back to its first. */
   closingLength?: Length;
   voltageToCheck?: VoltageToCheck;
+  /** For an obstacle: whether its shape can be moved or drawn again. */
+  redrawable?: boolean;
   /** Whether it can be joined with others into a plot. */
   joinable: boolean;
   /** Each obstacle type it can be, with the facts it then takes. */

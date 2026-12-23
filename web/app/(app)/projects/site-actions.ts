@@ -30,6 +30,7 @@ import {
   addSchema,
   candidatesSchema,
   checkShapeSchema,
+  redrawSchema,
   describeSchema,
   draftSchema,
   editSchema,
@@ -292,6 +293,15 @@ export async function addObstacle(request: unknown): Promise<ReviewStep> {
   return stepOf(
     input,
     await site.addObstacle(refOf(input), input.type, input.geometry),
+  );
+}
+
+/** Moves an obstacle that was added by hand, or gives it the shape that was drawn again. */
+export async function redrawObstacle(request: unknown): Promise<ReviewStep> {
+  const input = redrawSchema.parse(request);
+  return stepOf(
+    input,
+    await site.redrawObstacle(refOf(input), input.place, input.geometry),
   );
 }
 

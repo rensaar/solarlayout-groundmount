@@ -25,6 +25,7 @@ export {
   type MapDrawingWords,
   useDrawing,
 } from "./use-drawing";
+export { useMoving } from "./use-moving";
 export { MapGroundChoice } from "./MapGroundChoice";
 export {
   ImageryStatus,
