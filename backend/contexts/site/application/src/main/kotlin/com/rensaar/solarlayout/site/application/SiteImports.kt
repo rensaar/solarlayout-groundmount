@@ -26,6 +26,7 @@ import com.rensaar.solarlayout.site.domain.ProblemKind
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.ProjectToChange
 import com.rensaar.solarlayout.site.domain.Readiness
+import com.rensaar.solarlayout.site.domain.ReviewedImport
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteRevision
@@ -71,24 +72,24 @@ data class ImportReview(
 
 /** This import with what its review shows, against its [basis]. */
 internal fun SiteImport.review(basis: ReviewBasis): ImportReview {
-    val (import, dropped) = reviewed(basis.setbacks)
-    return import.reviewAs(basis, dropped)
+    val reviewed = reviewed(basis.setbacks)
+    return reviewed.import.reviewAs(basis, reviewed)
 }
 
 private fun SiteImport.reviewAs(
     basis: ReviewBasis,
-    dropped: Int?,
+    reviewed: ReviewedImport,
 ) = ImportReview(
     import = this,
     overlaps = overlaps(),
     splitPlots = basis.startedFrom?.let(::splitPlots).orEmpty(),
     linesToCheck = shapes.voltagesToCheck(basis.setbacks).keys,
-    changes = basis.startedFrom?.let(::changesAgainst),
+    changes = basis.startedFrom?.let(reviewed::changesAgainst),
     readiness = readiness(basis),
     progress = progress(basis.site?.currentRevision, basis.suggestions),
     areaOfPlots = areaOfPlots(),
     nextRevision = if (isDraft) basis.site.nextRevision else null,
-    droppedObstacles = dropped,
+    droppedObstacles = reviewed.droppedObstacles?.size,
 )
 
 /** This import's readiness, against the site's current revision and the revision it started from. */
@@ -326,13 +327,12 @@ class ListSiteChanges(
         command: Query,
     ): Result {
         val (reviewed, basis) = ports.transactions.read { stores.reviewedWithBasis(command.importId) }
-        val import = reviewed.import
         val changes =
-            basis.startedFrom?.let(import::changesAgainst).orEmpty().filter {
+            basis.startedFrom?.let(reviewed::changesAgainst).orEmpty().filter {
                 command.kind in
                     setOf(null, it.kind)
             }
-        return Result(import.version, changes)
+        return Result(reviewed.import.version, changes)
     }
 }
 

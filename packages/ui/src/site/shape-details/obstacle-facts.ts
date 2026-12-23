@@ -15,6 +15,19 @@ export type ShapeFacts = Partial<
   >
 >;
 
+/** What a value of a fact that is a number may be, in the unit of its box: the API's answer. */
+export interface FactLimit {
+  /** It always has a value, so an empty box changes nothing. */
+  required: boolean;
+  lowest: number;
+  /** Whether it may be the lowest itself. If not, it is above it. */
+  lowestAllowed: boolean;
+}
+
+export type FactLimits = Readonly<
+  Record<Exclude<ObstacleFact, "line-current">, FactLimit>
+>;
+
 /** Whether the shape takes this fact as an obstacle of this type: the API's answer. */
 export const takes = (shape: SiteShape, fact: ObstacleFact): boolean =>
   shape.factsTaken

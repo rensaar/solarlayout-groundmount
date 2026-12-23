@@ -14,7 +14,7 @@ import type {
   DraftFacts,
   MatchCandidate,
   NotCandidate,
-  ObstacleTypeToDraw,
+  ObstacleTypes,
   ShapeGeometry,
   Site,
   SiteImport,
@@ -274,7 +274,7 @@ export function apiSite(client: ApiClient): SiteBackend {
     async obstacleTypes() {
       const { data, error, response } = await api.GET("/v1/obstacle-types");
       if (data === undefined) throw new ApiError(response.status, error);
-      return data.items as ObstacleTypeToDraw[];
+      return data as ObstacleTypes;
     },
 
     async checkShape(type, geometry) {

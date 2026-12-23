@@ -1,3 +1,4 @@
+import type { FactLimits } from "../../../src/site/shape-details";
 import type { MapPosition } from "../../../src/map-base";
 import type { ShapeGeometry, SiteShape } from "../../../src/site/site-map";
 
@@ -43,6 +44,14 @@ export const FACTS: NonNullable<SiteShape["factsTaken"]> = [
   { type: "other", facts: ["height"] },
   { type: "transmission-line", facts: ["line-voltage", "line-current"] },
 ];
+
+/** What the API lets a value be. */
+export const LIMITS: FactLimits = {
+  height: { required: true, lowest: 0, lowestAllowed: true },
+  "canopy-width": { required: true, lowest: 0, lowestAllowed: false },
+  width: { required: false, lowest: 0, lowestAllowed: false },
+  "line-voltage": { required: false, lowest: 0, lowestAllowed: false },
+};
 
 /** The same for a shape drawn as a line, which may have a width too. */
 const LINE_FACTS: typeof FACTS = [

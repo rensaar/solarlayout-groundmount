@@ -1,6 +1,7 @@
 "use client";
 
 import { Field, type FieldProps, NumberInput, parseNumber } from "@rensaar/ui";
+import type { FactLimit } from "./obstacle-facts";
 import { useAsTyped } from "./use-as-typed";
 import type { ShapeDetailsWords } from "./words";
 
@@ -9,7 +10,7 @@ export function FactField({
   value,
   mixed,
   unit,
-  required = false,
+  limit: { required, lowest, lowestAllowed },
   onAccept,
   words: { details },
   ...field
@@ -21,16 +22,18 @@ export function FactField({
   /** Several obstacles are selected, and theirs differ. */
   mixed: boolean;
   unit: string;
-  /** It always has a value, so an empty box changes nothing. */
-  required?: boolean;
+  limit: FactLimit;
   onAccept: (value: number | undefined) => void | Promise<boolean>;
   words: ShapeDetailsWords;
 }) {
   const fact = useAsTyped<number | null>({
     value: value ?? null,
-    // The box marks one below 0 itself.
-    read: (typed) =>
-      (typed === null && required) || (typed ?? 0) < 0 ? undefined : typed,
+    read: (typed) => {
+      if (typed === null) return required ? undefined : typed;
+      return typed > lowest || (lowestAllowed && typed === lowest)
+        ? typed
+        : undefined;
+    },
     onAccept: (next) => onAccept(next ?? undefined),
   });
   return (
@@ -38,7 +41,7 @@ export function FactField({
       <NumberInput
         size="sm"
         unit={unit}
-        min={0}
+        min={lowest}
         required={required}
         value={fact.shown}
         mixed={mixed}

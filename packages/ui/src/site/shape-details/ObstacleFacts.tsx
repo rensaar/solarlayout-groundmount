@@ -15,6 +15,7 @@ import { fill, listed, plural } from "../../lib/words";
 import type { ObstacleType, SiteShape } from "../site-map";
 import { FactField } from "./FactField";
 import {
+  type FactLimits,
   factsCleared,
   type ShapeFacts,
   takes,
@@ -28,6 +29,7 @@ import type { ShapeDetailsWords } from "./words";
 export interface ObstacleFactsProps {
   words: ShapeDetailsWords;
   shapes: readonly [SiteShape, ...SiteShape[]];
+  limits: FactLimits;
   /** A change to every one of them. A key with an undefined value clears that fact. The answer says whether the draft has it. */
   onChange: (facts: ShapeFacts) => void | Promise<boolean>;
   /** Only the questions, for a step that says elsewhere what is to check. */
@@ -74,6 +76,7 @@ function clearedWords(
  */
 export function ObstacleFacts({
   shapes,
+  limits,
   onChange,
   words,
   brief = false,
@@ -139,6 +142,7 @@ export function ObstacleFacts({
             help={brief ? details.voltageHelp : details.voltageEmpty}
             className="col-span-full"
             unit="kV"
+            limit={limits["line-voltage"]}
             value={voltage.value}
             mixed={voltage.mixed}
             onAccept={(next) => onChange({ voltage: next })}
@@ -164,7 +168,7 @@ export function ObstacleFacts({
             label={details.height}
             className={hasCanopy ? undefined : "col-span-full"}
             unit="m"
-            required
+            limit={limits.height}
             value={height.value}
             mixed={height.mixed}
             onAccept={(next) => onChange({ height: next })}
@@ -176,7 +180,7 @@ export function ObstacleFacts({
             label={details.canopyWidth}
             className={hasHeight ? undefined : "col-span-full"}
             unit="m"
-            required
+            limit={limits["canopy-width"]}
             value={canopyWidth.value}
             mixed={canopyWidth.mixed}
             onAccept={(next) => onChange({ canopyWidth: next })}
@@ -186,10 +190,11 @@ export function ObstacleFacts({
         {wide ? (
           <FactField
             label={details.width}
-            optional
+            optional={!limits.width.required}
             optionalLabel={details.optional}
             className="col-span-full"
             unit="m"
+            limit={limits.width}
             value={width.value}
             mixed={width.mixed}
             onAccept={(next) => onChange({ width: next })}

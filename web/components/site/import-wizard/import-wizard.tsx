@@ -9,6 +9,7 @@ import {
   WizardBar,
   WizardLayout,
 } from "@solarlayout/ui/site/import-wizard";
+import type { FactLimits } from "@solarlayout/ui/site/shape-details";
 import { SiteMap, type SiteMapHandle } from "@solarlayout/ui/site/site-map";
 import { byOrigin } from "@/application/site/shapes";
 import { currentStep, stepsOf, type StepId } from "@/application/site/wizard";
@@ -46,10 +47,12 @@ export function ImportWizard({
   project,
   review,
   progress: first,
+  limits,
 }: {
   project: { id: string; name: string };
   review: Review;
   progress: ImportProgress;
+  limits: FactLimits;
 }) {
   const router = useRouter();
   const projectId = project.id;
@@ -101,6 +104,7 @@ export function ImportWizard({
     onMap,
     land: review.land,
     from: review.from,
+    limits,
     corrected,
     ref,
     pending: changes.pending,

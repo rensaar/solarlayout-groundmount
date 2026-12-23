@@ -23,26 +23,34 @@ data class ObstacleDescription(
     val canopyWidth: Length? = null,
 ) {
     internal fun check(violations: Violations) {
-        if (lineVoltage != null &&
-            lineVoltage.volts <= 0
-        ) {
-            violations.add("obstacle.lineVoltage", ViolationCode.NOT_POSITIVE)
-        }
-        if (height != null && height.metres < 0) violations.add("obstacle.height", ViolationCode.INVALID)
-        if (width != null && width.metres <= 0) violations.add("obstacle.width", ViolationCode.NOT_POSITIVE)
-        if (canopyWidth != null && canopyWidth.metres <= 0) {
-            violations.add("obstacle.canopyWidth", ViolationCode.NOT_POSITIVE)
+        for ((fact, field, value) in numbers) {
+            if (!fact.allows(value)) {
+                val zeroIsAllowed = fact.lowest?.isAllowed == true
+                violations.add(field, if (zeroIsAllowed) ViolationCode.INVALID else ViolationCode.NOT_POSITIVE)
+            }
         }
     }
 
-    /** A height and a canopy width always have a value, so with the type they had, neither may be left out. */
+    private val numbers
+        get() =
+            listOf(
+                Triple(ObstacleFact.HEIGHT, "obstacle.height", height?.metres),
+                Triple(ObstacleFact.WIDTH, "obstacle.width", width?.metres),
+                Triple(ObstacleFact.CANOPY_WIDTH, "obstacle.canopyWidth", canopyWidth?.metres),
+                Triple(ObstacleFact.LINE_VOLTAGE, "obstacle.lineVoltage", lineVoltage?.volts),
+            )
+
+    /**
+     * A height and a canopy width always have a value, so with the type they
+     * had, neither of the facts [taken] may be left out. A line without a
+     * current is AC.
+     */
     internal fun checkComplete(
-        starts: DraftFacts,
+        taken: List<ObstacleFact>,
         violations: Violations,
     ) {
-        if (starts.height != null && height == null) violations.add("obstacle.height", ViolationCode.REQUIRED)
-        if (starts.canopyWidth != null && canopyWidth == null) {
-            violations.add("obstacle.canopyWidth", ViolationCode.REQUIRED)
+        for ((fact, field, value) in numbers) {
+            if (fact.isRequired && fact in taken && value == null) violations.add(field, ViolationCode.REQUIRED)
         }
     }
 }
@@ -258,7 +266,7 @@ data class DraftShape(
         val violations = Violations()
         val named = copy(name = violations.requiredText("name", name, NAME_MAX))
         obstacle?.check(violations)
-        if (kind != null && kind == type?.kind) obstacle.checkComplete(checkNotNull(starts), violations)
+        if (kind != null && kind == type?.kind) obstacle.checkComplete(kind.factsTakenAs(drawn.form), violations)
         violations.throwIfAny()
         if (obstacle == null) return named
         val hasWidth = kind != null && ObstacleFact.WIDTH in kind.factsTakenAs(drawn.form)

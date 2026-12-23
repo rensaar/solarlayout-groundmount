@@ -3,13 +3,17 @@ import {
   formatLength as lengthText,
 } from "@solarlayout/ui/site/size";
 import { plural } from "../projects/view";
-import type { ShapeFacts } from "@solarlayout/ui/site/shape-details";
+import type {
+  FactLimits,
+  ShapeFacts,
+} from "@solarlayout/ui/site/shape-details";
 import type { SiteShape } from "@solarlayout/ui/site/site-map";
 import type { SiteRevision as RevisionShown } from "@solarlayout/ui/site/site-revisions";
 import type {
   Area,
   BuildableAreaPreview,
   DraftFacts,
+  FactLimit,
   Geometry,
   Length,
   ObstacleDescription,
@@ -49,6 +53,26 @@ const VOLTS_PER_KILOVOLT = 1000;
 /** A line's voltage as engineers write it: "132 kV". */
 export const formatVoltage = ({ value }: { value: number }) =>
   `${value / VOLTS_PER_KILOVOLT} kV`;
+
+/** What the value boxes may take, each in the unit that its box shows: a voltage is in kilovolts. */
+export function limitsOf(facts: readonly FactLimit[]): FactLimits {
+  const of = (fact: FactLimit["fact"], size = 1) => {
+    const found = facts.find((it) => it.fact === fact);
+    if (found?.lowest === undefined)
+      throw new Error(`The API gives no lowest value for ${fact}`);
+    return {
+      required: found.required,
+      lowest: found.lowest / size,
+      lowestAllowed: found.lowestAllowed === true,
+    };
+  };
+  return {
+    height: of("height"),
+    "canopy-width": of("canopy-width"),
+    width: of("width"),
+    "line-voltage": of("line-voltage", VOLTS_PER_KILOVOLT),
+  };
+}
 
 /**
  * A shape's name and facts after a change in its details, as the API takes

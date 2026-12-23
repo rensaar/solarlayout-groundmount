@@ -68,6 +68,7 @@ internal fun Change.toResponse() =
         place = place,
         areaBefore = areaBefore?.let { SiteChangeAreaBefore(it.squareMetres, SiteChangeAreaBefore.Unit.M2) },
         areaAfter = areaAfter?.let { SiteChangeAreaAfter(it.squareMetres, SiteChangeAreaAfter.Unit.M2) },
+        dropped = true.takeIf { isDropped },
     )
 
 /** Reads the `kind` query parameter of the changes list in the contract's form, such as `removed`. */

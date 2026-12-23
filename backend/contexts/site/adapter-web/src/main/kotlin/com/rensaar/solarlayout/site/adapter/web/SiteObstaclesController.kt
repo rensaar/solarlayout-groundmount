@@ -4,6 +4,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.AddedObstacle
 import com.rensaar.solarlayout.site.adapter.web.api.DrawObstacle
 import com.rensaar.solarlayout.site.adapter.web.api.DrawableType
 import com.rensaar.solarlayout.site.adapter.web.api.DrawnShapeProblem
+import com.rensaar.solarlayout.site.adapter.web.api.FactLimits
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleType
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleTypes
 import com.rensaar.solarlayout.site.adapter.web.api.RedrawObstacle
@@ -14,6 +15,7 @@ import com.rensaar.solarlayout.site.application.BringBackObstacle
 import com.rensaar.solarlayout.site.application.CheckDrawnShape
 import com.rensaar.solarlayout.site.application.RemoveObstacle
 import com.rensaar.solarlayout.site.application.SiteUseCases
+import com.rensaar.solarlayout.site.domain.ObstacleFact
 import com.rensaar.solarlayout.site.domain.ObstacleKind
 import com.rensaar.solarlayout.web.CurrentActor
 import com.rensaar.solarlayout.web.ETags
@@ -21,6 +23,7 @@ import org.springframework.core.convert.converter.Converter
 import org.springframework.http.ResponseEntity
 import org.springframework.stereotype.Component
 import org.springframework.web.bind.annotation.RestController
+import com.rensaar.solarlayout.site.adapter.web.api.ObstacleFact as ApiObstacleFact
 import com.rensaar.solarlayout.site.application.AddObstacle as AddObstacleUseCase
 import com.rensaar.solarlayout.site.application.RedrawObstacle as RedrawObstacleUseCase
 
@@ -35,7 +38,11 @@ class SiteObstaclesController(
             types.map { (kind, ways) ->
                 DrawableType(ObstacleType.valueOf(kind.name), ways.map { it.toResponse() })
             }
-        return ResponseEntity.ok(ObstacleTypes(items))
+        val facts =
+            ObstacleFact.entries.map {
+                FactLimits(ApiObstacleFact.valueOf(it.name), it.isRequired, it.lowest?.value, it.lowest?.isAllowed)
+            }
+        return ResponseEntity.ok(ObstacleTypes(items = items, facts = facts))
     }
 
     override fun checkDrawnShape(

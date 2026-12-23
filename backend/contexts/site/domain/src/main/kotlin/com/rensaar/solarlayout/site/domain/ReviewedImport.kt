@@ -3,14 +3,18 @@ package com.rensaar.solarlayout.site.domain
 /**
  * An import as the user reviews it. Of the obstacles added by hand in the
  * revision that it started from, the [import] holds the kept ones and those
- * that the user removed, and [droppedObstacles] says how many are not on the
- * new land (Q88, A83). It is null while there is no plot, and for a draft
- * without a file, which drops none.
+ * that the user removed, and the [droppedObstacles] are those that are not on
+ * the new land (Q88, A83). They are null while there is no plot, and for a
+ * draft without a file, which drops none.
  */
 data class ReviewedImport(
     val import: SiteImport,
-    val droppedObstacles: Int?,
-)
+    val droppedObstacles: Set<LandId>?,
+) {
+    /** What the confirmation does against the [current] revision, with the obstacles that it drops marked as such. */
+    fun changesAgainst(current: SiteRevision): List<Change> =
+        import.changesAgainst(current).map { it.copy(isDropped = it.id in droppedObstacles.orEmpty()) }
+}
 
 /**
  * Finds which obstacles added by hand this import from a file keeps: those
@@ -31,7 +35,7 @@ fun SiteImport.reviewed(rules: SetbackRules): ReviewedImport {
     val shown = (kept + removed).map { it.place }.toSet()
     return ReviewedImport(
         import = copy(shapes = shapes.filter { !isCarriedOver(it) || it.place in shown }),
-        droppedObstacles = plots?.let { others.size - kept.size },
+        droppedObstacles = plots?.let { (others - kept.toSet()).mapNotNull { it.match?.id }.toSet() },
     )
 }
 

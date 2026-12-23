@@ -79,7 +79,7 @@ export interface ChangesBarWords extends SaveBarWords {
 
 /** The groups of what an import changes, in their order. */
 export type ChangeGroupId =
-  "fix" | "corrected" | "added" | "removed" | "unchanged" | "good";
+  "fix" | "corrected" | "added" | "removed" | "dropped" | "unchanged" | "good";
 
 export interface ChangesWords {
   details: { chooseType: string };

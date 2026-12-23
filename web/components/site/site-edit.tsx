@@ -6,7 +6,10 @@ import { Info } from "lucide-react";
 import { ToastViewport } from "@rensaar/ui";
 import type { MapPosition } from "@solarlayout/ui/map-base";
 import { type Adding, EditSite } from "@solarlayout/ui/site/edit-site";
-import type { ShapeFacts } from "@solarlayout/ui/site/shape-details";
+import type {
+  FactLimits,
+  ShapeFacts,
+} from "@solarlayout/ui/site/shape-details";
 import {
   SiteMap,
   type SiteMapHandle,
@@ -98,6 +101,7 @@ export function SiteEdit({
   review,
   revision,
   obstacleTypes,
+  limits,
   startAt,
 }: {
   project: { id: string; name: string };
@@ -106,6 +110,7 @@ export function SiteEdit({
   revision: number;
   /** Each obstacle type with its ways to draw, in the order to list them. */
   obstacleTypes: ObstacleTypeToDraw[];
+  limits: FactLimits;
   /** The plot or obstacle that the person chose on the site, by its place. */
   startAt?: string;
 }) {
@@ -551,6 +556,7 @@ export function SiteEdit({
         selectedId={selectedId}
         onSelect={(id) => leave(() => select(id))}
         types={types}
+        limits={limits}
         adding={adding}
         onAdding={(next) => leave(() => add(next))}
         onRedraw={redraw}

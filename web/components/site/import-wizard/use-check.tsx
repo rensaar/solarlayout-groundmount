@@ -110,7 +110,9 @@ export function useCheck(
   // The row that is open says which shapes could be it.
   const [only] = selected;
   const matching = hasOneScreen
-    ? [...groups.corrected, ...groups.removed].find((it) => idOf(it) === only)
+    ? [...groups.corrected, ...groups.removed, ...groups.dropped].find(
+        (it) => idOf(it) === only,
+      )
     : undefined;
   const land = matching?.id;
   const { id: importId, version } = draft;
@@ -179,9 +181,10 @@ export function useCheck(
       types,
       kept: hasOneScreen ? kept : undefined,
     }));
-  const removed = groups.removed.map((it) =>
-    row(it, kindOf(it, w.land[it.id ?? ""]?.type)),
-  );
+  const gone = (it: SiteChange) =>
+    row(it, kindOf(it, w.land[it.id ?? ""]?.type));
+  const removed = groups.removed.map(gone);
+  const dropped = groups.dropped.map(gone);
   const unchanged = groups.unchanged.map((it) => ({
     ...row(it, kindOf(it)),
     removable: facts[idOf(it)]?.removable,
@@ -214,6 +217,7 @@ export function useCheck(
         ["corrected", corrected],
         ["added", added],
         ["removed", removed],
+        ["dropped", dropped],
         ["unchanged", unchanged],
       ] as const
     ).find(([, rows]) => rows.some((it) => it.id === id))?.[0];
@@ -336,11 +340,7 @@ export function useCheck(
             );
         }}
         removed={removed}
-        leftOut={
-          draft.droppedObstacles
-            ? plural(draft.droppedObstacles, obstacles.byHand.leftOut)
-            : undefined
-        }
+        dropped={dropped}
         unchanged={unchanged}
         onRemove={(id) => {
           const name = unchanged.find((it) => it.id === id)?.name ?? "";
@@ -356,7 +356,9 @@ export function useCheck(
         onSelect={(id) => {
           if (id === undefined) return setSelected([]);
           // Land that this file does not have is somewhere else on the map.
-          const isAway = !hasOneScreen && removed.some((it) => it.id === id);
+          const isAway =
+            !hasOneScreen &&
+            [...removed, ...dropped].some((it) => it.id === id);
           return isAway ? show([id]) : setSelected([id]);
         }}
         match={match}
@@ -396,11 +398,11 @@ function choices(
   const found = closestShapes(candidates, current, CHOICES).map((place) => {
     const id = String(place);
     const shape = w.byId.get(id);
-    // A matched shape has the name of its plot or obstacle, so its number says which it is.
-    const name =
-      place === current
-        ? fill(question.unnamed, { number: place })
-        : nameOf(shape, id);
+    const read = w.facts[id];
+    // A matched shape has the name of its plot or obstacle, so the file's name says which it is.
+    const name = read?.match
+      ? read.nameInFile || fill(question.unnamed, { number: place })
+      : nameOf(shape, id);
     return { id, name, size: shape && sizeOf(shape) };
   });
   return found.map(({ id, name, size }) => ({

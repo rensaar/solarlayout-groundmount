@@ -3485,7 +3485,7 @@ paths:
         - site-obstacles
       summary: List the obstacle types
       description: >-
-        Each obstacle type with its ways to draw, and where the facts of each start. It is the same for every project, so a client reads it once. A shape from a file keeps the form it has: what it can be comes with its factsTaken. Needs site:read.
+        Each obstacle type with its ways to draw, and where the facts of each start, and what a value of each fact may be. It is the same for every project, so a client reads it once. A shape from a file keeps the form it has: what it can be comes with its factsTaken. Needs site:read.
       responses:
         "200":
           description: The obstacle types, in the order to list them.
@@ -3494,6 +3494,32 @@ paths:
               schema:
                 $ref: "#/components/schemas/ObstacleTypes"
               example:
+                facts:
+                  - {
+                      fact: height,
+                      required: true,
+                      lowest: 0,
+                      lowestAllowed: true,
+                    }
+                  - {
+                      fact: canopy-width,
+                      required: true,
+                      lowest: 0,
+                      lowestAllowed: false,
+                    }
+                  - {
+                      fact: line-voltage,
+                      required: false,
+                      lowest: 0,
+                      lowestAllowed: false,
+                    }
+                  - { fact: line-current, required: true }
+                  - {
+                      fact: width,
+                      required: false,
+                      lowest: 0,
+                      lowestAllowed: false,
+                    }
                 items:
                   - type: tree
                     waysToDraw:
@@ -4201,16 +4227,43 @@ components:
     ObstacleTypes:
       type: object
       description: >-
-        The obstacle types, with how each is drawn by hand.
+        The obstacle types, with how each is drawn by hand, and what a value of each fact may be.
       additionalProperties: false
       required:
         - items
+        - facts
       properties:
+        facts:
+          type: array
+          description: Each fact once. What it may be is the same for every type that takes it.
+          items:
+            $ref: "#/components/schemas/FactLimits"
         items:
           type: array
           description: Each type once, in the order to list them.
           items:
             $ref: "#/components/schemas/DrawableType"
+    FactLimits:
+      type: object
+      description: >-
+        What a value of 1 fact may be. A request that breaks it is refused (validation-failed).
+      additionalProperties: false
+      required:
+        - fact
+        - required
+      properties:
+        fact:
+          $ref: "#/components/schemas/ObstacleFact"
+        required:
+          type: boolean
+          description: Whether an obstacle that takes the fact always has a value for it.
+        lowest:
+          type: number
+          format: double
+          description: The lowest value, in the unit of the fact. Absent for a fact that is no number.
+        lowestAllowed:
+          type: boolean
+          description: Whether the value may be the lowest itself. If not, it is above it. Given with lowest.
     DrawableType:
       type: object
       description: >-
@@ -4664,6 +4717,9 @@ components:
         areaAfter:
           description: The area of that plot after the change. Absent while its boundary has an open defect.
           $ref: "./shared.yaml#/components/schemas/Area"
+        dropped:
+          type: boolean
+          description: True for a removed obstacle that was added by hand and is not on the new land (Q88). Absent for any other change.
     SiteChanges:
       type: object
       description: >-
@@ -5495,6 +5551,9 @@ components:
         name:
           type: string
           description: Its name.
+        nameInFile:
+          type: string
+          description: The name that the file gives a matched shape, which has the name of its plot or obstacle. Absent for a shape that is not matched, and when the file gives it none.
         folder:
           type: array
           description: The folders it lies in, from the outermost.

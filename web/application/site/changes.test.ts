@@ -33,6 +33,18 @@ describe("what an import changes, in groups", () => {
     expect(added.map((it) => it.place)).toEqual([4, 1]);
     expect(removed.map((it) => it.id)).toEqual(["plot_1"]);
   });
+
+  it("tells what the new file no longer has from what was added by hand", () => {
+    const { removed, dropped } = changeGroups(
+      [
+        change({ kind: "removed", id: "obs_1", dropped: true }),
+        change({ kind: "removed", id: "obs_2" }),
+      ],
+      NOTHING,
+    );
+    expect(removed.map((it) => it.id)).toEqual(["obs_2"]);
+    expect(dropped.map((it) => it.id)).toEqual(["obs_1"]);
+  });
 });
 
 describe("the shapes to choose a plot or obstacle from", () => {

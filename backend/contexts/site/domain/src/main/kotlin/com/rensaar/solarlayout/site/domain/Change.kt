@@ -21,4 +21,6 @@ data class Change(
     val corrected: Set<Correction> = emptySet(),
     val areaBefore: Area? = null,
     val areaAfter: Area? = null,
+    /** Whether it is an obstacle added by hand that is not on the new land (Q88). Only a [ReviewedImport] knows. */
+    val isDropped: Boolean = false,
 )
