@@ -134,7 +134,7 @@ Press the plot. **Matched with** offers its joined shape first, then **Plot 1**,
 
 ### Something to fix
 
-When a boundary in the new file is open or crosses itself, **To fix** comes first, and is open. Its row opens the question that puts it right, as in steps 8 and 9, and the answer leads back to the changes.
+When a boundary in the new file is open or crosses itself, **To fix** comes first, and is open. Its row opens the question that puts it right, as in steps 8 and 9, and the answer leads back to the changes. Until then **Save** is off, and the bar says **1 shape needs to be fixed.** An area that is left out no longer stops it.
 
 ## 12. On a phone
 
