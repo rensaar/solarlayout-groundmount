@@ -29,6 +29,7 @@ Site records the land available to a project: its plots and the obstacles on the
 | [043](../../adr/043-one-change-in-progress-per-project.md)               | A project has at most 1 change in progress, in Site and in each context with a draft                                               |
 | [046](../../adr/046-archive-then-delete-a-project.md)                    | A site records no state for archiving, and follows its project. Amends 040.                                                        |
 | [049](../../adr/049-a-site-can-be-removed.md)                            | A site can be removed, and its record is kept. Amends 039, 040 and 043.                                                            |
+| [053](../../adr/053-the-import-takes-clear-matches.md)                   | The import takes each clear match, and the user can change it. Amends 039.                                                         |
 | [041](../../adr/041-site-geometry-in-wgs84-measured-on-a-local-plane.md) | How shapes are stored and measured                                                                                                 |
 | [037](../../adr/037-detailed-design-before-pre-bid-estimation.md)        | Detailed Design before Pre-bid Estimation                                                                                          |
 | [038](../../adr/038-site-import-takes-kml-and-kmz-first.md)              | KML and KMZ first                                                                                                                  |

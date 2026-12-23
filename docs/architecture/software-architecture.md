@@ -487,6 +487,7 @@ The first 20 decisions, and ADR 050, which binds all later work. Each is an ADR 
 | 020 | Local-first build in 10 phases; 1 verify command enforced by a pre-push hook; CI, infrastructure and deployment last                        | CI and cloud environments from day one                |
 | 050 | [Time and memory have limits that every algorithm keeps](../adr/050-time-and-memory-have-limits.md): growth of n log n, 1 GB of heap        | A guide only; tests of speed at the largest size      |
 | 052 | [Calls and database reads stay fixed as a site grows](../adr/052-calls-and-database-reads-stay-fixed.md)                                    | Tests of speed in containers with small limits        |
+| 053 | [The import takes each clear match, and the user can change it](../adr/053-the-import-takes-clear-matches.md)                               | A question for each match; only identical shapes      |
 
 ## Deferred decisions and open items
 

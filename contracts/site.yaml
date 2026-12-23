@@ -4377,14 +4377,6 @@ components:
       pattern: ^(plot|obs)_[0-7][0-9a-hjkmnp-tv-z]{25}$
       examples:
         - plot_01kc7v2m3n4p5q6r7s8t9v0w1z
-    MatchState:
-      type: string
-      description: >-
-        How sure a match is. An identical shape matched by itself; a proposed match waits for the user's answer; a confirmed match is the user's answer.
-      enum:
-        - identical
-        - proposed
-        - confirmed
     Match:
       type: object
       description: >-
@@ -4392,28 +4384,15 @@ components:
       additionalProperties: false
       required:
         - id
-        - state
       properties:
         id:
           $ref: "#/components/schemas/LandId"
-        state:
-          $ref: "#/components/schemas/MatchState"
         overlap:
           $ref: "#/components/schemas/OverlapFraction"
         distance:
           description: >-
             For an obstacle that is a line or a point, how far the shape lies from it, in metres: between 2 lines, the largest distance (Q39). Absent for a plot or obstacle that is an area, which has the overlap instead.
           $ref: "./shared.yaml#/components/schemas/Length"
-        ifNew:
-          $ref: "#/components/schemas/IfNew"
-    IfNew:
-      type: string
-      description: >-
-        What happens to the plot or obstacle that the site has now when the user says that the shape is not it, but a new one. It is removed, or, when it is an obstacle added by hand, it is kept when it is on the new land and dropped when it is not (Q88). One that the user removed stays removed. Worked out again when the plots change. Present only for a match that waits for an answer, and absent while the draft has no plot.
-      enum:
-        - removed
-        - kept
-        - dropped
     OverlapFraction:
       type: number
       format: double
@@ -6023,7 +6002,6 @@ components:
       enum:
         - open-defect
         - no-type
-        - unanswered-match
         - no-plot
         - out-of-date
     Blocker:
@@ -6048,6 +6026,7 @@ components:
         unmarked: a shape outside each plot that nobody has marked, which is left out.
         inside-plot: a shape inside a plot that nobody has marked, which is left out. It is not counted as unmarked too. 1 point alone inside a plot has neither notice.
         split-plot: an unmarked piece of a plot that the new file splits; its land is lost unless the user marks it.
+        beside-plot: an unmarked area that touches a matched plot. The import did not add it, because the matched plots cover less than half of the land that they make up together (A117). It is counted as unmarked too.
         line-to-check: a transmission line whose voltage is not known, or is above the highest in the default setbacks.
         joined-plot: a plot joined from points that the user has not accepted, which is left out.
         removed: a plot or obstacle of the current revision that the confirmation removes, as the new file has no shape for it or its shape was picked for another. It has no shape in the draft: the changes list takes kind=removed to show them.
@@ -6055,6 +6034,7 @@ components:
         - unmarked
         - inside-plot
         - split-plot
+        - beside-plot
         - line-to-check
         - joined-plot
         - removed
