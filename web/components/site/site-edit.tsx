@@ -521,6 +521,7 @@ export function SiteEdit({
         onChange={describe}
         onRemove={(id) => {
           setSelectedId(undefined);
+          setAskedId(undefined);
           move(id, removeObstacle, () => setRemovedId(id));
         }}
         onBringBack={(id) => move(id, bringBackObstacle)}

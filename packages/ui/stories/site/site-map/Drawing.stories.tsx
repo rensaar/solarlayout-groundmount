@@ -432,6 +432,37 @@ export const OnAPhone = meta.story({
   },
 });
 
+/** On a tablet held sideways "Place here" is at the right end, so that a second tap is on it again whichever others came or went. */
+export const OnASidewaysTablet = meta.story({
+  args: {
+    drawing: { ...drawing, corners: [] },
+    message: message(draw.area.firstAtCross),
+  },
+  play: async ({ canvasElement }) => {
+    const { c, map, isDrawn } = await readMap(canvasElement);
+    await isDrawn();
+    await drag(map, [0.3, 0.3], [0.3, 0.3], { pointerType: "touch" });
+    const placeHere = c.getByRole("button", { name: draw.place });
+    const before = placeOf(placeHere);
+    // The map moves under the cross between them.
+    for (const key of ["ArrowRight", "ArrowDown", "ArrowLeft"]) {
+      await userEvent.click(placeHere);
+      await expect(placeOf(placeHere)).toEqual(before);
+      map.focus();
+      await userEvent.keyboard(`{${key}}`);
+    }
+    await expect(
+      c.getByRole("button", { name: draw.area.finish }),
+    ).toBeVisible();
+    // The keyboard goes from it along the row.
+    placeHere.focus();
+    await userEvent.tab();
+    await expect(
+      c.getByRole("button", { name: draw.area.finish }),
+    ).toHaveFocus();
+  },
+});
+
 /**
  * A phone's map that is too short for + and − beside a message has them again
  * once it is closed, and always while a person draws.

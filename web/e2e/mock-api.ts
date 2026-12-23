@@ -188,6 +188,7 @@ function editFacts({ removed, added }: Edit) {
   const drawn = added.map(({ place, type }, i) => ({
     ...changed.shapes[0],
     place,
+    ...(removed.has(place) && { mark: "left-out" }),
     name: `Tree ${String(i + 1)}`,
     ...(type === "transmission-line" && {
       name: "Line 1",

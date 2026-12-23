@@ -964,6 +964,20 @@ test("a transmission line that was drawn asks for its voltage", async ({
   await expectAccessible(page);
   await button(edit.add.another).click();
   await expect(button(shape.type["transmission-line"])).toBeVisible();
+
+  // Removing it ends the question, and says so.
+  await button(edit.all).click();
+  await button(edit.add.another).click();
+  await button(shape.type["transmission-line"]).press("Enter");
+  await button(edit.draw.place).waitFor();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await button(edit.draw.line.finish).click();
+  await page.getByRole("button", { name: edit.remove, exact: true }).click();
+  await expect(
+    page.getByText(fill(edit.removedMessage, { name: "Line 1" })),
+  ).toBeVisible();
 });
 
 test("Edit site fits the width @layout", async ({ page }) => {

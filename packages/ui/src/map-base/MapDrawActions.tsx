@@ -19,18 +19,24 @@ export interface MapDrawActionsProps extends Omit<
   primary?: MapDrawAction;
   /** The others, such as Remove last corner. */
   others: readonly MapDrawAction[];
+  /**
+   * The primary button is pressed again and again, such as Place here, so it
+   * keeps its place while others come and go: the row then runs from the right.
+   */
+  repeats?: boolean;
 }
 
 /**
  * The buttons for what is being drawn, at the map's foot: where thumbs are,
  * and clear of the cross at its centre. As others come, the last one stays where
- * it is. On a narrow map the first one does, and a second row goes above it. It
- * goes straight into the map's own element.
+ * it is, or the primary one when it repeats. On a narrow map the first one does,
+ * and a second row goes above it. It goes straight into the map's own element.
  */
 export function MapDrawActions({
   label,
   primary,
   others,
+  repeats = false,
   className,
   ...props
 }: MapDrawActionsProps) {
@@ -43,6 +49,7 @@ export function MapDrawActions({
         aria-label={label}
         className={cn(
           "pointer-events-auto flex flex-wrap gap-1 rounded-md p-1 font-sans glass-chrome @max-tablet/map:mr-touch @max-tablet/map:flex-wrap-reverse",
+          repeats && "flex-row-reverse @max-tablet/map:flex-row",
           className,
         )}
         {...props}
