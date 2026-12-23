@@ -14,6 +14,11 @@ const viewports = {
     styles: { width: "768px", height: "1024px" },
     type: "tablet",
   },
+  sidewaysTablet: {
+    name: "Map on a sideways tablet 704",
+    styles: { width: "704px", height: "704px" },
+    type: "tablet",
+  },
   desktop: {
     name: "Desktop 1280",
     styles: { width: "1280px", height: "900px" },

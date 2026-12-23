@@ -17,7 +17,7 @@ import {
   type SiteMapProps,
 } from "../../../src/site/site-map";
 import preview from "../../../.storybook/preview";
-import { atMobile } from "../../viewports";
+import { atMobile, atSidewaysTablet } from "../../viewports";
 import { words } from "../../words";
 import { drag, named, readMap } from "./map-play";
 import { at, PLOT_2, SITE } from "./site-demo";
@@ -434,6 +434,7 @@ export const OnAPhone = meta.story({
 
 /** On a tablet held sideways "Place here" is at the right end, so that a second tap is on it again whichever others came or went. */
 export const OnASidewaysTablet = meta.story({
+  globals: atSidewaysTablet,
   args: {
     drawing: { ...drawing, corners: [] },
     message: message(draw.area.firstAtCross),

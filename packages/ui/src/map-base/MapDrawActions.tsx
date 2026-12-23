@@ -21,7 +21,8 @@ export interface MapDrawActionsProps extends Omit<
   others: readonly MapDrawAction[];
   /**
    * The primary button is pressed again and again, such as Place here, so it
-   * keeps its place while others come and go: the row then runs from the right.
+   * keeps its place while others come and go: the row then runs from the right,
+   * and a second row goes above it.
    */
   repeats?: boolean;
 }
@@ -49,7 +50,8 @@ export function MapDrawActions({
         aria-label={label}
         className={cn(
           "pointer-events-auto flex flex-wrap gap-1 rounded-md p-1 font-sans glass-chrome @max-tablet/map:mr-touch @max-tablet/map:flex-wrap-reverse",
-          repeats && "flex-row-reverse @max-tablet/map:flex-row",
+          repeats &&
+            "flex-row-reverse flex-wrap-reverse @max-tablet/map:flex-row",
           className,
         )}
         {...props}
