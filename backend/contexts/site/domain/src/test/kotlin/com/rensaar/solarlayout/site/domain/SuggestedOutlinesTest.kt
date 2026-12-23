@@ -2,8 +2,10 @@ package com.rensaar.solarlayout.site.domain
 
 import com.rensaar.solarlayout.site.domain.Drawn.corners
 import com.rensaar.solarlayout.site.domain.Drawn.draft
+import com.rensaar.solarlayout.site.domain.Drawn.land
 import com.rensaar.solarlayout.site.domain.Drawn.line
 import com.rensaar.solarlayout.site.domain.Drawn.names
+import com.rensaar.solarlayout.site.domain.Drawn.newSite
 import com.rensaar.solarlayout.site.domain.Drawn.now
 import com.rensaar.solarlayout.site.domain.Drawn.path
 import com.rensaar.solarlayout.site.domain.Drawn.point
@@ -343,6 +345,22 @@ class SuggestedOutlinesTest {
         val draft = draft(*SampleFiles.areas("Budharmora.kmz").toTypedArray())
 
         draft.shapeOf(draft.suggestedOutlines.single()).holes.shouldBeEmpty()
+    }
+
+    @Test
+    fun `the outer edge of a site with 1 plot is as long as the boundary of that plot (Q37)`() {
+        listOf("Budharmora.kmz", "KORETI.kml", "Bellary.kmz").forEach { file ->
+            val draft = draft(*SampleFiles.areas(file).toTypedArray())
+            draft.suggestedOutlines.forEach { outline ->
+                val revision = newSite(land(draft.shapeOf(outline))).revision
+
+                revision.perimeter.metres shouldBe (
+                    revision.plots
+                        .single()
+                        .perimeter.metres plusOrMinus 0.1
+                )
+            }
+        }
     }
 
     private fun SiteImport.matches() = outlineMatches(siteOf1).mapKeys { it.key.places }
