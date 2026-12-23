@@ -30,8 +30,18 @@ internal class Land(
     /** The land inside the plots, without holes. Land that plots share counts once. */
     val area get() = Area(together.area)
 
-    /** The length of the outer edge. */
-    val perimeter get() = Length(pieces.sumOf { it.exteriorRing.length })
+    /**
+     * The length of the outer edge. The cuts of [joined] can leave slivers,
+     * which have an edge but no land. So each slot is cut a little wide here,
+     * and the plots laid over it. [joined] itself keeps its corners, because
+     * a later import knows an unchanged outline by them (A106).
+     */
+    val perimeter: Length
+        get() {
+            val cut = union(slots.map { it.grown(OVERLAP, MITRED) })
+            val edge = union(listOf(filled.without(cut), together))
+            return Length(polygonsIn(edge).sumOf { it.exteriorRing.length })
+        }
 
     /** The land as the outer edge joins it: each piece further than 1 m from the others apart, with its holes. */
     val pieces: List<Polygon> get() = polygonsIn(joined)
@@ -55,14 +65,13 @@ internal class Land(
      * is the outer edge. Widening and narrowing again fills them, and also
      * narrow slots inside 1 plot, which are then cut out again.
      */
-    private val joined: Geometry by lazy {
-        val filled = union(listOf(together.grown(JOIN / 2, MITRED).grown(-JOIN / 2, MITRED), together))
-        val slots =
-            polygonsIn(
-                filled.without(together),
-            ).filterNot(::isBetweenPlots)
-        filled.without(union(slots))
+    private val joined: Geometry by lazy { filled.without(union(slots)) }
+
+    private val filled: Geometry by lazy {
+        union(listOf(together.grown(JOIN / 2, MITRED).grown(-JOIN / 2, MITRED), together))
     }
+
+    private val slots: List<Polygon> by lazy { polygonsIn(filled.without(together)).filterNot(::isBetweenPlots) }
 
     private fun isBetweenPlots(gap: Polygon) = plots.count { it.isWithinDistance(gap, TOUCH) } > 1
 
@@ -72,6 +81,9 @@ internal class Land(
 
         /** Edges this close touch, in metres: far above rounding, far below the land data. */
         const val TOUCH = 0.001
+
+        /** How much wider a slot is cut to measure the edge, in metres: above rounding, and too little to change it. */
+        const val OVERLAP = 0.00001
 
         /** Corners stay sharp, so that widening and narrowing again gives the same outline. */
         val MITRED =
