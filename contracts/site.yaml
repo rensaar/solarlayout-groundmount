@@ -1071,7 +1071,7 @@ paths:
         - site-imports
       summary: List the shapes that may be a plot or obstacle
       description: >-
-        The draft's shapes that may be a plot or obstacle of the revision that the import started from, whether or not 1 is matched with it. An area is matched by the import only when it covers at least half of the plot or obstacle, or is the largest piece of a plot whose pieces cover at least half of it together (Q65, Q67). For an area, the shapes that share more than 1 m² of land with it, each with how much of it they cover, largest first. For an obstacle that is a line or a point, the shapes of the same kind within 10 m, each with its distance, nearest first; between 2 lines, the largest distance counts (Q39). The user chooses 1 of them with confirm-match. Every other shape of the draft is listed apart, with why it cannot be chosen (A38). A plot or obstacle that the revision does not have is not found. Needs site:read.
+        The draft's shapes that may be a plot or obstacle of the revision that the import started from, whether or not 1 is matched with it. An area is matched by the import only when it covers at least half of the plot or obstacle, or is the largest piece of a plot whose pieces cover at least half of it together (Q65, Q67). Of several, the likeliest is matched (A106). For an area, the shapes that share more than 1 m² of land with it, each with how much of it they cover, largest first. For an obstacle that is a line or a point, the shapes of the same kind within 10 m, each with its distance, nearest first; between 2 lines, the largest distance counts (Q39). The user chooses 1 of them with confirm-match. Every other shape of the draft is listed apart, with why it cannot be chosen (A38). A plot or obstacle that the revision does not have is not found. Needs site:read.
       responses:
         "200":
           description: The shapes to choose from.
@@ -4379,9 +4379,8 @@ components:
         - plot_01kc7v2m3n4p5q6r7s8t9v0w1z
     MatchState:
       type: string
-      deprecated: true
       description: >-
-        Goes with the build of A106: no match waits for an answer, and the changes say whether a plot or obstacle is corrected. Until then: an identical shape matched by itself; a proposed match waits for the user's answer; a confirmed match is the user's answer.
+        How sure a match is. An identical shape matched by itself; a proposed match waits for the user's answer; a confirmed match is the user's answer.
       enum:
         - identical
         - proposed
@@ -4409,9 +4408,8 @@ components:
           $ref: "#/components/schemas/IfNew"
     IfNew:
       type: string
-      deprecated: true
       description: >-
-        Goes with the build of A106: the user changes a match, sees the result and can undo it. Until then: what happens to the plot or obstacle that the site has now when the user says that the shape is not it, but a new one. It is removed, or, when it is an obstacle added by hand, it is kept when it is on the new land and dropped when it is not (Q88). One that the user removed stays removed. Worked out again when the plots change. Present only for a match that waits for an answer, and absent while the draft has no plot.
+        What happens to the plot or obstacle that the site has now when the user says that the shape is not it, but a new one. It is removed, or, when it is an obstacle added by hand, it is kept when it is on the new land and dropped when it is not (Q88). One that the user removed stays removed. Worked out again when the plots change. Present only for a match that waits for an answer, and absent while the draft has no plot.
       enum:
         - removed
         - kept
@@ -6021,8 +6019,7 @@ components:
             $ref: "#/components/schemas/ObstacleId"
     ProblemKind:
       type: string
-      description: >-
-        Why a draft cannot be confirmed yet. The value unanswered-match goes with the build of A106, because no match waits for an answer.
+      description: Why a draft cannot be confirmed yet.
       enum:
         - open-defect
         - no-type
