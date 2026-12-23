@@ -7,6 +7,7 @@ import { formatCount } from "../../lib/count";
 import { fill } from "../../lib/words";
 import type { SiteShape } from "../site-map";
 import { sizeGiven } from "../site-map/describe";
+import { OBSTACLES } from "../site-map/map-icons";
 import type { EditSiteWords } from "./words";
 
 /** Names a row in the page, for the focus to find it. */
@@ -47,6 +48,25 @@ export function Items({
   );
 }
 
+/** The facts that an added obstacle got, or without any its type. */
+function gotOf(
+  { height, canopyWidth, obstacleType }: SiteShape,
+  words: EditSiteWords,
+) {
+  const { facts } = words.edit.add;
+  const got = [
+    ...(height === undefined
+      ? []
+      : [fill(facts.height, { value: String(height) })]),
+    ...(canopyWidth === undefined
+      ? []
+      : [fill(facts.canopyWidth, { value: String(canopyWidth) })]),
+  ];
+  return got.length > 0
+    ? got.join(facts.separator)
+    : obstacleType && words.shape.type[obstacleType];
+}
+
 /**
  * A plot or an obstacle in the list, to open, with what can be done to it at
  * once. It draws again only when it changes: a site can have thousands.
@@ -54,6 +74,7 @@ export function Items({
 export const SiteItem = memo(function SiteItem({
   shape,
   removed = false,
+  added = false,
   onSelect,
   onRemove,
   onBringBack,
@@ -61,6 +82,8 @@ export const SiteItem = memo(function SiteItem({
 }: {
   shape: SiteShape;
   removed?: boolean;
+  /** This edit added it. */
+  added?: boolean;
   onSelect: (id: string) => void;
   onRemove: (id: string) => void;
   onBringBack: (id: string) => void;
@@ -71,7 +94,9 @@ export const SiteItem = memo(function SiteItem({
   const what =
     use === "plot"
       ? words.shape.use.plot
-      : obstacleType && words.shape.type[obstacleType];
+      : added
+        ? gotOf(shape, words)
+        : obstacleType && words.shape.type[obstacleType];
   return (
     <li
       data-row={id}
@@ -85,6 +110,9 @@ export const SiteItem = memo(function SiteItem({
         }}
         className="flex min-h-touch min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-sm text-left hover:bg-state-hover focus-visible:focus-inside"
       >
+        {added && obstacleType ? (
+          <Icon icon={OBSTACLES[obstacleType].icon} className="text-muted" />
+        ) : null}
         <span className="min-w-0 flex-1">
           <span className="block truncate text-md text-strong">{name}</span>{" "}
           {what ? (

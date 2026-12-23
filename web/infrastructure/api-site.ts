@@ -14,6 +14,7 @@ import type {
   DraftFacts,
   MatchCandidate,
   NotCandidate,
+  ObstacleTypeToDraw,
   ShapeGeometry,
   Site,
   SiteImport,
@@ -268,6 +269,21 @@ export function apiSite(client: ApiClient): SiteBackend {
         { params: atPlace(draft, place), body: { name, obstacle } },
       );
       return reviewOutcome(answer);
+    },
+
+    async obstacleTypes() {
+      const { data, error, response } = await api.GET("/v1/obstacle-types");
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data.items as ObstacleTypeToDraw[];
+    },
+
+    async addObstacle(draft, type, geometry) {
+      const answer = await api.POST("/v1/site-imports/{importId}/obstacles", {
+        params: ifMatch(draft),
+        body: { type, geometry },
+      });
+      const outcome = reviewOutcome({ ...answer, data: answer.data?.import });
+      return outcome.ok ? { ...outcome, place: answer.data?.place } : outcome;
     },
 
     async removeObstacle(draft, place) {

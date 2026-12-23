@@ -1,5 +1,6 @@
 import type {
   EditTarget,
+  Geometry,
   Mark,
   ObstacleDescription,
   ObstacleType,
@@ -140,6 +141,15 @@ export async function describe(
   obstacle?: ObstacleDescription,
 ) {
   return site.describe(draft, place, name, obstacle);
+}
+
+export async function addObstacle(
+  site: SiteBackend,
+  draft: DraftRef,
+  type: ObstacleType,
+  geometry: Geometry,
+) {
+  return site.addObstacle(draft, type, geometry);
 }
 
 export async function removeObstacle(

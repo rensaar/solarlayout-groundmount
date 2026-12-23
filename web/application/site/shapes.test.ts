@@ -133,6 +133,18 @@ describe("a draft's shapes on the map", () => {
     expect(obstacle).toMatchObject({ id: "3", geometry: closed });
   });
 
+  it("say which obstacle added by hand is not on the current site yet", () => {
+    const byHand = { mark: "obstacle", origin: "by-hand" } as const;
+    const [added, before] = draftShapes(
+      [
+        feature(1, byHand),
+        feature(2, { ...byHand, match: { id: "obs_1", state: "identical" } }),
+      ],
+      [],
+    );
+    expect([added?.change, before?.change]).toEqual(["added", undefined]);
+  });
+
   it("ask to check what the API says is missing, and nothing else", () => {
     const shapes = draftShapes(
       [

@@ -43,7 +43,8 @@ export function useReview({ now: first, geometry }: Review) {
   /**
    * Brings the page to what a change made of the draft. [changed] is the
    * import that the change answered with, if it did. When that says what is
-   * different from the facts that the page has, nothing is read.
+   * different from the facts that the page has, nothing is read. It answers
+   * with the draft that the page then has.
    */
   const reread = useCallback(
     async (changed?: SiteImport) => {
@@ -51,6 +52,7 @@ export function useReview({ now: first, geometry }: Review) {
         lastSeen.set(id, read.import.version);
         latest.current = read;
         startTransition(() => setNow(read));
+        return read.import;
       };
       if (changed?.state === "draft") {
         const facts = factsAfter(latest.current.facts, changed);
@@ -65,11 +67,14 @@ export function useReview({ now: first, geometry }: Review) {
           suggestion: steps,
         },
       });
-      if (!next) return;
+      if (!next) return undefined;
       const current = changed ?? next.import;
       // A draft that closed meanwhile has no review: the page sends the person on.
-      if (current?.state !== "draft") return router.refresh();
-      show({ ...next, import: current });
+      if (current?.state !== "draft") {
+        router.refresh();
+        return undefined;
+      }
+      return show({ ...next, import: current });
     },
     [id, compares, steps, router],
   );

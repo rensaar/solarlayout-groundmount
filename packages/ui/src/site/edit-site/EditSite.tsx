@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Trash2 } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import { Button, cn, Icon } from "@rensaar/ui";
 import { useMergedRefs } from "../../lib/refs";
 import { fill, plural } from "../../lib/words";
@@ -17,9 +17,10 @@ import { useReviewSize } from "../review-layout/use-review-size";
 import { NameField } from "../shape-details/NameField";
 import type { ShapeFacts } from "../shape-details/obstacle-facts";
 import { ObstacleFacts } from "../shape-details/ObstacleFacts";
-import type { SiteShape } from "../site-map";
+import type { ObstacleType, SiteShape } from "../site-map";
 import { RecordFacts } from "../site-summary/RecordFacts";
 import { RecordHead } from "../site-summary/RecordHead";
+import { AddButton, type Adding, ChooseType, DrawnType } from "./AddObstacle";
 import { EditSiteBar, type EditSiteBarProps } from "./EditSiteBar";
 import { Items, rowOf, SiteItem } from "./SiteItems";
 
@@ -44,6 +45,15 @@ export interface EditSiteProps
   onChange: (facts: ShapeFacts) => void;
   onRemove: (id: string) => void;
   onBringBack: (id: string) => void;
+  /** What the person can draw, in the order to list it. Without any, nothing can be added. */
+  types?: readonly ObstacleType[];
+  /**
+   * An obstacle is being added. Once it has a type the map draws it, and on a
+   * phone the map then has the list's height too.
+   */
+  adding?: Adding;
+  /** The person begins to add, chooses a type, or with undefined goes back. */
+  onAdding?: (adding: Adding | undefined) => void;
   /** How many plots and obstacles the change adds, removes or corrects: the API's count. */
   changes: number;
   /** The number of the revision that saving makes. */
@@ -77,6 +87,9 @@ export function EditSite({
   onChange,
   onRemove,
   onBringBack,
+  types = [],
+  adding,
+  onAdding,
   changes,
   nextRevision,
   onSave,
@@ -90,15 +103,23 @@ export function EditSite({
   const root = useRef<HTMLDivElement>(null);
   const merged = useMergedRefs(root, ref);
   const size = useReviewSize(root);
-  const { panel, list: onSiteList } = useSteadyList();
   const back = useRef<HTMLButtonElement>(null);
   const { edit } = words;
   const removed = shapes.filter((shape) => shape.use === "left-out");
+  const obstacles = shapes.filter((shape) => shape.use === "obstacle");
+  const isAdded = (shape: SiteShape) => shape.change === "added";
+  const added = obstacles.filter(isAdded);
   const onSite = [
-    ...shapes.filter((shape) => shape.use === "obstacle"),
+    ...obstacles.filter((shape) => !isAdded(shape)),
     ...shapes.filter((shape) => shape.use === "plot"),
   ];
+  const { panel, list: onSiteList, onScroll } = useSteadyList(added.length);
   const selected = shapes.find((shape) => shape.id === selectedId);
+  const drawing = adding?.type;
+  const choosing = adding !== undefined && drawing === undefined;
+  /** A choice has the list's place, and on a phone a drawing has its height. */
+  const isListAway =
+    !selected && (choosing || (drawing !== undefined && size === "phone"));
 
   /** Where the focus goes once the button that had it is gone. */
   const next = useRef<Next>(undefined);
@@ -132,6 +153,19 @@ export function EditSite({
       target?.focus();
     }
   });
+
+  // The button that was pressed goes with the step that it ends.
+  const add = useRef<HTMLButtonElement>(null);
+  const firstType = useRef<HTMLButtonElement>(null);
+  const step = choosing ? "choose" : drawing ? "draw" : "list";
+  const lastStep = useRef(step);
+  useEffect(() => {
+    if (lastStep.current === step) return;
+    lastStep.current = step;
+    if (document.activeElement !== document.body) return;
+    if (step === "list") add.current?.focus();
+    else if (step === "choose") firstType.current?.focus();
+  }, [step]);
 
   const open = (id: string) => {
     next.current = { id, part: "back" };
@@ -191,14 +225,81 @@ export function EditSite({
         <p role="status" className="sr-only">
           {pending ? words.wizard.working : ""}
         </p>
-        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-5 @tablet/review:grid-cols-review-summary @tablet/review:grid-rows-1">
-          <div className="row-span-3 row-start-3 flex min-h-0 min-w-0 flex-col border-t border-default bg-surface @tablet/review:row-span-1 @tablet/review:row-start-1 @tablet/review:border-t-0 @tablet/review:border-r">
+        <div className="flex min-h-0 flex-1 flex-col @tablet/review:grid @tablet/review:grid-cols-review-summary @tablet/review:grid-rows-1">
+          <div
+            className={cn(
+              "order-last flex min-h-0 min-w-0 flex-col border-t border-default bg-surface @tablet/review:order-none @tablet/review:border-t-0 @tablet/review:border-r",
+              // On a phone only the foot of the panel stays under a drawing.
+              drawing ? "flex-none" : "flex-3",
+            )}
+          >
+            {selected ? null : choosing ? (
+              <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="-ml-2 justify-self-start"
+                  onClick={() => {
+                    onAdding?.(undefined);
+                  }}
+                >
+                  <Icon icon={ArrowLeft} />
+                  {edit.all}
+                </Button>
+                <ChooseType
+                  ref={firstType}
+                  types={types}
+                  onChoose={(type) => {
+                    onAdding?.({ type });
+                  }}
+                  words={words}
+                />
+              </div>
+            ) : drawing || types.length > 0 ? (
+              <div
+                className={cn(
+                  "grid shrink-0 gap-4 border-b border-default p-4",
+                  drawing && "@max-tablet/review:hidden",
+                )}
+              >
+                {drawing && added.length === 0 ? null : (
+                  <AddButton
+                    ref={add}
+                    another={added.length > 0}
+                    onClick={() => {
+                      onAdding?.({});
+                    }}
+                    words={edit}
+                  />
+                )}
+                {drawing ? (
+                  <DrawnType
+                    type={drawing}
+                    types={types}
+                    another={added.length > 0}
+                    onChange={(type) => {
+                      onAdding?.({ type });
+                    }}
+                    words={words}
+                  />
+                ) : null}
+              </div>
+            ) : null}
             <div
               ref={panel}
               key={selected ? "one" : "all"}
-              className="min-h-0 flex-1 overflow-y-auto text-md text-default"
-              // `useSteadyList` does this, also where the browser does not.
-              style={{ overflowAnchor: "none" }}
+              onScroll={onScroll}
+              className={cn(
+                "min-h-0 overflow-y-auto text-md text-default",
+                isListAway ? "h-0 flex-none" : "flex-1",
+              )}
+              style={{
+                // `useSteadyList` does this, also where the browser does not.
+                overflowAnchor: "none",
+                // The browser keeps the layout of the rows, which takes it
+                // over half a second to make for the largest site.
+                contentVisibility: isListAway ? "hidden" : undefined,
+              }}
             >
               {selected ? (
                 <Selected
@@ -220,6 +321,19 @@ export function EditSite({
                 />
               ) : (
                 <>
+                  {added.length > 0 ? (
+                    <Items title={edit.add.added} count={added.length}>
+                      {added.map((shape) => (
+                        <SiteItem
+                          key={shape.id}
+                          added
+                          shape={shape}
+                          words={words}
+                          {...handlers}
+                        />
+                      ))}
+                    </Items>
+                  ) : null}
                   {removed.length > 0 ? (
                     <Items title={edit.removed} count={removed.length}>
                       {removed.map((shape) => (
@@ -267,7 +381,12 @@ export function EditSite({
               </Button>
             </div>
           </div>
-          <div className="relative row-span-2 row-start-1 min-h-0 min-w-0 *:min-h-0 @tablet/review:col-start-2 @tablet/review:row-span-1">
+          <div
+            className={cn(
+              "relative min-h-0 min-w-0 *:min-h-0",
+              drawing ? "flex-1" : "flex-2",
+            )}
+          >
             {map}
           </div>
         </div>
@@ -291,26 +410,46 @@ type Next =
 /**
  * For a panel that scrolls: keeps the list where it is on the screen when
  * what is above it grows, and when what is above it changes out of sight.
+ * What was `added` comes above it in sight of someone at the top. While the
+ * panel is hidden its place is kept, for when it is back.
  */
-function useSteadyList() {
+function useSteadyList(added: number) {
   const panel = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLElement>(null);
   const last = useRef<number>(undefined);
+  const lastAdded = useRef(added);
+  const place = useRef(0);
+  const away = useRef(false);
   useLayoutEffect(() => {
+    if (panel.current && list.current && panel.current.clientHeight === 0) {
+      away.current = true;
+      return;
+    }
     const was = last.current;
+    const more = added > lastAdded.current;
     last.current = undefined;
-    if (!panel.current || !list.current) return;
+    lastAdded.current = added;
+    if (!panel.current || !list.current) {
+      away.current = false;
+      return;
+    }
+    // Not every browser keeps it.
+    if (away.current) panel.current.scrollTop = place.current;
+    away.current = false;
     const { scrollTop } = panel.current;
     const top =
       list.current.getBoundingClientRect().top -
       panel.current.getBoundingClientRect().top +
       scrollTop;
     last.current = top;
-    if (was === undefined || top === was) return;
+    if (was === undefined || top === was || (more && scrollTop === 0)) return;
     if (top > was || was < scrollTop)
       panel.current.scrollBy({ top: top - was, behavior: "instant" });
   });
-  return { panel, list };
+  const onScroll = () => {
+    if (panel.current && !away.current) place.current = panel.current.scrollTop;
+  };
+  return { panel, list, onScroll };
 }
 
 interface RowHandlers {

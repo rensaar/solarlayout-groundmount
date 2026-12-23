@@ -26,6 +26,7 @@ import {
 import {
   acceptObstaclesSchema,
   acceptSchema,
+  addSchema,
   candidatesSchema,
   describeSchema,
   draftSchema,
@@ -128,6 +129,8 @@ export type ReviewStep =
       import: SiteImport;
       /** After marking: the shapes that could not take the mark, by cause. */
       passedOver?: PassedOver[];
+      /** After adding an obstacle: its place in the draft. */
+      place?: number;
     }
   | { ok: false; message: string }
   | { ok: false; blockers: Readiness["blockers"] };
@@ -141,6 +144,7 @@ function stepOf(
       ok: true,
       import: outcome.import,
       passedOver: outcome.passedOver,
+      place: outcome.place,
     };
   switch (outcome.reason) {
     case "closed":
@@ -270,6 +274,15 @@ export async function discardImport(request: unknown): Promise<ReviewStep> {
   const step = stepOf(input, await site.discardImport(refOf(input)));
   if (step.ok) leaveFor(projectPath(input.projectId), input.projectId);
   return step;
+}
+
+/** Adds an obstacle that the person drew. */
+export async function addObstacle(request: unknown): Promise<ReviewStep> {
+  const input = addSchema.parse(request);
+  return stepOf(
+    input,
+    await site.addObstacle(refOf(input), input.type, input.geometry),
+  );
 }
 
 /** Removes an obstacle from the draft. */

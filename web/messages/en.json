@@ -690,6 +690,18 @@
       "fromShort": "From revision {revision}",
       "back": "Back to the project. The changes are kept as a draft",
       "all": "All changes",
+      "add": {
+        "start": "Add an obstacle",
+        "another": "Add another obstacle",
+        "choose": "What do you want to add?",
+        "next": "The next one",
+        "added": "Added",
+        "facts": {
+          "height": "{value} m high",
+          "canopyWidth": "canopy {value} m wide",
+          "separator": ", "
+        }
+      },
       "removed": "Removed",
       "onSite": "On the site",
       "removeOne": "Remove {name}",
@@ -703,7 +715,19 @@
         "label": "Drawing",
         "place": "Place here",
         "stop": "Stop drawing",
-        "point": { "next": "Click the map where the tree stands." },
+        "choose": "Choose what to add. Then draw it here.",
+        "point": {
+          "next": {
+            "tree": "Click the map where the tree stands.",
+            "other": "Click the map where the obstacle stands."
+          },
+          "nextAtCross": {
+            "tree": "Move the map until the cross is on the tree, then choose Place here.",
+            "other": "Move the map until the cross is on the obstacle, then choose Place here."
+          },
+          "added": "{name} added. Click for the next one, or save.",
+          "addedAtCross": "{name} added. Move the map to the next one, or save."
+        },
         "area": {
           "next": "Click the next corner.",
           "nextOrFinish": "Click the next corner, or finish the area.",

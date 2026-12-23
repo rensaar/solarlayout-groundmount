@@ -5,6 +5,7 @@ import type { DraftRef, Removal } from "@/application/site/ports";
 import * as queries from "@/application/site/queries";
 import type {
   EditTarget,
+  Geometry,
   MapArea,
   Mark,
   ObstacleDescription,
@@ -160,6 +161,18 @@ export async function describeShape(
   obstacle?: ObstacleDescription,
 ) {
   return commands.describe(await site(), draft, place, name, obstacle);
+}
+
+export async function getObstacleTypes() {
+  return (await site()).obstacleTypes();
+}
+
+export async function addObstacle(
+  draft: DraftRef,
+  type: ObstacleType,
+  geometry: Geometry,
+) {
+  return commands.addObstacle(await site(), draft, type, geometry);
 }
 
 export async function removeObstacle(draft: DraftRef, place: number) {

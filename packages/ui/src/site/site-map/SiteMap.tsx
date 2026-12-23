@@ -174,7 +174,10 @@ export interface SiteMapProps extends Omit<
    */
   drawing?: SiteMapDrawing;
   /** What the person can do next, over the map. It takes the place of what the imagery has to say. */
-  message?: Omit<MapMessageProps, "aside">;
+  message?: Omit<MapMessageProps, "aside"> & {
+    /** The same for someone who draws with the cross at the map's centre, by touch or with keys. */
+    textAtCross?: string;
+  };
   /** What a fix would do. */
   preview?: SiteMapPreview;
   /** Outlines drawn over the shapes with their names, such as the suggested ones being chosen. Keep the same array while it is the same. */
@@ -256,6 +259,16 @@ interface Marquee {
   to: { x: number; y: number };
 }
 
+/** What the message says for the way of drawing in use. */
+function messageAt(
+  given: SiteMapProps["message"],
+  cross: boolean,
+): MapMessageProps | undefined {
+  if (!given) return undefined;
+  const { textAtCross = given.text, ...rest } = given;
+  return cross ? { ...rest, text: textAtCross } : rest;
+}
+
 /**
  * The drawn area on the screen. Its sides run north and east, so on a turned
  * map it is turned too: what is drawn is exactly what is asked for.
@@ -298,7 +311,7 @@ export function SiteMap({
   onMark,
   pick,
   drawing,
-  message,
+  message: messageGiven,
   startAt,
   preview,
   outlines,
@@ -409,6 +422,16 @@ export function SiteMap({
     [drawing, obstacleType],
   );
   const draw = useDrawing(map, surface, drawn);
+  const message = messageAt(messageGiven, drawing !== undefined && draw.cross);
+  const drawingNow = drawing !== undefined;
+  // A finger that is down as a drawing starts or stops is let go elsewhere.
+  useEffect(() => {
+    pointers.current.clear();
+    window.clearTimeout(press.current?.timer);
+    press.current = null;
+  }, [drawingNow]);
+  /** Whether the first click of a double-click was the drawing's. */
+  const drew = useRef(false);
   // What the pointer was on stands down.
   if (drawing && hovered !== undefined) setHovered(undefined);
   if (drawing && stepped !== undefined) setStepped(undefined);
@@ -1038,8 +1061,19 @@ export function SiteMap({
         tabIndex={0}
         onKeyDown={onKeyDown}
         {...(drawing
-          ? draw.handlers
+          ? {
+              ...draw.handlers,
+              onMouseDown: (event) => {
+                drew.current = true;
+                draw.handlers.onMouseDown(event);
+              },
+            }
           : {
+              onMouseDown: (event) => {
+                // The drawing ended with the first click: the second is not a choice.
+                if (event.detail > 1 && drew.current) letGo();
+                else drew.current = false;
+              },
               onPointerDown,
               onPointerMove,
               onPointerUp,

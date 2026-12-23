@@ -5,10 +5,11 @@ import type { ReviewStep } from "@/components/site/actions";
 import type { PassedOver, SiteImport } from "@/domain/site";
 import { opensPage } from "@/lib/opens-page";
 
-/** 1 change to a draft, from the version it is at, with the draft as the last answer left it. With [left], it ended the draft, and the page goes on to another. */
+/** 1 change to a draft, from the version it is at, with the draft as the last answer left it. With [missed], one that waited before it did not come through. With [left], it ended the draft, and the page goes on to another. */
 export type Change = (
   version: number,
   draft: SiteImport,
+  missed: boolean,
 ) => Promise<ReviewStep | { ok: true; left: true } | undefined>;
 
 /**
@@ -19,10 +20,12 @@ export type Change = (
  */
 export function useChanges(
   draft: SiteImport,
-  reread: (changed?: SiteImport) => Promise<void>,
+  reread: (changed?: SiteImport) => Promise<SiteImport | undefined>,
 ) {
   const latest = useRef(draft);
   const ended = useRef(false);
+  /** How many changes did not come through. */
+  const failed = useRef(0);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const [waiting, setWaiting] = useState(0);
   const [failure, setFailure] = useState<string>();
@@ -38,17 +41,23 @@ export function useChanges(
     [],
   );
 
-  async function run(step: Change, done?: (passed: number) => void) {
+  async function run(
+    step: Change,
+    failedBefore: number,
+    done?: (passed: number) => void,
+  ) {
     if (ended.current) return;
-    const result = await step(latest.current.version, latest.current);
-    // It gave no answer, and the person was told. If it was carried out, the
-    // next change is from an older version: it is refused, and the page reads
-    // the draft again.
-    if (!result) return;
-    if (!result.ok) {
-      if ("message" in result) setFailure(result.message);
-      // Why it was refused may be in a draft that changed meanwhile.
-      await reread();
+    const result = await step(
+      latest.current.version,
+      latest.current,
+      failed.current > failedBefore,
+    );
+    if (!result?.ok) {
+      failed.current += 1;
+      if (result && "message" in result) setFailure(result.message);
+      // Without an answer it may have been carried out, and why it was refused
+      // may be in a draft that changed meanwhile: the draft says which.
+      latest.current = (await reread()) ?? latest.current;
       return;
     }
     if ("left" in result) {
@@ -74,8 +83,9 @@ export function useChanges(
       setFailure(undefined);
       setPassedOver(undefined);
       setWaiting((n) => n + 1);
+      const failedBefore = failed.current;
       const turn = queue.current
-        .then(() => run(step, done))
+        .then(() => run(step, failedBefore, done))
         .finally(() => setWaiting((n) => n - 1));
       // A change that failed does not stop the ones after it.
       queue.current = turn.catch(() => undefined);

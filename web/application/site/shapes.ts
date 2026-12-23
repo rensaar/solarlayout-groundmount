@@ -71,9 +71,15 @@ export function draftShapes(
       defect: locationOf(shape),
       joinedFrom:
         shape.joinedFrom.length > 0 ? shape.joinedFrom.map(String) : undefined,
-      change: shape.match?.state === "proposed" ? "match" : undefined,
+      change: changeOf(shape),
     } satisfies SiteShape;
   });
+}
+
+/** An obstacle added by hand that is not on the current site is new. */
+function changeOf({ match, origin }: DraftShape) {
+  if (match) return match.state === "proposed" ? "match" : undefined;
+  return origin === "by-hand" ? "added" : undefined;
 }
 
 function statusesOf({ defects, voltageToCheck, blockers }: DraftShape) {
