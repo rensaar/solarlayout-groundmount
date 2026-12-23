@@ -40,6 +40,7 @@ import { rowOf } from "../edit-site/SiteItems";
 import type { ObstacleType } from "../site-map";
 import { Line, type MadeRepair, Repairs } from "./GoodToKnow";
 import { LeftOutNote } from "./HandObstacles";
+import { SomethingMissing } from "./SomethingMissing";
 import { StepPanel } from "./StepPanel";
 import { useWizardSize } from "./wizard-size";
 import type { ChangeGroupId, ChangesWords } from "./words";
@@ -55,8 +56,11 @@ export interface ChangeRow {
 }
 
 export interface AddedRow extends ChangeRow {
-  /** Its box is ticked. One that is left out stays in the list, to tick again. */
-  kept: boolean;
+  /**
+   * Its box is ticked. One that is left out stays in the list, to tick again.
+   * Absent where the steps before this one asked it, so there is no box.
+   */
+  kept?: boolean;
   /** The types to choose from, for one that still needs its type. */
   types?: readonly ObstacleType[];
 }
@@ -76,7 +80,8 @@ export interface ChangesStepProps {
   words: ChangesWords;
   /** The plots' total area, written out. Absent while a boundary has an open defect. */
   area?: string;
-  areaBefore: string;
+  /** The site's area until now. Absent for a first import, which has nothing before it. */
+  areaBefore?: string;
   /** Why it cannot be saved. The bar has it where there is room. */
   reason?: string;
   /** What only the person can put right. Each opens the screen that does it. */
@@ -84,7 +89,7 @@ export interface ChangesStepProps {
   onFix: (id: string) => void;
   corrected: readonly ChangeRow[];
   added: readonly AddedRow[];
-  onKeep: (id: string, kept: boolean) => void;
+  onKeep?: (id: string, kept: boolean) => void;
   onType: (id: string, type: ObstacleType) => void;
   removed: readonly ChangeRow[];
   /** How many obstacles added by hand are not on the new land, in a sentence. */
@@ -99,8 +104,8 @@ export interface ChangesStepProps {
   onSelect: (id: string | undefined) => void;
   /** For the row that is open. */
   match?: MatchOptions;
-  /** Without a shape, the plot or obstacle has none in this file. */
-  onMatch: (id: string, shape: string | undefined) => void;
+  /** Without a shape, the plot or obstacle has none in this file. Absent for land that matches nothing. */
+  onMatch?: (id: string, shape: string | undefined) => void;
   /** Each in a sentence. One without `onClick` leads nowhere. */
   notices?: readonly {
     id: string;
@@ -111,9 +116,9 @@ export interface ChangesStepProps {
   repairs?: readonly MadeRepair[];
   onRepair: (id: string) => void;
   onUndoRepair: (id: string) => void;
-  /** Chooses the land by hand. */
-  onLand: () => void;
-  onObstacles: () => void;
+  /** Chooses the land by hand. Absent where a step does it. */
+  onLand?: () => void;
+  onObstacles?: () => void;
 }
 
 const NOTICES: Record<ChangeNotice, { icon: LucideIcon; ink: string }> = {
@@ -125,11 +130,12 @@ const NOTICES: Record<ChangeNotice, { icon: LucideIcon; ink: string }> = {
 };
 
 /**
- * What a corrected file changes on the site, in groups. A group that has
- * nothing is not there. The bar over it has the Save.
+ * The last look at an import: what it changes on the site, in groups. A group
+ * that has nothing is not there. The bar over it has the Save.
  */
 export function ChangesStep(props: ChangesStepProps) {
   const { words, corrected, added, removed, unchanged, fix } = props;
+  const { onMatch, onLand, onObstacles } = props;
   const { selectedIds, onSelect, notices = [], repairs = [] } = props;
   const { changes, check } = words.wizard;
   const phone = useWizardSize() === "phone";
@@ -143,6 +149,7 @@ export function ChangesStep(props: ChangesStepProps) {
         ?.scrollIntoView({ block: "nearest" });
   }, [selected]);
 
+  const isFirst = props.areaBefore === undefined;
   const good = notices.length + repairs.length;
   const nothing =
     fix.length + corrected.length + added.length + removed.length === 0;
@@ -162,17 +169,25 @@ export function ChangesStep(props: ChangesStepProps) {
         {children}
       </AccordionItem>
     ) : null;
-  const matched = (row: ChangeRow) => (
-    <MatchRow
-      key={row.id}
-      row={row}
-      isOpen={selected === row.id}
-      onOpen={onSelect}
-      match={props.match}
-      onMatch={props.onMatch}
-      words={words}
-    />
-  );
+  const matched = (row: ChangeRow) =>
+    onMatch ? (
+      <MatchRow
+        key={row.id}
+        row={row}
+        isOpen={selected === row.id}
+        onOpen={onSelect}
+        match={props.match}
+        onMatch={onMatch}
+        words={words}
+      />
+    ) : (
+      <PlainRow
+        key={row.id}
+        row={row}
+        isSelected={selectedIds.includes(row.id)}
+        onSelect={onSelect}
+      />
+    );
   const list = <Row extends ChangeRow>(
     rows: readonly Row[],
     item: (row: Row) => ReactNode,
@@ -186,7 +201,7 @@ export function ChangesStep(props: ChangesStepProps) {
   );
 
   return (
-    <StepPanel ref={panel} title={changes.title}>
+    <StepPanel ref={panel} title={isFirst ? check.title : changes.title}>
       {phone && props.reason ? (
         <p role="status" className="flex gap-2">
           <Icon icon={TriangleAlert} className="mt-0.5 shrink-0 text-warning" />
@@ -195,15 +210,19 @@ export function ChangesStep(props: ChangesStepProps) {
       ) : null}
       <DescriptionList size="sm">
         <DescriptionItem>
-          <DescriptionTerm>{changes.area.now}</DescriptionTerm>
+          <DescriptionTerm>
+            {isFirst ? changes.area.only : changes.area.now}
+          </DescriptionTerm>
           <DescriptionDetails numeric>
             {props.area ?? changes.area.notKnown}
           </DescriptionDetails>
         </DescriptionItem>
-        <DescriptionItem>
-          <DescriptionTerm>{changes.area.before}</DescriptionTerm>
-          <DescriptionDetails numeric>{props.areaBefore}</DescriptionDetails>
-        </DescriptionItem>
+        {isFirst ? null : (
+          <DescriptionItem>
+            <DescriptionTerm>{changes.area.before}</DescriptionTerm>
+            <DescriptionDetails numeric>{props.areaBefore}</DescriptionDetails>
+          </DescriptionItem>
+        )}
       </DescriptionList>
       {nothing ? (
         <p role="status" className="flex gap-2">
@@ -246,7 +265,7 @@ export function ChangesStep(props: ChangesStepProps) {
               words={words}
             />
           )),
-          added.filter((it) => it.kept).length,
+          added.filter((it) => it.kept !== false).length,
         )}
         {group(
           "removed",
@@ -306,19 +325,15 @@ export function ChangesStep(props: ChangesStepProps) {
           </ul>,
         )}
       </Accordion>
-      <div className="grid gap-2">
-        <h3 className="text-sm font-semibold text-strong">
-          {changes.more.title}
-        </h3>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" size="sm" onClick={props.onLand}>
-            {changes.more.land}
-          </Button>
-          <Button variant="secondary" size="sm" onClick={props.onObstacles}>
-            {changes.more.obstacles}
-          </Button>
-        </div>
-      </div>
+      {onLand && onObstacles ? (
+        <SomethingMissing
+          title={changes.more.title}
+          actions={[
+            { label: changes.more.land, onClick: onLand },
+            { label: changes.more.obstacles, onClick: onObstacles },
+          ]}
+        />
+      ) : null}
     </StepPanel>
   );
 }
@@ -512,7 +527,7 @@ function MatchRow({
   );
 }
 
-/** A plot or obstacle that the file adds, to leave out or to give its type. */
+/** A plot or obstacle that the file adds, to give its type or, with a box, to leave out. */
 function TickRow({
   row: { id, name, note, kept, types },
   isSelected,
@@ -524,13 +539,13 @@ function TickRow({
   row: AddedRow;
   isSelected: boolean;
   onSelect: (id: string) => void;
-  onKeep: (id: string, kept: boolean) => void;
+  onKeep: ((id: string, kept: boolean) => void) | undefined;
   onType: (id: string, type: ObstacleType) => void;
   words: ChangesWords;
 }) {
   const say = words.wizard.changes.type;
   const error = useId();
-  const asks = kept && types !== undefined;
+  const asks = kept !== false && types !== undefined;
   return (
     <li
       data-row={id}
@@ -541,16 +556,29 @@ function TickRow({
       className={cn("px-2 py-1", ROW, isSelected && "bg-brand-subtle")}
     >
       <div className="flex min-h-touch items-center gap-2">
-        <div className="min-w-0 flex-1 wrap-anywhere">
-          <Checkbox
-            checked={kept}
-            onCheckedChange={(on) => {
-              onKeep(id, on);
+        {kept === undefined ? (
+          <button
+            type="button"
+            aria-pressed={isSelected}
+            onClick={() => {
+              onSelect(id);
             }}
+            className="min-h-touch min-w-0 flex-1 cursor-pointer rounded-sm text-left wrap-anywhere text-strong focus-visible:focus-inside"
           >
             {name}
-          </Checkbox>
-        </div>
+          </button>
+        ) : (
+          <div className="min-w-0 flex-1 wrap-anywhere">
+            <Checkbox
+              checked={kept}
+              onCheckedChange={(on) => {
+                onKeep?.(id, on);
+              }}
+            >
+              {name}
+            </Checkbox>
+          </div>
+        )}
         {asks ? (
           <Select
             size="sm"

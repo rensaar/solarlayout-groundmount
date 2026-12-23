@@ -4,7 +4,6 @@ import preview from "../../../.storybook/preview";
 import { fill, plural } from "../../../src/lib/words";
 import {
   BoundaryStep,
-  CheckStep,
   ChoiceStep,
   JoinPointsStep,
   ObstacleGroupsStep,
@@ -12,7 +11,7 @@ import {
 import type { SiteShape } from "../../../src/site/site-map";
 import { words } from "../../words";
 
-const { question, check, obstacles, back } = words.wizard;
+const { question, obstacles, back } = words.wizard;
 
 const Panel = ({ children }: { children: ReactNode }) => (
   <div className="@container/review h-dialog-width-lg w-canvas-panel-width max-w-full">
@@ -83,37 +82,23 @@ export const OnlyLeaveOut = meta.story({
   },
 });
 
-/** A new file for a site that exists, with 1 outline cleared since. */
-export const BoundaryAgain = meta.story({
-  tags: ["!test"],
+/** Land that does not match the site, after its obstacles were checked once. */
+export const DifferentLand = meta.story({
+  tags: ["!test", "in-dark"],
   render: () => (
     <Panel>
       <BoundaryStep
         words={words}
         outlines={[
-          {
-            number: 1,
-            name: "Block A",
-            area: "186.4 ha",
-            joinedFrom: 0,
-            match: { name: "Block A", piece: false, shapeChanged: false },
-          },
-          {
-            number: 2,
-            name: "Block B north",
-            area: "58.1 ha",
-            joinedFrom: 0,
-            match: { name: "Block B", piece: true, shapeChanged: true },
-          },
+          { number: 1, name: "Polygon 0001", area: "120.4 ha" },
+          { number: 2, name: "Polygon 0002", area: "96.3 ha" },
+          { number: 3, area: "66.4 ha" },
         ]}
-        chosen={[1]}
+        chosen={[1, 2]}
         onChosenChange={fn()}
-        total="186.4 ha"
-        revision={{ number: 1, note: "Revision 1 has 283.4 ha." }}
-        accepted={false}
+        revision={3}
         rechecks
         onManually={fn()}
-        onNext={fn()}
       />
     </Panel>
   ),
@@ -147,7 +132,7 @@ export const ObstaclesAgain = meta.story({
           {
             id: "transmission-line",
             name: words.edit.groups.lines,
-            note: words.wizard.boundary.match.same,
+            note: words.wizard.changes.groups.unchanged,
             obstacles: [
               { id: "tl-1", name: "TL-1", note: "1,742 m" },
               {
@@ -160,7 +145,7 @@ export const ObstaclesAgain = meta.story({
           {
             id: "road",
             name: words.edit.groups.roads,
-            note: words.wizard.boundary.match.same,
+            note: words.wizard.changes.groups.unchanged,
             obstacles: [{ id: "road", name: "Village road" }],
           },
         ]}
@@ -233,7 +218,7 @@ function KeptByHand() {
           {
             id: "road",
             name: words.edit.groups.roads,
-            note: words.wizard.boundary.match.same,
+            note: words.wizard.changes.groups.unchanged,
             obstacles: [{ id: "road", name: "Village road" }],
           },
         ]}
@@ -278,84 +263,6 @@ export const ObstaclesAddedByHand = meta.story({
     ).toBeNull();
     await goesOnWith(1);
   },
-});
-
-const undoRepair = fn();
-/** Several repairs open as a list, each with its own Undo. A blocker stops Confirm. */
-export const Check = meta.story({
-  render: () => (
-    <Panel>
-      <CheckStep
-        words={words}
-        nextRevision={1}
-        area="283.4 ha"
-        counts={{ plots: 3, obstacles: 7, leftOut: 412 }}
-        blockers={[{ kind: "no-type", count: 1 }]}
-        notices={[
-          { kind: "line-to-check", count: 1 },
-          { kind: "left-out", count: 412 },
-        ]}
-        repairs={[
-          {
-            id: "1",
-            text: "A gap of 12 m in the boundary of Block A was closed.",
-          },
-          {
-            id: "2",
-            text: "A gap of 3 m in the boundary of Block B was closed.",
-          },
-        ]}
-        onNotice={fn()}
-        onRepair={fn()}
-        onUndoRepair={undoRepair}
-        onBack={fn()}
-        onConfirm={fn()}
-      />
-    </Panel>
-  ),
-  play: async ({ canvasElement }) => {
-    const c = within(canvasElement);
-    await expect(c.getByRole("button", { name: check.confirm })).toBeDisabled();
-    // The reason is a line of the step, and stands beside the button too.
-    await expect(
-      c.getAllByRole("button", {
-        name: plural(1, words.summary.blocker.noType),
-      }),
-    ).toHaveLength(2);
-    await userEvent.click(c.getByRole("button", { name: check.repairs.see }));
-    const [, second] = c.getAllByRole("button", { name: check.repairs.undo });
-    if (second) await userEvent.click(second);
-    await expect(undoRepair).toHaveBeenLastCalledWith("2");
-  },
-});
-
-/** What confirming does to a site that exists, and the 1 repair. */
-export const CheckAgain = meta.story({
-  tags: ["!test"],
-  render: () => (
-    <Panel>
-      <CheckStep
-        words={words}
-        nextRevision={2}
-        area="271.0 ha"
-        areaNote="Revision 1 has 283.4 ha."
-        counts={{ plots: 4, obstacles: 7, leftOut: 409 }}
-        changes={{ added: 1, corrected: 2, removed: 0, unchanged: 8 }}
-        notices={[{ kind: "split-plot", count: 1 }]}
-        repairs={[
-          {
-            id: "1",
-            text: "A gap of 12 m in the boundary of Block A was closed.",
-          },
-        ]}
-        onNotice={fn()}
-        onRepair={fn()}
-        onUndoRepair={fn()}
-        onBack={fn()}
-        onConfirm={fn()}
-      />
-    </Panel>
-  ),
 });
 
 /** Obstacles that the names in a file suggest. They cannot be opened until they are accepted. */

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import type { StepAction } from "@solarlayout/ui/site/import-wizard";
 import type { SiteMapProps, SiteShape } from "@solarlayout/ui/site/site-map";
 import { fill } from "@/application/projects/view";
 import type { StepId } from "@/application/site/wizard";
@@ -17,6 +18,8 @@ export interface Stage {
   /** Names the screen, so that a new one gets the focus. */
   screen: string;
   panel: ReactNode;
+  /** The way on, for a screen that has it in the bar. */
+  primary?: StepAction;
   map?: Partial<SiteMapProps>;
   /** The map shows a problem up close, which needs the room on a phone. */
   closeUp?: boolean;

@@ -392,37 +392,27 @@ test("a corrected file has 1 screen: what it changes, and Save", async ({
   await expectAccessible(page);
 });
 
-test("an import that cannot be confirmed says why, and leads to each answer", async ({
+test("an import with a type missing asks for it on the last step", async ({
   page,
 }) => {
   await signInAsTestUser(page);
   const id = ownProject();
   await needsType(id);
   await page.goto(`/projects/${id}/imports/${id.replace("prj_", "simp_")}`);
-  const { details, shape, summary, wizard } = messages.site;
-  const { check, obstacles } = wizard;
-  const confirm = page.getByRole("button", { name: check.confirm });
-  const type = page.getByLabel(details.type, { exact: true });
-  const title = page.getByRole("heading", { level: 2 });
-  const done = page.getByRole("button", {
-    name: obstacles.editor.done,
-    exact: true,
-  });
-  await expect(confirm).toBeDisabled();
+  const { edit, shape, wizard } = messages.site;
+  const { reason, type } = wizard.changes;
+  const save = page.getByRole("button", { name: edit.save, exact: true });
+  await expect(save).toBeDisabled();
+  await expect(page.getByText(plural(2, reason["no-type"]))).toBeVisible();
   await expectAccessible(page);
 
-  // The contract's 2 shapes: the reason beside the button opens the first.
-  const reason = page.getByRole("button", {
-    name: plural(2, summary.blocker.noType),
-  });
-  await reason.last().click();
-  await expect(title).toHaveText("TL");
-  await type.selectOption({ label: shape.type["transmission-line"] });
-  await done.click();
-  await expect(title).toHaveText("P5");
-  await type.selectOption({ label: shape.type.building });
-  await done.click();
-  await expect(confirm).toBeEnabled();
+  // The contract's 2 shapes, each asked for its type in its own row.
+  const typeOf = (name: string) =>
+    page.getByLabel(fill(type.label, { name }), { exact: true });
+  await typeOf("TL").selectOption({ label: shape.type["transmission-line"] });
+  await expect(page.getByText(plural(1, reason["no-type"]))).toBeVisible();
+  await typeOf("P5").selectOption({ label: shape.type.building });
+  await expect(save).toBeEnabled();
 });
 
 // The answer to an action brings the page that it opens. Asked for again, the

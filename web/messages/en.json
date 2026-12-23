@@ -842,12 +842,6 @@
       "otherMember": "Another member"
     },
     "summary": {
-      "blocker": {
-        "noType": {
-          "one": "# obstacle needs a type",
-          "many": "# obstacles need a type"
-        }
-      },
       "hidden": {
         "one": "# item in the file is not shown",
         "many": "# items in the file are not shown",
@@ -1334,11 +1328,7 @@
       }
     },
     "outlines": {
-      "unnamed": "Outline {number}",
-      "joined": {
-        "one": "joined from # shape",
-        "many": "joined from # shapes"
-      }
+      "unnamed": "Outline {number}"
     },
     "wizard": {
       "steps": {
@@ -1363,29 +1353,12 @@
       "back": "Back",
       "working": "Making the change…",
       "boundary": {
-        "title": "Is this your land?",
-        "body": "These outlines in your file may be the site boundary. Clear any that are not yours.",
-        "bodyShort": "Clear any outline that is not yours.",
-        "again": {
-          "title": "Is this your land now?",
-          "body": "The new file is compared with revision {revision} of the site."
-        },
-        "total": {
-          "one": "Total area of # outline",
-          "many": "Total area of # outlines"
-        },
-        "compare": "Compare it with the land you leased.",
-        "revisionArea": "Revision {revision} has {area}.",
+        "title": "Tick the plots that are your land",
+        "different": "This land does not match revision {revision}.",
+        "next": "Continue",
         "current": "Revision {revision}",
         "list": "Suggested outlines",
-        "match": {
-          "same": "Not changed",
-          "changed": "Changed",
-          "piece": "Part of {name}"
-        },
-        "manually": "Choose manually",
         "accept": {
-          "none": "Select an outline",
           "one": "Accept # as a plot",
           "many": "Accept # as plots"
         },
@@ -1527,7 +1500,6 @@
           "one": "See the # obstacle",
           "many": "See the # obstacles"
         },
-        "seeAll": "Show all the shapes",
         "again": {
           "title": "Are these still your obstacles?",
           "same": {
@@ -1629,39 +1601,7 @@
       },
       "check": {
         "title": "Check your site",
-        "again": "Check what changes",
-        "body": "Saving makes revision {revision} of the site.",
-        "total": {
-          "one": "Total area of # plot",
-          "many": "Total area of # plots"
-        },
-        "counts": {
-          "plots": {
-            "one": "plot",
-            "many": "plots"
-          },
-          "obstacles": {
-            "one": "obstacle",
-            "many": "obstacles"
-          },
-          "leftOut": {
-            "one": "left out",
-            "many": "left out"
-          }
-        },
-        "changes": {
-          "added": "Added",
-          "corrected": "Corrected",
-          "removed": "Removed",
-          "unchanged": "Not changed"
-        },
-        "before": "Before you save",
-        "good": "Good to know",
         "notice": {
-          "removed": {
-            "one": "# plot or obstacle is removed from the site",
-            "many": "# plots or obstacles are removed from the site"
-          },
           "split-plot": {
             "one": "# piece of a split plot is left out",
             "many": "# pieces of split plots are left out"
@@ -1673,10 +1613,6 @@
           "line-to-check": {
             "one": "# transmission line has a voltage to check",
             "many": "# transmission lines have a voltage to check"
-          },
-          "left-out": {
-            "one": "# shape is left out",
-            "many": "# shapes are left out"
           }
         },
         "repairs": {
@@ -1691,7 +1627,6 @@
           "see": "Show",
           "hide": "Hide"
         },
-        "confirm": "Save",
         "outOfDate": {
           "title": "The site has changed",
           "body": "A new revision was made after this import began, so it cannot be saved. Discard it, then import the file again.",
@@ -1709,6 +1644,7 @@
         "from": "{project} · {file}",
         "title": "Check the changes",
         "area": {
+          "only": "Total area",
           "now": "Total area, new",
           "before": "Before",
           "notKnown": "Not known yet"

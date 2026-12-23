@@ -21,6 +21,7 @@ import type {
   SiteRevisionSummary,
   SiteSuggestion,
   SuggestedOutline,
+  ObstacleType,
 } from "@/domain/site";
 
 // How the site screens show values: the brand book's map units, with Indian
@@ -219,6 +220,8 @@ export function savedChanges(
 export interface CurrentLand {
   name: string;
   use: "plot" | "obstacle";
+  /** Of an obstacle. */
+  type?: ObstacleType;
   kind: ShapeKind;
   geometry: Geometry;
 }

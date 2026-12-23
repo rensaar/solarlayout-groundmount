@@ -1,6 +1,11 @@
-import type { ImportProgress, MatchCandidate, SiteChange } from "@/domain/site";
+import type {
+  DraftShape,
+  ImportProgress,
+  MatchCandidate,
+  SiteChange,
+} from "@/domain/site";
 
-// What a corrected file does to the site, in the groups that its screen shows.
+// What an import does to the site, in the groups that its screen shows.
 // The backend decides each change; this only puts them in order.
 
 export interface ChangeGroups {
@@ -11,6 +16,19 @@ export interface ChangeGroups {
   removed: SiteChange[];
   unchanged: SiteChange[];
 }
+
+/**
+ * A first import has no site to compare with, so the API lists no changes:
+ * what is marked is what the site gets.
+ */
+export const firstChanges = (
+  shapes: Readonly<Record<string, DraftShape>>,
+): SiteChange[] =>
+  Object.values(shapes).flatMap(({ place, mark, name }) =>
+    mark === "plot" || mark === "obstacle"
+      ? [{ kind: "added", mark, place, name, corrected: [] }]
+      : [],
+  );
 
 /** The API's [changes] in groups, each with its plots first. */
 export function changeGroups(

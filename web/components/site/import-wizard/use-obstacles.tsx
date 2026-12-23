@@ -51,13 +51,10 @@ const voltageMissing = (reason: VoltageToCheck | undefined) =>
   reason &&
   (reason === "not-known" ? say.missing["not-known"] : say.missing.voltage);
 
-/** The obstacles to list: all of them, or those that a line of the last step is about. */
-type Listed = "marked" | "voltage";
-
 /** Step 2: what stands on the land. */
 export function useObstacles(w: Wizard): Stage & {
-  /** Opens 1 obstacle, those with no type 1 after another, the marked ones, or the file's shapes to mark more. */
-  show: (what: Listed | "no-type" | "all" | { id: string }) => void;
+  /** Opens 1 obstacle for the last step, which it goes back to, or the file's shapes to mark more. */
+  show: (what: "all" | { id: string }) => void;
 } {
   const { draft, shapes, facts } = w;
   /** The list of the marked obstacles, or the file's shapes to mark. Until the user picks one, the draft says which. */
@@ -65,10 +62,9 @@ export function useObstacles(w: Wizard): Stage & {
   /** The user went through the marked obstacles, which come before the suggested ones. */
   const [kept, setKept] = useState(false);
   const [refused, setRefused] = useState<readonly string[]>([]);
-  const [only, setOnly] = useState<Listed>();
   const [editing, setEditing] = useState<string>();
-  /** The last step sent the user here to give the types that are missing, and takes them back. */
-  const [givingTypes, setGivingTypes] = useState(false);
+  /** The last step sent the user here, and takes them back. */
+  const [isAsked, setAsked] = useState(false);
   const [type, setType] = useState<ObstacleType>();
   const [selected, setSelected] = useChoice<readonly string[]>(
     draft.version,
@@ -107,22 +103,14 @@ export function useObstacles(w: Wizard): Stage & {
     if (blockers.includes("no-type")) return say.missing["no-type"];
     return voltageMissing(voltageToCheck);
   };
-  const isListed = (shape: SiteShape) => {
-    if (shape.use !== "obstacle") return false;
-    return only !== "voltage" || facts[shape.id]?.voltageToCheck !== undefined;
+  const edit = (id: string) => {
+    setAsked(false);
+    setEditing(id);
   };
-  // Once nothing is missing, the list is of all the obstacles again.
-  const listed = only !== undefined && [...inFile, ...byHand].some(isListed);
-  const untyped = inFile
-    .filter((it) => facts[it.id]?.blockers.includes("no-type"))
-    .map((it) => it.id);
-  const show = (what: Listed | "no-type" | "all" | { id: string }) => {
-    setGivingTypes(what === "no-type");
-    if (what === "no-type") return setEditing(untyped[0]);
-    if (typeof what !== "string") return setEditing(what.id);
-    setEditing(undefined);
-    setScreen(what === "marked" ? "list" : "mark");
-    setOnly(what === "all" ? undefined : what);
+  const show = (what: "all" | { id: string }) => {
+    setAsked(what !== "all");
+    setEditing(what === "all" ? undefined : what.id);
+    if (what === "all") setScreen("mark");
   };
   const toChanges = {
     label: changes.back,
@@ -181,13 +169,8 @@ export function useObstacles(w: Wizard): Stage & {
           primary={{
             label: say.editor.done,
             onClick: () => {
-              if (w.corrected) return toChanges.onClick();
-              // One that has its type now is no longer in the list.
-              const next = givingTypes
-                ? untyped[untyped.indexOf(shape.id) + 1]
-                : undefined;
-              setEditing(next);
-              if (givingTypes && next === undefined) w.go("check");
+              if (w.corrected || isAsked) return toChanges.onClick();
+              setEditing(undefined);
             },
           }}
         >
@@ -212,7 +195,7 @@ export function useObstacles(w: Wizard): Stage & {
                 variant="danger-secondary"
                 onClick={() => {
                   setEditing(undefined);
-                  if (w.corrected) toChanges.onClick();
+                  if (w.corrected || isAsked) toChanges.onClick();
                   remove(shape);
                 }}
               >
@@ -283,7 +266,7 @@ export function useObstacles(w: Wizard): Stage & {
           })}
           cleared={cleared}
           onClearedChange={setCleared}
-          onOpen={(id) => show({ id })}
+          onOpen={edit}
           onMore={() => show("all")}
           onBack={toBoundary.onClick}
           onNext={() => {
@@ -311,7 +294,7 @@ export function useObstacles(w: Wizard): Stage & {
           gone.has(it.id) ? { ...it, use: "unmarked" } : it,
         ),
         onSelectedIdsChange: ([id]) => {
-          if (id && w.byId.get(id)?.use === "obstacle") show({ id });
+          if (id && w.byId.get(id)?.use === "obstacle") edit(id);
         },
       },
     };
@@ -447,7 +430,7 @@ export function useObstacles(w: Wizard): Stage & {
     focus,
     panel: (
       <MarkObstacles
-        shapes={listed ? [...shapes, ...byHand] : shapes}
+        shapes={shapes}
         leftOut={count === 0 ? leftOut : undefined}
         selected={selected}
         onSelected={choice}
@@ -463,8 +446,7 @@ export function useObstacles(w: Wizard): Stage & {
                 : undefined,
           missing,
           onOpen: (it) =>
-            it.use === "obstacle" ? () => show({ id: it.id }) : undefined,
-          only: listed ? isListed : undefined,
+            it.use === "obstacle" ? () => edit(it.id) : undefined,
         }}
         link={
           w.corrected
@@ -475,12 +457,10 @@ export function useObstacles(w: Wizard): Stage & {
               ? toSuggestions
               : waiting || count === 0
                 ? undefined
-                : listed
-                  ? { label: say.seeAll, onClick: () => show("all") }
-                  : {
-                      label: plural(count, say.see),
-                      onClick: () => show("marked"),
-                    }
+                : {
+                    label: plural(count, say.see),
+                    onClick: () => setScreen("list"),
+                  }
         }
         back={w.corrected ? undefined : toBoundary}
         primary={primary}
@@ -597,7 +577,7 @@ function groupsOf(
     ].filter(Boolean);
     return notes.length > 0
       ? notes.join(words.details.head.separator)
-      : words.wizard.boundary.match.same;
+      : changes.groups.unchanged;
   };
   return inGroups(obstacles).map(({ group, shapes }) => ({
     id: group,
