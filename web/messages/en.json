@@ -1571,6 +1571,21 @@
             "many": "# new"
           }
         },
+        "byHand": {
+          "title": "Added by hand",
+          "inFile": "In the new file",
+          "body": "Clear or remove any that are not obstacles.",
+          "bodyAlone": "Remove any that are not obstacles.",
+          "removed": "{name} is removed.",
+          "more": {
+            "one": "# more is not on the new land, so it is left out.",
+            "many": "# more are not on the new land, so they are left out."
+          },
+          "leftOut": {
+            "one": "# obstacle added by hand is not on the new land, so it is left out.",
+            "many": "# obstacles added by hand are not on the new land, so they are left out."
+          }
+        },
         "missing": {
           "no-type": "No type",
           "voltage": "Voltage to check"

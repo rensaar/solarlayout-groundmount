@@ -332,7 +332,8 @@ export function useBoundary(w: Wizard): Stage {
     ),
     map: {
       selectedIds: selected,
-      onSelectedIdsChange: setSelected,
+      onSelectedIdsChange: (ids) =>
+        setSelected(ids.filter((id) => facts[id]?.origin !== "by-hand")),
       onSweep: sweep.sweep,
       tools: true,
       toggles: true,

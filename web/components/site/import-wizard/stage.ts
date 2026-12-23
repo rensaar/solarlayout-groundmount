@@ -25,7 +25,14 @@ export interface Stage {
 }
 
 /** What every step works with: the draft as it is now, and how to change it. */
-export interface Wizard extends Omit<ReturnType<typeof useReview>, "reread"> {
+export interface Wizard extends Omit<
+  ReturnType<typeof useReview>,
+  "reread" | "shapes"
+> {
+  /** The file's shapes, without the obstacles that were added by hand. */
+  shapes: readonly SiteShape[];
+  /** The obstacles that were added by hand and are on the new land. */
+  byHand: readonly SiteShape[];
   /** The shapes as the map draws them: a problem shows only where it counts. */
   onMap: readonly SiteShape[];
   land: Record<string, CurrentLand>;

@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, type ReactNode, type Ref, useId } from "react";
-import { Trash2 } from "lucide-react";
+import { Trash2, TriangleAlert } from "lucide-react";
 import { Button, Count, Icon } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
 import { fill } from "../../lib/words";
@@ -48,10 +48,21 @@ export function Items({
   );
 }
 
+/** The words of a row. */
+export interface SiteItemWords {
+  edit: Pick<
+    EditSiteWords["edit"],
+    "bringBack" | "bringBackOne" | "removeOne"
+  > & {
+    add: Pick<EditSiteWords["edit"]["add"], "facts">;
+  };
+  shape: Pick<EditSiteWords["shape"], "type" | "use">;
+}
+
 /** The facts that an added obstacle got, or without any its type. */
 function gotOf(
   { height, canopyWidth, obstacleType }: SiteShape,
-  words: EditSiteWords,
+  words: SiteItemWords,
 ) {
   const { facts } = words.edit.add;
   const got = [
@@ -75,6 +86,8 @@ export const SiteItem = memo(function SiteItem({
   shape,
   removed = false,
   added = false,
+  missing,
+  size = sizeGiven(shape),
   onSelect,
   onRemove,
   onBringBack,
@@ -84,10 +97,15 @@ export const SiteItem = memo(function SiteItem({
   removed?: boolean;
   /** This edit added it. */
   added?: boolean;
+  /** What it still lacks: "No type". */
+  missing?: string;
+  /** At the end of the row: its area or its length, when not given. */
+  size?: string;
   onSelect: (id: string) => void;
   onRemove: (id: string) => void;
-  onBringBack: (id: string) => void;
-  words: EditSiteWords;
+  /** Without it, a removed one is not in the list. */
+  onBringBack?: (id: string) => void;
+  words: SiteItemWords;
 }) {
   const { edit } = words;
   const { id, name, use, obstacleType } = shape;
@@ -118,10 +136,14 @@ export const SiteItem = memo(function SiteItem({
           {what ? (
             <span className="block text-sm text-muted">{what}</span>
           ) : null}
+          {missing ? (
+            <span className="flex items-center gap-1 text-sm text-warning">
+              <Icon icon={TriangleAlert} size="sm" />
+              {missing}
+            </span>
+          ) : null}
         </span>{" "}
-        <span className="shrink-0 text-sm text-muted tabular-nums">
-          {sizeGiven(shape)}
-        </span>
+        <span className="shrink-0 text-sm text-muted tabular-nums">{size}</span>
       </button>
       {removed ? (
         <Button
@@ -130,7 +152,7 @@ export const SiteItem = memo(function SiteItem({
           data-part="act"
           aria-label={fill(edit.bringBackOne, { name })}
           onClick={() => {
-            onBringBack(id);
+            onBringBack?.(id);
           }}
         >
           {edit.bringBack}

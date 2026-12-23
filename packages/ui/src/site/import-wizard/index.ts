@@ -7,6 +7,7 @@ export {
 } from "./BoundaryStep";
 export { CheckStep, type CheckStepProps, type MadeRepair } from "./CheckStep";
 export { type Choice, ChoiceStep, type ChoiceStepProps } from "./ChoiceStep";
+export { type HandObstacles, LeftOutNote } from "./HandObstacles";
 export { JoinPointsStep, type JoinPointsStepProps } from "./JoinPointsStep";
 export {
   type GroupedObstacle,

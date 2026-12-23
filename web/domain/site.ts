@@ -264,6 +264,8 @@ export interface SiteImport {
   canRedo: boolean;
   /** Each plot that holds shapes without a mark. */
   shapesInside: ShapesInside[];
+  /** How many obstacles added by hand are left out, as they are not on the new land. Absent while there is no plot, and in a draft without a file. */
+  droppedObstacles?: number;
   /** How many outlines the import suggests as plots, accepted or not. */
   suggestedOutlines: number;
   /** The places of the transmission lines whose voltage is not known, or is above the highest in the default setbacks. */

@@ -1,4 +1,5 @@
 import type { Plural } from "../../lib/words";
+import type { SiteItemWords } from "../edit-site/SiteItems";
 
 export type WizardStepId = "boundary" | "obstacles" | "questions" | "check";
 
@@ -63,7 +64,7 @@ export interface JoinPointsWords {
   };
 }
 
-export interface ObstacleGroupsWords {
+export interface ObstacleGroupsWords extends SiteItemWords {
   list: { expand: string; collapse: string };
   wizard: {
     back: string;
@@ -71,6 +72,8 @@ export interface ObstacleGroupsWords {
       keep: Plural;
       without: string;
       groups: { label: string; more: string; open: string; rest: Plural };
+      /** The headings over what was added by hand and over what the file has. */
+      byHand: { title: string; inFile: string };
     };
   };
 }
