@@ -62,6 +62,17 @@ the code differs, stop and ask.
 - **Quantities in SI** as value classes. Timestamps in UTC.
 - **Contract first.** Change the OpenAPI file in `contracts/` before the
   controller or the client.
+- **The web app decides nothing about the domain.** `web/` and `packages/ui`
+  show what the API says and send what the person did. A limit, a default, a
+  measurement of land, a match, whether something is valid, allowed, complete
+  or to check: the backend's domain works it out once, and the API says it. If
+  a screen needs an answer that the API does not give, change the contract;
+  never work it out in the client. How things look, are sorted or are grouped
+  on a screen is the client's.
+- **An old exception is not an example.** If you find a domain rule in the
+  client, or the same rule in 2 places, do not copy it: say so in the pull
+  request. A pull request that changes `web/` or `packages/ui` says under
+  **Domain rules** which decisions it needs, and which API field gives each.
 - **Time and memory.** Work grows at most as n log n, and 1 request at the
   size of `lakhusar_input.kmz` works in 1 GB of heap
   ([ADR 050](docs/adr/050-time-and-memory-have-limits.md)). Before writing or
