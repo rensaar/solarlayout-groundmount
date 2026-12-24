@@ -184,6 +184,7 @@ export function useObstacles(w: Wizard): Stage & {
           ) : null}
           <ObstacleFacts
             brief
+            limits={w.limits}
             key={`facts-${shape.id}`}
             words={words}
             shapes={[shape]}

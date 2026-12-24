@@ -9,7 +9,13 @@ import {
 } from "../../../src/site/shape-details";
 import type { SiteShape } from "../../../src/site/site-map";
 import { words } from "../../words";
-import { FACTS, point, POWER_LINE, PUMP_HOUSE } from "../site-map/site-demo";
+import {
+  FACTS,
+  LIMITS,
+  point,
+  POWER_LINE,
+  PUMP_HOUSE,
+} from "../site-map/site-demo";
 
 const { details, fix, shape: shapeWords } = words;
 
@@ -53,7 +59,7 @@ const meta = preview.meta({
   title: "Site/Obstacle facts",
   component: ObstacleFacts,
   subcomponents: {},
-  args: { words, shapes: [POWER_LINE], onChange: fn() },
+  args: { words, limits: LIMITS, shapes: [POWER_LINE], onChange: fn() },
   render: (args) => <Example {...args} />,
 });
 
@@ -181,6 +187,35 @@ export const ClosedWhileTyping = meta.story({
     await expect(c.getByText(closes)).toBeVisible();
     await expect(mocked(args.onChange).mock.calls).toStrictEqual([
       [{ height: 12 }],
+    ]);
+  },
+});
+
+/** A value that the API would refuse is not sent, and the box has the draft's again. */
+export const OnlyWhatTheApiAllows = meta.story({
+  tags: ["!autodocs"],
+  args: {
+    shapes: [
+      {
+        ...NEEM,
+        canopyWidth: 5,
+        factsTaken: [{ type: "tree", facts: ["height", "canopy-width"] }],
+      },
+    ],
+  },
+  play: async ({ args, canvasElement }) => {
+    const c = within(canvasElement);
+    const type = async (name: string, text: string) => {
+      const box = c.getByRole("textbox", { name });
+      await userEvent.clear(box);
+      await userEvent.type(box, text);
+      await userEvent.tab();
+      return box;
+    };
+    await expect(await type(details.canopyWidth, "0")).toHaveValue("5");
+    await expect(await type(details.height, "0")).toHaveValue("0");
+    await expect(mocked(args.onChange).mock.calls).toStrictEqual([
+      [{ height: 0 }],
     ]);
   },
 });

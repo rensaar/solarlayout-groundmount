@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { limitsOf } from "@/application/site/view";
 import { ImportWizard } from "@/components/site/import-wizard/import-wizard";
 import { ReviewSkeleton } from "@/components/site/review-skeleton";
 import { SiteEdit } from "@/components/site/site-edit";
@@ -54,19 +55,21 @@ async function Review({
   // once more as its draft is saved.
   const [review, obstacleTypes] = await Promise.all([
     getReview(found),
-    found.progress ? [] : getObstacleTypes(),
+    getObstacleTypes(),
   ]);
 
   // Only a draft from a file has steps. One from the current revision opens
   // Edit site.
   const { progress, startedFrom } = review.now.import;
   if (project === null) notFound();
+  const limits = limitsOf(obstacleTypes.facts);
   if (progress)
     return (
       <ImportWizard
         project={{ id: projectId, name: project.name }}
         review={review}
         progress={progress}
+        limits={limits}
       />
     );
   if (startedFrom === undefined) notFound();
@@ -77,7 +80,8 @@ async function Review({
       project={{ id: projectId, name: project.name }}
       review={review}
       revision={startedFrom}
-      obstacleTypes={obstacleTypes}
+      obstacleTypes={obstacleTypes.items}
+      limits={limits}
       startAt={typeof shape === "string" ? shape : undefined}
     />
   );

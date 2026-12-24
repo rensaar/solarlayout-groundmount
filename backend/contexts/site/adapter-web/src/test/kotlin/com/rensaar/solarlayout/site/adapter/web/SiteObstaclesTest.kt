@@ -143,6 +143,9 @@ class SiteObstaclesTest : SiteWebTest() {
             jsonPath("$.import.droppedObstacles") { value(1) }
             jsonPath("$.import.changes.removed") { value(2) }
         }
+        read("$address/changes?kind=removed").andExpect {
+            jsonPath("$.items[?(@.dropped == true)].mark") { value(contains("obstacle")) }
+        }
         read("$address/facts").andExpect { jsonPath("$.shapes[*].place") { value(contains(1, 2)) } }
         // It can come back with the plots, so the map has its geometry from the start.
         read("$address/geometry").andExpect { jsonPath("$.shapes[*].place") { value(contains(1, 2, 3)) } }
@@ -183,6 +186,13 @@ class SiteObstaclesTest : SiteWebTest() {
         JsonPath.read<List<String>>(types, "$.items[0].waysToDraw[*].kind") shouldBe listOf("point", "area")
         JsonPath.read<Double>(types, "$.items[0].waysToDraw[0].starts.height.value") shouldBe 10.0
         JsonPath.read<Map<String, Any>>(types, "$.items[6].waysToDraw[0].starts") shouldBe mapOf("lineCurrent" to "ac")
+        val some = "$.facts[?(@.fact in ['height', 'width', 'line-current'])]"
+        JsonPath.read<List<Map<String, Any>>>(types, some) shouldBe
+            listOf(
+                mapOf("fact" to "height", "required" to true, "lowest" to 0.0, "lowestAllowed" to true),
+                mapOf("fact" to "line-current", "required" to true),
+                mapOf("fact" to "width", "required" to false, "lowest" to 0.0, "lowestAllowed" to false),
+            )
     }
 
     @ParameterizedTest

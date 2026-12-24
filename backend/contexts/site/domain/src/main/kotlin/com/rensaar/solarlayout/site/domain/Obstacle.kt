@@ -59,8 +59,33 @@ enum class ObstacleKind {
     }
 }
 
-/** A fact that only some obstacle types take, in some forms. */
-enum class ObstacleFact { HEIGHT, CANOPY_WIDTH, LINE_VOLTAGE, LINE_CURRENT, WIDTH }
+/**
+ * A fact that only some obstacle types take, in some forms. An obstacle that
+ * takes one that [isRequired] always has a value for it. The value of one that
+ * is a number has a [lowest].
+ */
+enum class ObstacleFact(
+    val isRequired: Boolean,
+    val lowest: Lowest?,
+) {
+    HEIGHT(isRequired = true, Lowest(0.0, isAllowed = true)),
+    CANOPY_WIDTH(isRequired = true, Lowest(0.0, isAllowed = false)),
+    LINE_VOLTAGE(isRequired = false, Lowest(0.0, isAllowed = false)),
+    LINE_CURRENT(isRequired = true, null),
+    WIDTH(isRequired = false, Lowest(0.0, isAllowed = false)),
+    ;
+
+    /** Whether the fact may have this [value], in metres or volts, when it has one. */
+    internal fun allows(value: Double?) = value == null || lowest == null || lowest.allows(value)
+}
+
+/** The lowest [value] of a fact, and whether that value itself [isAllowed]. */
+data class Lowest(
+    val value: Double,
+    val isAllowed: Boolean,
+) {
+    internal fun allows(other: Double) = other > value || (isAllowed && other == value)
+}
 
 /** The [facts] that a shape takes as an obstacle of this [kind], which it can be. A water body takes none. */
 data class FactsTaken(
@@ -93,9 +118,9 @@ data class ObstacleType private constructor(
             ) {
                 return ObstacleType(kind, lineVoltage = null, lineCurrent = null)
             }
-            require(
-                lineVoltage == null || lineVoltage.volts > 0,
-            ) { "A line's voltage is more than 0, not $lineVoltage" }
+            require(ObstacleFact.LINE_VOLTAGE.allows(lineVoltage?.volts)) {
+                "A line's voltage is more than 0, not $lineVoltage"
+            }
             return ObstacleType(kind, lineVoltage, lineCurrent ?: LineCurrent.AC)
         }
     }
@@ -113,9 +138,11 @@ data class ObstacleFacts(
     val canopyWidth: Length? = null,
 ) {
     init {
-        require(height == null || height.metres >= 0) { "An obstacle's height is 0 or more, not $height" }
-        require(width == null || width.metres > 0) { "A width is more than 0, not $width" }
-        require(canopyWidth == null || canopyWidth.metres > 0) { "A canopy width is more than 0, not $canopyWidth" }
+        require(ObstacleFact.HEIGHT.allows(height?.metres)) { "An obstacle's height is 0 or more, not $height" }
+        require(ObstacleFact.WIDTH.allows(width?.metres)) { "A width is more than 0, not $width" }
+        require(ObstacleFact.CANOPY_WIDTH.allows(canopyWidth?.metres)) {
+            "A canopy width is more than 0, not $canopyWidth"
+        }
     }
 }
 

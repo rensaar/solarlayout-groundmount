@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { StepAction } from "@solarlayout/ui/site/import-wizard";
+import type { FactLimits } from "@solarlayout/ui/site/shape-details";
 import type { SiteMapProps, SiteShape } from "@solarlayout/ui/site/site-map";
 import { fill } from "@/application/projects/view";
 import type { StepId } from "@/application/site/wizard";
@@ -43,6 +44,8 @@ export interface Wizard extends Omit<
   onMap: readonly SiteShape[];
   land: Record<string, CurrentLand>;
   from: Review["from"];
+  /** What the facts of an obstacle may be. */
+  limits: FactLimits;
   /** The file corrects the site's own land: it has 1 screen, and no steps. */
   corrected: boolean;
   /** Names the draft for a change. Its version is the change's. */

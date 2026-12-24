@@ -39,7 +39,6 @@ import { fill, plural } from "../../lib/words";
 import { rowOf } from "../edit-site/SiteItems";
 import type { ObstacleType } from "../site-map";
 import { Line, type MadeRepair, Repairs } from "./GoodToKnow";
-import { LeftOutNote } from "./HandObstacles";
 import { SomethingMissing } from "./SomethingMissing";
 import { StepPanel } from "./StepPanel";
 import { useWizardSize } from "./wizard-size";
@@ -92,8 +91,8 @@ export interface ChangesStepProps {
   onKeep?: (id: string, kept: boolean) => void;
   onType: (id: string, type: ObstacleType) => void;
   removed: readonly ChangeRow[];
-  /** How many obstacles added by hand are not on the new land, in a sentence. */
-  leftOut?: string;
+  /** The obstacles added by hand that are not on the new land. */
+  dropped: readonly ChangeRow[];
   unchanged: readonly ChangeRow[];
   onRemove: (id: string) => void;
   /** The groups that are open. */
@@ -134,7 +133,7 @@ const NOTICES: Record<ChangeNotice, { icon: LucideIcon; ink: string }> = {
  * that has nothing is not there. The bar over it has the Save.
  */
 export function ChangesStep(props: ChangesStepProps) {
-  const { words, corrected, added, removed, unchanged, fix } = props;
+  const { words, corrected, added, removed, dropped, unchanged, fix } = props;
   const { onMatch, onLand, onObstacles } = props;
   const { selectedIds, onSelect, notices = [], repairs = [] } = props;
   const { changes, check } = words.wizard;
@@ -151,8 +150,7 @@ export function ChangesStep(props: ChangesStepProps) {
 
   const isFirst = props.areaBefore === undefined;
   const good = notices.length + repairs.length;
-  const nothing =
-    fix.length + corrected.length + added.length + removed.length === 0;
+  const nothing = [fix, corrected, added, removed, dropped].flat().length === 0;
   const group = (
     id: ChangeGroupId,
     count: number,
@@ -267,14 +265,8 @@ export function ChangesStep(props: ChangesStepProps) {
           )),
           added.filter((it) => it.kept !== false).length,
         )}
-        {group(
-          "removed",
-          removed.length,
-          <div className="grid gap-2">
-            {list(removed, matched)}
-            {props.leftOut ? <LeftOutNote>{props.leftOut}</LeftOutNote> : null}
-          </div>,
-        )}
+        {group("removed", removed.length, list(removed, matched))}
+        {group("dropped", dropped.length, list(dropped, matched))}
         {group(
           "unchanged",
           unchanged.length,

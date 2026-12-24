@@ -68,6 +68,7 @@ internal fun DraftShape.toResponse(facts: ShapeFacts) =
         notices = facts.notices[place].orEmpty().map { ApiNoticeKind.valueOf(it.name) },
         voltageToCheck = facts.voltagesToCheck[place]?.toResponse(),
         name = name,
+        nameInFile = nameInFile?.takeIf { match != null },
         mark = mark?.toResponse(),
         areaInFile = areaInFile,
         measuredArea = measuredArea?.let { DraftShapeMeasuredArea(it.squareMetres, DraftShapeMeasuredArea.Unit.M2) },

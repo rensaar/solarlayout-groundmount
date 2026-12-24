@@ -11,7 +11,7 @@ import type {
   MatchCandidates,
   ObstacleDescription,
   ObstacleType,
-  ObstacleTypeToDraw,
+  ObstacleTypes,
   PassedOver,
   Selection,
   Site,
@@ -198,7 +198,7 @@ export interface SiteBackend {
     obstacle?: ObstacleDescription,
   ): Promise<ReviewOutcome>;
   /** Every obstacle type with its ways to draw, in the order to list them. */
-  obstacleTypes(): Promise<ObstacleTypeToDraw[]>;
+  obstacleTypes(): Promise<ObstacleTypes>;
   /** Why a shape, as drawn so far, cannot be used for an obstacle of this type. Undefined when it can. */
   checkShape(
     type: ObstacleType,

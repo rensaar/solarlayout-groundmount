@@ -1655,6 +1655,7 @@
           "corrected": "Corrected",
           "added": "Added",
           "removed": "Removed",
+          "dropped": "Added by hand and left out",
           "unchanged": "Not changed",
           "good": "Good to know"
         },

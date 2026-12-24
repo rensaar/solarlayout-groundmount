@@ -14,7 +14,13 @@ import { EditSite } from "../../../src/site/edit-site";
 import type { SiteShape } from "../../../src/site/site-map";
 import { atMobile } from "../../viewports";
 import { words } from "../../words";
-import { PLOT_2, POWER_LINE, PUMP_HOUSE, SITE } from "../site-map/site-demo";
+import {
+  LIMITS,
+  PLOT_2,
+  POWER_LINE,
+  PUMP_HOUSE,
+  SITE,
+} from "../site-map/site-demo";
 
 const { details, edit } = words;
 
@@ -159,6 +165,7 @@ const meta = preview.meta({
     shapes: ON_SITE,
     changed: false,
     area: 2_864_000,
+    limits: LIMITS,
     types: TYPES,
     onLeave: fn(),
     onDiscard: fn(),

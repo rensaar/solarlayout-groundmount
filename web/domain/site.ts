@@ -189,6 +189,8 @@ export interface SiteChange {
   areaBefore?: Area;
   /** Absent while its boundary has an open defect. */
   areaAfter?: Area;
+  /** A removed obstacle that was added by hand and is not on the new land. */
+  dropped?: boolean;
 }
 
 /** 1 of the parts a boundary that crosses itself falls into, with its area as a plot. */
@@ -303,6 +305,8 @@ export interface SiteImportOverview {
 export interface DraftShape {
   place: number;
   name?: string;
+  /** What the file calls a matched shape, which has the name of its plot or obstacle. */
+  nameInFile?: string;
   folder: string[];
   kind: ShapeKind;
   mark?: Mark;
@@ -427,6 +431,22 @@ export interface SiteSuggestion {
     lineVoltage?: { value: number; unit: "V" };
     voltageToCheck?: "not-known" | "above-table";
   }[];
+}
+
+/** What a value of 1 fact may be, for every type that takes it. */
+export interface FactLimit {
+  fact: ObstacleFact;
+  required: boolean;
+  /** In metres or volts. Absent for a fact that is no number. */
+  lowest?: number;
+  /** Whether it may be the lowest itself. */
+  lowestAllowed?: boolean;
+}
+
+/** The types to draw, and what the facts of any obstacle may be. */
+export interface ObstacleTypes {
+  items: ObstacleTypeToDraw[];
+  facts: FactLimit[];
 }
 
 /** An obstacle type, with the forms that a person can draw it in. */

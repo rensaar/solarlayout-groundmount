@@ -98,6 +98,7 @@ const meta = preview.meta({
       { id: "d", name: "Polygon 0399", note: type.road, kept: true },
     ],
     removed: [{ id: "e", name: "Pump room" }],
+    dropped: [{ id: "f", name: "Tree 1", note: words.shape.type.tree }],
     unchanged: [
       { id: "f", name: "Block B", note: words.shape.use.plot },
       {
@@ -213,6 +214,7 @@ export const NothingChanged = meta.story({
     corrected: [],
     added: [],
     removed: [],
+    dropped: [],
     notices: [],
     repairs: [],
   },
@@ -226,6 +228,7 @@ export const FirstImport = meta.story({
     open: ["added"],
     corrected: [],
     removed: [],
+    dropped: [],
     unchanged: [],
     added: [
       { id: "a", name: "Block A", note: words.shape.use.plot },

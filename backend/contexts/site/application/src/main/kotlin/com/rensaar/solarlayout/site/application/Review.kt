@@ -164,7 +164,7 @@ class ResolveDefect(
         command: Command,
     ): ImportReview =
         drafts.change(actor, command.draft, "defect-resolved") {
-            it.draft.resolve(command.place, command.resolution, it.current, it.at)
+            it.draft.resolve(command.place, command.resolution, it.current, drafts.starting(it), it.at)
         }
 }
 

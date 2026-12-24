@@ -14,6 +14,8 @@ export interface ChangeGroups {
   corrected: SiteChange[];
   added: SiteChange[];
   removed: SiteChange[];
+  /** Added by hand, and not on the new land. */
+  dropped: SiteChange[];
   unchanged: SiteChange[];
 }
 
@@ -39,8 +41,10 @@ export function changeGroups(
     questionsOpen,
   }: Pick<ImportProgress, "areasToFix" | "plotsToFix" | "questionsOpen">,
 ): ChangeGroups {
-  const of = (kind: SiteChange["kind"]) => {
-    const mine = changes.filter((it) => it.kind === kind);
+  const of = (kind: SiteChange["kind"], dropped = false) => {
+    const mine = changes.filter(
+      (it) => it.kind === kind && (it.dropped === true) === dropped,
+    );
     return [
       ...mine.filter((it) => it.mark === "plot"),
       ...mine.filter((it) => it.mark !== "plot"),
@@ -54,6 +58,7 @@ export function changeGroups(
     corrected: of("corrected"),
     added: of("added"),
     removed: of("removed"),
+    dropped: of("removed", true),
     unchanged: of("unchanged"),
   };
 }

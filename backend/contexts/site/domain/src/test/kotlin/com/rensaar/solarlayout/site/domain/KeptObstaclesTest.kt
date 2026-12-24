@@ -48,7 +48,7 @@ class KeptObstaclesTest {
             .filter { it.origin == Origin.BY_HAND && it.mark == Mark.OBSTACLE }
             .map { it.name }
 
-    private val SiteImport.dropped get() = reviewed(rules).droppedObstacles
+    private val SiteImport.dropped get() = reviewed(rules).droppedObstacles?.size
 
     /** Where the obstacle with this [name] added by hand is in the draft. */
     private fun SiteImport.placeOf(name: String) =
@@ -58,10 +58,8 @@ class KeptObstaclesTest {
         id: LandId,
         current: SiteRevision,
     ) = reviewed(rules)
-        .import
         .changesAgainst(current)
         .single { it.id == id }
-        .kind
 
     private fun SiteImport.obstacles() = confirm(1, now).land.obstacles
 
@@ -74,7 +72,7 @@ class KeptObstaclesTest {
 
         draft.kept shouldContainExactly listOf("Old banyan")
         draft.dropped shouldBe 0
-        draft.changeTo(before.id, current) shouldBe ChangeKind.UNCHANGED
+        draft.changeTo(before.id, current).kind shouldBe ChangeKind.UNCHANGED
         draft.obstacles() shouldContainExactly
             listOf(ConfirmedObstacle(before.id, "Old banyan", before.shape, before.facts, Origin.BY_HAND))
     }
@@ -93,7 +91,8 @@ class KeptObstaclesTest {
 
         draft.kept shouldContainExactly listOf("Near", "Across")
         draft.dropped shouldBe 1
-        draft.changeTo(far.id, current) shouldBe ChangeKind.REMOVED
+        draft.changeTo(far.id, current) shouldBe
+            Change(ChangeKind.REMOVED, Mark.OBSTACLE, "Far", far.id, isDropped = true)
         draft.obstacles().map { it.name } shouldContainExactly listOf("Near", "Across")
     }
 
@@ -161,7 +160,7 @@ class KeptObstaclesTest {
         val described = draft.describe(place, "Tall banyan", taller, now)
 
         described.obstacles().single().let { it.name to it.facts.height } shouldBe ("Tall banyan" to Length(14.0))
-        described.changeTo(current.obstacles.single().id, current) shouldBe ChangeKind.CORRECTED
+        described.changeTo(current.obstacles.single().id, current).kind shouldBe ChangeKind.CORRECTED
         draft.canRedraw(draft[place]) shouldBe false
     }
 

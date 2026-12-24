@@ -18,7 +18,7 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
-/** What the import takes itself from a new land file for a site (Q100, A106 to A120). */
+/** What the import takes itself from a new land file for a site (Q100, A106 to A121). */
 class CorrectedFileTest {
     private val words = ObstacleWords(ObstacleWordList.words)
     private val rules = SetbackRules(Setbacks.table)
@@ -231,12 +231,69 @@ class CorrectedFileTest {
 
         val fixed = before.markAsNew(1).resolve(2, Resolution.KeepPart(0), current, now)
 
-        fixed.changes(current) shouldContainExactly listOf(REMOVED to null, ADDED to 1)
+        fixed.changes(current) shouldContainExactly listOf(REMOVED to null, ADDED to 1, ADDED to 2)
         // Undo of the fix and then of the answer brings the match back, and the same fix then takes it.
         fixed
             .undo(now)
             .undo(now)
             .resolve(2, Resolution.KeepPart(0), current, now)
             .changes(current) shouldContainExactly listOf(UNCHANGED to 3)
+    }
+
+    /** The site is 1 parcel of 3 that touch, and the file has a new area beside them that crosses itself. */
+    private val parcels = Array(3) { rectangle(-1000 + it * 100, 0, 100, 100) }
+
+    @Test
+    fun `new land is taken once the user fixes it, and brings in no other land (A121)`() {
+        val current = site(parcels[0])
+        val before = draft(*parcels, crossed, current = current)
+
+        val fixed = before.resolve(4, Resolution.KeepPart(0), current, now)
+
+        before.changes(current) shouldContainExactly listOf(UNCHANGED to 1)
+        fixed.changes(current) shouldContainExactly listOf(UNCHANGED to 1, ADDED to 4)
+        fixed.undo(now).shapes shouldBe before.shapes
+        before.mark(4, Mark.LEFT_OUT).resolve(4, Resolution.KeepPart(0), current, now).changes(current) shouldBe
+            before.changes(current)
+    }
+
+    @Test
+    fun `a fixed area whose name stands for an obstacle is that obstacle or nothing, and never a plot (A121)`() {
+        fun fixed(field: AreaShape): Pair<SiteImport, SiteRevision> {
+            val current = site(field)
+            val shapes = listOf("Field" to field, "Pond" to crossed)
+            val draft = draft(shapes.map { (name, shape) -> UploadedShape(name, emptyList(), shape) }, current)
+            return draft.resolve(2, Resolution.KeepPart(0), current, now) to current
+        }
+
+        val (near, land) = fixed(rectangle(0, 0, 90, 100))
+        val (away, landAway) = fixed(parcels[0])
+
+        near.changes(land) shouldContainExactly listOf(UNCHANGED to 1, ADDED to 2)
+        near[2].type?.kind shouldBe ObstacleKind.WATER_BODY
+        away.changes(landAway) shouldContainExactly listOf(UNCHANGED to 1)
+    }
+
+    @Test
+    fun `a fixed area joins the new plot that it touches, unless the user named or marked that plot (A121)`() {
+        val current = site(parcels[0])
+        val before = draft(parcels[0], rectangle(0, 0, 100, 100), crossed, current = current)
+        val named = before.describe(2, "North", null, now)
+
+        val fixed = before.resolve(3, Resolution.KeepPart(0), current, now)
+        val besideNamed = named.resolve(3, Resolution.KeepPart(0), current, now)
+
+        before.changes(current) shouldContainExactly listOf(UNCHANGED to 1, ADDED to 2)
+        fixed.changes(current) shouldContainExactly listOf(UNCHANGED to 1, ADDED to 4)
+        besideNamed.changes(current) shouldContainExactly listOf(UNCHANGED to 1, ADDED to 2, ADDED to 3)
+    }
+
+    @Test
+    fun `different land takes nothing after a fix (A109)`() {
+        val current = site(parcels[0])
+
+        val fixed = draft(crossed, current = current).resolve(1, Resolution.KeepPart(0), current, now)
+
+        fixed.plots().shouldBeEmpty()
     }
 }

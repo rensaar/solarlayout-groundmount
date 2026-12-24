@@ -18,6 +18,13 @@ class StartingFacts(
         return matched.map { asNew(it).named(free) }
     }
 
+    /** The [draft] of a corrected file with the area at [place], which the user fixed, taken when it is new land. */
+    internal fun takenIn(
+        draft: SiteImport,
+        place: Int,
+        found: List<FoundOutline>,
+    ) = draft.takingFixed(place, found, suggestions, names)
+
     private fun asNew(shape: DraftShape): DraftShape {
         val mark = checkNotNull(shape.match).id.mark
         val new = shape.markedAs(mark).withFacts(DraftFacts(null)).copy(match = null, name = shape.nameInFile)

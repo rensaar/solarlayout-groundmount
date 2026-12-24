@@ -27,7 +27,7 @@ import { useMergedRefs } from "../../lib/refs";
 import { fill, plural } from "../../lib/words";
 import { useReviewSize } from "../review-layout/use-review-size";
 import { NameField } from "../shape-details/NameField";
-import type { ShapeFacts } from "../shape-details/obstacle-facts";
+import type { FactLimits, ShapeFacts } from "../shape-details/obstacle-facts";
 import { ObstacleFacts } from "../shape-details/ObstacleFacts";
 import { afterTyping } from "../shape-details/use-as-typed";
 import type { SiteShape } from "../site-map";
@@ -70,6 +70,8 @@ export interface EditSiteProps
   onChange: (facts: ShapeFacts) => void | Promise<boolean>;
   onRemove: (id: string) => void;
   onBringBack: (id: string) => void;
+  /** What the facts of an obstacle may be. */
+  limits: FactLimits;
   /** What the person can draw, in the order to list it. Without any, nothing can be added. */
   types?: readonly TypeToDraw[];
   /**
@@ -110,6 +112,7 @@ export function EditSite({
   onChange,
   onRemove,
   onBringBack,
+  limits,
   types = [],
   adding,
   onAdding,
@@ -359,6 +362,7 @@ export function EditSite({
                 <Selected
                   key={selected.id}
                   shape={selected}
+                  limits={limits}
                   redraw={redraw}
                   onRedraw={onRedraw}
                   redrawing={redrawing}
@@ -572,6 +576,7 @@ const aboutOf = (
  */
 function Selected({
   shape,
+  limits,
   redraw,
   onRedraw,
   redrawing,
@@ -581,7 +586,13 @@ function Selected({
   words,
 }: Pick<
   EditSiteProps,
-  "onShow" | "onChange" | "onRemove" | "onRedraw" | "redrawing" | "words"
+  | "limits"
+  | "onShow"
+  | "onChange"
+  | "onRemove"
+  | "onRedraw"
+  | "redrawing"
+  | "words"
 > & {
   shape: SiteShape;
   redraw: Ref<HTMLButtonElement>;
@@ -608,7 +619,12 @@ function Selected({
       </div>
       <NameField shape={shape} onChange={onChange} words={words} />
       {shape.use === "obstacle" ? (
-        <ObstacleFacts shapes={[shape]} onChange={onChange} words={words} />
+        <ObstacleFacts
+          shapes={[shape]}
+          limits={limits}
+          onChange={onChange}
+          words={words}
+        />
       ) : (
         <RecordFacts shape={shape} words={words} />
       )}

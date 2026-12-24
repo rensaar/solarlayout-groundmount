@@ -152,6 +152,8 @@ class SiteControllersTest : SiteWebTest() {
         }
         read("/v1/site-imports/$import/facts").andExpect {
             jsonPath("$.shapes[1].match.distance.value") { value(closeTo(2.2, 0.05)) }
+            jsonPath("$.shapes[1].name") { value("Road") }
+            jsonPath("$.shapes[1].nameInFile") { value("l") }
         }
         read("/v1/site-imports/$import/match-candidates/$line").andExpect {
             jsonPath("$.items[*].place") { value(contains(2)) }
