@@ -78,7 +78,7 @@ private class PlotsToTake(
     ): List<DraftShape> {
         val taken = plotsWith(place, outline).firstOrNull { it.place == place || place in it.joinedFrom }
         if (taken == null || outline.outline !in suggestions.landOf(import)) return shapes
-        return adding(listOf(taken)).replacing(Enclosure(checkNotNull(taken.plotShape)), taken.place)
+        return adding(listOf(taken)).replacing(mapOf(taken.place to checkNotNull(taken.plotShape)))
     }
 
     private fun plotsWith(
