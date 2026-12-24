@@ -2,7 +2,7 @@ import type { Plural } from "../../lib/words";
 import type { SiteItemWords } from "../edit-site/SiteItems";
 import type { SaveBarWords } from "../save-bar/SaveBar";
 import type { ObstacleType } from "../site-map";
-import type { RepairWords } from "./GoodToKnow";
+import type { RepairWords } from "./MoreInformation";
 
 export type WizardStepId = "boundary" | "obstacles" | "questions" | "check";
 
@@ -77,7 +77,13 @@ export interface ChangesBarWords extends SaveBarWords {
 
 /** The groups of what an import changes, in their order. */
 export type ChangeGroupId =
-  "fix" | "corrected" | "added" | "removed" | "dropped" | "unchanged" | "good";
+  | "fix"
+  | "corrected"
+  | "added"
+  | "removed"
+  | "dropped"
+  | "unchanged"
+  | "information";
 
 export interface ChangesWords {
   details: { chooseType: string };

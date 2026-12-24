@@ -1,5 +1,4 @@
-// Every shape of a draft, in the file's folders, to find, select and mark.
-export type { ShapeFilter } from "./shape-filter";
+// Every shape of a draft, in the file's folders, to choose several from.
 export {
   type ShapeChoosing,
   ShapeList,

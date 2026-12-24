@@ -15,6 +15,7 @@ import {
   Info,
   Layers,
   type LucideIcon,
+  Shapes,
   Split,
   SquareDashed,
   Trash2,
@@ -38,7 +39,7 @@ import { formatCount } from "../../lib/count";
 import { fill, plural } from "../../lib/words";
 import { rowOf } from "../edit-site/SiteItems";
 import type { ObstacleType } from "../site-map";
-import { Line, type MadeRepair, Repairs } from "./GoodToKnow";
+import { Line, type MadeRepair, Repairs } from "./MoreInformation";
 import { SomethingMissing } from "./SomethingMissing";
 import { StepPanel } from "./StepPanel";
 import { useWizardSize } from "./wizard-size";
@@ -73,7 +74,12 @@ export interface MatchOptions {
 }
 
 export type ChangeNotice =
-  "overlap" | "split-plot" | "line-to-check" | "not-shown" | "beside-plot";
+  | "overlap"
+  | "split-plot"
+  | "line-to-check"
+  | "not-shown"
+  | "beside-plot"
+  | "unmarked";
 
 export interface ChangesStepProps {
   words: ChangesWords;
@@ -126,6 +132,7 @@ const NOTICES: Record<ChangeNotice, { icon: LucideIcon; ink: string }> = {
   "line-to-check": { icon: TriangleAlert, ink: "text-warning" },
   "not-shown": { icon: Ban, ink: "text-muted" },
   "beside-plot": { icon: SquareDashed, ink: "text-muted" },
+  unmarked: { icon: Shapes, ink: "text-muted" },
 };
 
 /**
@@ -150,7 +157,7 @@ export function ChangesStep(props: ChangesStepProps) {
   }, [selected]);
 
   const isFirst = props.areaBefore === undefined;
-  const good = notices.length + repairs.length;
+  const information = notices.length + repairs.length;
   const nothing = [fix, corrected, added, removed, dropped].flat().length === 0;
   const group = (
     id: ChangeGroupId,
@@ -289,8 +296,8 @@ export function ChangesStep(props: ChangesStepProps) {
           )),
         )}
         {group(
-          "good",
-          good,
+          "information",
+          information,
           <ul>
             {repairs.length > 0 ? (
               <Repairs

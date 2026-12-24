@@ -32,16 +32,10 @@ const UNDER_TOOLS =
   "pointer-events-none absolute inset-x-3 top-canvas-beside-tools z-sticky mt-2 flex justify-center pointer-coarse:mt-4";
 
 /** One line over the map: what is loading, or what to do. */
-export function MapStatus({
-  className,
-  children,
-}: {
-  className?: string;
-  children?: ReactNode;
-}) {
+function MapStatus({ children }: { children?: ReactNode }) {
   return (
     // Always there, so a screen reader hears what appears in it.
-    <div role="status" className={cn(UNDER_TOOLS, className)}>
+    <div role="status" className={UNDER_TOOLS}>
       {children ? (
         <div
           // The next fit goes under it. The map never moves because it came.

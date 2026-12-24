@@ -31,8 +31,6 @@ import {
   cn,
   EmptyState,
   Icon,
-  Segment,
-  SegmentedControl,
   Tooltip,
   TooltipProvider,
 } from "@rensaar/ui";
@@ -82,23 +80,17 @@ import {
   type Buildable,
   overlayOf,
   type SiteMapOutline,
-  type SiteMapPick,
   type SiteMapPreview,
   taggedOf,
 } from "./map-overlay";
 import { addImages, selectionFit, shapeUnder } from "./map-shapes";
 import { OVERLAY, SHAPES, siteStyle } from "./map-style";
 import { GLYPH_STROKE } from "./MapSwatch";
-import {
-  LayersMenu,
-  legendOf,
-  PickStatus,
-  type SiteMapLayers,
-} from "./SiteMapChrome";
-import type { ObstacleType, ShapeGeometry, ShapeUse, SiteShape } from "./types";
+import { LayersMenu, legendOf, type SiteMapLayers } from "./SiteMapChrome";
+import type { ObstacleType, SiteShape } from "./types";
 import type { SiteMapWords } from "./words";
 
-export type SiteMapTool = "pan" | "select";
+type SiteMapTool = "pan" | "select";
 
 /** A rectangle drawn on the map, by its edges in degrees. West lies east of east across the 180th meridian. */
 export interface SweptArea {
@@ -116,14 +108,7 @@ export interface SiteMapHandle {
   fit: () => void;
   /** Fly to these shapes. */
   zoomTo: (ids: readonly string[]) => void;
-  /** Fly to something that is not one of the shapes, such as a suggested outline. */
-  zoomToGeometry: (geometry: ShapeGeometry) => void;
   focus: () => void;
-  /**
-   * Starts Select mode on a phone, where the bulk bar is on the map. Call it
-   * when a checkbox of the list was used. Elsewhere it does nothing.
-   */
-  startSelecting: () => void;
 }
 
 /** An obstacle being drawn on the map. */
@@ -164,13 +149,8 @@ export interface SiteMapProps extends Omit<
    * shape or takes it away, and a drawn area adds to the selection.
    */
   toggles?: boolean;
-  /** The tool in use, when the page needs to know or to change it. */
-  tool?: SiteMapTool;
-  onToolChange?: (tool: SiteMapTool) => void;
   /** What the shapes are for, or what changed. Default "use". */
   view?: SiteMapView;
-  /** Shows the Use and Changes switch: give it when the project has a site. */
-  onViewChange?: (view: SiteMapView) => void;
   /** What is drawn, when the page keeps it for the project. */
   layers?: SiteMapLayers;
   onLayersChange?: (layers: SiteMapLayers) => void;
@@ -178,12 +158,8 @@ export interface SiteMapProps extends Omit<
   imagery?: MapImagery;
   /** The buildable-area preview, which Map layers then offers. */
   buildable?: Buildable;
-  /** P, O and L mark the selection as a plot, an obstacle or left out. */
-  onMark?: (use: ShapeUse) => void;
   /** The shapes to show first, such as the one being asked about. Without them the map starts on everything. */
   startAt?: readonly string[];
-  /** Choosing a shape as the answer to something. */
-  pick?: SiteMapPick;
   /**
    * What the person is drawing. The map then only draws: nothing on it is
    * hovered, selected or marked. Keep the same object while it is the same.
@@ -196,21 +172,10 @@ export interface SiteMapProps extends Omit<
   /** Outlines drawn over the shapes with their names, such as the suggested ones being chosen. Keep the same array while it is the same. */
   outlines?: readonly SiteMapOutline[];
   /**
-   * The bulk bar for phones: on a narrow map it takes the tools' place while
-   * shapes are being selected.
-   */
-  bar?: ReactNode;
-  /**
    * The page's `<ToastViewport within="map" />`: toasts then show at the foot
    * of the map, clear of a phone's sheet.
    */
   toasts?: ReactNode;
-  /**
-   * What people can still do where the browser can't show a map, where it
-   * differs from `map.noMap.body`: on a site page, "The site’s figures and
-   * revisions are in the panel."
-   */
-  noMapDescription?: string;
   /** The app's words, from its catalog. */
   words: SiteMapWords;
   /**
@@ -319,24 +284,17 @@ export function SiteMap({
   onSweep,
   tools: offered = true,
   toggles = false,
-  tool: toolProp,
-  onToolChange,
   view = "use",
-  onViewChange,
   layers: layersProp,
   onLayersChange,
   imagery,
   buildable,
-  onMark,
-  pick,
   drawing,
   message,
   startAt,
   preview,
   outlines,
-  bar,
   toasts,
-  noMapDescription,
   words: { map: words, legend: legendWords },
   movable,
   announcement,
@@ -357,12 +315,8 @@ export function SiteMap({
 
   // Where each tap adds or removes a shape, a phone needs no area box.
   const tools = offered && !drawing && !(toggles && compact && short);
-  const [ownTool, setOwnTool] = useState<SiteMapTool>("pan");
-  const tool = tools ? (toolProp ?? ownTool) : "pan";
-  const setTool = (next: SiteMapTool) => {
-    setOwnTool(next);
-    onToolChange?.(next);
-  };
+  const [ownTool, setTool] = useState<SiteMapTool>("pan");
+  const tool = tools ? ownTool : "pan";
   const [ownLayers, setOwnLayers] = useState(LAYERS);
   const layers = layersProp ?? ownLayers;
   const setLayers = (next: SiteMapLayers) => {
@@ -493,7 +447,7 @@ export function SiteMap({
   }, [map]);
 
   const pointed = stepped ?? hovered;
-  const named = pick || stepped ? byId.get(pointed ?? "") : undefined;
+  const named = stepped === undefined ? undefined : byId.get(stepped);
   useEffect(() => {
     if (!map) return;
     setFeatures(
@@ -505,21 +459,10 @@ export function SiteMap({
         named,
         preview,
         outlines,
-        pick,
         buildable: previewing ? buildable : undefined,
       }),
     );
-  }, [
-    map,
-    byId,
-    chosen,
-    named,
-    preview,
-    outlines,
-    pick,
-    previewing,
-    buildable,
-  ]);
+  }, [map, byId, chosen, named, preview, outlines, previewing, buildable]);
 
   // Its parts are drawn in its place.
   const previewed = preview && "keep" in preview ? preview.shape : undefined;
@@ -609,30 +552,6 @@ export function SiteMap({
 
   // --- Moving --------------------------------------------------------------
 
-  const begin = useRef<() => void>(undefined);
-  useEffect(() => {
-    begin.current = () => {
-      if (compact && tools && tool !== "select") setTool("select");
-    };
-  });
-
-  const flyTo = useCallback(
-    (drawn: readonly ShapeGeometry[], marked = false, duration = FLIGHT) => {
-      const bounds = boundsOf(drawn);
-      if (!map || !own.current || !bounds) return;
-      const t = readMapTokens(own.current);
-      fitTo(map, drawn, {
-        ...selectionFit(
-          fitPadding(own.current, t, small, true),
-          t,
-          marked,
-          (bounds[1] + bounds[3]) / 2,
-        ),
-        duration,
-      });
-    },
-    [map, small],
-  );
   const fly = useCallback(
     (ids?: readonly string[], duration = FLIGHT) => {
       if (!map || !own.current) return;
@@ -651,14 +570,24 @@ export function SiteMap({
       }
       const those = ids.flatMap((id) => byId.get(id) ?? []);
       const drawn = those.flatMap((s) => extentOf(s, view));
+      const box = boundsOf(drawn);
+      if (!box) return;
       const marked = those.some(
         (s) =>
           markerOf(s, view) !== undefined ||
           (s.use === "obstacle" && s.obstacleType !== undefined),
       );
-      flyTo(drawn, marked, duration);
+      fitTo(map, drawn, {
+        ...selectionFit(
+          fitPadding(own.current, t, small, true),
+          t,
+          marked,
+          (box[1] + box[3]) / 2,
+        ),
+        duration,
+      });
     },
-    [map, byId, view, small, flyTo],
+    [map, byId, view, small],
   );
   const start = useRef<() => void>(undefined);
   useEffect(() => {
@@ -694,15 +623,9 @@ export function SiteMap({
       zoomTo: (ids) => {
         fly(ids);
       },
-      zoomToGeometry: (geometry) => {
-        flyTo([geometry]);
-      },
       focus: () => surface.current?.focus(),
-      startSelecting: () => {
-        begin.current?.();
-      },
     }),
-    [fly, flyTo],
+    [fly],
   );
   const zoomBy = (by: number) => {
     map?.easeTo({ zoom: map.getZoom() + by, duration: FLIGHT });
@@ -718,10 +641,6 @@ export function SiteMap({
     how: "only" | "toggle" | "add" | "remove",
   ) => {
     const shape = id === undefined ? undefined : byId.get(id);
-    if (pick) {
-      if (shape && (pick.canPick?.(shape) ?? true)) pick.onPick(shape.id);
-      return;
-    }
     if (!shape) {
       if (how === "only" && selectedIds.length > 0) onSelectedIdsChange([]);
       return;
@@ -755,7 +674,7 @@ export function SiteMap({
   /** Whether a drag draws an area instead of moving the map. */
   const sweeps = useRef((shift: boolean): boolean => shift);
   useEffect(() => {
-    sweeps.current = (shift) => !pick && tools && (tool === "select" || shift);
+    sweeps.current = (shift) => tools && (tool === "select" || shift);
   });
   useEffect(() => {
     if (!map) return;
@@ -833,7 +752,7 @@ export function SiteMap({
       moved: false,
     };
     press.current = next;
-    if (touch && tools && tool === "pan" && !pick)
+    if (touch && tools && tool === "pan")
       next.timer = window.setTimeout(() => {
         const id = under(at, "touch");
         if (press.current !== next || id === undefined) return;
@@ -915,13 +834,12 @@ export function SiteMap({
       ];
     if (!next) return;
     setStepped(next.id);
-    setSaid(pick?.tagOf ? pick.tagOf(next) : describeShape(next, words.say));
+    setSaid(describeShape(next, words.say));
   };
 
   const escape = (): boolean => {
     if (moving.cancel()) return true;
     if (marquee) letGo();
-    else if (pick) pick.onCancel();
     else if (tool === "select") setTool("pan");
     else if (stepped) setStepped(undefined);
     else if (selectedIds.length > 0) onSelectedIdsChange([]);
@@ -938,11 +856,6 @@ export function SiteMap({
     const { clientWidth: width, clientHeight: height } = map.getContainer();
     const pan = (x: number, y: number) => {
       map.panBy([(x * width) / 4, (y * height) / 4], { duration: FLIGHT });
-    };
-    const mark = (use: ShapeUse) => {
-      if (!onMark || pick || selectedIds.length === 0) return false;
-      onMark(use);
-      return true;
     };
     switch (event.key.length === 1 ? event.key.toLowerCase() : event.key) {
       case "ArrowLeft":
@@ -982,18 +895,12 @@ export function SiteMap({
         if (stepped === undefined) return false;
         choose(stepped, event.shiftKey ? "toggle" : "only");
         return true;
-      case "p":
-        return mark("plot");
-      case "o":
-        return mark("obstacle");
-      case "l":
-        return mark("left-out");
       case "s":
-        if (!tools || pick) return false;
+        if (!tools) return false;
         setTool("select");
         return true;
       case "h":
-        if (!tools || pick) return false;
+        if (!tools) return false;
         setTool("pan");
         return true;
       case "Escape":
@@ -1068,17 +975,11 @@ export function SiteMap({
   const zoom = camera?.zoom ?? 0;
   const latitude = camera?.latitude ?? 0;
   const scale = camera ? scaleAt(zoom, latitude) : undefined;
-  const barred = compact && tool === "select" && bar !== undefined && !pick;
   const below = compact ? "bottom-map-foot-narrow" : "bottom-map-foot";
   const frame = cn(
     "@container/map relative isolate min-h-chart-min-height overflow-hidden bg-map-ground font-sans map-surface",
     className,
   );
-  const bulkBar = barred ? (
-    <div data-chrome="top" className="absolute inset-x-3 top-3 z-sticky">
-      {bar}
-    </div>
-  ) : null;
   const live = (
     <div role="status" className="sr-only">
       {said}
@@ -1098,7 +999,7 @@ export function SiteMap({
           <EmptyState
             icon={MonitorX}
             title={words.noMap.title}
-            description={noMapDescription ?? words.noMap.body}
+            description={words.noMap.body}
             action={
               drawing ? (
                 <Button onClick={drawing.onStop}>{drawing.words.cancel}</Button>
@@ -1106,7 +1007,6 @@ export function SiteMap({
             }
           />
         </div>
-        {bulkBar}
         {toasts}
         {live}
       </div>
@@ -1175,7 +1075,7 @@ export function SiteMap({
               ? "cursor-move"
               : hovered !== undefined && !marquee
                 ? "cursor-pointer"
-                : drawing || tool === "select" || pick
+                : drawing || tool === "select"
                   ? "cursor-crosshair"
                   : "cursor-grab active:cursor-grabbing",
           )}
@@ -1206,73 +1106,44 @@ export function SiteMap({
         className="pointer-events-none absolute inset-0 z-sticky hidden map-focus peer-focus-visible:block"
       />
 
-      {bulkBar ??
-        (pick ? null : (
-          <>
-            {tools || onViewChange ? (
-              <div
-                data-chrome="top"
-                className="absolute top-3 left-3 z-sticky flex items-start gap-2"
-              >
-                {tools ? (
-                  <CanvasToolbar
-                    row
-                    compact={false}
-                    aria-label={words.tools.label}
-                    groups={toolsOf(words.tools)}
-                    value={tool}
-                    onValueChange={(next) => {
-                      setTool(next as SiteMapTool);
-                    }}
-                  />
-                ) : null}
-                {onViewChange ? (
-                  <SegmentedControl
-                    label={words.show}
-                    hideLabel
-                    value={view}
-                    onValueChange={(next) => {
-                      onViewChange(next as SiteMapView);
-                    }}
-                    className="rounded-sm glass-chrome [&_[role=radiogroup]]:bg-transparent [&_[role=radiogroup]]:shadow-none"
-                  >
-                    <Segment value="use">{words.view.use}</Segment>
-                    <Segment value="changes">{words.view.changes}</Segment>
-                  </SegmentedControl>
-                ) : null}
-              </div>
-            ) : null}
-            <div
-              // With little height, what the map shows whole may go under it.
-              data-chrome={fold ? undefined : "top"}
-              className="absolute top-3 right-3 z-sticky"
-            >
-              <LayersMenu
-                words={words.layers}
-                layers={layers}
-                onChange={setLayers}
-                imagery={imagery !== undefined}
-                preview={buildable !== undefined}
-                leftOut={shapes.some((s) => s.use === "left-out")}
-              >
-                {fold ? (
-                  <FitButton
-                    label={words.zoom.fit}
-                    side="left"
-                    onFit={() => {
-                      fly();
-                    }}
-                  />
-                ) : null}
-              </LayersMenu>
-            </div>
-          </>
-        ))}
-      {pick ? (
-        <PickStatus cancel={words.pickCancel} onCancel={pick.onCancel}>
-          {pick.prompt}
-        </PickStatus>
+      {tools ? (
+        <div data-chrome="top" className="absolute top-3 left-3 z-sticky">
+          <CanvasToolbar
+            row
+            compact={false}
+            aria-label={words.tools.label}
+            groups={toolsOf(words.tools)}
+            value={tool}
+            onValueChange={(next) => {
+              setTool(next as SiteMapTool);
+            }}
+          />
+        </div>
       ) : null}
+      <div
+        // With little height, what the map shows whole may go under it.
+        data-chrome={fold ? undefined : "top"}
+        className="absolute top-3 right-3 z-sticky"
+      >
+        <LayersMenu
+          words={words.layers}
+          layers={layers}
+          onChange={setLayers}
+          imagery={imagery !== undefined}
+          preview={buildable !== undefined}
+          leftOut={shapes.some((s) => s.use === "left-out")}
+        >
+          {fold ? (
+            <FitButton
+              label={words.zoom.fit}
+              side="left"
+              onFit={() => {
+                fly();
+              }}
+            />
+          ) : null}
+        </LayersMenu>
+      </div>
       {message ? (
         <MapStep
           message={message}

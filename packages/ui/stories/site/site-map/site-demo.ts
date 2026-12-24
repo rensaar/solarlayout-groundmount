@@ -247,9 +247,7 @@ export const SITE: SiteShape[] = [
     [878, 177],
     [905, 223],
   ].map(([x = 0, y = 0], i) =>
-    unmarked(`point-${String(i + 1)}`, `BP-0${String(i + 1)}`, point(x, y), {
-      joinable: true,
-    }),
+    unmarked(`point-${String(i + 1)}`, `BP-0${String(i + 1)}`, point(x, y), {}),
   ),
   ...[
     [65, 177],

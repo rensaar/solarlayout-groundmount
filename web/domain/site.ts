@@ -247,7 +247,6 @@ export interface DraftShape {
   removable?: boolean;
   joinedFrom: number[];
   /** The area the file states, as the file writes it. */
-  areaInFile?: string;
   /** Absent while the boundary has an open defect, with its perimeter. */
   measuredArea?: Area;
   measuredPerimeter?: Length;

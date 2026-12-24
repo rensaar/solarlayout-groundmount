@@ -19,10 +19,9 @@ const shape = (
 const plot = (rest: Partial<SiteShape> = {}) =>
   shape("plot", "Plot 2", "plot", area(EDGE), rest);
 
-type State = Pick<
-  SiteMapProps,
-  "shapes" | "view" | "buildable" | "layers" | "pick"
-> & { selectedIds?: string[] };
+type State = Pick<SiteMapProps, "shapes" | "view" | "buildable" | "layers"> & {
+  selectedIds?: string[];
+};
 
 const corners = EDGE.map(([x, y], i) =>
   shape(`bp-${String(i + 1)}`, `BP-0${String(i + 1)}`, "unmarked", point(x, y)),

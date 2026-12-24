@@ -119,6 +119,21 @@ export function descriptionOf(
   };
 }
 
+/** An obstacle's facts, as the map and the panels show them. */
+export const obstacleFacts = (
+  obstacle: Partial<ObstacleDescription> | undefined,
+) =>
+  ({
+    obstacleType: obstacle?.type,
+    height: obstacle?.height?.value,
+    canopyWidth: obstacle?.canopyWidth?.value,
+    width: obstacle?.width?.value,
+    voltage:
+      obstacle?.lineVoltage && obstacle.lineVoltage.value / VOLTS_PER_KILOVOLT,
+    current:
+      obstacle?.lineCurrent === "dc" ? "DC" : obstacle?.lineCurrent && "AC",
+  }) satisfies Partial<SiteShape>;
+
 /**
  * A confirmed revision's plots and obstacles, as the map and the summary
  * show them. Whether a line's voltage is still to check is the backend's to
@@ -142,20 +157,7 @@ export function siteShapes(
     use: "obstacle",
     area: obstacle.area?.value,
     length: obstacle.length?.value,
-    obstacleType: obstacle.type,
-    height: obstacle.height?.value,
-    canopyWidth: obstacle.canopyWidth?.value,
-    width: obstacle.width?.value,
-    voltage:
-      obstacle.lineVoltage === undefined
-        ? undefined
-        : obstacle.lineVoltage.value / VOLTS_PER_KILOVOLT,
-    current:
-      obstacle.lineCurrent === undefined
-        ? undefined
-        : obstacle.lineCurrent === "dc"
-          ? "DC"
-          : "AC",
+    ...obstacleFacts(obstacle),
     voltageToCheck: obstacle.voltageToCheck,
     statuses: obstacle.voltageToCheck ? ["to-check"] : undefined,
   }));

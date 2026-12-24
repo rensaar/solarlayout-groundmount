@@ -1,14 +1,7 @@
 import type { ReactNode } from "react";
-import {
-  CircleDashed,
-  LandPlot,
-  Layers,
-  MousePointer2,
-  Tag,
-} from "lucide-react";
+import { CircleDashed, LandPlot, Layers, Tag } from "lucide-react";
 import { space } from "@rensaar/tokens";
 import {
-  Button,
   type CanvasLegendItem,
   Icon,
   Menu,
@@ -23,7 +16,7 @@ import {
   TooltipProvider,
 } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
-import { type MapGround, MapGroundChoice, MapStatus } from "../../map-base";
+import { type MapGround, MapGroundChoice } from "../../map-base";
 import {
   type MarkerKind,
   markerOf,
@@ -42,27 +35,6 @@ export interface SiteMapLayers {
   preview: boolean;
   /** Shapes left out. */
   leftOut: boolean;
-}
-
-/** What to choose on the map, and the way out of choosing. */
-export function PickStatus({
-  children,
-  cancel,
-  onCancel,
-}: {
-  children: ReactNode;
-  cancel: string;
-  onCancel: () => void;
-}) {
-  return (
-    <MapStatus className="top-3 mt-0 pointer-coarse:mt-0">
-      <Icon icon={MousePointer2} className="text-muted" />
-      {children}
-      <Button variant="ghost" size="sm" onClick={onCancel}>
-        {cancel}
-      </Button>
-    </MapStatus>
-  );
 }
 
 // The menu is placed from its button, and has to hang from the chrome round it.

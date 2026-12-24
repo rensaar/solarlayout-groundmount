@@ -111,14 +111,6 @@ export async function projectSite(
   return { site: found, revision };
 }
 
-/** The site's revisions, newest first. */
-export async function revisions(
-  site: SiteBackend,
-  siteId: string,
-): Promise<SiteRevisionSummary[]> {
-  return site.revisions(siteId);
-}
-
 /** 1 revision, or null when the site has no such number. */
 export async function revision(
   site: SiteBackend,
@@ -126,15 +118,6 @@ export async function revision(
   number: number,
 ): Promise<SiteRevision | null> {
   return site.revision(siteId, number);
-}
-
-/** The land left to build on in a revision, once the default setbacks are kept. */
-export async function preview(
-  site: SiteBackend,
-  siteId: string,
-  number: number,
-): Promise<BuildableAreaPreview> {
-  return site.preview(siteId, number);
 }
 
 /** A short-lived address of the file a revision came from, or null when it came from none. */

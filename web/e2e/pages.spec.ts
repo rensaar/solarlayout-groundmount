@@ -392,6 +392,24 @@ test("a corrected file has 1 screen: what it changes, and Save", async ({
   await expectAccessible(page);
 });
 
+test("the last step leads to the shapes of the file that nobody marked, and back", async ({
+  page,
+}) => {
+  await signInAsTestUser(page);
+  const id = ownProject();
+  await needsType(id);
+  await page.goto(`/projects/${id}/imports/${id.replace("prj_", "simp_")}`);
+  const { boundary, changes, check, choose } = messages.site.wizard;
+  const { information } = changes.groups;
+  const button = (name: string | RegExp) => page.getByRole("button", { name });
+  await button(new RegExp(`^${information}`)).click();
+  await button(plural(18, check.notice.unmarked)).click();
+  await expect(page.getByRole("region", { name: choose.shapes })).toBeVisible();
+  await expectAccessible(page);
+  await button(boundary.next).click();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(check.title);
+});
+
 test("an import with a type missing asks for it on the last step", async ({
   page,
 }) => {
