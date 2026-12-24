@@ -192,6 +192,15 @@ class SuggestedOutlinesTest {
     }
 
     @Test
+    fun `accepted land without names is numbered from the largest, as the outlines are`() {
+        val land = inFolder("Land", rectangle(0, 0, 100, 100), rectangle(1000, 0, 300, 300))
+        val accepted = draft(land).accept(1, 2)
+
+        accepted[2].name shouldBe "Plot 1"
+        accepted[1].name shouldBe "Plot 2"
+    }
+
+    @Test
     fun `an accepted outline of lines is 1 plot more, with a default name and its folder (A49)`() {
         val draft = draft(inFolder("Boundary 1", *pieces(gap = 90)) + inFolder("Ponds", pond))
         val accepted = draft.accept(1)

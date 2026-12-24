@@ -71,8 +71,8 @@ private fun SiteImport.accepting(
         }
     val matched = copy(shapes = changed + added).matched(current, again.values.toList().places).shapes
     val free = matched.freeNames(names)
-    val accepted = plots.values.toList().places
-    return matched.map { if (it.place in accepted) it.named(free) else it }
+    // The largest is "Plot 1", as the list of outlines numbers them.
+    return matched.with(outlines.map { matched[plots.getValue(it).place - 1].named(free) })
 }
 
 /** This shape as no part of the site, and no longer matched. */
