@@ -43,7 +43,7 @@ Clear the box. **Continue** is off, as a site has at least 1 plot. Tick it again
 
 To keep each parcel as a plot of its own, press **Choose manually** and tick the folder **Budharmora Land**: its 8 parcels and their 8 label points. Press **Accept 16 as plots**. The parcels are plots, and the points stay other shapes, as a point has no area.
 
-Press **Continue without obstacles**. The last step, **Check your site**, shows the total area, 24.4 ha, and each group closed with its count: **Added**, 8, and **Good to know**, 1. Press **Save**. The project page opens and says **The site is ready**, saved as revision 1. Press **Open site**.
+Press **Continue**. The last step, **Check your site**, shows the total area, 24.4 ha, and each group closed with its count: **Added**, 8, and **Good to know**, 1. Press **Save**. The project page opens and says **The site is ready**, saved as revision 1. Press **Open site**.
 
 | Value                  | Shown                                        |
 | ---------------------- | -------------------------------------------- |
@@ -68,13 +68,13 @@ docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "sel
 
 In a new project, import `synthetic-open-boundary.kml`: 2 lines, **Plot with a gap of 40 m** and **Plot with a gap of 150 m**. The review says **No boundary found**, as neither line is closed. Press **Choose manually**, tick both lines and press **Accept 2 as plots**.
 
-The review says **Fix this area first**: the ends of the second line are 150 m apart, and only a gap of up to 100 m is closed for you. The choices are **Close it with a straight line**, 150 m, and **Leave Plot with a gap of 150 m out**. Press **Close the gap**, then **Continue without obstacles**. The last step shows 24.0 ha and **Added**, 2. **Good to know** says **1 repair was made for you**, the gap of 40 m, with its **Undo**.
+The review says **Fix this area first**: the ends of the second line are 150 m apart, and only a gap of up to 100 m is closed for you. The choices are **Close it with a straight line**, 150 m, and **Leave Plot with a gap of 150 m out**. Press **Close the gap**, then **Continue**. The last step shows 24.0 ha and **Added**, 2. **Good to know** says **1 repair was made for you**, the gap of 40 m, with its **Undo**.
 
 ## 9. A boundary that crosses itself
 
 In a new project, import `synthetic-crossing.kml`. The review says **Fix this area first**, as the boundary of **Plot 1** crosses itself. The loop is 100 m², more than the 1 m² removed by itself. The choices are **Keep part A**, 12.0 ha, the larger part, chosen first, **Keep part B**, 100 m², and **Leave Plot 1 out**.
 
-The steps **Obstacles** and **Check** stay locked until the area is fixed, so an open defect stops the import. Press **Keep part A**. **Plot 1**, 12.0 ha, is in the list, ticked. Press **Continue** and **Continue without obstacles**: **Save** is on.
+The steps **Obstacles** and **Check** stay locked until the area is fixed, so an open defect stops the import. Press **Keep part A**. **Plot 1**, 12.0 ha, is in the list, ticked. Press **Continue** twice: **Save** is on.
 
 ## 10. Points walked around a plot
 
@@ -82,7 +82,7 @@ In a new project, import `synthetic-walked-points.kml`: 12 corner points and 1 p
 
 ## 11. A corrected file
 
-In a new project, import `synthetic-corrected-before.kml`. Press **Continue**, **Accept 1 obstacle**, then **Save**: revision 1, with **Plot 1**, **Plot 2** and the transmission line **TL**.
+In a new project, import `synthetic-corrected-before.kml`. Press **Continue**, **Continue** again, then **Save**: revision 1, with **Plot 1**, **Plot 2** and the transmission line **TL**.
 
 On the project page, open **Change site**, press **Replace with a new file** and drop `synthetic-corrected-after.kml`. The import has 1 screen, **Check the changes**, as the backend matches each plot and obstacle itself ([ADR 053](../adr/053-the-import-takes-clear-matches.md)). It shows the total area, now 23.2 ha and before 24.0 ha, and each group closed with its count:
 
@@ -124,7 +124,7 @@ Import `synthetic-corrected-after.kml` again and leave its review with **Back**.
 
 ### Another shape for a plot
 
-In a new project, import `synthetic-moved-match-before.kml`: 2 plots that share half their land. Its outline is 1 plot, joined from both. Press **Continue**, **Continue without obstacles**, then **Save**. Replace it with `synthetic-moved-match-after.kml`: **Corrected**, 1, **Now 6.9 ha, was 6.7 ha**.
+In a new project, import `synthetic-moved-match-before.kml`: 2 plots that share half their land. Its outline is 1 plot, joined from both. Press **Continue** twice, then **Save**. Replace it with `synthetic-moved-match-after.kml`: **Corrected**, 1, **Now 6.9 ha, was 6.7 ha**.
 
 Press the plot. **Matched with** offers its joined shape first, then **Plot 1**, **Plot 2** and **None**. Choose **Plot 1**: the plot is **Now 4.5 ha, was 6.7 ha**, and keeps its ID. **Undo** takes the joined shape again.
 

@@ -60,6 +60,23 @@ export interface MapZoomProps extends Omit<
   fitOnly?: boolean;
 }
 
+/** Shows everything. */
+export function FitButton({
+  label,
+  side,
+  onFit,
+}: {
+  label: string;
+  side: "left" | "top";
+  onFit: () => void;
+}) {
+  return (
+    <ToolHint label={label} shortcut="F" side={side}>
+      <ToolButton icon={Scan} label={label} shortcut="F" onClick={onFit} />
+    </ToolHint>
+  );
+}
+
 /** Zoom on a map: the level is a scale, and the keys are the map's own. */
 export function MapZoom({
   words: { zoom: words, scale: scaleLabel },
@@ -191,14 +208,7 @@ export function MapZoom({
             />
           </>
         )}
-        <ToolHint label={words.fit} shortcut="F" side={side}>
-          <ToolButton
-            icon={Scan}
-            label={words.fit}
-            shortcut="F"
-            onClick={onFit}
-          />
-        </ToolHint>
+        <FitButton label={words.fit} side={side} onFit={onFit} />
       </div>
     </TooltipProvider>
   );

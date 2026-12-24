@@ -137,7 +137,8 @@ export function ChangesStep(props: ChangesStepProps) {
   const { onMatch, onLand, onObstacles } = props;
   const { selectedIds, onSelect, notices = [], repairs = [] } = props;
   const { changes, check } = words.wizard;
-  const phone = useWizardSize() === "phone";
+  const size = useWizardSize();
+  const phone = size === "phone" || size === "side";
   const panel = useRef<HTMLElement>(null);
   useFocusKept(panel);
   const [selected] = selectedIds;

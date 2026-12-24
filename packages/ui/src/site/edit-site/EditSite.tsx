@@ -26,11 +26,12 @@ import { formatCount } from "../../lib/count";
 import { useMergedRefs } from "../../lib/refs";
 import { fill, plural } from "../../lib/words";
 import { useReviewSize } from "../review-layout/use-review-size";
+import { useSidePanel } from "../review-layout/use-side-panel";
 import { NameField } from "../shape-details/NameField";
 import type { FactLimits, ShapeFacts } from "../shape-details/obstacle-facts";
 import { ObstacleFacts } from "../shape-details/ObstacleFacts";
 import { afterTyping } from "../shape-details/use-as-typed";
-import type { SiteShape } from "../site-map";
+import { MapFoldContext, type SiteShape } from "../site-map";
 import { RecordFacts } from "../site-summary/RecordFacts";
 import { formOf } from "../site-summary/RecordHead";
 import { formatArea, formatLength } from "../size";
@@ -144,9 +145,15 @@ export function EditSite({
   const isOnMap = drawing !== undefined || (redrawing && !!selected);
   const isListAway =
     (!selected && adding !== undefined) || (isOnMap && size === "phone");
+  const { isClosed, fold } = useSidePanel({
+    size,
+    label: edit.site,
+    showing: selected?.id,
+    isOnMap,
+  });
   const { panel, above, onScroll } = useSteadyList(
     removed.length,
-    !selected && !isListAway,
+    !selected && !isListAway && !isClosed,
   );
 
   const add = useRef<HTMLButtonElement>(null);
@@ -278,17 +285,24 @@ export function EditSite({
           onSave={onSave}
           changed={changed}
           saving={saving}
-          phone={size === "phone"}
+          phone={size === "phone" || size === "side"}
         />
         <p role="status" className="sr-only">
           {pending ? words.wizard.working : ""}
         </p>
-        <div className="flex min-h-0 flex-1 flex-col @tablet/review:grid @tablet/review:grid-cols-review-summary @tablet/review:grid-rows-1">
+        <div
+          className={cn(
+            "flex min-h-0 flex-1 flex-col",
+            isClosed ||
+              "@tablet/review:grid @tablet/review:grid-cols-review-summary @tablet/review:grid-rows-1",
+          )}
+        >
           <div
             className={cn(
               "order-last flex min-h-0 min-w-0 flex-col border-t border-default bg-surface @tablet/review:order-none @tablet/review:border-t-0 @tablet/review:border-r",
               // On a phone only what a type can be drawn as stays under a drawing.
               isOnMap ? "flex-none" : "flex-3",
+              isClosed && "hidden",
             )}
           >
             {selected ? (
@@ -460,7 +474,7 @@ export function EditSite({
               isOnMap ? "flex-1" : "flex-2",
             )}
           >
-            {map}
+            <MapFoldContext value={fold}>{map}</MapFoldContext>
           </div>
         </div>
       </div>

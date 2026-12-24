@@ -1406,11 +1406,7 @@
         "suggested": {
           "title": "Are these your obstacles?",
           "body": "Their names say what they are. Clear any that are not obstacles.",
-          "bodyShort": "Clear any that are not obstacles.",
-          "accept": {
-            "one": "Accept # obstacle",
-            "many": "Accept # obstacles"
-          }
+          "bodyShort": "Clear any that are not obstacles."
         },
         "none": {
           "title": "No obstacles found",
@@ -1423,11 +1419,6 @@
         "type": "Type",
         "chooseType": "Choose a type",
         "needsType": "Choose a type first",
-        "without": "Continue without obstacles",
-        "keep": {
-          "one": "Continue with # obstacle",
-          "many": "Continue with # obstacles"
-        },
         "mark": {
           "tree": {
             "one": "Mark # as a tree",

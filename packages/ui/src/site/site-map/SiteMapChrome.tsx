@@ -77,6 +77,7 @@ export function LayersMenu({
   leftOut,
   preview,
   words,
+  children,
 }: {
   words: SiteMapWords["map"]["layers"];
   layers: SiteMapLayers;
@@ -86,16 +87,19 @@ export function LayersMenu({
   /** There is something for each of these to show. */
   leftOut: boolean;
   preview: boolean;
+  /** Another button under this one. */
+  children?: ReactNode;
 }) {
   return (
     <TooltipProvider>
       <Menu>
-        <div className="inline-flex rounded-md p-1 glass-chrome">
+        <div className="inline-flex flex-col gap-0.5 rounded-md p-1 glass-chrome">
           <ToolHint label={words.title} side="left">
             <MenuTrigger asChild>
               <ToolButton icon={Layers} label={words.title} />
             </MenuTrigger>
           </ToolHint>
+          {children}
         </div>
         <MenuContent
           align="end"

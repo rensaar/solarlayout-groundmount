@@ -11,8 +11,8 @@ import {
 import preview from "../../../.storybook/preview";
 import { fill } from "../../../src/lib/words";
 import { EditSite } from "../../../src/site/edit-site";
-import type { SiteShape } from "../../../src/site/site-map";
-import { atMobile } from "../../viewports";
+import { SiteMap, type SiteShape } from "../../../src/site/site-map";
+import { atMobile, atSidewaysPhone } from "../../viewports";
 import { words } from "../../words";
 import {
   LIMITS,
@@ -199,6 +199,74 @@ export const Removed = meta.story({
 export const OnAPhone = meta.story({
   args: { shapes: without(ON_SITE, PUMP_HOUSE.id) },
   globals: atMobile,
+});
+
+/**
+ * A phone on its side gives the map the whole page. A button on the map opens
+ * the list beside it, and so does an obstacle that the person selects. While
+ * something is drawn the map has the room again.
+ */
+export const OnItsSide = meta.story({
+  globals: atSidewaysPhone,
+  render: function OnItsSide(args) {
+    const [adding, setAdding] = useState(args.adding);
+    const [selectedId, setSelectedId] = useState<string>();
+    return (
+      <EditSite
+        {...args}
+        adding={adding}
+        onAdding={setAdding}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+        map={
+          <SiteMap
+            words={words}
+            shapes={ON_SITE}
+            selectedIds={selectedId === undefined ? [] : [selectedId]}
+            onSelectedIdsChange={(ids) => {
+              setSelectedId(ids[0]);
+            }}
+            tools={false}
+            className="h-full"
+            // Stands for a press on the obstacle.
+            toasts={
+              <Button
+                className="absolute"
+                onClick={() => {
+                  setSelectedId(PUMP_HOUSE.id);
+                }}
+              >
+                {PUMP_HOUSE.name}
+              </Button>
+            }
+          />
+        }
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const list = await c.findByRole("button", { name: edit.site });
+    const add = () => c.queryByRole("button", { name: edit.add.start });
+    const forms = () => c.queryByRole("radiogroup", { name: edit.add.drawAs });
+    await expect(add()).toBeNull();
+    await expect(c.queryByText(words.legend.title)).toBeNull();
+    await userEvent.click(c.getByRole("button", { name: PUMP_HOUSE.name }));
+    await userEvent.click(c.getByRole("button", { name: edit.all }));
+    await userEvent.click(list);
+    await expect(add()).toBeNull();
+    await userEvent.click(list);
+    await expect(list).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(add() as HTMLElement);
+    await userEvent.click(
+      c.getByRole("button", { name: words.shape.type.tree }),
+    );
+    await expect(list).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(list);
+    await expect(forms()).toBeVisible();
+    await userEvent.click(list);
+    await expect(forms()).toBeNull();
+  },
 });
 
 /**

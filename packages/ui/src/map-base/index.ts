@@ -32,7 +32,7 @@ export {
   MapStatus,
 } from "./MapNotices";
 export { MapStep, type MapStepMessage } from "./MapStep";
-export { MapZoom, type MapZoomProps } from "./MapZoom";
+export { FitButton, MapZoom, type MapZoomProps } from "./MapZoom";
 export type {
   MapGeometry,
   MapGround,

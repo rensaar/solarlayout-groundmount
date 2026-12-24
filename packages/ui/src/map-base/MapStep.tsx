@@ -64,6 +64,7 @@ export function MapStep({
   drawing,
   state,
   docked,
+  beside,
   map,
   clearOf,
   onClosed,
@@ -73,6 +74,8 @@ export function MapStep({
   state: Drawing;
   /** On a narrow map the message for a drawing with the cross is at its foot. */
   docked: boolean;
+  /** The map has little height, so the message is beside the buttons at its top. */
+  beside: boolean;
   map: MapLibre | null;
   /** What the message may not cover. */
   clearOf: readonly MapPosition[];
@@ -84,6 +87,7 @@ export function MapStep({
     return (
       <MapMessage
         {...message}
+        beside={beside}
         map={map}
         clearOf={clearOf}
         close={
@@ -114,6 +118,7 @@ export function MapStep({
       }
       repeats={cross && !message.busy}
       docked={docked}
+      beside={beside}
     />
   );
 }

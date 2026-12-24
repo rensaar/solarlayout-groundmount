@@ -6,6 +6,7 @@ export type {
   SiteMapPick,
   SiteMapPreview,
 } from "./map-overlay";
+export { type MapFold, MapFoldContext } from "./map-fold";
 export { MapSwatch, type MapSwatchOf, type MapSwatchProps } from "./MapSwatch";
 export {
   SiteMap,

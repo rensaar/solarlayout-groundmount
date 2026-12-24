@@ -11,6 +11,7 @@ import { useMergedRefs } from "../../lib/refs";
 import { useReviewSize } from "../review-layout/use-review-size";
 import { Grabber } from "../review-layout/Grabber";
 import type { ReviewLayoutWords } from "../review-layout/words";
+import { MapFoldContext } from "../site-map";
 import { WizardSize } from "./wizard-size";
 
 export interface WizardLayoutProps extends Omit<
@@ -35,6 +36,9 @@ export interface WizardLayoutProps extends Omit<
   /** A change is on its way. */
   pending?: boolean;
 }
+
+/** The panel asks something, so on a phone on its side it stays beside the map. */
+const BESIDE = { isOpen: true };
 
 /** The panel's heights on a phone, where it can cover the map. */
 const STOPS = ["half", "full"] as const;
@@ -131,7 +135,9 @@ export function WizardLayout({
                 closeUp && "row-span-2",
               )}
             >
-              {map}
+              <MapFoldContext value={size === "side" ? BESIDE : undefined}>
+                {map}
+              </MapFoldContext>
             </div>
           </div>
         </div>
