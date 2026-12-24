@@ -4,7 +4,7 @@ The key flows of Site: who asks for what, which aggregate decides, and what othe
 
 ## Import a KMZ and create the site
 
-Status: Agreed, 23 Dec 2026, Arun Patra
+Status: Proposed
 
 - **Trigger:** an engineer uploads a KML or KMZ file to a project that has no site.
 - **Outcome:** the project has a site at revision 1, or the engineer knows why the file was not accepted.
@@ -56,9 +56,9 @@ sequenceDiagram
         Web->>UC: acceptObstacles, mark, describe or checkObstacles
         UC->>Imp: acceptObstacles, mark, describe or checkObstacles
       end
-      Imp-->>Engineer: the updated draft, with repairs, open defects,<br/>what is inside each plot, what is done and what is left to do
+      Imp-->>Engineer: the updated draft, with repairs and open defects,<br/>what is done and what is left to do
     end
-    Web-->>Engineer: how many shapes are left out
+    Web-->>Engineer: how many shapes nobody has marked
     Engineer->>Web: confirm
     Web->>UC: confirm the draft
     UC->>Imp: confirm()
@@ -90,8 +90,7 @@ sequenceDiagram
 | 22   | The domain says when the boundary is done: there is a plot, and no area or plot is to be fixed. The screen reads it.                                                                                                    | A56, A64                    |
 | 23   | A name can stand for an obstacle. None is marked until the engineer accepts it.                                                                                                                                         | A67, Q82                    |
 | 23   | A plot that changes later means that the obstacles are to be checked again.                                                                                                                                             | A61                         |
-| 26   | Nothing inside a plot is left out unseen: 1 notice for each plot counts what is inside it and has no mark.                                                                                                              | Q70, Q71, A43, A47          |
-| 27   | A shape that is not marked is left out, and the engineer sees how many there are.                                                                                                                                       | Q26                         |
+| 27   | A shape that is not marked is left out. 1 quiet line says how many there are, and leads to them.                                                                                                                        | Q26, Q102, A123             |
 | 30   | Each obstacle has its type, no used shape has an open defect, and there is at least 1 plot. A line's voltage may be "not known".                                                                                        | B12, Q7, Q19, Q35           |
 | 33   | At most 1 site per project.                                                                                                                                                                                             | Q6                          |
 

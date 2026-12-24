@@ -989,6 +989,29 @@ What this changes in earlier answers and assumptions. The earlier rows stay as t
 | A57      | For a corrected file, nobody accepts the outlines, so no other outline is left out by that.                                              | An accept works as before.                                                                       |
 | A82      | The match with an obstacle added by hand is taken, and not only proposed.                                                                | It is not there twice.                                                                           |
 
+### The shapes that nobody marked
+
+Input: the DDD session's review of site management in [issue 117](https://github.com/rensaar/solarlayout-groundmount/issues/117), what Arun Patra said about it by voice on 24 Dec 2026, and the DDD session's message D-62 of the same day.
+
+| ID   | Date        | Answer                                                                                                                                                             | State   |
+| ---- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| Q102 | 24 Dec 2026 | 1 quiet line on the last step says how many shapes of the file nobody has marked, and leads to them. It must not read as a warning. This is a record, not a quote. | Working |
+
+The DDD session decided A123.
+
+| ID   | Assumption                                                                                                                                                                               | What would prove it wrong                                                 |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| A123 | The line counts every shape of the file that nobody has marked, also those inside a plot and a point alone. What the user left out is not in it, and nor are the parts of a joined plot. | People expect the labels of parcels, which are points, not to be counted. |
+
+What this changes in earlier answers and assumptions. The earlier rows stay as they were recorded.
+
+| ID                                               | What changes                                                                                                          | What stays                                                                                 |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Q71, A47, A52                                    | There is no notice for each plot. A shape inside a plot is counted with the others, and 1 point alone is counted too. | The user can still mark what matters.                                                      |
+| Q26                                              | The count is of the shapes that nobody has marked. It does not include what the user left out.                        | A shape that is not marked is left out, and never stops the confirmation.                  |
+| Matches on suggestions (DDD review, 20 Dec 2026) | A suggested outline no longer says which plot it matches, or that its shape changed.                                  | A joined outline is matched like any other shape, and a split plot carries all its pieces. |
+| A38                                              | A shape that cannot be chosen is not listed, and does not say why.                                                    | Which shapes can be chosen.                                                                |
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.
