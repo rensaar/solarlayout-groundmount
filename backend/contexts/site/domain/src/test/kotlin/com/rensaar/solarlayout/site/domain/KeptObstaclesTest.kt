@@ -176,8 +176,6 @@ class KeptObstaclesTest {
         marked.kept shouldContainExactly listOf("Old banyan", "Pond")
         draft.leftOut.map { it.place } shouldContainExactly listOf(2)
         draft.mark(everything, Mark.LEFT_OUT, names, now).leftOut.map { it.place } shouldContainExactly listOf(1, 2)
-        val choices = checkNotNull(draft.matchCandidates(current.obstacles.first().id, current))
-        (choices.candidates + choices.notCandidates).map { it.place }.sorted() shouldContainExactly listOf(1, 2)
         val place = draft.placeOf("Pond")
         val withOthers = draft.mark(Selection.Places(1, 2, place), Mark.LEFT_OUT, names, now)
         withOthers.leftOut.map { it.place } shouldContainExactly listOf(1, 2)

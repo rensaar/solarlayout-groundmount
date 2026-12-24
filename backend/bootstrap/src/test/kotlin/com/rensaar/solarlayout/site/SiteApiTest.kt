@@ -224,8 +224,8 @@ class SiteApiTest : SiteApi() {
         caller: Caller,
         import: String,
     ) {
-        val shapes = get(caller, "/v1/site-imports/$import/shapes")
-        val place = JsonPath.read<List<Int>>(shapes, "$.items[?(@.kind == 'area')].place").first()
+        val shapes = get(caller, "/v1/site-imports/$import/facts")
+        val place = JsonPath.read<List<Int>>(shapes, "$.shapes[?(@.kind == 'area')].place").first()
         val body = """{"selection": {"places": [$place]}, "mark": "plot"}"""
         change(caller, import, 0, "mark", body).first shouldBe OK
     }

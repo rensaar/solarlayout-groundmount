@@ -135,21 +135,6 @@ class SiteImportTest {
     }
 
     @Test
-    fun `a mark a shape cannot take is off, with the cause a match would give (A27, Q29, Q56)`() {
-        val points = draft(point(0, 0), point(300, 0), point(300, 300))
-        val divided = draft(rectangle(0, 0, 100, 100, corners(40, -10, 20, 120)))
-
-        points[1].marksOff shouldContainExactly listOf(MarkOff(Mark.PLOT, NotCandidateCause.POINT_NOT_PLOT))
-        points[4].marksOff shouldContainExactly listOf(MarkOff(Mark.OBSTACLE, NotCandidateCause.JOINED_NOT_OBSTACLE))
-        divided[1].marksOff shouldContainExactly
-            listOf(
-                MarkOff(Mark.PLOT, NotCandidateCause.ONLY_LEFT_OUT),
-                MarkOff(Mark.OBSTACLE, NotCandidateCause.ONLY_LEFT_OUT),
-            )
-        draft(field)[1].marksOff.shouldBeEmpty()
-    }
-
-    @Test
     fun `a line has a length until it is a plot, which has an area and a perimeter (Q64)`() {
         val fence = line(0 to 0, 100 to 0, 100 to 50, 0 to 50, 0 to 1)
         val draft = draft(fence, point(5, 5))
@@ -228,7 +213,7 @@ class SiteImportTest {
     }
 
     @Test
-    fun `the user selects which points form a plot, also by the start of their name`() {
+    fun `the user selects which points form a plot`() {
         val points = listOf(0 to 0, 50 to 0, 50 to 50, 0 to 50).map { (x, y) -> point(x, y) }
         val draft =
             draft(
@@ -236,7 +221,7 @@ class SiteImportTest {
                     uploaded(road, "bw road"),
             )
 
-        val joined = draft.joinPoints(Selection.NameStart("bw"), names, null, now)
+        val joined = draft.joinPoints(Selection.Places(1, 2, 3, 4), names, null, now)
 
         joined[7].joinedFrom shouldContainExactly listOf(1, 2, 3, 4)
         joined[7].mark shouldBe Mark.PLOT
@@ -314,7 +299,7 @@ class SiteImportTest {
             .map { it.type?.kind } shouldContainExactly
             listOf(null, ObstacleKind.ROAD)
         marked.passedOver(both, Mark.OBSTACLE, ObstacleKind.ROAD) shouldContainExactly
-            listOf(PassedOver(NotCandidateCause.NOT_THAT_TYPE, 1))
+            listOf(PassedOver(MarkOffCause.NOT_THAT_TYPE, 1))
         shouldThrow<ChangeRefused> { marked.mark(Selection.Places(1), Mark.OBSTACLE, names, now, ObstacleKind.ROAD) }
             .reason shouldBe Refusal.CANNOT_BE_THAT
     }
@@ -373,31 +358,14 @@ class SiteImportTest {
     }
 
     @Test
-    fun `the shapes behind a blocker or a notice are the shapes it is about, and both together narrow them`() {
-        val draft =
-            draft(field, road, road, point(900, 5))
-                .mark(1, Mark.PLOT)
-                .mark(Selection.Places(2, 3), Mark.OBSTACLE, names, now)
-        val drawn =
-            draft
-                .describe(2, "Road", ObstacleDescription(ObstacleKind.ROAD), now)
-                .readiness(null, null, rules)
-
-        drawn.shapesWith(ProblemKind.NO_TYPE, null) shouldContainExactly setOf(3)
-        drawn.shapesWith(null, NoticeKind.UNMARKED) shouldContainExactly setOf(4)
-        drawn.shapesWith(ProblemKind.NO_TYPE, NoticeKind.UNMARKED).shouldBeEmpty()
-        drawn.shapesWith(ProblemKind.NO_PLOT, null).shouldBeEmpty()
-    }
-
-    @Test
     fun `shapes not marked, a joined plot not accepted and lines to check are notices, and stop nothing`() {
         val corners = listOf(point(0, 0), point(300, 0), point(300, 300), point(0, 300))
         val points = draft(*corners.toTypedArray())
         val joined = points.readiness(null, null, rules)
 
         joined.blockers shouldContainExactly listOf(Problem(ProblemKind.NO_PLOT))
-        joined.notices shouldContainExactly
-            (1..4).map { Notice(NoticeKind.UNMARKED, it) } + Notice(NoticeKind.JOINED_PLOT, 5)
+        // The points are shown as the plot joined from them.
+        joined.notices shouldContainExactly listOf(Notice(NoticeKind.JOINED_PLOT, 5))
 
         val power = line(0 to 50, 10 to 50)
         val draft =
@@ -411,6 +379,17 @@ class SiteImportTest {
         ready.notices shouldContainExactly
             listOf(Notice(NoticeKind.UNMARKED, 2), Notice(NoticeKind.LINE_TO_CHECK, 3))
         draft.confirm(null, now).land.obstacles shouldHaveSize 1
+    }
+
+    @Test
+    fun `an import for a project without a site adds each plot and obstacle`() {
+        val draft = draft(field, road, point(5, 5)).mark(1, Mark.PLOT).mark(2, Mark.OBSTACLE)
+
+        draft.changesAgainst(null) shouldContainExactly
+            listOf(
+                Change(ChangeKind.ADDED, Mark.PLOT, "Shape 1", place = 1),
+                Change(ChangeKind.ADDED, Mark.OBSTACLE, "Shape 2", place = 2),
+            )
     }
 
     @Test

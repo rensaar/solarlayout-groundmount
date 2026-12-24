@@ -52,11 +52,5 @@ private fun intersectionOf(
     return OverlayNGRobust.overlay(one, other, OverlayNG.INTERSECTION)
 }
 
-/** The [land] that [other] does not cover. */
-internal fun landWithout(
-    land: Geometry,
-    other: Geometry,
-): Geometry = OverlayNGRobust.overlay(land, other, OverlayNG.DIFFERENCE)
-
 /** In square metres. */
 private const val DRAWING_ERROR = 1.0

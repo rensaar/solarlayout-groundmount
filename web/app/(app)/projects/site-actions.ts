@@ -11,7 +11,7 @@ import type { ReviewOutcome } from "@/application/site/ports";
 import type {
   DrawnShapeProblem,
   LandFileUpload,
-  MatchCandidates,
+  MatchCandidate,
   PassedOver,
   Readiness,
   SiteImport,
@@ -350,10 +350,10 @@ export async function saveSiteEdit(
   return { ok: true, revision: outcome.site.currentRevision.number };
 }
 
-/** The shapes that may be a plot or obstacle of the current site, the likeliest first, and why each other shape may not. */
+/** The shapes that may be a plot or obstacle of the current site, the likeliest first. */
 export async function matchCandidates(
   request: unknown,
-): Promise<MatchCandidates> {
+): Promise<MatchCandidate[]> {
   const { importId, landId } = candidatesSchema.parse(request);
   return site.getMatchCandidates(importId, landId);
 }

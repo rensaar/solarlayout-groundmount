@@ -58,7 +58,6 @@ class SiteUseCases(
     val startEdit = StartImportFromCurrentRevision(gate, stores, rules, ports)
     val listImports = ListSiteImports(gate, stores, ports)
     val getImport = GetSiteImport(gate, stores, ports)
-    val listShapes = ListDraftShapes(gate, stores, ports)
     val getGeometry = GetDraftGeometry(gate, stores, ports)
     val getFacts = GetDraftFacts(gate, stores, ports)
     val listChanges = ListSiteChanges(gate, stores, ports)

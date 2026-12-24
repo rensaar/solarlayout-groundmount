@@ -61,8 +61,6 @@ import java.time.ZoneId
 )
 @Import(
     SiteProblemsAdvice::class,
-    BlockerConverter::class,
-    NoticeConverter::class,
     ImportStateConverter::class,
     ObstacleTypeConverter::class,
     SiteProblems::class,
@@ -160,9 +158,6 @@ abstract class SiteWebTest {
         val LIMIT = LandFileLimit(5_000)
         const val SQUARE = "area a 75,25 75.01,25 75.01,25.01 75,25.01 75,25"
         const val CORRECTED_SQUARE = "area a 75,25 75.01,25 75.01,25.009 75,25.009 75,25"
-        const val SPLIT_SQUARE =
-            "area w 75,25 75.005,25 75.005,25.01 75,25.01 75,25\n" +
-                "area e 75.006,25 75.01,25 75.01,25.01 75.006,25.01 75.006,25"
         const val EDIT = """{"fromCurrentRevision": true}"""
         const val OPEN_SQUARE = "area o 75,25 75.01,25 75.01,25.01 75,25.01"
         const val BOW_TIE = "area b 75,25 75.01,25.01 75.01,25 75,25.01 75,25"

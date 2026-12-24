@@ -77,10 +77,9 @@ class SiteFollowsItsProjectTest {
         listOf(
             operation(site.listImports, ListSiteImports.Query(project, PageRequest(null, 10))),
             operation(site.getImport, draft.id),
-            operation(site.listShapes, ListDraftShapes.Query(draft.id, null, 10)),
             operation(site.getGeometry, draft.id),
-            operation(site.getFacts, GetDraftFacts.Query(draft.id)),
-            operation(site.listChanges, ListSiteChanges.Query(draft.id)),
+            operation(site.getFacts, draft.id),
+            operation(site.listChanges, draft.id),
             operation(site.listCandidates, ListMatchCandidates.Query(draft.id, plot)),
             operation(site.listOutlines, draft.id),
             operation(site.getSuggestion, draft.id),

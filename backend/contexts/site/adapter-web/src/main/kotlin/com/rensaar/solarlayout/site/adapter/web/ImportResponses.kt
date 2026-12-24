@@ -5,25 +5,17 @@ import com.rensaar.solarlayout.site.adapter.web.api.DefectGapLimit
 import com.rensaar.solarlayout.site.adapter.web.api.DefectLoop
 import com.rensaar.solarlayout.site.adapter.web.api.DefectLoopLimit
 import com.rensaar.solarlayout.site.adapter.web.api.LandFileType
-import com.rensaar.solarlayout.site.adapter.web.api.MarkCounts
-import com.rensaar.solarlayout.site.adapter.web.api.ShapeCounts
-import com.rensaar.solarlayout.site.adapter.web.api.ShapeDefect
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImportAreaOfPlots
 import com.rensaar.solarlayout.site.adapter.web.api.SourceAccuracy
 import com.rensaar.solarlayout.site.application.ImportReview
 import com.rensaar.solarlayout.site.application.SiteImportOverview
 import com.rensaar.solarlayout.site.domain.Area
-import com.rensaar.solarlayout.site.domain.AreaShape
 import com.rensaar.solarlayout.site.domain.Defect
-import com.rensaar.solarlayout.site.domain.LineShape
-import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.OriginalFile
-import com.rensaar.solarlayout.site.domain.PointShape
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.Source
 import com.rensaar.solarlayout.site.domain.canRedo
 import com.rensaar.solarlayout.site.domain.canUndo
-import com.rensaar.solarlayout.site.domain.ownShapes
 import org.springframework.core.convert.converter.Converter
 import org.springframework.stereotype.Component
 import java.time.Instant
@@ -84,20 +76,14 @@ internal fun ImportReview.toResponse() =
         projectId = import.projectId.toString(),
         state = ApiImportState.valueOf(import.state.name),
         source = import.source.toResponse(),
-        shapes = import.shapeCounts(),
-        marked = import.markCounts(),
-        defects = import.shapeDefects(),
         notShown = import.notShown.map { ApiNotShown(ApiNotShownKind.valueOf(it.kind.name), it.name) },
         overlaps = overlaps.map { ApiOverlap(it.places.toList(), it.area.toDefectArea()) },
-        splitPlots = splitPlots.map { it.toResponse() },
-        shapesInside = import.shapesInside.map { it.toResponse() },
         droppedObstacles = droppedObstacles,
         suggestedOutlines = import.suggestedOutlines.size,
         linesToCheck = linesToCheck.sorted(),
         fewestPointsToJoin = SiteImport.FEWEST_POINTS_TO_JOIN,
         canUndo = import.canUndo,
         canRedo = import.canRedo,
-        nextRevision = nextRevision,
         readiness = readiness.toResponse(),
         version = import.version,
         createdAt = import.createdAt.utc(),
@@ -110,38 +96,6 @@ internal fun ImportReview.toResponse() =
         progress = progress?.toResponse(),
         changed = changedFacts?.toResponse(),
     )
-
-/** The file's shapes by kind, as they are drawn now. A joined plot counts apart, because no file holds it. */
-private fun SiteImport.shapeCounts(): ShapeCounts {
-    val (drawn, joined) = ownShapes.partition { it.joinedFrom.isEmpty() }
-    return ShapeCounts(
-        points = drawn.count { it.drawn is PointShape },
-        lines = drawn.count { it.drawn is LineShape },
-        areas = drawn.count { it.drawn is AreaShape },
-        joinedPlots = joined.size,
-    )
-}
-
-private fun SiteImport.markCounts() =
-    MarkCounts(shapes.count { it.mark == Mark.PLOT }, shapes.count { it.mark == Mark.OBSTACLE }, leftOut.size)
-
-private fun SiteImport.shapeDefects() =
-    shapes.flatMap { shape ->
-        shape.defects.map(Defect::toResponse).map {
-            ShapeDefect(
-                place = shape.place,
-                kind = it.kind,
-                state = it.state,
-                name = shape.name,
-                gap = it.gap,
-                loop = it.loop,
-                outside = it.outside,
-                gapLimit = it.gapLimit,
-                loopLimit = it.loopLimit,
-                reason = it.reason,
-            )
-        }
-    }
 
 internal fun Defect.toResponse() =
     ApiDefect(

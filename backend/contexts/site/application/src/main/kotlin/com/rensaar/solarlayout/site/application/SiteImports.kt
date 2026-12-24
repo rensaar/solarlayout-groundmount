@@ -18,7 +18,7 @@ import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.ImportProgress
 import com.rensaar.solarlayout.site.domain.ImportState
 import com.rensaar.solarlayout.site.domain.LandId
-import com.rensaar.solarlayout.site.domain.MatchCandidates
+import com.rensaar.solarlayout.site.domain.MatchCandidate
 import com.rensaar.solarlayout.site.domain.NewImports
 import com.rensaar.solarlayout.site.domain.NoticeKind
 import com.rensaar.solarlayout.site.domain.Overlap
@@ -31,41 +31,33 @@ import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.Source
-import com.rensaar.solarlayout.site.domain.SplitPlot
 import com.rensaar.solarlayout.site.domain.UploadedLand
 import com.rensaar.solarlayout.site.domain.areaOfPlots
 import com.rensaar.solarlayout.site.domain.matchCandidates
-import com.rensaar.solarlayout.site.domain.nextRevision
 import com.rensaar.solarlayout.site.domain.overlaps
-import com.rensaar.solarlayout.site.domain.placesInside
 import com.rensaar.solarlayout.site.domain.progress
 import com.rensaar.solarlayout.site.domain.readiness
 import com.rensaar.solarlayout.site.domain.reviewed
-import com.rensaar.solarlayout.site.domain.splitPlots
 import com.rensaar.solarlayout.site.domain.voltagesToCheck
 import java.time.LocalDate
 
 /**
  * A site import with what the review shows beside it: plots that share land,
- * plots that it splits, the lines to check, by place, what it [changes], its
- * [readiness], its [progress], the [areaOfPlots] and the number of the site's
- * [nextRevision], which confirming makes.
+ * the lines to check, by place, what it [changes], its [readiness], its
+ * [progress] and the [areaOfPlots].
  * The changes are null for a project that had no site, as there is nothing to
- * compare with. The next revision is null once the import is closed, as it can
- * no longer make one. The [droppedObstacles] are how many obstacles added by
+ * compare with. The [droppedObstacles] are how many obstacles added by
  * hand are not on the new land (Q88). After a change to a draft without a file, the
  * [changedFacts] are what it made different.
  */
 data class ImportReview(
     val import: SiteImport,
     val overlaps: List<Overlap>,
-    val splitPlots: List<SplitPlot>,
     val linesToCheck: Set<Int>,
     val changes: List<Change>?,
     val readiness: Readiness,
     val progress: ImportProgress?,
     val areaOfPlots: Area?,
-    val nextRevision: Int?,
     val droppedObstacles: Int? = null,
     val changedFacts: ChangedFacts? = null,
 )
@@ -82,40 +74,17 @@ private fun SiteImport.reviewAs(
 ) = ImportReview(
     import = this,
     overlaps = overlaps(),
-    splitPlots = basis.startedFrom?.let(::splitPlots).orEmpty(),
     linesToCheck = shapes.voltagesToCheck(basis.setbacks).keys,
     changes = basis.startedFrom?.let(reviewed::changesAgainst),
     readiness = readiness(basis),
     progress = progress(basis.site?.currentRevision, basis.suggestions),
     areaOfPlots = areaOfPlots(),
-    nextRevision = if (isDraft) basis.site.nextRevision else null,
     droppedObstacles = reviewed.droppedObstacles?.size,
 )
 
 /** This import's readiness, against the site's current revision and the revision it started from. */
 internal fun SiteImport.readiness(basis: ReviewBasis) =
     readiness(basis.site?.currentRevision, basis.startedFrom, basis.setbacks)
-
-/**
- * Which shapes to show: those with the [blocker] and the [notice] of the
- * import's readiness, and those without a mark inside the plot at the place
- * [insidePlot] (Q71); or every shape.
- */
-data class ShapeFilter(
-    val blocker: ProblemKind? = null,
-    val notice: NoticeKind? = null,
-    val insidePlot: Int? = null,
-) {
-    /** The places of the [import]'s shapes that pass; null when every shape does. */
-    internal fun placesPassing(
-        import: SiteImport,
-        readiness: () -> Readiness,
-    ): Set<Int>? {
-        val inReadiness = if (blocker == null && notice == null) null else readiness().shapesWith(blocker, notice)
-        val inPlot = insidePlot?.let(import::placesInside)
-        return listOfNotNull(inReadiness, inPlot).reduceOrNull(Set<Int>::intersect)
-    }
-}
 
 /**
  * Starts a draft in 1 transaction. When another request started 1 for the
@@ -257,48 +226,6 @@ class GetSiteImport(
         }
 }
 
-/** 1 page of an import's shapes, in the file's order. */
-class ListDraftShapes(
-    gate: ProjectGate,
-    private val stores: SiteStores,
-    private val ports: CommonPorts,
-) : SiteOperation<ListDraftShapes.Query, ListDraftShapes.Result>(gate, Effect.READS, {
-        Subject.OfImport(it.importId)
-    }) {
-    /** The page after the shape at [after], or the first. */
-    data class Query(
-        val importId: SiteImportId,
-        val after: Int?,
-        val limit: Int,
-        val filter: ShapeFilter = ShapeFilter(),
-    )
-
-    /** The [page], with the [facts] about the shapes on it. */
-    data class Result(
-        val page: Page<DraftShape>,
-        val facts: ShapeFacts,
-    )
-
-    /** Reads the whole import, as the readiness that gives each shape its blockers and notices needs every shape. */
-    override fun run(
-        actor: Actor,
-        command: Query,
-    ): Result =
-        ports.transactions.read {
-            val (reviewed, basis) = stores.reviewedWithBasis(command.importId)
-            val import = reviewed.import
-            val readiness = import.readiness(basis)
-            val places = command.filter.placesPassing(import) { readiness }
-            val after = command.after ?: 0
-            val page =
-                Page.of(
-                    import.shapes.filter { it.place > after && (places == null || it.place in places) },
-                    command.limit,
-                )
-            Result(page, import.factsOf(page.items, basis, readiness))
-        }
-}
-
 /**
  * What confirming an import does to each plot and obstacle: first those of the
  * revision it started from, then the added ones.
@@ -307,15 +234,7 @@ class ListSiteChanges(
     gate: ProjectGate,
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : SiteOperation<ListSiteChanges.Query, ListSiteChanges.Result>(gate, Effect.READS, {
-        Subject.OfImport(it.importId)
-    }) {
-    /** Every change, or only those of 1 [kind]. */
-    data class Query(
-        val importId: SiteImportId,
-        val kind: ChangeKind? = null,
-    )
-
+) : SiteOperation<SiteImportId, ListSiteChanges.Result>(gate, Effect.READS, Subject::OfImport) {
     /** The [changes] of the import at this [version]. */
     data class Result(
         val version: Long,
@@ -324,15 +243,10 @@ class ListSiteChanges(
 
     override fun run(
         actor: Actor,
-        command: Query,
+        command: SiteImportId,
     ): Result {
-        val (reviewed, basis) = ports.transactions.read { stores.reviewedWithBasis(command.importId) }
-        val changes =
-            basis.startedFrom?.let(reviewed::changesAgainst).orEmpty().filter {
-                command.kind in
-                    setOf(null, it.kind)
-            }
-        return Result(reviewed.import.version, changes)
+        val (reviewed, basis) = ports.transactions.read { stores.reviewedWithBasis(command) }
+        return Result(reviewed.import.version, reviewed.changesAgainst(basis.startedFrom))
     }
 }
 
@@ -360,30 +274,21 @@ class GetDraftFacts(
     gate: ProjectGate,
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : SiteOperation<GetDraftFacts.Query, GetDraftFacts.Result>(gate, Effect.READS, { Subject.OfImport(it.importId) }) {
-    data class Query(
-        val importId: SiteImportId,
-        val filter: ShapeFilter = ShapeFilter(),
-    )
-
-    /** The [import], with the [shapes] to show and the [facts] about them. */
+) : SiteOperation<SiteImportId, GetDraftFacts.Result>(gate, Effect.READS, Subject::OfImport) {
+    /** The [import], with the [facts] about its shapes. */
     data class Result(
         val import: SiteImport,
-        val shapes: List<DraftShape>,
         val facts: ShapeFacts,
     )
 
     override fun run(
         actor: Actor,
-        command: Query,
+        command: SiteImportId,
     ): Result =
         ports.transactions.read {
-            val (reviewed, basis) = stores.reviewedWithBasis(command.importId)
+            val (reviewed, basis) = stores.reviewedWithBasis(command)
             val import = reviewed.import
-            val readiness = import.readiness(basis)
-            val places = command.filter.placesPassing(import) { readiness }
-            val shapes = if (places == null) import.shapes else import.shapes.filter { it.place in places }
-            Result(import, shapes, import.factsOf(shapes, basis, readiness))
+            Result(import, import.factsOf(import.shapes, basis, import.readiness(basis)))
         }
 }
 
@@ -397,7 +302,9 @@ class ListMatchCandidates(
     gate: ProjectGate,
     private val stores: SiteStores,
     private val ports: CommonPorts,
-) : SiteOperation<ListMatchCandidates.Query, MatchCandidates>(gate, Effect.READS, { Subject.OfImport(it.importId) }) {
+) : SiteOperation<ListMatchCandidates.Query, List<MatchCandidate>>(gate, Effect.READS, {
+        Subject.OfImport(it.importId)
+    }) {
     data class Query(
         val importId: SiteImportId,
         val id: LandId,
@@ -406,7 +313,7 @@ class ListMatchCandidates(
     override fun run(
         actor: Actor,
         command: Query,
-    ): MatchCandidates =
+    ): List<MatchCandidate> =
         ports.transactions.read {
             val import = stores.imports.find(command.importId) ?: throw NotFound("site import ${command.importId}")
             stores.startOf(import)?.let { import.matchCandidates(command.id, it) }

@@ -9,12 +9,7 @@ import {
 } from "react";
 import { factsAfter } from "@/application/site/changed-facts";
 import { draftShapes } from "@/application/site/shapes";
-import {
-  comparesWithSite,
-  hasSteps,
-  type Review,
-  type ReviewNow,
-} from "@/application/site/view";
+import { hasSteps, type Review, type ReviewNow } from "@/application/site/view";
 import type { SiteShape } from "@solarlayout/ui/site/site-map";
 import type { SiteImport } from "@/domain/site";
 import { rereadReview } from "@/components/site/actions";
@@ -37,7 +32,6 @@ export function useReview({ now: first, geometry }: Review) {
   const latest = useRef(first);
   const { import: draft, facts } = now;
   const { id } = draft;
-  const compares = comparesWithSite(draft);
   const steps = hasSteps(draft);
 
   /**
@@ -62,9 +56,8 @@ export function useReview({ now: first, geometry }: Review) {
         importId: id,
         also: {
           import: changed === undefined,
-          changes: compares,
           outlines: changed === undefined || changed.suggestedOutlines > 0,
-          suggestion: steps,
+          steps,
         },
       });
       if (!next) return undefined;
@@ -76,7 +69,7 @@ export function useReview({ now: first, geometry }: Review) {
       }
       return show({ ...next, import: current });
     },
-    [id, compares, steps, router],
+    [id, steps, router],
   );
 
   const firstVersion = first.import.version;

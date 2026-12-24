@@ -43,11 +43,4 @@ sealed interface Selection {
                 longitude >= southWest.longitude || longitude <= northEast.longitude
             }
     }
-
-    /** Each shape whose name starts with these letters, as a surveyor names the points of 1 plot. */
-    data class NameStart(
-        val start: String,
-    ) : Selection {
-        override fun selects(shape: DraftShape): Boolean = shape.name.orEmpty().startsWith(start)
-    }
 }

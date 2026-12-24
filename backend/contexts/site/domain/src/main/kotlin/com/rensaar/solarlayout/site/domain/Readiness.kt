@@ -8,21 +8,7 @@ package com.rensaar.solarlayout.site.domain
 data class Readiness(
     val blockers: List<Problem>,
     val notices: List<Notice>,
-) {
-    /**
-     * The places of the shapes that have the [blocker] and the [notice], or
-     * either one when the other is null. No shape has no plot or is out of
-     * date, and no shape is removed.
-     */
-    fun shapesWith(
-        blocker: ProblemKind?,
-        notice: NoticeKind?,
-    ): Set<Int> {
-        val blocked = blocker?.let { kind -> blockers.filter { it.kind == kind }.mapNotNull { it.place }.toSet() }
-        val noticed = notice?.let { kind -> notices.filter { it.kind == kind }.mapNotNull { it.place }.toSet() }
-        return listOfNotNull(blocked, noticed).reduceOrNull(Set<Int>::intersect).orEmpty()
-    }
-}
+)
 
 /**
  * 1 thing that the user should know before confirming, about the shape at
@@ -34,11 +20,8 @@ data class Notice(
 )
 
 enum class NoticeKind {
-    /** A shape outside each plot that nobody has marked, which is left out. */
+    /** A shape of the file that nobody has marked, which is left out, also 1 inside a plot (Q102, A123). */
     UNMARKED,
-
-    /** A shape inside a plot that nobody has marked, which is left out (Q71). */
-    INSIDE_PLOT,
 
     /** An unmarked piece of a plot that the new file splits. */
     SPLIT_PLOT,
@@ -65,12 +48,8 @@ fun SiteImport.readiness(
     startedFrom: SiteRevision?,
     rules: SetbackRules,
 ): Readiness {
-    val inside = shapesInside.flatMap { it.places }.toSet()
-    val alone = allInside.flatMap { it.places }.toSet() - inside
     val notices =
-        unmarked.filter { it.place !in alone }.map {
-            Notice(if (it.place in inside) NoticeKind.INSIDE_PLOT else NoticeKind.UNMARKED, it.place)
-        } +
+        shapesToReview.map { Notice(NoticeKind.UNMARKED, it.place) } +
             startedFrom?.let(::splitPlots).orEmpty().flatMap { split ->
                 split.unmarked.map { Notice(NoticeKind.SPLIT_PLOT, it) }
             } +
@@ -84,6 +63,13 @@ fun SiteImport.readiness(
             }
     return Readiness(blockers(currentRevision), notices)
 }
+
+/** The file's shapes that nobody has marked. The parts of a joined shape are shown as that shape (Q102, A123). */
+private val SiteImport.shapesToReview: List<DraftShape>
+    get() {
+        val joined = shapes.flatMap { it.joinedFrom }.toSet()
+        return unmarked.filter { it.place !in joined }
+    }
 
 /** The places of the unmarked areas in each joined outline of which another part is a matched plot. */
 private val SiteImport.besidePlots: List<Int>

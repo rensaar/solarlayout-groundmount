@@ -38,18 +38,14 @@ data class PlotToFix(
 
 /** What is done and what is left in a draft from a file, as facts about the draft. */
 data class ImportProgress(
-    /** Whether a suggested plot still waits for the user (Q82). */
-    val plotsSuggested: Boolean,
     /** Whether a suggested obstacle still waits for the user (Q82). */
     val obstaclesSuggested: Boolean,
     /** The largest first. */
     val areasToFix: List<AreaToFix>,
-    val plotsAccepted: Int,
     /** In the file's order. */
     val plotsToFix: List<PlotToFix>,
     /** Whether the land of the site is known, so that the user can go on to the obstacles. */
     val boundaryDone: Boolean,
-    val obstaclesWithoutType: Int,
     val obstaclesChecked: Boolean,
     /** In the file's order. */
     val questionsOpen: List<Question>,
@@ -69,16 +65,12 @@ fun SiteImport.progress(
     suggestions: SiteSuggestions,
 ): ImportProgress? {
     if (source.editedFrom != null) return null
-    val plots = shapes.filter { it.mark == Mark.PLOT }
-    val plotsToFix = plots.filter { it.hasOpenDefect }.map { PlotToFix(it.place, it.name) }
+    val plotsToFix = shapes.filter { it.mark == Mark.PLOT && it.hasOpenDefect }.map { PlotToFix(it.place, it.name) }
     return ImportProgress(
-        plotsSuggested = suggestions.plotsWaitIn(this),
         obstaclesSuggested = suggestions.obstaclesWaitIn(this),
         areasToFix = areasToFix,
-        plotsAccepted = plots.size,
         plotsToFix = plotsToFix,
         boundaryDone = boundaryProblems.isEmpty(),
-        obstaclesWithoutType = shapes.count { it.mark == Mark.OBSTACLE && it.type == null },
         obstaclesChecked = obstaclesChecked,
         questionsOpen = openQuestions.toList(),
         questionsAnswered = answered.size,

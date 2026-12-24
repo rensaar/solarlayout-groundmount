@@ -33,9 +33,8 @@ export async function review(
       : null,
     reread(site, importId, {
       import: false,
-      changes: compares,
       outlines: found.suggestedOutlines > 0,
-      suggestion: hasSteps(found),
+      steps: hasSteps(found),
     }),
   ]);
   return {
@@ -66,9 +65,9 @@ const NO_SUGGESTION: SiteSuggestion = { outlines: [], obstacles: [] };
 /** What to read again beside the facts. A change answers with its import, so that is read only after a refusal. */
 export interface Reread {
   import: boolean;
-  changes: boolean;
   outlines: boolean;
-  suggestion: boolean;
+  /** For a draft that `hasSteps`: its changes and its suggestion. */
+  steps: boolean;
 }
 
 /** The draft after a change, without the geometry it started with. The import is null when it was not asked for, or is gone. */
@@ -80,9 +79,9 @@ export async function reread(
   const [found, facts, changes, outlines, suggestion] = await Promise.all([
     also.import ? site.findImport(importId) : null,
     site.facts(importId),
-    also.changes ? site.changes(importId) : [],
+    also.steps ? site.changes(importId) : [],
     also.outlines ? site.suggestedOutlines(importId) : [],
-    also.suggestion ? site.suggestion(importId) : NO_SUGGESTION,
+    also.steps ? site.suggestion(importId) : NO_SUGGESTION,
   ]);
   return { import: found, facts, changes, outlines, suggestion };
 }

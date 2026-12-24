@@ -141,13 +141,6 @@ interface SiteImportRepository {
     /** The project's draft, if it has 1. */
     fun inProgress(projectId: ProjectId): SiteImportId?
 
-    /** At most [limit] shapes of an import in the file's order, after the 1 at [after] or from the first. */
-    fun shapes(
-        id: SiteImportId,
-        after: Int?,
-        limit: Int,
-    ): Page<DraftShape>
-
     /**
      * Adds an import. [file] is where its original file is kept. The store
      * refuses a second draft for a project (ADR 043).

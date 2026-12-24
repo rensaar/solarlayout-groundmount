@@ -246,7 +246,6 @@ function editOf(draft: string, edit: Edit, changed?: number) {
     id: draft,
     projectId: draft.replace("simp_", "prj_"),
     startedFrom: 1,
-    nextRevision: 2,
     canUndo: removed.size + added.length > 0,
     changes: {
       added: added.length,

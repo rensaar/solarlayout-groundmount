@@ -25,8 +25,6 @@ import com.rensaar.solarlayout.site.adapter.web.api.DraftShape as ApiDraftShape
 import com.rensaar.solarlayout.site.adapter.web.api.FactsTaken as ApiFactsTaken
 import com.rensaar.solarlayout.site.adapter.web.api.LineCurrent as ApiLineCurrent
 import com.rensaar.solarlayout.site.adapter.web.api.Mark as ApiMark
-import com.rensaar.solarlayout.site.adapter.web.api.MarkOff as ApiMarkOff
-import com.rensaar.solarlayout.site.adapter.web.api.MarkOffCause as ApiMarkOffCause
 import com.rensaar.solarlayout.site.adapter.web.api.NoticeKind as ApiNoticeKind
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescription as ApiObstacleDescription
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleFact as ApiObstacleFact
@@ -41,7 +39,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.WayToDraw as ApiWayToDraw
 
 /**
  * The shape with the [facts] that the import finds about it:
- * the marks it can take and those it cannot, whether it can be joined, why
+ * the marks it can take, whether it can be joined, why
  * its voltage is to check, where an obstacle came from, its blockers and notices, and the overlap or the
  * distance of its match when that is known, with what "No" does while it waits
  * for an answer.
@@ -55,7 +53,6 @@ internal fun DraftShape.toResponse(facts: ShapeFacts) =
         closingLength = facts.closingLengths[place]?.toClosingLength(),
         defects = defects.map(Defect::toResponse),
         marks = marks.map { it.toResponse() },
-        marksOff = marksOff.map { ApiMarkOff(it.mark.toResponse(), ApiMarkOffCause.valueOf(it.cause.name)) },
         joinable = place in facts.joinable,
         origin = facts.origins[place]?.let { ApiOrigin.valueOf(it.name) },
         redrawable = place in facts.redrawable,

@@ -59,7 +59,6 @@ class SiteObstaclesTest : SiteWebTest() {
             header { string("ETag", "\"1\"") }
             jsonPath("$.place") { value(2) }
             jsonPath("$.import.changes.added") { value(1) }
-            jsonPath("$.import.shapes.points") { value(1) }
         }
         val facts = "/v1/site-imports/$import/facts"
         read(facts).andExpect {
@@ -78,14 +77,14 @@ class SiteObstaclesTest : SiteWebTest() {
             jsonPath("$.shapes[1].kind") { value("area") }
             jsonPath("$.madeGeometry[0].drawn.type") { value("Polygon") }
         }
-        review(import, 2, "shapes/2/remove").andExpect { jsonPath("$.marked.obstacles") { value(0) } }
+        review(import, 2, "shapes/2/remove").andExpect { jsonPath("$.changes.added") { value(0) } }
         read(facts).andExpect {
             jsonPath("$.shapes[1].mark") { value("left-out") }
             jsonPath("$.shapes[1].origin") { value("by-hand") }
             jsonPath("$.shapes[1].redrawable") { value(false) }
             jsonPath("$.shapes[1].obstacle.type") { value("tree") }
         }
-        review(import, 3, "shapes/2/bring-back").andExpect { jsonPath("$.marked.obstacles") { value(1) } }
+        review(import, 3, "shapes/2/bring-back").andExpect { jsonPath("$.changes.added") { value(1) } }
     }
 
     @Test
@@ -128,7 +127,6 @@ class SiteObstaclesTest : SiteWebTest() {
         read(address).andExpect {
             jsonPath("$.droppedObstacles") { value(0) }
             jsonPath("$.changes.unchanged") { value(2) }
-            jsonPath("$.shapes.points") { value(0) }
         }
         read("$address/facts").andExpect {
             jsonPath("$.shapes[2].origin") { value("by-hand") }
@@ -136,14 +134,13 @@ class SiteObstaclesTest : SiteWebTest() {
             jsonPath("$.shapes[2].redrawable") { value(false) }
         }
         review(import, 0, "mark", """{"selection": {"places": [1, 2]}, "mark": "left-out"}""").andExpect {
-            jsonPath("$.import.marked.plots") { value(0) }
             jsonPath("$.import.droppedObstacles") { doesNotExist() }
         }
         review(import, 1, "mark", """{"selection": {"places": [2]}, "mark": "plot"}""").andExpect {
             jsonPath("$.import.droppedObstacles") { value(1) }
             jsonPath("$.import.changes.removed") { value(2) }
         }
-        read("$address/changes?kind=removed").andExpect {
+        read("$address/changes").andExpect {
             jsonPath("$.items[?(@.dropped == true)].mark") { value(contains("obstacle")) }
         }
         read("$address/facts").andExpect { jsonPath("$.shapes[*].place") { value(contains(1, 2)) } }

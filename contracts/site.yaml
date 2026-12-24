@@ -218,53 +218,22 @@ paths:
                     sizeBytes: 21874
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
-                shapes:
-                  points: 0
-                  lines: 2
-                  areas: 23
-                  joinedPlots: 0
-                marked:
-                  plots: 0
-                  obstacles: 0
-                  leftOut: 25
-                defects:
-                  - place: 3
-                    name: P3_A
-                    kind: self-crossing
-                    state: repaired
-                    loop:
-                      value: 0.29
-                      unit: m2
-                    loopLimit:
-                      value: 1
-                      unit: m2
-                  - place: 5
-                    name: P5
-                    kind: other
-                    state: open
-                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
-                splitPlots: []
-                shapesInside: []
                 linesToCheck: []
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
                 progress:
-                  plotsSuggested: false
                   obstaclesSuggested: false
                   areasToFix: []
-                  plotsAccepted: 0
                   plotsToFix: []
                   boundaryDone: false
-                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
-                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: no-plot
@@ -316,7 +285,7 @@ paths:
         - site-imports
       summary: Get a site import
       description: >-
-        The summary of 1 import: how many shapes it holds and what they are marked as, its repairs and open defects, and what the file holds that is not shown. Needs site:read.
+        The summary of 1 import: what is done and what is left, whether it can be confirmed, and what the file holds that is not shown. Needs site:read.
       responses:
         "200":
           description: The import's summary.
@@ -343,40 +312,8 @@ paths:
                         sizeBytes: 21874
                         sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                         type: kmz
-                    shapes:
-                      points: 0
-                      lines: 2
-                      areas: 23
-                      joinedPlots: 0
-                    marked:
-                      plots: 6
-                      obstacles: 1
-                      leftOut: 18
-                    defects:
-                      - place: 3
-                        name: P3_A
-                        kind: self-crossing
-                        state: repaired
-                        loop:
-                          value: 0.29
-                          unit: m2
-                        loopLimit:
-                          value: 1
-                          unit: m2
-                      - place: 5
-                        name: P5
-                        kind: other
-                        state: open
-                        reason: hole-cannot-be-cut
                     notShown: []
                     overlaps: []
-                    splitPlots: []
-                    shapesInside:
-                      - place: 3
-                        name: P3_A
-                        points: 0
-                        lines: 0
-                        areas: 17
                     linesToCheck:
                       - 1
                     suggestedOutlines: 5
@@ -384,29 +321,23 @@ paths:
                     canUndo: true
                     canRedo: false
                     progress:
-                      plotsSuggested: false
                       obstaclesSuggested: false
                       areasToFix: []
-                      plotsAccepted: 6
                       plotsToFix:
                         - place: 5
                           name: P5
                       boundaryDone: false
-                      obstaclesWithoutType: 0
                       obstaclesChecked: false
                       questionsOpen: []
                       questionsAnswered: 0
                       readyToConfirm: false
-                    nextRevision: 1
                     readiness:
                       blockers:
                         - kind: open-defect
                           count: 1
                       notices:
                         - kind: unmarked
-                          count: 1
-                        - kind: inside-plot
-                          count: 17
+                          count: 18
                         - kind: line-to-check
                           count: 1
                     version: 3
@@ -427,40 +358,8 @@ paths:
                         sizeBytes: 21874
                         sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                         type: kmz
-                    shapes:
-                      points: 0
-                      lines: 2
-                      areas: 23
-                      joinedPlots: 0
-                    marked:
-                      plots: 5
-                      obstacles: 1
-                      leftOut: 19
-                    defects:
-                      - place: 3
-                        name: P3_A
-                        kind: self-crossing
-                        state: repaired
-                        loop:
-                          value: 0.29
-                          unit: m2
-                        loopLimit:
-                          value: 1
-                          unit: m2
-                      - place: 5
-                        name: P5
-                        kind: other
-                        state: open
-                        reason: hole-cannot-be-cut
                     notShown: []
                     overlaps: []
-                    splitPlots: []
-                    shapesInside:
-                      - place: 3
-                        name: P3_A
-                        points: 0
-                        lines: 0
-                        areas: 17
                     linesToCheck:
                       - 1
                     suggestedOutlines: 5
@@ -471,25 +370,19 @@ paths:
                       value: 1834000
                       unit: m2
                     progress:
-                      plotsSuggested: false
                       obstaclesSuggested: false
                       areasToFix: []
-                      plotsAccepted: 5
                       plotsToFix: []
                       boundaryDone: true
-                      obstaclesWithoutType: 0
                       obstaclesChecked: true
                       questionsOpen: []
                       questionsAnswered: 0
                       readyToConfirm: true
-                    nextRevision: 1
                     readiness:
                       blockers: []
                       notices:
                         - kind: unmarked
-                          count: 1
-                        - kind: inside-plot
-                          count: 17
+                          count: 18
                         - kind: line-to-check
                           count: 1
                     version: 4
@@ -513,25 +406,13 @@ paths:
                         sizeBytes: 21902
                         sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                         type: kmz
-                    shapes:
-                      points: 0
-                      lines: 2
-                      areas: 23
-                      joinedPlots: 0
-                    marked:
-                      plots: 1
-                      obstacles: 0
-                      leftOut: 0
                     changes:
                       added: 0
                       removed: 1
                       corrected: 1
                       unchanged: 0
-                    defects: []
                     notShown: []
                     overlaps: []
-                    splitPlots: []
-                    shapesInside: []
                     linesToCheck: []
                     suggestedOutlines: 1
                     fewestPointsToJoin: 3
@@ -541,18 +422,14 @@ paths:
                       value: 118250
                       unit: m2
                     progress:
-                      plotsSuggested: false
                       obstaclesSuggested: false
                       areasToFix: []
-                      plotsAccepted: 1
                       plotsToFix: []
                       boundaryDone: true
-                      obstaclesWithoutType: 0
                       obstaclesChecked: true
                       questionsOpen: []
                       questionsAnswered: 0
                       readyToConfirm: true
-                    nextRevision: 2
                     readiness:
                       blockers: []
                       notices:
@@ -561,174 +438,6 @@ paths:
                     version: 1
                     createdAt: "2026-12-18T09:30:00Z"
                     updatedAt: "2026-12-18T09:30:00Z"
-        "401":
-          $ref: "./shared.yaml#/components/responses/Problem"
-        "403":
-          $ref: "./shared.yaml#/components/responses/Problem"
-        "404":
-          $ref: "./shared.yaml#/components/responses/Problem"
-        "422":
-          $ref: "./shared.yaml#/components/responses/ValidationProblem"
-        default:
-          $ref: "./shared.yaml#/components/responses/Problem"
-  /v1/site-imports/{importId}/shapes:
-    parameters:
-      - name: importId
-        in: path
-        required: true
-        description: The site import's ID.
-        schema:
-          $ref: "#/components/schemas/SiteImportId"
-    get:
-      operationId: listDraftShapes
-      tags:
-        - site-imports
-      summary: List an import's shapes
-      description: >-
-        The shapes in the file's order, 1 page at a time, for a table. They come without their geometry. A blocker or a notice from the import's readiness limits them to the shapes it is about. Needs site:read.
-      parameters:
-        - name: blocker
-          in: query
-          required: false
-          description: Only the shapes with this reason that stops the confirmation. For no-plot and out-of-date, no shape has it.
-          schema:
-            $ref: "#/components/schemas/ProblemKind"
-        - name: notice
-          in: query
-          required: false
-          description: Only the shapes with this notice. With blocker too, only the shapes with both.
-          schema:
-            $ref: "#/components/schemas/NoticeKind"
-        - name: insidePlot
-          in: query
-          required: false
-          description: Only the shapes inside the plot at this place that have no mark yet, as shapesInside counts them. None when the shape there is not a plot.
-          schema:
-            type: integer
-            format: int32
-            minimum: 1
-        - $ref: "./shared.yaml#/components/parameters/Cursor"
-        - $ref: "./shared.yaml#/components/parameters/Limit"
-      responses:
-        "200":
-          description: 1 page of shapes.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/DraftShapePage"
-              example:
-                items:
-                  - place: 1
-                    name: TL
-                    folder: []
-                    kind: line
-                    mark: obstacle
-                    joinedFrom: []
-                    obstacle:
-                      type: transmission-line
-                      lineCurrent: ac
-                    measuredLength:
-                      value: 1532
-                      unit: m
-                    voltageToCheck: not-known
-                    marks: [plot, obstacle, left-out]
-                    marksOff: []
-                    joinable: false
-                    factsTaken:
-                      - type: building
-                        facts: []
-                      - type: water-body
-                        facts: []
-                      - type: stream
-                        facts: [width]
-                      - type: canal
-                        facts: [width]
-                      - type: road
-                        facts: [width]
-                      - type: transmission-line
-                        facts: [line-voltage, line-current]
-                      - type: other
-                        facts: []
-                    blockers: []
-                    notices: [line-to-check]
-                    defects: []
-                  - place: 3
-                    name: P3_A
-                    folder:
-                      - Plots
-                    kind: area
-                    mark: plot
-                    joinedFrom: []
-                    measuredArea:
-                      value: 380000
-                      unit: m2
-                    measuredPerimeter:
-                      value: 2610
-                      unit: m
-                    marks: [plot, obstacle, left-out]
-                    marksOff: []
-                    joinable: false
-                    factsTaken:
-                      - type: tree
-                        facts: [height]
-                      - type: building
-                        facts: [height]
-                      - type: water-body
-                        facts: []
-                      - type: stream
-                        facts: []
-                      - type: canal
-                        facts: []
-                      - type: road
-                        facts: []
-                      - type: transmission-line
-                        facts: [line-voltage, line-current]
-                      - type: other
-                        facts: [height]
-                    blockers: []
-                    notices: []
-                    defects:
-                      - kind: self-crossing
-                        state: repaired
-                        loop:
-                          value: 0.29
-                          unit: m2
-                        location:
-                          type: Point
-                          coordinates: [75.916, 17.66]
-                  - place: 5
-                    name: P5
-                    folder:
-                      - Plots
-                    kind: area
-                    mark: plot
-                    joinedFrom: []
-                    marks: [plot, obstacle, left-out]
-                    marksOff: []
-                    joinable: false
-                    factsTaken:
-                      - type: tree
-                        facts: [height]
-                      - type: building
-                        facts: [height]
-                      - type: water-body
-                        facts: []
-                      - type: stream
-                        facts: []
-                      - type: canal
-                        facts: []
-                      - type: road
-                        facts: []
-                      - type: transmission-line
-                        facts: [line-voltage, line-current]
-                      - type: other
-                        facts: [height]
-                    blockers: [open-defect]
-                    notices: []
-                    defects:
-                      - kind: other
-                        state: open
-                        reason: hole-cannot-be-cut
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"
         "403":
@@ -802,28 +511,7 @@ paths:
         - site-imports
       summary: Get the facts of an import's shapes
       description: >-
-        The facts of every shape of the import in 1 read, as the list of shapes gives them, with the geometry that the import made. A client reads them again after a change. A blocker or a notice from the import's readiness limits it to the shapes it is about. Sent compressed to a client that accepts gzip. Needs site:read.
-      parameters:
-        - name: blocker
-          in: query
-          required: false
-          description: Only the shapes with this reason that stops the confirmation. For no-plot and out-of-date, no shape has it.
-          schema:
-            $ref: "#/components/schemas/ProblemKind"
-        - name: notice
-          in: query
-          required: false
-          description: Only the shapes with this notice. With blocker too, only the shapes with both.
-          schema:
-            $ref: "#/components/schemas/NoticeKind"
-        - name: insidePlot
-          in: query
-          required: false
-          description: Only the shapes inside the plot at this place that have no mark yet, as shapesInside counts them. None when the shape there is not a plot.
-          schema:
-            type: integer
-            format: int32
-            minimum: 1
+        The facts of every shape of the import in 1 read, with the geometry that the import made. A client reads them again after a change. Sent compressed to a client that accepts gzip. Needs site:read.
       responses:
         "200":
           description: The facts of the shapes.
@@ -848,7 +536,6 @@ paths:
                       unit: m
                     voltageToCheck: not-known
                     marks: [plot, obstacle, left-out]
-                    marksOff: []
                     joinable: false
                     factsTaken:
                       - type: building
@@ -876,7 +563,6 @@ paths:
                     mark: plot
                     joinedFrom: []
                     marks: [plot, obstacle, left-out]
-                    marksOff: []
                     joinable: false
                     factsTaken:
                       - type: tree
@@ -1044,11 +730,6 @@ paths:
                       unit: m2
                     accepted: false
                     waits: true
-                    match:
-                      id: plot_01kc7v2m3n4p5q6r7s8t9v0w1z
-                      name: P3_B
-                      piece: false
-                      shapeChanged: true
                     geometry:
                       type: Polygon
                       coordinates:
@@ -1081,14 +762,7 @@ paths:
         - site-imports
       summary: List what an import changes
       description: >-
-        What confirming the import does to each plot and obstacle of the revision it started from, in 1 read: first those of that revision, then the added ones in the file's order. A matched shape that differs counts as a correction. Empty for a project that had no site. A kind limits it to the changes of that kind, such as the plots and obstacles that the readiness's removed notice counts. A client reads them again after a change. Sent compressed to a client that accepts gzip. Needs site:read.
-      parameters:
-        - name: kind
-          in: query
-          required: false
-          description: Only the changes of this kind.
-          schema:
-            $ref: "#/components/schemas/ChangeKind"
+        What confirming the import does to each plot and obstacle of the revision it started from, in 1 read: first those of that revision, then the added ones in the file's order. A matched shape that differs counts as a correction. For a project that had no site, each plot and obstacle is added. A client reads them again after a change. Sent compressed to a client that accepts gzip. Needs site:read.
       responses:
         "200":
           description: The changes.
@@ -1147,7 +821,7 @@ paths:
         - site-imports
       summary: List the shapes that may be a plot or obstacle
       description: >-
-        The draft's shapes that may be a plot or obstacle of the revision that the import started from, whether or not 1 is matched with it. An area is matched by the import only when it covers at least half of the plot or obstacle, or is the largest piece of a plot whose pieces cover at least half of it together (Q65, Q67). Of several, the likeliest is matched (A106). For an area, the shapes that share more than 1 m² of land with it, each with how much of it they cover, largest first. For an obstacle that is a line or a point, the shapes of the same kind within 10 m, each with its distance, nearest first; between 2 lines, the largest distance counts (Q39). The user chooses 1 of them with confirm-match. Every other shape of the draft is listed apart, with why it cannot be chosen (A38). A plot or obstacle that the revision does not have is not found. Needs site:read.
+        The draft's shapes that may be a plot or obstacle of the revision that the import started from, whether or not 1 is matched with it. An area is matched by the import only when it covers at least half of the plot or obstacle, or is the largest piece of a plot whose pieces cover at least half of it together (Q65, Q67). Of several, the likeliest is matched (A106). For an area, the shapes that share more than 1 m² of land with it, each with how much of it they cover, largest first. For an obstacle that is a line or a point, the shapes of the same kind within 10 m, each with its distance, nearest first; between 2 lines, the largest distance counts (Q39). The user chooses 1 of them with confirm-match. A shape that cannot be chosen is not listed (A38). A plot or obstacle that the revision does not have is not found. Needs site:read.
       responses:
         "200":
           description: The shapes to choose from.
@@ -1162,9 +836,6 @@ paths:
                     overlap: 0.94
                   - place: 7
                     overlap: 0.06
-                notCandidates:
-                  - place: 4
-                    cause: point-not-plot
         "401":
           $ref: "./shared.yaml#/components/responses/Problem"
         "403":
@@ -1223,69 +894,31 @@ paths:
                     sizeBytes: 21874
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
-                shapes:
-                  points: 0
-                  lines: 2
-                  areas: 23
-                  joinedPlots: 0
-                marked:
-                  plots: 6
-                  obstacles: 0
-                  leftOut: 19
-                defects:
-                  - place: 3
-                    name: P3_A
-                    kind: self-crossing
-                    state: repaired
-                    loop:
-                      value: 0.29
-                      unit: m2
-                    loopLimit:
-                      value: 1
-                      unit: m2
-                  - place: 5
-                    name: P5
-                    kind: other
-                    state: open
-                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
-                splitPlots: []
-                shapesInside:
-                  - place: 3
-                    name: P3_A
-                    points: 0
-                    lines: 0
-                    areas: 17
                 linesToCheck: []
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
                 progress:
-                  plotsSuggested: false
                   obstaclesSuggested: false
                   areasToFix: []
-                  plotsAccepted: 6
                   plotsToFix:
                     - place: 5
                       name: P5
                   boundaryDone: false
-                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
-                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: open-defect
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 2
-                    - kind: inside-plot
-                      count: 17
+                      count: 19
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -1418,69 +1051,31 @@ paths:
                     sizeBytes: 21874
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
-                shapes:
-                  points: 0
-                  lines: 2
-                  areas: 23
-                  joinedPlots: 0
-                marked:
-                  plots: 6
-                  obstacles: 2
-                  leftOut: 17
-                defects:
-                  - place: 3
-                    name: P3_A
-                    kind: self-crossing
-                    state: repaired
-                    loop:
-                      value: 0.29
-                      unit: m2
-                    loopLimit:
-                      value: 1
-                      unit: m2
-                  - place: 5
-                    name: P5
-                    kind: other
-                    state: open
-                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
-                splitPlots: []
-                shapesInside:
-                  - place: 3
-                    name: P3_A
-                    points: 0
-                    lines: 0
-                    areas: 17
                 linesToCheck: []
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
                 progress:
-                  plotsSuggested: false
                   obstaclesSuggested: false
                   areasToFix: []
-                  plotsAccepted: 6
                   plotsToFix:
                     - place: 5
                       name: P5
                   boundaryDone: false
-                  obstaclesWithoutType: 0
                   obstaclesChecked: true
                   questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
-                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: open-defect
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 2
-                    - kind: inside-plot
-                      count: 17
+                      count: 19
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -1562,69 +1157,31 @@ paths:
                       sizeBytes: 21874
                       sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                       type: kmz
-                  shapes:
-                    points: 0
-                    lines: 2
-                    areas: 23
-                    joinedPlots: 0
-                  marked:
-                    plots: 6
-                    obstacles: 0
-                    leftOut: 19
-                  defects:
-                    - place: 3
-                      name: P3_A
-                      kind: self-crossing
-                      state: repaired
-                      loop:
-                        value: 0.29
-                        unit: m2
-                      loopLimit:
-                        value: 1
-                        unit: m2
-                    - place: 5
-                      name: P5
-                      kind: other
-                      state: open
-                      reason: hole-cannot-be-cut
                   notShown: []
                   overlaps: []
-                  splitPlots: []
-                  shapesInside:
-                    - place: 3
-                      name: P3_A
-                      points: 0
-                      lines: 0
-                      areas: 17
                   linesToCheck: []
                   suggestedOutlines: 5
                   fewestPointsToJoin: 3
                   canUndo: true
                   canRedo: false
                   progress:
-                    plotsSuggested: false
                     obstaclesSuggested: false
                     areasToFix: []
-                    plotsAccepted: 6
                     plotsToFix:
                       - place: 5
                         name: P5
                     boundaryDone: false
-                    obstaclesWithoutType: 0
                     obstaclesChecked: false
                     questionsOpen: []
                     questionsAnswered: 0
                     readyToConfirm: false
-                  nextRevision: 1
                   readiness:
                     blockers:
                       - kind: open-defect
                         count: 1
                     notices:
                       - kind: unmarked
-                        count: 2
-                      - kind: inside-plot
-                        count: 17
+                        count: 19
                   version: 1
                   createdAt: "2026-12-17T09:30:00Z"
                   updatedAt: "2026-12-17T09:31:00Z"
@@ -1682,7 +1239,7 @@ paths:
               $ref: "#/components/schemas/JoinPoints"
             example:
               selection:
-                nameStart: bw
+                places: [1, 2, 3, 4]
       responses:
         "200":
           description: The import's summary after the change.
@@ -1706,40 +1263,8 @@ paths:
                     sizeBytes: 21874
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
-                shapes:
-                  points: 0
-                  lines: 2
-                  areas: 23
-                  joinedPlots: 0
-                marked:
-                  plots: 6
-                  obstacles: 1
-                  leftOut: 18
-                defects:
-                  - place: 3
-                    name: P3_A
-                    kind: self-crossing
-                    state: repaired
-                    loop:
-                      value: 0.29
-                      unit: m2
-                    loopLimit:
-                      value: 1
-                      unit: m2
-                  - place: 5
-                    name: P5
-                    kind: other
-                    state: open
-                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
-                splitPlots: []
-                shapesInside:
-                  - place: 3
-                    name: P3_A
-                    points: 0
-                    lines: 0
-                    areas: 17
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
@@ -1747,29 +1272,23 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
-                  plotsSuggested: false
                   obstaclesSuggested: false
                   areasToFix: []
-                  plotsAccepted: 6
                   plotsToFix:
                     - place: 5
                       name: P5
                   boundaryDone: false
-                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
-                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: open-defect
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 1
-                    - kind: inside-plot
-                      count: 17
+                      count: 18
                     - kind: line-to-check
                       count: 1
                 version: 1
@@ -1857,40 +1376,8 @@ paths:
                     sizeBytes: 21874
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
-                shapes:
-                  points: 0
-                  lines: 2
-                  areas: 23
-                  joinedPlots: 0
-                marked:
-                  plots: 6
-                  obstacles: 1
-                  leftOut: 18
-                defects:
-                  - place: 3
-                    name: P3_A
-                    kind: self-crossing
-                    state: repaired
-                    loop:
-                      value: 0.29
-                      unit: m2
-                    loopLimit:
-                      value: 1
-                      unit: m2
-                  - place: 5
-                    name: P5
-                    kind: other
-                    state: open
-                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
-                splitPlots: []
-                shapesInside:
-                  - place: 3
-                    name: P3_A
-                    points: 0
-                    lines: 0
-                    areas: 17
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
@@ -1898,29 +1385,23 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
-                  plotsSuggested: false
                   obstaclesSuggested: false
                   areasToFix: []
-                  plotsAccepted: 6
                   plotsToFix:
                     - place: 5
                       name: P5
                   boundaryDone: false
-                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
-                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: open-defect
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 1
-                    - kind: inside-plot
-                      count: 17
+                      count: 18
                     - kind: line-to-check
                       count: 1
                 version: 1
@@ -2008,40 +1489,8 @@ paths:
                     sizeBytes: 21874
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
-                shapes:
-                  points: 0
-                  lines: 2
-                  areas: 23
-                  joinedPlots: 0
-                marked:
-                  plots: 6
-                  obstacles: 1
-                  leftOut: 18
-                defects:
-                  - place: 3
-                    name: P3_A
-                    kind: self-crossing
-                    state: repaired
-                    loop:
-                      value: 0.29
-                      unit: m2
-                    loopLimit:
-                      value: 1
-                      unit: m2
-                  - place: 5
-                    name: P5
-                    kind: other
-                    state: open
-                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
-                splitPlots: []
-                shapesInside:
-                  - place: 3
-                    name: P3_A
-                    points: 0
-                    lines: 0
-                    areas: 17
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
@@ -2049,29 +1498,23 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
-                  plotsSuggested: false
                   obstaclesSuggested: false
                   areasToFix: []
-                  plotsAccepted: 6
                   plotsToFix:
                     - place: 5
                       name: P5
                   boundaryDone: false
-                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
-                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: open-defect
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 1
-                    - kind: inside-plot
-                      count: 17
+                      count: 18
                     - kind: line-to-check
                       count: 1
                 version: 1
@@ -2159,40 +1602,8 @@ paths:
                     sizeBytes: 21874
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
-                shapes:
-                  points: 0
-                  lines: 2
-                  areas: 23
-                  joinedPlots: 0
-                marked:
-                  plots: 6
-                  obstacles: 1
-                  leftOut: 18
-                defects:
-                  - place: 3
-                    name: P3_A
-                    kind: self-crossing
-                    state: repaired
-                    loop:
-                      value: 0.29
-                      unit: m2
-                    loopLimit:
-                      value: 1
-                      unit: m2
-                  - place: 5
-                    name: P5
-                    kind: other
-                    state: open
-                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
-                splitPlots: []
-                shapesInside:
-                  - place: 3
-                    name: P3_A
-                    points: 0
-                    lines: 0
-                    areas: 17
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
@@ -2200,29 +1611,23 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
-                  plotsSuggested: false
                   obstaclesSuggested: false
                   areasToFix: []
-                  plotsAccepted: 6
                   plotsToFix:
                     - place: 5
                       name: P5
                   boundaryDone: false
-                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
-                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: open-defect
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 1
-                    - kind: inside-plot
-                      count: 17
+                      count: 18
                     - kind: line-to-check
                       count: 1
                 version: 1
@@ -2302,40 +1707,8 @@ paths:
                     sizeBytes: 21874
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
-                shapes:
-                  points: 0
-                  lines: 2
-                  areas: 23
-                  joinedPlots: 0
-                marked:
-                  plots: 6
-                  obstacles: 1
-                  leftOut: 18
-                defects:
-                  - place: 3
-                    name: P3_A
-                    kind: self-crossing
-                    state: repaired
-                    loop:
-                      value: 0.29
-                      unit: m2
-                    loopLimit:
-                      value: 1
-                      unit: m2
-                  - place: 5
-                    name: P5
-                    kind: other
-                    state: open
-                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
-                splitPlots: []
-                shapesInside:
-                  - place: 3
-                    name: P3_A
-                    points: 0
-                    lines: 0
-                    areas: 17
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
@@ -2343,29 +1716,23 @@ paths:
                 canUndo: true
                 canRedo: false
                 progress:
-                  plotsSuggested: false
                   obstaclesSuggested: false
                   areasToFix: []
-                  plotsAccepted: 6
                   plotsToFix:
                     - place: 5
                       name: P5
                   boundaryDone: false
-                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
-                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: open-defect
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 1
-                    - kind: inside-plot
-                      count: 17
+                      count: 18
                     - kind: line-to-check
                       count: 1
                 version: 1
@@ -2459,69 +1826,31 @@ paths:
                     sizeBytes: 21874
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
-                shapes:
-                  points: 0
-                  lines: 2
-                  areas: 23
-                  joinedPlots: 0
-                marked:
-                  plots: 6
-                  obstacles: 1
-                  leftOut: 18
-                defects:
-                  - place: 3
-                    name: P3_A
-                    kind: self-crossing
-                    state: repaired
-                    loop:
-                      value: 0.29
-                      unit: m2
-                    loopLimit:
-                      value: 1
-                      unit: m2
-                  - place: 5
-                    name: P5
-                    kind: other
-                    state: open
-                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
-                splitPlots: []
-                shapesInside:
-                  - place: 3
-                    name: P3_A
-                    points: 0
-                    lines: 0
-                    areas: 17
                 linesToCheck: []
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
                 progress:
-                  plotsSuggested: false
                   obstaclesSuggested: false
                   areasToFix: []
-                  plotsAccepted: 6
                   plotsToFix:
                     - place: 5
                       name: P5
                   boundaryDone: false
-                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: []
                   questionsAnswered: 0
                   readyToConfirm: false
-                nextRevision: 1
                 readiness:
                   blockers:
                     - kind: open-defect
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 1
-                    - kind: inside-plot
-                      count: 17
+                      count: 18
                 version: 1
                 createdAt: "2026-12-17T09:30:00Z"
                 updatedAt: "2026-12-17T09:31:00Z"
@@ -2936,57 +2265,21 @@ paths:
                     sizeBytes: 21874
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
-                shapes:
-                  points: 0
-                  lines: 2
-                  areas: 23
-                  joinedPlots: 0
-                marked:
-                  plots: 6
-                  obstacles: 1
-                  leftOut: 18
-                defects:
-                  - place: 3
-                    name: P3_A
-                    kind: self-crossing
-                    state: repaired
-                    loop:
-                      value: 0.29
-                      unit: m2
-                    loopLimit:
-                      value: 1
-                      unit: m2
-                  - place: 5
-                    name: P5
-                    kind: other
-                    state: open
-                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
-                splitPlots: []
-                shapesInside:
-                  - place: 3
-                    name: P3_A
-                    points: 0
-                    lines: 0
-                    areas: 17
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
-                nextRevision: 1
                 canUndo: false
                 canRedo: true
                 progress:
-                  plotsSuggested: true
                   obstaclesSuggested: false
                   areasToFix: []
-                  plotsAccepted: 6
                   plotsToFix:
                     - place: 5
                       name: P5
                   boundaryDone: false
-                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: []
                   questionsAnswered: 0
@@ -2997,9 +2290,7 @@ paths:
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 1
-                    - kind: inside-plot
-                      count: 17
+                      count: 18
                     - kind: line-to-check
                       count: 1
                 version: 1
@@ -3066,57 +2357,21 @@ paths:
                     sizeBytes: 21874
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
-                shapes:
-                  points: 0
-                  lines: 2
-                  areas: 23
-                  joinedPlots: 0
-                marked:
-                  plots: 6
-                  obstacles: 1
-                  leftOut: 18
-                defects:
-                  - place: 3
-                    name: P3_A
-                    kind: self-crossing
-                    state: repaired
-                    loop:
-                      value: 0.29
-                      unit: m2
-                    loopLimit:
-                      value: 1
-                      unit: m2
-                  - place: 5
-                    name: P5
-                    kind: other
-                    state: open
-                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
-                splitPlots: []
-                shapesInside:
-                  - place: 3
-                    name: P3_A
-                    points: 0
-                    lines: 0
-                    areas: 17
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
-                nextRevision: 1
                 canUndo: true
                 canRedo: false
                 progress:
-                  plotsSuggested: false
                   obstaclesSuggested: false
                   areasToFix: []
-                  plotsAccepted: 6
                   plotsToFix:
                     - place: 5
                       name: P5
                   boundaryDone: false
-                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: []
                   questionsAnswered: 0
@@ -3127,9 +2382,7 @@ paths:
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 1
-                    - kind: inside-plot
-                      count: 17
+                      count: 18
                     - kind: line-to-check
                       count: 1
                 version: 1
@@ -3196,57 +2449,21 @@ paths:
                     sizeBytes: 21874
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
-                shapes:
-                  points: 0
-                  lines: 2
-                  areas: 23
-                  joinedPlots: 0
-                marked:
-                  plots: 6
-                  obstacles: 1
-                  leftOut: 18
-                defects:
-                  - place: 3
-                    name: P3_A
-                    kind: self-crossing
-                    state: repaired
-                    loop:
-                      value: 0.29
-                      unit: m2
-                    loopLimit:
-                      value: 1
-                      unit: m2
-                  - place: 5
-                    name: P5
-                    kind: other
-                    state: open
-                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
-                splitPlots: []
-                shapesInside:
-                  - place: 3
-                    name: P3_A
-                    points: 0
-                    lines: 0
-                    areas: 17
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
-                nextRevision: 1
                 canUndo: true
                 canRedo: false
                 progress:
-                  plotsSuggested: false
                   obstaclesSuggested: false
                   areasToFix: []
-                  plotsAccepted: 6
                   plotsToFix:
                     - place: 5
                       name: P5
                   boundaryDone: false
-                  obstaclesWithoutType: 0
                   obstaclesChecked: true
                   questionsOpen: []
                   questionsAnswered: 0
@@ -3257,9 +2474,7 @@ paths:
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 1
-                    - kind: inside-plot
-                      count: 17
+                      count: 18
                     - kind: line-to-check
                       count: 1
                 version: 1
@@ -3326,40 +2541,8 @@ paths:
                     sizeBytes: 21874
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
-                shapes:
-                  points: 0
-                  lines: 2
-                  areas: 23
-                  joinedPlots: 0
-                marked:
-                  plots: 6
-                  obstacles: 1
-                  leftOut: 18
-                defects:
-                  - place: 3
-                    name: P3_A
-                    kind: self-crossing
-                    state: repaired
-                    loop:
-                      value: 0.29
-                      unit: m2
-                    loopLimit:
-                      value: 1
-                      unit: m2
-                  - place: 5
-                    name: P5
-                    kind: other
-                    state: open
-                    reason: hole-cannot-be-cut
                 notShown: []
                 overlaps: []
-                splitPlots: []
-                shapesInside:
-                  - place: 3
-                    name: P3_A
-                    points: 0
-                    lines: 0
-                    areas: 17
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
@@ -3367,15 +2550,12 @@ paths:
                 canUndo: false
                 canRedo: false
                 progress:
-                  plotsSuggested: true
                   obstaclesSuggested: false
                   areasToFix: []
-                  plotsAccepted: 6
                   plotsToFix:
                     - place: 5
                       name: P5
                   boundaryDone: false
-                  obstaclesWithoutType: 0
                   obstaclesChecked: false
                   questionsOpen: []
                   questionsAnswered: 0
@@ -3386,9 +2566,7 @@ paths:
                       count: 1
                   notices:
                     - kind: unmarked
-                      count: 1
-                    - kind: inside-plot
-                      count: 17
+                      count: 18
                     - kind: line-to-check
                       count: 1
                 version: 1
@@ -3952,18 +3130,12 @@ components:
           date: "2026-12-22T09:30:00Z"
           addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
           editedFrom: 3
-        shapes: { points: 1, lines: 3, areas: 7, joinedPlots: 0 }
-        marked: { plots: 2, obstacles: 9, leftOut: 0 }
         changes: { added: 1, removed: 0, corrected: 0, unchanged: 10 }
-        defects: []
         notShown: []
         overlaps: []
-        splitPlots: []
-        shapesInside: []
         suggestedOutlines: 0
         linesToCheck: []
         fewestPointsToJoin: 3
-        nextRevision: 4
         canUndo: true
         canRedo: false
         readiness: { blockers: [], notices: [] }
@@ -3981,7 +3153,6 @@ components:
               joinedFrom: []
               defects: []
               marks: [obstacle, left-out]
-              marksOff: [{ mark: plot, cause: point-not-plot }]
               joinable: false
               origin: by-hand
               redrawable: true
@@ -4573,12 +3744,11 @@ components:
     MatchCandidates:
       type: object
       description: >-
-        Every shape of the draft, for choosing a plot or obstacle: the shapes that the user can choose, and the others, each with why it cannot be chosen (A38).
+        The shapes of the draft that the user can choose as a plot or obstacle (A38).
       additionalProperties: false
       required:
         - id
         - items
-        - notCandidates
       properties:
         id:
           $ref: "#/components/schemas/LandId"
@@ -4587,74 +3757,15 @@ components:
           description: The shapes, largest overlap first for an area, nearest first for a line or a point. Empty when no shape shares land with the area, or lies within 10 m of the line or point.
           items:
             $ref: "#/components/schemas/MatchCandidate"
-        notCandidates:
-          type: array
-          description: The other shapes of the draft, in the file's order, each with why it cannot be chosen.
-          items:
-            $ref: "#/components/schemas/NotCandidate"
-    NotCandidate:
-      type: object
-      description: >-
-        1 shape of the draft that cannot be chosen as the plot or obstacle, with why (A38).
-      additionalProperties: false
-      required:
-        - place
-        - cause
-      properties:
-        place:
-          type: integer
-          format: int32
-          minimum: 1
-          description: The shape's place in the file's order.
-        cause:
-          $ref: "#/components/schemas/NotCandidateCause"
-        limit:
-          description: For too-far, how far a shape may lie from an obstacle that is a line or a point, in metres (Q39).
-          $ref: "./shared.yaml#/components/schemas/Length"
-      examples:
-        - place: 4
-          cause: point-not-plot
-        - place: 6
-          cause: too-far
-          limit:
-            value: 10
-            unit: m
     MarkOffCause:
       type: string
       description: >-
-        Why a shape cannot take a mark, as for a shape that is not a candidate. point-not-plot: a point is not a plot. joined-not-obstacle: a shape joined from other shapes makes a plot only. only-left-out: it can only be left out (Q56). not-that-type: it can be an obstacle, but not of the type asked for, such as a point as a road. Only a mark with a type passes shapes over for it, so it is never in marksOff.
+        Why a shape cannot take a mark. point-not-plot: a point is not a plot. joined-not-obstacle: a shape joined from other shapes makes a plot only. only-left-out: it can only be left out (Q56). not-that-type: it can be an obstacle, but not of the type asked for, such as a point as a road. Only a mark with a type passes shapes over for it.
       enum:
         - point-not-plot
         - joined-not-obstacle
         - only-left-out
         - not-that-type
-    MarkOff:
-      type: object
-      description: >-
-        A mark that a shape cannot take, with why (A27, Q29, Q56).
-      additionalProperties: false
-      required:
-        - mark
-        - cause
-      properties:
-        mark:
-          $ref: "#/components/schemas/Mark"
-        cause:
-          $ref: "#/components/schemas/MarkOffCause"
-      examples:
-        - mark: plot
-          cause: point-not-plot
-    NotCandidateCause:
-      type: string
-      description: >-
-        Why a shape cannot be chosen. kind: an obstacle drawn as a line or a point takes only a shape of the same kind, and 1 drawn as an area only an area. point-not-plot: a point is not a plot. joined-not-obstacle: a shape joined from other shapes makes a plot only. no-overlap: it shares no land with the area. too-far: it lies further than the limit from the line or point. only-left-out: it can only be left out (Q56).
-      enum:
-        - kind
-        - point-not-plot
-        - joined-not-obstacle
-        - no-overlap
-        - too-far
-        - only-left-out
     ConfirmMatch:
       type: object
       description: >-
@@ -4770,99 +3881,6 @@ components:
           format: int32
           minimum: 0
           description: Plots and obstacles that stay the same.
-    ShapeDefect:
-      type: object
-      description: >-
-        A defect, with the shape that has it.
-      additionalProperties: false
-      required:
-        - place
-        - kind
-        - state
-      properties:
-        place:
-          type: integer
-          format: int32
-          minimum: 1
-          description: The shape's place in the file's order.
-        name:
-          type: string
-          description: The shape's name.
-        kind:
-          $ref: "#/components/schemas/DefectKind"
-        state:
-          $ref: "#/components/schemas/DefectState"
-        gap:
-          $ref: "./shared.yaml#/components/schemas/Length"
-        loop:
-          $ref: "./shared.yaml#/components/schemas/Area"
-        outside:
-          $ref: "./shared.yaml#/components/schemas/Area"
-        gapLimit:
-          description: The largest gap that is closed without asking, 100 m. A larger one waits for the user. Only a gap has it.
-          $ref: "./shared.yaml#/components/schemas/Length"
-        loopLimit:
-          description: >-
-            The largest loop that is removed without asking, 1 m². A larger one waits for the user, or, in a hole, leaves the shape to be left out. A self-crossing has it. An other defect for a loop in a hole has it only when the cause is a loop over 1 m²; when a ring of the hole has no part with an area, it has none.
-          $ref: "./shared.yaml#/components/schemas/Area"
-        reason:
-          $ref: "#/components/schemas/OtherReason"
-    ShapeCounts:
-      type: object
-      description: >-
-        How many shapes the file holds, and how many plots were joined from its shapes.
-      additionalProperties: false
-      required:
-        - points
-        - lines
-        - areas
-        - joinedPlots
-      properties:
-        points:
-          type: integer
-          format: int32
-          minimum: 0
-          description: Points in the file.
-        lines:
-          type: integer
-          format: int32
-          minimum: 0
-          description: Lines in the file.
-        areas:
-          type: integer
-          format: int32
-          minimum: 0
-          description: Areas in the file.
-        joinedPlots:
-          type: integer
-          format: int32
-          minimum: 0
-          description: Plots joined from other shapes. They follow the file's shapes.
-    MarkCounts:
-      type: object
-      description: >-
-        How many shapes are marked as plots and obstacles, and how many a confirmation leaves out. A shape that a marked plot was joined from is not left out.
-      additionalProperties: false
-      required:
-        - plots
-        - obstacles
-        - leftOut
-      properties:
-        plots:
-          type: integer
-          format: int32
-          minimum: 0
-          description: Shapes marked as plots.
-        obstacles:
-          type: integer
-          format: int32
-          minimum: 0
-          description: Shapes marked as obstacles.
-        leftOut:
-          type: integer
-          format: int32
-          minimum: 0
-          description: Shapes of the file that a confirmation leaves out.
     NotShown:
       type: object
       description: >-
@@ -4971,9 +3989,6 @@ components:
         waits:
           type: boolean
           description: Whether it still waits for the user, which is while it is neither accepted nor left out.
-        match:
-          description: The plot of the current revision that it matches or is a piece of. For a joined outline, the match it gets when it is accepted. Absent for new land, and for a project that had no site.
-          $ref: "#/components/schemas/OutlineMatch"
         geometry:
           description: The outline to draw, after the automatic repairs.
           $ref: "#/components/schemas/Geometry"
@@ -5028,28 +4043,6 @@ components:
         geometry:
           description: The shape to draw, after the automatic repairs.
           $ref: "#/components/schemas/Geometry"
-    OutlineMatch:
-      type: object
-      description: >-
-        Which plot of the current revision a suggested outline is.
-      additionalProperties: false
-      required:
-        - id
-        - name
-        - piece
-        - shapeChanged
-      properties:
-        id:
-          $ref: "#/components/schemas/PlotId"
-        name:
-          type: string
-          description: The plot's name in the current revision.
-        piece:
-          type: boolean
-          description: Whether it is 1 piece of the plot, which the new file splits, and not the whole plot.
-        shapeChanged:
-          type: boolean
-          description: Whether it is drawn differently from the plot. False when their corners are in the same places.
     SuggestedOutlines:
       type: object
       description: >-
@@ -5102,95 +4095,6 @@ components:
             type: integer
             format: int32
             minimum: 1
-    ShapesInside:
-      type: object
-      description: >-
-        How many shapes inside 1 plot have no mark yet. A shape is inside when at least 95% of its area or length is, and a point when it lies in the plot (A43). The shapes that the plot was joined from do not count. A plot with 1 point alone inside is not listed.
-      additionalProperties: false
-      required:
-        - place
-        - points
-        - lines
-        - areas
-      properties:
-        place:
-          type: integer
-          format: int32
-          minimum: 1
-          description: The plot's place in the file's order.
-        name:
-          type: string
-          description: The plot's name.
-        points:
-          type: integer
-          format: int32
-          minimum: 0
-          description: Points inside it without a mark.
-        lines:
-          type: integer
-          format: int32
-          minimum: 0
-          description: Lines inside it without a mark.
-        areas:
-          type: integer
-          format: int32
-          minimum: 0
-          description: Areas inside it without a mark.
-    SplitPlot:
-      type: object
-      description: >-
-        A plot of the current revision that the new file splits, with each piece that it is drawn as.
-      additionalProperties: false
-      required:
-        - id
-        - name
-        - pieces
-      properties:
-        id:
-          $ref: "#/components/schemas/PlotId"
-        name:
-          type: string
-          description: The plot's name in the current revision.
-        pieces:
-          type: array
-          description: The areas that the new file draws for the plot's land, the largest first. Confirming 1 of them as the match gives it the plot's ID.
-          minItems: 2
-          items:
-            $ref: "#/components/schemas/Piece"
-    Piece:
-      type: object
-      description: >-
-        1 of the areas that a new file draws for the land of a split plot.
-      additionalProperties: false
-      required:
-        - place
-        - area
-        - share
-        - matched
-      properties:
-        place:
-          type: integer
-          format: int32
-          minimum: 1
-          description: The shape's place in the file's order.
-        name:
-          type: string
-          description: The shape's name in the draft. Absent when it has none.
-        area:
-          description: The area of the whole piece, also where it lies outside the plot.
-          $ref: "./shared.yaml#/components/schemas/Area"
-        share:
-          type: number
-          format: double
-          minimum: 0
-          maximum: 1
-          description: How much of the plot's land it covers, from 0 to 1.
-        matched:
-          type: boolean
-          description: Whether it is the piece that is matched with the plot. Exactly 1 is.
-        mark:
-          description: What it is marked as. Absent when it is not marked.
-          $ref: "#/components/schemas/Mark"
     Overlap:
       type: object
       description: >-
@@ -5221,13 +4125,8 @@ components:
         - projectId
         - state
         - source
-        - shapes
-        - marked
-        - defects
         - notShown
         - overlaps
-        - splitPlots
-        - shapesInside
         - suggestedOutlines
         - linesToCheck
         - fewestPointsToJoin
@@ -5256,18 +4155,9 @@ components:
           $ref: "#/components/schemas/ImportState"
         source:
           $ref: "#/components/schemas/Source"
-        shapes:
-          $ref: "#/components/schemas/ShapeCounts"
-        marked:
-          $ref: "#/components/schemas/MarkCounts"
         changes:
           description: What confirming does to the plots and obstacles of the revision it started from. Absent for a project that had no site.
           $ref: "#/components/schemas/ChangeCounts"
-        defects:
-          type: array
-          description: The repairs and the open defects, in the file's order.
-          items:
-            $ref: "#/components/schemas/ShapeDefect"
         notShown:
           type: array
           description: What the file holds that is not shown.
@@ -5278,16 +4168,6 @@ components:
           description: Marked plots that share land.
           items:
             $ref: "#/components/schemas/Overlap"
-        splitPlots:
-          type: array
-          description: Plots that the new file draws as 2 or more areas, each with all its pieces, marked or not. A piece without a mark is left out, and its land is lost, unless the user marks it. It does not stop a confirmation.
-          items:
-            $ref: "#/components/schemas/SplitPlot"
-        shapesInside:
-          type: array
-          description: Each plot that holds shapes without a mark, in the file's order. They are left out unless the user marks them. It does not stop a confirmation. The shapes list and the facts take the place as insidePlot, to show those shapes.
-          items:
-            $ref: "#/components/schemas/ShapesInside"
         droppedObstacles:
           type: integer
           format: int32
@@ -5313,11 +4193,6 @@ components:
         changed:
           description: What the change that this answers did to the facts of the shapes, for a draft that started from the current revision. Absent for an import from a file, whose facts are read again, and when the import is only read.
           $ref: "#/components/schemas/ChangedFacts"
-        nextRevision:
-          type: integer
-          format: int32
-          minimum: 1
-          description: The number of the site's next revision, which confirming the draft makes. 1 for a project that has no site. Present while the import is a draft, and absent once it is confirmed or discarded.
         canUndo:
           type: boolean
           description: Whether the draft has a change to undo (Q78).
@@ -5351,21 +4226,15 @@ components:
         What is done and what is left in an import from a file, as facts about the draft.
       additionalProperties: false
       required:
-        - plotsSuggested
         - obstaclesSuggested
         - areasToFix
-        - plotsAccepted
         - plotsToFix
         - boundaryDone
-        - obstaclesWithoutType
         - obstaclesChecked
         - questionsOpen
         - questionsAnswered
         - readyToConfirm
       properties:
-        plotsSuggested:
-          type: boolean
-          description: Whether a suggested plot still waits for the user, which is while it is neither accepted nor left out (Q82). Undoing the accept makes it true again.
         obstaclesSuggested:
           type: boolean
           description: Whether a suggested obstacle still waits for the user, which is while it has no mark and the obstacles are not checked (Q82). Undoing the accept makes it true again.
@@ -5374,11 +4243,6 @@ components:
           description: The areas that may be a boundary once the user resolves their defect, the largest first (A56). The outlines are then worked out again.
           items:
             $ref: "#/components/schemas/AreaToFix"
-        plotsAccepted:
-          type: integer
-          format: int32
-          minimum: 0
-          description: How many shapes are plots.
         plotsToFix:
           type: array
           description: The plots with an open defect, in the file's order. The land of each is not known until the user resolves it. They are not questions.
@@ -5387,11 +4251,6 @@ components:
         boundaryDone:
           type: boolean
           description: Whether the land of the site is known, which is when there is a plot, and no area or plot is to be fixed. The user can then go on to the obstacles. The import cannot be confirmed before that (Q101).
-        obstaclesWithoutType:
-          type: integer
-          format: int32
-          minimum: 0
-          description: How many obstacles have no type yet.
         obstaclesChecked:
           type: boolean
           description: Whether the user said that the obstacles are complete. A plot that is added, removed or drawn differently makes it false again (A61). It does not stop a confirmation.
@@ -5537,7 +4396,6 @@ components:
         - joinedFrom
         - defects
         - marks
-        - marksOff
         - joinable
         - factsTaken
         - blockers
@@ -5612,11 +4470,6 @@ components:
           description: The marks it can take. A point is not a plot, a shape joined from other shapes makes a plot only, and a shape that can only be left out takes left-out alone (Q56). Marking it otherwise is refused with cannot-be-that.
           items:
             $ref: "#/components/schemas/Mark"
-        marksOff:
-          type: array
-          description: The marks it cannot take, 1 for each of plot and obstacle that marks leaves out, with why. Left-out is never off.
-          items:
-            $ref: "#/components/schemas/MarkOff"
         joinable:
           type: boolean
           description: True for a point that can be joined with others into a plot. Never true in a closed import, or in a draft that started from the current revision, whose shapes are fixed (Q29, Q36).
@@ -5632,25 +4485,9 @@ components:
             $ref: "#/components/schemas/ProblemKind"
         notices:
           type: array
-          description: The notices of the import's readiness that are about this shape, such as joined-plot for joined points not accepted yet (Q29, Q47). Never removed, which has no shape, or inside-plot, which the import gives for each plot in shapesInside.
+          description: The notices of the import's readiness that are about this shape, such as joined-plot for joined points not accepted yet (Q29, Q47). Never removed, which has no shape.
           items:
             $ref: "#/components/schemas/NoticeKind"
-    DraftShapePage:
-      type: object
-      description: >-
-        1 page of an import's shapes, in the file's order.
-      additionalProperties: false
-      required:
-        - items
-      properties:
-        items:
-          type: array
-          description: The shapes on this page.
-          items:
-            $ref: "#/components/schemas/DraftShape"
-        next:
-          type: string
-          description: The address of the next page. Absent on the last page.
     DraftGeometry:
       type: object
       description: >-
@@ -5845,11 +4682,6 @@ components:
         mapArea:
           description: Each shape that the map shows and that lies wholly inside this rectangle.
           $ref: "#/components/schemas/MapArea"
-        nameStart:
-          type: string
-          description: Each shape whose name starts with this text.
-          minLength: 1
-          maxLength: 120
     MarkShapes:
       type: object
       description: >-
@@ -6177,7 +5009,7 @@ components:
     Blocker:
       type: object
       description: >-
-        1 kind of reason that stops the confirmation, with how many shapes have it. For no-plot and out-of-date, the count is 1. The shapes list and the facts take the kind as a filter, to show those shapes.
+        1 kind of reason that stops the confirmation, with how many shapes have it. For no-plot and out-of-date, the count is 1. The facts of a shape name the kinds that are about it.
       additionalProperties: false
       required:
         - kind
@@ -6193,16 +5025,14 @@ components:
       type: string
       description: >-
         What the user should know before confirming. A notice never stops the confirmation.
-        unmarked: a shape outside each plot that nobody has marked, which is left out.
-        inside-plot: a shape inside a plot that nobody has marked, which is left out. It is not counted as unmarked too. 1 point alone inside a plot has neither notice.
+        unmarked: a shape of the file that nobody has marked, which is left out. It counts every one, also inside a plot, but no shape that another is joined from (Q102, A123).
         split-plot: an unmarked piece of a plot that the new file splits; its land is lost unless the user marks it.
         beside-plot: an unmarked area that touches a matched plot. The import did not add it, because the matched plots cover less than half of the land that they make up together (A117). It is counted as unmarked too.
         line-to-check: a transmission line whose voltage is not known, or is above the highest in the default setbacks.
         joined-plot: a plot joined from points that the user has not accepted, which is left out.
-        removed: a plot or obstacle of the current revision that the confirmation removes, as the new file has no shape for it or its shape was picked for another. It has no shape in the draft: the changes list takes kind=removed to show them.
+        removed: a plot or obstacle of the current revision that the confirmation removes, as the new file has no shape for it or its shape was picked for another. It has no shape in the draft: the changes list shows it.
       enum:
         - unmarked
-        - inside-plot
         - split-plot
         - beside-plot
         - line-to-check
@@ -6211,7 +5041,7 @@ components:
     Notice:
       type: object
       description: >-
-        1 kind of thing that the user should know before confirming, with how many shapes, or plots and obstacles removed, it is about. The shapes list and the facts take the kind as a filter, to show those shapes; the changes list shows those removed.
+        1 kind of thing that the user should know before confirming, with how many shapes, or plots and obstacles removed, it is about. The facts of a shape name the kinds that are about it; the changes list shows those removed.
       additionalProperties: false
       required:
         - kind

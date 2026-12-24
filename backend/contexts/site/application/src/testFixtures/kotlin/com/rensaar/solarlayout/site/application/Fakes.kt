@@ -183,12 +183,6 @@ class FakeSiteImports : SiteImportRepository {
             .singleOrNull { it.projectId == projectId && it.tenantId == tenant && it.state == ImportState.DRAFT }
             ?.id
 
-    override fun shapes(
-        id: SiteImportId,
-        after: Int?,
-        limit: Int,
-    ) = Page.of(find(id)?.shapes.orEmpty().filter { after == null || it.place > after }, limit)
-
     override fun add(
         import: SiteImport,
         file: StorageKey?,

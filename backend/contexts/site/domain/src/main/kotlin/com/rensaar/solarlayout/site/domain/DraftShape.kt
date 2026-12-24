@@ -157,10 +157,6 @@ data class DraftShape(
     /** The marks it can take (Q56). */
     val marks: List<Mark> get() = Mark.entries.filter { cannotBe(it) == null }
 
-    /** The marks it cannot take, each with why (A27, Q29, Q56). */
-    val marksOff: List<MarkOff>
-        get() = Mark.entries.mapNotNull { mark -> cannotBe(mark)?.let { MarkOff(mark, it) } }
-
     /** An open "other" defect, or a hole cut that was undone, leaves the user only to leave it out (Q41, Q44, Q56). */
     val canOnlyBeLeftOut: Boolean
         get() = defects.any { it.state.isOpen && it.kind in ONLY_LEFT_OUT }
@@ -170,12 +166,12 @@ data class DraftShape(
      * boundary, joining points makes plots only, and a shape that can only be
      * left out is nothing else (A27, Q29, Q56).
      */
-    fun cannotBe(mark: Mark): NotCandidateCause? =
+    fun cannotBe(mark: Mark): MarkOffCause? =
         when {
             mark == Mark.LEFT_OUT -> null
-            canOnlyBeLeftOut -> NotCandidateCause.ONLY_LEFT_OUT
-            mark == Mark.PLOT && drawn is PointShape -> NotCandidateCause.POINT_NOT_PLOT
-            mark == Mark.OBSTACLE && joinedFrom.isNotEmpty() -> NotCandidateCause.JOINED_NOT_OBSTACLE
+            canOnlyBeLeftOut -> MarkOffCause.ONLY_LEFT_OUT
+            mark == Mark.PLOT && drawn is PointShape -> MarkOffCause.POINT_NOT_PLOT
+            mark == Mark.OBSTACLE && joinedFrom.isNotEmpty() -> MarkOffCause.JOINED_NOT_OBSTACLE
             else -> null
         }
 
@@ -289,8 +285,7 @@ data class DraftShape(
 internal fun DraftShape.cannotBe(
     mark: Mark,
     kind: ObstacleKind?,
-): NotCandidateCause? =
-    cannotBe(mark) ?: NotCandidateCause.NOT_THAT_TYPE.takeIf { kind != null && !kind.canBe(drawn.form) }
+): MarkOffCause? = cannotBe(mark) ?: MarkOffCause.NOT_THAT_TYPE.takeIf { kind != null && !kind.canBe(drawn.form) }
 
 fun DraftShape.withFacts(facts: DraftFacts) =
     copy(type = facts.type, height = facts.height, width = facts.width, canopyWidth = facts.canopyWidth)
@@ -321,9 +316,3 @@ private fun Defect.undoneIf(undone: Boolean) = if (undone) copy(state = DefectSt
 
 /** The defects that, while open, leave a shape only to be left out (Q41, Q44). */
 private val ONLY_LEFT_OUT = setOf(DefectKind.OTHER, DefectKind.CROSSING_HOLE)
-
-/** A [mark] that a draft shape cannot take, with its [cause] (A27, Q29, Q56). */
-data class MarkOff(
-    val mark: Mark,
-    val cause: NotCandidateCause,
-)

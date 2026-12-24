@@ -14,11 +14,7 @@ import type {
   SiteMapHandle,
 } from "@solarlayout/ui/site/site-map";
 import { fill, plural } from "@/application/projects/view";
-import {
-  changeGroups,
-  closestShapes,
-  firstChanges,
-} from "@/application/site/changes";
+import { changeGroups, closestShapes } from "@/application/site/changes";
 import { fixesOf } from "@/application/site/fixes";
 import { removedId, withChanges } from "@/application/site/shapes";
 import {
@@ -91,12 +87,8 @@ export function useCheck(
   }>();
 
   const groups = useMemo(
-    () =>
-      changeGroups(
-        w.from ? w.changes : firstChanges(facts),
-        draft.progress ?? NOTHING_TO_FIX,
-      ),
-    [w.from, w.changes, facts, draft.progress],
+    () => changeGroups(w.changes, draft.progress ?? NOTHING_TO_FIX),
+    [w.changes, draft.progress],
   );
   const onMap = useMemo(
     () => (w.from ? withChanges(w.onMap, w.changes, w.land) : w.onMap),
@@ -120,8 +112,7 @@ export function useCheck(
     if (land === undefined) return;
     let isLate = false;
     void matchCandidates({ importId, landId: land }).then((found) => {
-      if (found && !isLate)
-        setRead({ land, version, candidates: found.candidates });
+      if (found && !isLate) setRead({ land, version, candidates: found });
     });
     return () => {
       isLate = true;

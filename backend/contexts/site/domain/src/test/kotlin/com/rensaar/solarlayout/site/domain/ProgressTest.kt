@@ -142,10 +142,7 @@ class ProgressTest {
     @Test
     fun `a missing type belongs to the obstacles, and is no question (A62)`() {
         val marked = draft(field, point(10, 10), point(20, 20)).mark(2, Mark.OBSTACLE).mark(3, Mark.OBSTACLE)
-        val described = marked.describe(2, "Tree", ObstacleDescription(ObstacleKind.TREE), now)
 
-        marked.progressNow().obstaclesWithoutType shouldBe 2
-        described.progressNow().obstaclesWithoutType shouldBe 1
         marked.questions() shouldBe (0 to 0)
     }
 
@@ -157,7 +154,6 @@ class ProgressTest {
         draft.progressNow().readyToConfirm shouldBe false
         // The obstacles are not checked, which does not stop it (A61).
         accepted.progressNow().readyToConfirm shouldBe true
-        accepted.progressNow().plotsAccepted shouldBe 1
         accepted.progress(currentRevision = 1, suggestions)?.readyToConfirm shouldBe false
     }
 
