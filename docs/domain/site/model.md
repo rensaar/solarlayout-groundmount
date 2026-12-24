@@ -141,7 +141,7 @@ classDiagram
 
 ## Site import
 
-Status: Proposed
+Status: Agreed, 24 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram
@@ -439,7 +439,7 @@ classDiagram
 
 ### What the user did, and what is left
 
-Status: Proposed
+Status: Agreed, 24 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram

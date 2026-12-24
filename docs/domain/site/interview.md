@@ -993,9 +993,9 @@ What this changes in earlier answers and assumptions. The earlier rows stay as t
 
 Input: the DDD session's review of site management in [issue 117](https://github.com/rensaar/solarlayout-groundmount/issues/117), what Arun Patra said about it by voice on 24 Dec 2026, and the DDD session's message D-62 of the same day.
 
-| ID   | Date        | Answer                                                                                                                                                             | State   |
-| ---- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
-| Q102 | 24 Dec 2026 | 1 quiet line on the last step says how many shapes of the file nobody has marked, and leads to them. It must not read as a warning. This is a record, not a quote. | Working |
+| ID   | Date        | Answer                                                                                                                                                             | State  |
+| ---- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| Q102 | 24 Dec 2026 | 1 quiet line on the last step says how many shapes of the file nobody has marked, and leads to them. It must not read as a warning. This is a record, not a quote. | Agreed |
 
 The DDD session decided A123.
 
@@ -1115,3 +1115,4 @@ Arun Patra owns every question here. "When" says which phase needs the answer.
 | 22 Dec 2026 | The Site and Site import diagrams in model.md and lifecycle.md, with a site that can be removed, obstacles added by hand, and the canopy width of a tree. Arun Patra accepted the diagrams and left the detailed review to the DDD session (Q96), in [pull request 97](https://github.com/rensaar/solarlayout-groundmount/pull/97).                                                          | Arun Patra |
 | 22 Dec 2026 | The flows "Import again while a design uses the site", "Add and remove obstacles without a file" and "Remove a site" in sequences.md. Arun Patra accepted the diagrams and left the detailed review to the DDD session (Q96), in [pull request 97](https://github.com/rensaar/solarlayout-groundmount/pull/97).                                                                              | Arun Patra |
 | 23 Dec 2026 | The Site import diagrams in model.md and lifecycle.md, the diagram "What the user did, and what is left" in model.md, and the flows "Import a KMZ and create the site" and "Import again while a design uses the site" in sequences.md, with the 4 points of Q101. [Pull request 147](https://github.com/rensaar/solarlayout-groundmount/pull/147).                                          | Arun Patra |
+| 24 Dec 2026 | The site model with Q102, at commit ed2f5ee: the Site import diagram and "What the user did, and what is left" in model.md, and the flow "Import a KMZ and create the site" in sequences.md. A123 stays an assumption. Agreed in [pull request 158](https://github.com/rensaar/solarlayout-groundmount/pull/158).                                                                            | Arun Patra |
