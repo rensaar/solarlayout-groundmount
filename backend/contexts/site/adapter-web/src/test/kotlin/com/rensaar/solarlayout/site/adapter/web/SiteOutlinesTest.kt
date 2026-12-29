@@ -146,7 +146,8 @@ class SiteOutlinesTest : SiteWebTest() {
             jsonPath("$.problems[0].tooMuchLand.area.value") { value(greaterThan(100_000_000.0)) }
         }
 
-        review(import, 0, "mark", """{"selection": {"places": [2]}, "mark": "left-out"}""").andExpect {
+        review(import, 0, "mark", """{"selection": {"places": [2]}, "mark": "left-out"}""")
+        read("/v1/site-imports/$import").andExpect {
             jsonPath("$.readiness.blockers") { value(empty<Any>()) }
         }
         // The large area cannot become the plot by another way either.
