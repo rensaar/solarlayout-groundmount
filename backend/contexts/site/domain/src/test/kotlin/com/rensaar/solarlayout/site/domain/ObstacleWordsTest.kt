@@ -69,11 +69,16 @@ class ObstacleWordsTest {
         "TL north 132 KV, 132",
         "TL 2 (6.6 kV), 6.6",
         "Main HT line 33 kV, 33",
-        // 2 voltages leave it open, and the number after the word says it as before.
-        "132/33 kV line,",
-        "132 kV and 33 kV line,",
-        "TL 132/33 kV, 132",
         "TL 0 kV,",
+        // A small number beside it counts something, such as the lines or the circuits.
+        "Line 2 - 33 kV, 33",
+        "Line-2 33 kV, 33",
+        "Line 2 132 kV, 132",
+        "TL-132 kV, 132",
+        "2x132 kV line, 132",
+        "33KV_Line_2, 33",
+        "33 kV line 12, 33",
+        "HT line 11KV, 11",
     )
     fun `a transmission line's voltage has its unit, or is a number from 11 up after the word`(
         name: String,
@@ -83,9 +88,43 @@ class ObstacleWordsTest {
             ObstacleType.of(ObstacleKind.TRANSMISSION_LINE, kilovolts?.let { Voltage(it * 1_000) })
     }
 
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "132/33 kV line",
+            "11/0.4 kV line",
+            "3/33 kV line",
+            "132-33 kV line",
+            "132 - 33 kV line",
+            "33 - 6.6 kV line",
+            "6.6 & 33 kV line",
+            "220 & 132 kV line",
+            "220 and 132 kV line",
+            "132, 33 kV line",
+            "132 33 kV line",
+            "132 kV and 33 kV line",
+            "132 kV north, 33 kV south",
+            "TL 132 kV north, 33 kV south",
+            "33 kV - 132 line",
+            "TL132 - 33 kV",
+            "TL 33/132 kV",
+            "TL 33/132",
+            "TL 33-132",
+            // The digits before may belong to it.
+            "1,200 kV line",
+            "1 200 kV line",
+            "6,6 kV line",
+            "TL 11,000",
+        ],
+    )
+    fun `a voltage beside another number that may be one, or a part of it, is not known`(name: String) {
+        words.typeOf(name) shouldBe ObstacleType.of(ObstacleKind.TRANSMISSION_LINE)
+    }
+
     @Test
     fun `a listed word says more than a voltage`() {
         words.typeOf("Road under the 33 kV line") shouldBe ObstacleType.of(ObstacleKind.ROAD)
         words.typeOf("Farm road 33 kV") shouldBe ObstacleType.of(ObstacleKind.ROAD)
+        words.typeOf("Farm road 132 & 33 kV") shouldBe ObstacleType.of(ObstacleKind.ROAD)
     }
 }

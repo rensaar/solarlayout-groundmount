@@ -31,7 +31,13 @@ class ObstacleWords(
             else -> found.kind
         }?.let { kind ->
             val isLine = kind == ObstacleKind.TRANSMISSION_LINE
-            ObstacleType.of(kind, if (isLine) voltages.only ?: found?.after?.let(::voltageAfterWord) else null)
+            ObstacleType.of(
+                kind,
+                voltages
+                    .takeIf {
+                        isLine
+                    }?.let { if (it.areGiven) it.only else found?.after?.let(::voltageAfterWord) },
+            )
         }
     }
 
@@ -65,11 +71,11 @@ class ObstacleWords(
 
     /** The number right after the word. A small one counts the lines of a file, and says no voltage. */
     private fun voltageAfterWord(rest: String): Voltage? =
-        NUMBER
+        AFTER_WORD
             .matchAt(rest, 0)
-            ?.let { it.groupValues[1].toDouble() }
-            ?.takeIf { it >= SMALLEST_VOLTAGE_KV }
-            ?.let(::kilovolts)
+            ?.let { NamedNumber(rest, it.groups[1]!!.range) }
+            ?.takeIf { it.value >= SMALLEST_VOLTAGE_KV && !it.isInDoubt }
+            ?.let { kilovolts(it.value) }
 
     private class FoundWord(
         val kind: ObstacleKind,
@@ -80,10 +86,7 @@ class ObstacleWords(
     private companion object {
         const val BESIDE_A_WORD = "()[]-_"
         const val NOT_NAMED = "untitled"
-        val NUMBER = Regex("""[\s()\[\]_-]*(\d+(?:\.\d+)?)""")
-
-        /** The lowest voltage that a number without a unit is taken to say, in kV. Below it, it is the line's own. */
-        const val SMALLEST_VOLTAGE_KV = 11.0
+        val AFTER_WORD = Regex("""[\s()\[\]_-]*($NUMBER)""")
     }
 }
 
@@ -91,22 +94,67 @@ class ObstacleWords(
 private class NamedVoltages(
     said: String,
 ) {
-    private val found = WITH_UNIT.findAll(said).toList()
-    private val values = found.map { it.groupValues[2].toDouble() }.filter { it > 0 }.distinct()
+    private val found = WITH_UNIT.findAll(said).map { NamedNumber(said, it.groups[1]!!.range, it.range) }.toList()
+    private val given = found.filter { it.value > 0 }
 
-    val areGiven get() = values.isNotEmpty()
+    val areGiven get() = given.isNotEmpty()
 
-    /** The voltage; null when there is none, or more than 1, as in "132/33 kV". */
-    val only: Voltage? = values.singleOrNull()?.takeIf { found.all { it.groupValues[1].isEmpty() } }?.let(::kilovolts)
+    /** The voltage; null when there is none, more than 1, or a doubt about it. */
+    val only: Voltage? =
+        given
+            .takeIf { all -> all.distinctBy { it.value }.size == 1 && all.none { it.isInDoubt } }
+            ?.let { kilovolts(it.first().value) }
 
-    /** The name without them. */
-    val rest = said.replace(WITH_UNIT, " ")
+    /** The name without them, and without the numbers right before them. */
+    val rest = said.replace(WITH_ALL_BEFORE, " ")
 
     private companion object {
-        val WITH_UNIT = Regex("""(\d\s*/\s*)?(\d+(?:\.\d+)?)\s*kv(?!\p{L})""")
+        val WITH_UNIT = Regex("""($NUMBER)\s*kv(?!\p{L})""")
+        val WITH_ALL_BEFORE = Regex("""[^\p{L}]*\d\s*kv(?!\p{L})""")
+    }
+}
+
+/** A number in the name [said], at the place [digits]. With its unit, it takes the place [whole]. */
+private class NamedNumber(
+    said: String,
+    digits: IntRange,
+    whole: IntRange = digits,
+) {
+    val value = said.substring(digits).toDouble()
+
+    /**
+     * Whether a number beside it may be a voltage too, as in "132-33 kV", or a
+     * part of this one, as in "1,200 kV". Between them are only signs, or
+     * "and", "or" or "to". A wrong voltage may give a setback that is too
+     * small, and nobody is told. One that is not known is shown to the user to
+     * check (A68, Q105).
+     */
+    val isInDoubt: Boolean =
+        listOfNotNull(
+            BEFORE.find(said.substring(0, whole.first))?.let { it.groupValues[1] to it.groupValues[2] },
+            AFTER.find(said.substring(whole.last + 1))?.let { it.groupValues[2] to it.groupValues[1] },
+        ).any { (other, between) ->
+            "/" in between || between == "," || mayBeVoltage(other) || (other == "1" && value == REST_OF_1200)
+        }
+
+    /** A number that counts something is small and has no decimals. */
+    private fun mayBeVoltage(other: String) = other.toDouble() >= SMALLEST_VOLTAGE_KV || "." in other
+
+    private companion object {
+        const val BETWEEN = """(?:[^\p{L}\d]|and|or|to)*"""
+        val BEFORE = Regex("""($NUMBER)($BETWEEN)$""")
+        val AFTER = Regex("""^($BETWEEN)($NUMBER)""")
+
+        /** "1 200 kV" is the highest voltage in the table, written with a space. No other one has 4 digits. */
+        const val REST_OF_1200 = 200.0
     }
 }
 
 private fun kilovolts(value: Double) = Voltage(value * VOLTS_PER_KV)
+
+private const val NUMBER = """\d+(?:\.\d+)?"""
+
+/** The lowest voltage that a number without a unit is taken to say, in kV. Below it, it is the line's own. */
+private const val SMALLEST_VOLTAGE_KV = 11.0
 
 private const val VOLTS_PER_KV = 1_000.0
