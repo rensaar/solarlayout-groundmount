@@ -55,6 +55,15 @@ internal class LandBefore(
             !others.filter { it.area < drawn.area - DRAWING_ERROR }.coverHalfOf(plot)
     }
 
+    /** Whether the land [drawn] covers at least half of a plot other than the 1 with this [id]. */
+    fun drawsOther(
+        id: PlotId,
+        drawn: Polygon,
+    ) = near(drawn).any { plot ->
+        val half = plot.land.area * HALF
+        plot.id != id && plot.extentIn(drawn) >= half && sharedSquareMetres(plot.land, drawn) >= half
+    }
+
     private fun Polygon.isPartOf(drawn: Polygon) = drawn.area > area + DRAWING_ERROR && isIn(drawn)
 
     private fun othersHaveRest(

@@ -407,6 +407,17 @@ class OverlappingPlotsTest {
     }
 
     @Test
+    fun `the same file again keeps a joined plot, also when it is most like 1 of the areas it was joined from`() {
+        val areas = arrayOf(rectangle(0, 0, 30, 100), rectangle(20, 0, 100, 100), rectangle(-100, 0, 125, 60))
+        val site = saved(plots(*areas).joinPlots(1, 2, null, now).keep(3, 4))
+
+        val again = draft(*areas, current = site)
+
+        again.reviewed(site).changesAgainst(site).map { it.kind } shouldContainExactly
+            List(2) { ChangeKind.UNCHANGED }
+    }
+
+    @Test
     fun `the outline of many plots is not the 1 that the file leaves out`() {
         val parcels = List(4) { rectangle(it * 60, 0, 50, 100) }
         val site = savedBefore(*parcels.toTypedArray())
