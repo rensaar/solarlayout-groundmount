@@ -62,3 +62,4 @@ An architecture decision record (ADR) states 1 settled decision: its context, th
 | 056 | [1 AWS account and 1 database server, with the web app on Vercel](056-1-aws-account-1-database-server-web-on-vercel.md)                   | Accepted |
 | 057 | [AWS resources come from small scripts, not from Terraform or CDK](057-aws-resources-from-scripts.md)                                     | Accepted |
 | 058 | [Checks run when they are needed, not on each push](058-checks-run-when-they-are-needed.md)                                               | Accepted |
+| 059 | [Staging deploys from any branch, production from main only](059-staging-deploys-from-any-branch.md)                                      | Accepted |

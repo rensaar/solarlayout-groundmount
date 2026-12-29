@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 29 Dec 2026
 - Deciders: Arun Patra, with the DDD session
-- Amended by: [058](058-checks-run-when-they-are-needed.md), for what checks a pull request until CI exists
+- Amended by: [058](058-checks-run-when-they-are-needed.md), for what checks a pull request until CI exists, and [059](059-staging-deploys-from-any-branch.md), for the branches that staging takes
 - Supersedes: none
 - Amends: [020](020-local-first-build-in-10-phases.md) (CI, infrastructure and deployment come last), [048](048-v1-may-break-until-first-client.md) (what "the first deployment" means), and the phases in [the architecture document](../architecture/software-architecture.md#phases)
 
