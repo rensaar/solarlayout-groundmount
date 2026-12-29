@@ -3,10 +3,10 @@ package com.rensaar.solarlayout.site.domain
 import com.rensaar.solarlayout.sharedkernel.Length
 import org.locationtech.jts.geom.Geometry
 import org.locationtech.jts.geom.Polygon
+import org.locationtech.jts.geom.TopologyException
+import org.locationtech.jts.geom.util.GeometryFixer
 import org.locationtech.jts.operation.buffer.BufferOp
 import org.locationtech.jts.operation.buffer.BufferParameters
-import org.locationtech.jts.operation.overlayng.OverlayNG
-import org.locationtech.jts.operation.overlayng.OverlayNGRobust
 
 /** The plots of a site taken together, measured on 1 plane centred on them (ADR 041). */
 internal class Land(
@@ -16,7 +16,12 @@ internal class Land(
     val centroid: Position
     val plane: LocalPlane
     private val plots: List<Polygon>
-    private val together: Geometry
+
+    /** To measure the land along its outer edge. */
+    private val measured: JoinedPlots
+
+    /** To draw its outer edge, with each corner where the plots have it. */
+    private val drawn: JoinedPlots
 
     init {
         require(plots.isNotEmpty()) { "A site has at least 1 plot" }
@@ -24,27 +29,30 @@ internal class Land(
         centroid = rough.positionOf(union(plots.map(rough::polygonOf)).centroid.coordinate)
         plane = LocalPlane(centroid)
         this.plots = plots.map(plane::polygonOf)
-        together = union(this.plots)
+        measured = JoinedPlots(this.plots, Overlay.OnGrid)
+        drawn = JoinedPlots(this.plots, Overlay.Exact)
     }
 
     /** The land inside the plots, without holes. Land that plots share counts once. */
-    val area get() = Area(together.area)
+    val area get() = Area(drawn.together.area)
+
+    /** The length of the outer edge. */
+    val perimeter get() = Length(polygonsIn(measured.land).sumOf { it.exteriorRing.length })
 
     /**
-     * The length of the outer edge. The cuts of [joined] can leave slivers,
-     * which have an edge but no land. So each slot is cut a little wide here,
-     * and the plots laid over it. [joined] itself keeps its corners, because
-     * a later import knows an unchanged outline by them (A106).
+     * The land as the outer edge joins it: each piece further than 1 m from
+     * the others apart, with its holes. On rare land the exact way loses a
+     * plot, or fails. The land of the plots shows it, and the way that
+     * measures is then taken.
      */
-    val perimeter: Length
-        get() {
-            val cut = union(slots.map { it.grown(OVERLAP, MITRED) })
-            val edge = union(listOf(filled.without(cut), together))
-            return Length(polygonsIn(edge).sumOf { it.exteriorRing.length })
-        }
+    val pieces: List<Polygon> by lazy { polygonsIn(drawnWhole() ?: measured.land) }
 
-    /** The land as the outer edge joins it: each piece further than 1 m from the others apart, with its holes. */
-    val pieces: List<Polygon> get() = polygonsIn(joined)
+    private fun drawnWhole(): Geometry? =
+        try {
+            drawn.land.takeIf { it.area >= drawn.together.area - ROUNDING }
+        } catch (_: TopologyException) {
+            null
+        }
 
     /**
      * Whether the land in this [hole] is a gap that the drawing left: at most
@@ -68,42 +76,29 @@ internal class Land(
     fun insideSetbacks(distances: List<Length>): Geometry {
         val least = distances.min()
         val larger = plots.zip(distances).filter { (_, distance) -> distance > least }
-        val inside = joined.grown(-least.metres)
-        val left = if (larger.isEmpty()) inside else inside.without(OuterEdge(joined, together).setbacksOf(larger))
-        return areas(left, together, OverlayNG.INTERSECTION)
+        val inside = measured.land.grown(-least.metres)
+        return Overlay.OnGrid.shared(if (larger.isEmpty()) inside else inside.outside(larger), measured.together)
     }
 
-    /**
-     * The plots with the gaps of up to 1 m between them filled: its outline
-     * is the outer edge. Widening and narrowing again fills them, and also
-     * narrow slots inside 1 plot, which are then cut out again.
-     */
-    private val joined: Geometry by lazy { filled.without(union(slots)) }
-
-    private val filled: Geometry by lazy {
-        union(listOf(together.grown(JOIN / 2, MITRED).grown(-JOIN / 2, MITRED), together))
-    }
-
-    private val slots: List<Polygon> by lazy { polygonsIn(filled.without(together)).filterNot(::isBetweenPlots) }
-
-    private fun isBetweenPlots(gap: Polygon) = plots.count { it.isWithinDistance(gap, TOUCH) } > 1
+    private fun Geometry.outside(larger: List<Pair<Polygon, Length>>) =
+        Overlay.OnGrid.without(this, OuterEdge(measured.land, measured.together).setbacksOf(larger))
 
     internal companion object {
         /** Plots up to this far apart count as joined, in metres. */
-        private const val JOIN = 1.0
+        const val JOIN = 1.0
 
         /** Edges this close touch, in metres: far above rounding, far below the land data. */
         const val TOUCH = 0.001
 
         /**
-         * How far from the edge of its plot [joined] can lie, in metres. Widening
+         * How far from the edge of its plot the outer edge can lie, in metres. Widening
          * and narrowing each leave out a nearly straight corner, which JTS lets
          * be a hundredth of the distance. That makes 1 cm, and [TOUCH] on top.
          */
         const val MOVED = JOIN * BufferParameters.DEFAULT_SIMPLIFY_FACTOR + TOUCH
 
-        /** How much wider a slot is cut to measure the edge, in metres: above rounding, and too little to change it. */
-        private const val OVERLAP = 0.00001
+        /** The most land that rounding takes, in square metres. */
+        private const val ROUNDING = 0.01
 
         /** Corners stay sharp, so that widening and narrowing again gives the same outline. */
         val MITRED =
@@ -116,23 +111,10 @@ internal class Land(
     }
 }
 
-internal fun union(polygons: Collection<Geometry>): Geometry = OverlayNGRobust.union(polygons, LocalPlane.GEOMETRY)
+internal fun union(polygons: Collection<Geometry>): Geometry = Overlay.Exact.union(polygons)
 
 /** What is left of this shape outside [other]. */
-internal fun Geometry.without(other: Geometry): Geometry = areas(this, other, OverlayNG.DIFFERENCE)
-
-/**
- * What 2 areas make. JTS adds a line where they only touch, or are too thin to
- * be an area. It is no land, and JTS refuses such a mix in the next step.
- */
-private fun areas(
-    one: Geometry,
-    other: Geometry,
-    operation: Int,
-): Geometry {
-    val made = OverlayNGRobust.overlay(one, other, operation)
-    return LocalPlane.GEOMETRY.createMultiPolygon(polygonsIn(made).toTypedArray())
-}
+internal fun Geometry.without(other: Geometry): Geometry = Overlay.Exact.without(this, other)
 
 /**
  * Round corners, drawn finely enough to be within 2 mm of a true arc at 5 m. The
@@ -142,8 +124,12 @@ private fun areas(
 private val ROUND = BufferParameters(ARC_SEGMENTS).apply { simplifyFactor = 0.0 }
 private const val ARC_SEGMENTS = 32
 
-/** This shape widened by [metres] on each side, or narrowed when negative. */
+/**
+ * This shape widened by [metres] on each side, or narrowed when negative. On rare
+ * land JTS gives an outline that crosses itself by rounding, which no overlay
+ * takes, so that is mended.
+ */
 internal fun Geometry.grown(
     metres: Double,
     corners: BufferParameters = ROUND,
-): Geometry = BufferOp.bufferOp(this, metres, corners)
+): Geometry = BufferOp.bufferOp(this, metres, corners).let { if (it.isValid) it else GeometryFixer.fix(it) }
