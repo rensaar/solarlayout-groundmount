@@ -58,11 +58,12 @@ data class ImportProgress(
  * The progress of an import from a file, when the site's current revision is
  * [currentRevision]. One that started from the current revision only changes
  * names and facts, so it has none (Q36). The [suggestions] say what still
- * waits for the user.
+ * waits for the user, and the [limit] how much land the plots may have.
  */
 fun SiteImport.progress(
     currentRevision: Int?,
     suggestions: SiteSuggestions,
+    limit: AreaLimit,
 ): ImportProgress? {
     if (source.editedFrom != null) return null
     val plotsToFix = shapes.filter { it.mark == Mark.PLOT && it.hasOpenDefect }.map { PlotToFix(it.place, it.name) }
@@ -74,7 +75,7 @@ fun SiteImport.progress(
         obstaclesChecked = obstaclesChecked,
         questionsOpen = openQuestions.toList(),
         questionsAnswered = answered.size,
-        readyToConfirm = blockers(currentRevision).isEmpty(),
+        readyToConfirm = blockers(currentRevision, limit).isEmpty(),
     )
 }
 
@@ -119,7 +120,6 @@ private fun AreaShape.roughSize(): Double {
  * open defect, because its land is not known yet (A64).
  */
 fun SiteImport.areaOfPlots(): Area? {
-    val plots = shapes.filter { it.mark == Mark.PLOT }
-    val land = plots.mapNotNull { it.plotShape }
-    return if (plots.isEmpty() || land.size < plots.size) null else Land(land).area
+    val plots = shapes.count { it.mark == Mark.PLOT }
+    return if (plots == 0 || knownPlots.size < plots) null else knownLand
 }

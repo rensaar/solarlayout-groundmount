@@ -114,6 +114,12 @@ data class SiteImport(
         if (lines.isEmpty()) emptyMap() else outlinesDrawnBy(lines).withIndex().associateBy { it.value.places.first() }
     }
 
+    /** The land of each plot without an open defect. The land of another is not known yet (A64). */
+    internal val knownPlots by lazy { shapes.filter { it.mark == Mark.PLOT }.mapNotNull { it.plotShape } }
+
+    /** The area of these plots together, with shared land counted once. Worked out at most once, as it takes long. */
+    internal val knownLand: Area by lazy { if (knownPlots.isEmpty()) Area(0.0) else Land(knownPlots).area }
+
     /** The boundary of each suggested outline, worked out at most once, because joining the land takes long. */
     internal val outlineBoundaries: Map<SuggestedOutline, Lazy<AreaShape>> by lazy {
         suggestedOutlines.associateWith { lazy { boundaryDrawnFor(it) } }
@@ -256,15 +262,17 @@ data class SiteImport(
      * The import confirmed, with the land it gives to the site. Fails with
      * every reason at once when the draft is not ready, or when the site's
      * [currentRevision] is not the one it started from. The setback [rules]
-     * say how near a plot an obstacle added by hand is kept (A80).
+     * say how near a plot an obstacle added by hand is kept (A80), and the
+     * [limit] how much land the plots may have (Q117).
      */
     fun confirm(
         currentRevision: Int?,
         rules: SetbackRules,
+        limit: AreaLimit,
         at: Instant,
     ): ConfirmedImport {
         val confirmed = closed(ImportState.CONFIRMED, at)
-        val problems = blockers(currentRevision)
+        val problems = blockers(currentRevision, limit)
         if (problems.isNotEmpty()) throw ConfirmationRefused(problems)
         val used = reviewed(rules).import.shapes
         val land =

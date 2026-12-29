@@ -3,11 +3,13 @@ package com.rensaar.solarlayout.site.adapter.web
 import com.rensaar.solarlayout.site.application.LandFileLimit
 import com.rensaar.solarlayout.site.application.ProjectReadOnly
 import com.rensaar.solarlayout.site.application.UnreadableLandFile
+import com.rensaar.solarlayout.site.domain.Area
 import com.rensaar.solarlayout.site.domain.ChangeInProgress
 import com.rensaar.solarlayout.site.domain.ChangeRefused
 import com.rensaar.solarlayout.site.domain.ConfirmationRefused
 import com.rensaar.solarlayout.site.domain.DraftNotNamed
 import com.rensaar.solarlayout.site.domain.ImportClosed
+import com.rensaar.solarlayout.site.domain.LandRefused
 import com.rensaar.solarlayout.site.domain.NoUsableShape
 import com.rensaar.solarlayout.site.domain.ProjectHasSite
 import com.rensaar.solarlayout.site.domain.Refusal
@@ -103,6 +105,18 @@ class SiteProblemsAdvice(
         )
     }
 
+    /** The problem names both figures, for the app and in its words for a person (Q117). */
+    @ExceptionHandler(LandRefused::class)
+    fun handleTooMuchLand(
+        ex: LandRefused,
+        request: WebRequest,
+    ): ResponseEntity<ProblemDetail> {
+        val words = listOf(ex.tooMuchLand.area.inWords(), ex.tooMuchLand.limit.inWords())
+        val response = respond("too-much-land", HttpStatus.UNPROCESSABLE_CONTENT, request, words)
+        response.body?.setProperty("tooMuchLand", ex.tooMuchLand.toResponse())
+        return response
+    }
+
     @ExceptionHandler(ConfirmationRefused::class)
     fun handleNotReady(
         ex: ConfirmationRefused,
@@ -143,6 +157,11 @@ internal fun LandFileLimit.inWords(): String {
     val number = if (megabytes % 1.0 == 0.0) megabytes.toLong().toString() else "%.1f".format(Locale.ROOT, megabytes)
     return "$number MB"
 }
+
+private const val SQUARE_METRES_IN_A_HECTARE = 10_000.0
+
+/** The area as a person reads it: "12,450.3 ha". */
+private fun Area.inWords() = "%,.1f ha".format(Locale.ROOT, squareMetres / SQUARE_METRES_IN_A_HECTARE)
 
 /** The catalog of the problems above. */
 @Configuration(proxyBeanMethods = false)

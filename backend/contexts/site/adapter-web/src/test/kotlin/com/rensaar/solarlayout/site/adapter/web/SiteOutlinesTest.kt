@@ -10,6 +10,9 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 
+/** An area of about 11,000 km². */
+private const val HUGE = "area huge 75,25 76,25 76,26 75,26 75,25"
+
 /** The endpoints for suggested outlines, for the shapes inside a plot and for those in a map area. */
 class SiteOutlinesTest : SiteWebTest() {
     @Test
@@ -99,6 +102,55 @@ class SiteOutlinesTest : SiteWebTest() {
             jsonPath("$.outlines") { value(contains(1, 2)) }
             jsonPath("$.chosen") { value(contains(2)) }
         }
+    }
+
+    private fun refusedAsTooMuch(
+        import: String,
+        version: Long,
+        choice: String,
+        body: String,
+    ) = mvc.post("/v1/site-imports/$import/$choice") { change(body, version) }.andExpect {
+        status { isUnprocessableContent() }
+        match(contract.responseMatches())
+        jsonPath("$.type") { value("urn:solarlayout:problem:too-much-land") }
+        jsonPath("$.tooMuchLand.area.value") { value(greaterThan(100_000_000.0)) }
+        jsonPath("$.tooMuchLand.limit.value") { value(100_000_000.0) }
+    }
+
+    @Test
+    fun `each way to choose plots refuses too much land with both figures, and the draft stays (Q117)`() {
+        val import = start("$HUGE\npoint p 75,25\npoint q 76,25\npoint r 76,26")
+
+        refusedAsTooMuch(import, 0, "accept-outlines", """{"numbers": [1]}""")
+        refusedAsTooMuch(import, 0, "mark", """{"selection": {"places": [1]}, "mark": "plot"}""")
+        refusedAsTooMuch(import, 0, "join-points", """{"selection": {"places": [2, 3, 4]}}""")
+
+        read("/v1/site-imports/$import").andExpect {
+            jsonPath("$.canUndo") { value(false) }
+            jsonPath("$.areaOfPlots") { doesNotExist() }
+        }
+    }
+
+    @Test
+    fun `a corrected file with too much land starts, and is not saved until some is left out (A152)`() {
+        val plot = confirmedPlot()
+        val import = start("$SQUARE\narea new 76,25 77,25 77,26 76,26 76,25")
+        read("/v1/site-imports/$import").andExpect {
+            jsonPath("$.readiness.blockers[*].kind") { value(contains("too-much-land")) }
+            jsonPath("$.readiness.blockers[0].count") { value(1) }
+            jsonPath("$.readiness.blockers[0].tooMuchLand.limit.value") { value(100_000_000.0) }
+        }
+        mvc.post("/v1/site-imports/$import/confirm") { change(null, 0) }.andExpect {
+            status { isConflict() }
+            match(contract.responseMatches())
+            jsonPath("$.problems[0].tooMuchLand.area.value") { value(greaterThan(100_000_000.0)) }
+        }
+
+        review(import, 0, "mark", """{"selection": {"places": [2]}, "mark": "left-out"}""").andExpect {
+            jsonPath("$.readiness.blockers") { value(empty<Any>()) }
+        }
+        // The large area cannot become the plot by another way either.
+        refusedAsTooMuch(import, 1, "shapes/2/confirm-match", """{"id": "$plot"}""")
     }
 
     @Test
