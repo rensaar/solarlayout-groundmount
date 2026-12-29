@@ -5,6 +5,7 @@
 - Deciders: the DDD session, which reviews for Arun Patra
 - Supersedes: none
 - Amends: [ADR 018](018-rest-contract-first-api.md) (a breaking change means `/v2`), and the Versioning row in [REST API standards](../architecture/software-architecture.md#rest-api-standards)
+- Amended by: [ADR 055](055-staging-before-terrain-deployed-by-a-person.md), for what "the first deployment" means
 
 ## Context and problem statement
 
