@@ -4,7 +4,7 @@ The key flows of Site: who asks for what, which aggregate decides, and what othe
 
 ## Import a KMZ and create the site
 
-Status: Proposed
+Status: Agreed, 29 Dec 2026, Arun Patra
 
 - **Trigger:** an engineer uploads a KML or KMZ file to a project that has no site.
 - **Outcome:** the project has a site at revision 1, or the engineer knows why the file was not accepted.
@@ -98,7 +98,7 @@ sequenceDiagram
 
 ## Import again while a design uses the site
 
-Status: Proposed
+Status: Agreed, 29 Dec 2026, Arun Patra
 
 - **Trigger:** an engineer uploads a corrected file for a project that has a site.
 - **Outcome:** the site has a new revision, in which a corrected plot keeps its ID, after 1 check. A design that pins the earlier revision does not change.
@@ -188,7 +188,7 @@ Detailed Design arrives in phase 7. Until then nothing pins a revision, and this
 
 ## Change a voltage without a file
 
-Status: Proposed
+Status: Agreed, 29 Dec 2026, Arun Patra
 
 - **Trigger:** the utility confirms the voltage of a line that was "not known". The same flow changes a name, a type, a height, the canopy width of a tree, or the setback of a plot or an obstacle (Q103). The plot setback of the site changes in the same way, where step 7 is `givePlotSetback(distance)` (Q108).
 - **Outcome:** the site has a new revision with the same shapes and IDs.
