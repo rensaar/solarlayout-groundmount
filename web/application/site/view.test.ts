@@ -49,6 +49,19 @@ describe("a shape's description, as the API replaces it", () => {
     ).toEqual({ type: "road", width: { value: 8, unit: "m" } });
   });
 
+  it("sends a setback only with a change of it, and none at all to take it away", () => {
+    const own = {
+      ...line,
+      setback: { distance: 20, from: "own", withoutOwn: 17.5 } as const,
+    };
+
+    expect(descriptionOf(own, { voltage: 33 })).not.toHaveProperty("setback");
+    expect(descriptionOf(own, { setback: 12 }).setback).toEqual({
+      distance: { value: 12, unit: "m" },
+    });
+    expect(descriptionOf(own, { setback: undefined }).setback).toEqual({});
+  });
+
   it("clears a fact the change sets to nothing", () => {
     const { obstacle } = descriptionOf(line, { voltage: undefined });
 
@@ -70,6 +83,12 @@ describe("the confirmed site", () => {
     ] as [number, number][][],
   };
 
+  const setback = (value: number) => ({
+    distance: { value, unit: "m" as const },
+    from: "default" as const,
+    withoutOwn: { value, unit: "m" as const },
+  });
+
   it("draws its plots and obstacles, with a line of unknown voltage to check", () => {
     const shapes = siteShapes({
       plots: [
@@ -78,6 +97,7 @@ describe("the confirmed site", () => {
           name: "P1",
           area: { value: 46_000, unit: "m2" },
           perimeter: { value: 880, unit: "m" },
+          setback: setback(6),
           geometry: square,
         },
       ],
@@ -87,6 +107,8 @@ describe("the confirmed site", () => {
           name: "TL",
           type: "transmission-line",
           voltageToCheck: "not-known",
+          assumedVoltage: { value: 132_000, unit: "V" },
+          setback: setback(13.5),
           geometry: square,
         },
         {
@@ -95,6 +117,7 @@ describe("the confirmed site", () => {
           type: "transmission-line",
           lineVoltage: { value: 220_000, unit: "V" },
           lineCurrent: "dc",
+          setback: setback(34.5),
           geometry: square,
         },
       ],
@@ -105,6 +128,10 @@ describe("the confirmed site", () => {
       ["obs_1", "obstacle", ["to-check"]],
       ["obs_2", "obstacle", undefined],
     ]);
+    expect(shapes[1]).toMatchObject({
+      assumedVoltage: 132,
+      setback: { distance: 13.5, from: "default", withoutOwn: 13.5 },
+    });
     expect(shapes[2]).toMatchObject({
       voltage: 220,
       current: "DC",

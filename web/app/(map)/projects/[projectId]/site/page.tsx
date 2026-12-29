@@ -64,6 +64,7 @@ async function Site({
         revision.plotsShareLand ? revision.sumOfPlotAreas.value : undefined
       }
       outerEdge={revision.perimeter.value}
+      plotSetback={revision.plotSetback.distance.value}
       revisions={revisionsShown(revisions, {
         me: me.user,
         you: messages.site.page.me,

@@ -7,7 +7,12 @@ import type {
   ShapeGeometry,
   SiteChange,
 } from "@/domain/site";
-import { type CurrentLand, obstacleFacts } from "./view";
+import {
+  type CurrentLand,
+  kilovolts,
+  obstacleFacts,
+  setbackShown,
+} from "./view";
 
 /**
  * A draft's shapes as the map and the list show them: each with its facts,
@@ -57,6 +62,8 @@ export function draftShapes(
       length: shape.measuredLength?.value,
       ...obstacleFacts(shape.obstacle),
       voltageToCheck: shape.voltageToCheck,
+      assumedVoltage: shape.assumedVoltage && kilovolts(shape.assumedVoltage),
+      setback: shape.setback && setbackShown(shape.setback),
       factsTaken: shape.factsTaken,
       redrawable: shape.redrawable,
       joinable: shape.joinable,

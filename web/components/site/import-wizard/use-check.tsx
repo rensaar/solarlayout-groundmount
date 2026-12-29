@@ -13,6 +13,7 @@ import type {
   ObstacleType,
   SiteMapHandle,
 } from "@solarlayout/ui/site/site-map";
+import { formatSetback } from "@solarlayout/ui/site/size";
 import { fill, plural } from "@/application/projects/view";
 import { changeGroups, closestShapes } from "@/application/site/changes";
 import { fixesOf } from "@/application/site/fixes";
@@ -21,10 +22,13 @@ import {
   descriptionOf,
   formatArea,
   formatLength,
+  givenSetback,
+  setbackShown,
 } from "@/application/site/view";
 import {
   confirmMatch,
   describeShape,
+  givePlotSetback,
   markAsNew,
   markShapes,
   matchCandidates,
@@ -180,6 +184,14 @@ export function useCheck(
     ...row(it, kindOf(it)),
     removable: facts[idOf(it)]?.removable,
   }));
+  const { before, after } = draft.changes?.plotSetback ?? {};
+  const plotSetbackChange =
+    before &&
+    after &&
+    fill(say.areas, {
+      now: formatSetback(after.value),
+      before: formatSetback(before.value),
+    });
   const fix = groups.fix.map((place) => {
     const id = String(place);
     return { id, name: nameOf(byId.get(id), id) };
@@ -312,6 +324,19 @@ export function useCheck(
         words={words}
         area={draft.areaOfPlots && formatArea(draft.areaOfPlots)}
         areaBefore={w.from && formatArea(w.from.area)}
+        plotSetback={{
+          setback: setbackShown(draft.plotSetback),
+          limit: w.limits.setback,
+          onChange: (distance) =>
+            w.change((version) =>
+              givePlotSetback({
+                ...w.ref,
+                version,
+                setback: givenSetback(distance),
+              }),
+            ),
+        }}
+        plotSetbackChange={plotSetbackChange}
         reason={reason}
         fix={fix}
         onFix={setFixing}

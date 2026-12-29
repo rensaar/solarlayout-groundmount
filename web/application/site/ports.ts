@@ -9,7 +9,8 @@ import type {
   MapArea,
   Mark,
   MatchCandidate,
-  ObstacleDescription,
+  GivenSetback,
+  ShapeDescription,
   ObstacleType,
   ObstacleTypes,
   PassedOver,
@@ -194,8 +195,12 @@ export interface SiteBackend {
   describe(
     draft: DraftRef,
     place: number,
-    name: string,
-    obstacle?: ObstacleDescription,
+    description: ShapeDescription,
+  ): Promise<ReviewOutcome>;
+  /** Gives the site 1 setback for all its plots, or takes it away. */
+  givePlotSetback(
+    draft: DraftRef,
+    setback: GivenSetback,
   ): Promise<ReviewOutcome>;
   /** Every obstacle type with its ways to draw, in the order to list them. */
   obstacleTypes(): Promise<ObstacleTypes>;

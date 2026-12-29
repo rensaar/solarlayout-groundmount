@@ -1,6 +1,7 @@
 import { formatCount } from "../../lib/count";
+import { fill } from "../../lib/words";
 import type { SiteShape } from "../site-map";
-import { formatArea, formatLength } from "../size";
+import { formatArea, formatLength, formatSetback } from "../size";
 import type { SiteRecordWords } from "./words";
 
 /** A line of a record, with a value or several, one below the other. */
@@ -26,10 +27,29 @@ export function recordOf(shape: SiteShape, words: SiteRecordWords): Fact[] {
     values: shape.area === undefined ? [] : [formatArea(shape.area)],
     numeric: true,
   };
+  // A plot that differs from the site says what the site has.
+  const { setback } = shape;
+  const kept = {
+    term: record.setback,
+    values: setback
+      ? [
+          formatSetback(setback.distance),
+          ...(shape.use === "plot" && setback.from === "own"
+            ? [
+                fill(record.setbackOfSite, {
+                  value: formatSetback(setback.withoutOwn),
+                }),
+              ]
+            : []),
+        ]
+      : [],
+    numeric: true,
+  };
   const facts: Fact[] =
     shape.use === "plot"
       ? [
           area,
+          kept,
           {
             term: record.perimeter,
             values:
@@ -62,6 +82,7 @@ export function recordOf(shape: SiteShape, words: SiteRecordWords): Fact[] {
               shape.length === undefined ? [] : [formatLength(shape.length)],
             numeric: true,
           },
+          kept,
           { term: record.height, values: metres(shape.height), numeric: true },
           {
             term: record.canopyWidth,
@@ -73,7 +94,13 @@ export function recordOf(shape: SiteShape, words: SiteRecordWords): Fact[] {
             term: record.voltage,
             values:
               shape.voltageToCheck === "not-known"
-                ? [record.notKnown]
+                ? [
+                    shape.assumedVoltage === undefined
+                      ? record.notKnown
+                      : fill(record.assumed, {
+                          value: `${formatCount(shape.assumedVoltage)} kV`,
+                        }),
+                  ]
                 : shape.voltage === undefined
                   ? []
                   : [`${String(shape.voltage)} kV`],

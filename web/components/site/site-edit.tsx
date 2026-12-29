@@ -19,13 +19,16 @@ import {
 import { fill } from "@/application/projects/view";
 import {
   descriptionOf,
+  givenSetback,
   type Review,
   savedChanges,
+  setbackShown,
 } from "@/application/site/view";
 import {
   addObstacle,
   bringBackObstacle,
   describeShape,
+  givePlotSetback,
   discardImport,
   redoChange,
   redrawObstacle,
@@ -553,6 +556,17 @@ export function SiteEdit({
         onDiscard={() => setDiscarding(true)}
         shapes={shapes}
         area={draft.areaOfPlots?.value}
+        plotSetback={setbackShown(draft.plotSetback)}
+        onPlotSetback={(distance) => {
+          setRemovedId(undefined);
+          return change((version) =>
+            givePlotSetback({
+              ...ref,
+              version,
+              setback: givenSetback(distance),
+            }),
+          );
+        }}
         selectedId={selectedId}
         onSelect={(id) => leave(() => select(id))}
         types={types}
@@ -568,7 +582,10 @@ export function SiteEdit({
           move(id, removeObstacle, () => setRemovedId(id));
         }}
         onBringBack={(id) => move(id, bringBackObstacle)}
-        changed={changed.added + changed.removed + changed.corrected > 0}
+        changed={
+          changed.added + changed.removed + changed.corrected > 0 ||
+          changed.plotSetback !== undefined
+        }
         onSave={() => leave(save)}
         saving={saving}
         pending={pending}
@@ -652,4 +669,7 @@ export function SiteEdit({
   );
 }
 
-const NO_CHANGES = { added: 0, removed: 0, corrected: 0 };
+const NO_CHANGES: Omit<
+  NonNullable<Review["now"]["import"]["changes"]>,
+  "unchanged"
+> = { added: 0, removed: 0, corrected: 0 };

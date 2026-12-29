@@ -3,7 +3,7 @@
 import { Field, type FieldProps, NumberInput, parseNumber } from "@rensaar/ui";
 import type { FactLimit } from "./obstacle-facts";
 import { useAsTyped } from "./use-as-typed";
-import type { ShapeDetailsWords } from "./words";
+import type { FactFieldWords } from "./words";
 
 /** A fact that is a number, used as it is typed. */
 export function FactField({
@@ -24,7 +24,7 @@ export function FactField({
   unit: string;
   limit: FactLimit;
   onAccept: (value: number | undefined) => void | Promise<boolean>;
-  words: ShapeDetailsWords;
+  words: FactFieldWords;
 }) {
   const fact = useAsTyped<number | null>({
     value: value ?? null,

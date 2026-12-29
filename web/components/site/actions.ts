@@ -23,6 +23,7 @@ export const undoRepair = sent(actions.undoRepair);
 export const confirmMatch = sent(actions.confirmMatch);
 export const markAsNew = sent(actions.markAsNew);
 export const describeShape = sent(actions.describeShape);
+export const givePlotSetback = sent(actions.givePlotSetback);
 export const discardImport = sent(actions.discardImport);
 export const checkShape = read(actions.checkShape);
 export const addObstacle = sent(actions.addObstacle);

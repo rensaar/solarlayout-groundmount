@@ -1,8 +1,9 @@
 import {
   formatArea as areaText,
   formatLength as lengthText,
+  formatSetback,
 } from "@solarlayout/ui/site/size";
-import { plural } from "../projects/view";
+import { fill, plural } from "../projects/view";
 import type {
   FactLimits,
   ShapeFacts,
@@ -14,6 +15,12 @@ import type {
   BuildableAreaPreview,
   DraftFacts,
   FactLimit,
+  GivenSetback,
+  LineCurrent,
+  ObstacleTypes,
+  ShapeDescription,
+  SiteSetback,
+  Voltage,
   Geometry,
   Length,
   ObstacleDescription,
@@ -50,12 +57,27 @@ export function formatLimit(bytes: number): string {
 
 const VOLTS_PER_KILOVOLT = 1000;
 
+export const kilovolts = ({ value }: Voltage) => value / VOLTS_PER_KILOVOLT;
+
 /** A line's voltage as engineers write it: "132 kV". */
 export const formatVoltage = ({ value }: { value: number }) =>
   `${value / VOLTS_PER_KILOVOLT} kV`;
 
 /** What the value boxes may take, each in the unit that its box shows: a voltage is in kilovolts. */
-export function limitsOf(facts: readonly FactLimit[]): FactLimits {
+export function limitsOf({
+  facts,
+  setback,
+  lineVoltages,
+}: Omit<ObstacleTypes, "items">): FactLimits {
+  const voltagesOf = (current: LineCurrent) => {
+    const found = lineVoltages.find((it) => it.lineCurrent === current);
+    if (found === undefined)
+      throw new Error(`The API gives no voltages for ${current}`);
+    return {
+      standard: found.standard.map(kilovolts),
+      assumed: found.assumed && kilovolts(found.assumed),
+    };
+  };
   const of = (fact: FactLimit["fact"], size = 1) => {
     const found = facts.find((it) => it.fact === fact);
     if (found?.lowest === undefined)
@@ -71,28 +93,46 @@ export function limitsOf(facts: readonly FactLimit[]): FactLimits {
     "canopy-width": of("canopy-width"),
     width: of("width"),
     "line-voltage": of("line-voltage", VOLTS_PER_KILOVOLT),
+    // It always has 1: without the person's own, another applies.
+    setback: { required: true, ...setback },
+    voltages: { AC: voltagesOf("ac"), DC: voltagesOf("dc") },
   };
 }
+
+/** A setback as the panels show it, in metres. */
+export const setbackShown = (setback: SiteSetback) => ({
+  distance: setback.distance.value,
+  from: setback.from,
+  withoutOwn: setback.withoutOwn.value,
+});
+
+/** A setback as the API takes it: without a distance, the one that was given is taken away. */
+export const givenSetback = (distance: number | undefined): GivenSetback =>
+  distance === undefined ? {} : { distance: { value: distance, unit: "m" } };
 
 /**
  * A shape's name and facts after a change in its details, as the API takes
  * them: the API replaces them all, so a fact the change leaves alone is sent
  * as it is, and one it sets to nothing is left out. With a new type, only the
  * facts of the change are sent: the backend starts the others. It drops a fact
- * that the obstacle's type does not take.
+ * that the obstacle's type does not take. The setback is the exception: it
+ * is sent only when the change is about it.
  */
 export function descriptionOf(
   shape: SiteShape,
   change: ShapeFacts,
-): { name: string; obstacle?: ObstacleDescription } {
+): ShapeDescription {
   const isNewType =
     change.obstacleType !== undefined &&
     change.obstacleType !== shape.obstacleType;
-  const now: ShapeFacts & { name: string } = isNewType
+  const now: Omit<ShapeFacts, "setback"> & { name: string } = isNewType
     ? { use: shape.use, name: shape.name, ...change }
     : { ...shape, ...change };
-  const name = now.name;
-  if (now.use !== "obstacle") return { name };
+  const about = {
+    name: now.name,
+    ...("setback" in change && { setback: givenSetback(change.setback) }),
+  };
+  if (now.use !== "obstacle") return about;
   const metres = (value: number | undefined) =>
     value === undefined ? undefined : { value, unit: "m" as const };
   const obstacle: ObstacleDescription = {
@@ -112,7 +152,7 @@ export function descriptionOf(
           : "ac",
   };
   return {
-    name,
+    ...about,
     obstacle: Object.fromEntries(
       Object.entries(obstacle).filter(([, value]) => value !== undefined),
     ),
@@ -149,6 +189,7 @@ export function siteShapes(
     use: "plot",
     area: plot.area.value,
     perimeter: plot.perimeter.value,
+    setback: setbackShown(plot.setback),
   }));
   const obstacles = revision.obstacles.map((obstacle): SiteShape => ({
     id: obstacle.id,
@@ -159,6 +200,9 @@ export function siteShapes(
     length: obstacle.length?.value,
     ...obstacleFacts(obstacle),
     voltageToCheck: obstacle.voltageToCheck,
+    assumedVoltage:
+      obstacle.assumedVoltage && kilovolts(obstacle.assumedVoltage),
+    setback: setbackShown(obstacle.setback),
     statuses: obstacle.voltageToCheck ? ["to-check"] : undefined,
   }));
   return [...plots, ...obstacles];
@@ -231,15 +275,25 @@ export function savedChanges(
     kinds: Record<
       "added" | "removed" | "corrected",
       { one: string; many: string }
-    >;
+    > & { plotSetback: string };
     separator: string;
   },
 ): string {
-  return (["added", "removed", "corrected"] as const)
-    .map((kind) => [changes?.[kind] ?? 0, words.kinds[kind]] as const)
-    .filter(([count]) => count > 0)
-    .map(([count, kind]) => plural(count, kind))
-    .join(words.separator);
+  const { before, after } = changes?.plotSetback ?? {};
+  return [
+    ...(["added", "removed", "corrected"] as const)
+      .map((kind) => [changes?.[kind] ?? 0, words.kinds[kind]] as const)
+      .filter(([count]) => count > 0)
+      .map(([count, kind]) => plural(count, kind)),
+    ...(before && after
+      ? [
+          fill(words.kinds.plotSetback, {
+            before: formatSetback(before.value),
+            after: formatSetback(after.value),
+          }),
+        ]
+      : []),
+  ].join(words.separator);
 }
 
 /** A plot or obstacle of the current site, as a match names and draws it. */

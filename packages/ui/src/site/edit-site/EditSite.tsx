@@ -30,8 +30,9 @@ import { useSidePanel } from "../review-layout/use-side-panel";
 import { NameField } from "../shape-details/NameField";
 import type { FactLimits, ShapeFacts } from "../shape-details/obstacle-facts";
 import { ObstacleFacts } from "../shape-details/ObstacleFacts";
+import { SetbackField } from "../shape-details/SetbackField";
 import { afterTyping } from "../shape-details/use-as-typed";
-import { MapFoldContext, type SiteShape } from "../site-map";
+import { MapFoldContext, type SiteSetback, type SiteShape } from "../site-map";
 import { RecordFacts } from "../site-summary/RecordFacts";
 import { formOf } from "../site-summary/RecordHead";
 import { formatArea, formatLength } from "../size";
@@ -62,6 +63,10 @@ export interface EditSiteProps
   shapes: readonly SiteShape[];
   /** The plots' total area, in square metres: the API's figure. */
   area?: number;
+  /** The setback of the site for all its plots. */
+  plotSetback: SiteSetback;
+  /** A new one in metres, or undefined to go back to the default. */
+  onPlotSetback: (distance: number | undefined) => void | Promise<boolean>;
   /** The one whose details show in the list's place. */
   selectedId?: string;
   onSelect: (id: string | undefined) => void;
@@ -107,6 +112,8 @@ export function EditSite({
   onDiscard,
   shapes,
   area,
+  plotSetback,
+  onPlotSetback,
   selectedId,
   onSelect,
   onShow,
@@ -430,6 +437,15 @@ export function EditSite({
                       </p>
                     )}
                   </div>
+                  <div className="border-b border-default px-4 py-3">
+                    <SetbackField
+                      words={words}
+                      of="site"
+                      setback={plotSetback}
+                      limit={limits.setback}
+                      onChange={onPlotSetback}
+                    />
+                  </div>
                   <div className="px-4 py-2">
                     <Accordion
                       flush
@@ -638,20 +654,32 @@ function Selected({
           limits={limits}
           onChange={onChange}
           words={words}
-        />
+        >
+          {shape.area === undefined ? null : (
+            <DescriptionList size="sm">
+              <DescriptionItem>
+                <DescriptionTerm>{words.site.record.area}</DescriptionTerm>
+                <DescriptionDetails numeric>
+                  {formatArea(shape.area)}
+                </DescriptionDetails>
+              </DescriptionItem>
+            </DescriptionList>
+          )}
+        </ObstacleFacts>
       ) : (
-        <RecordFacts shape={shape} words={words} />
+        <>
+          <RecordFacts shape={{ ...shape, setback: undefined }} words={words} />
+          {shape.setback ? (
+            <SetbackField
+              words={words}
+              of="plot"
+              setback={shape.setback}
+              limit={limits.setback}
+              onChange={(next) => onChange({ setback: next })}
+            />
+          ) : null}
+        </>
       )}
-      {shape.use === "obstacle" && shape.area !== undefined ? (
-        <DescriptionList size="sm">
-          <DescriptionItem>
-            <DescriptionTerm>{words.site.record.area}</DescriptionTerm>
-            <DescriptionDetails numeric>
-              {formatArea(shape.area)}
-            </DescriptionDetails>
-          </DescriptionItem>
-        </DescriptionList>
-      ) : null}
       {onRedraw && shape.redrawable && !redrawing ? (
         <div>
           <Button

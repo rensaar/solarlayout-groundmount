@@ -259,10 +259,18 @@ export function apiSite(client: ApiClient): SiteBackend {
       return data.items as MatchCandidate[];
     },
 
-    async describe(draft, place, name, obstacle) {
+    async givePlotSetback(draft, setback) {
+      const answer = await api.POST(
+        "/v1/site-imports/{importId}/plot-setback",
+        { params: ifMatch(draft), body: setback },
+      );
+      return reviewOutcome(answer);
+    },
+
+    async describe(draft, place, description) {
       const answer = await api.POST(
         "/v1/site-imports/{importId}/shapes/{place}/describe",
-        { params: atPlace(draft, place), body: { name, obstacle } },
+        { params: atPlace(draft, place), body: description },
       );
       return reviewOutcome(answer);
     },

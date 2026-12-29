@@ -62,7 +62,7 @@ async function Review({
   // Edit site.
   const { progress, startedFrom } = review.now.import;
   if (project === null) notFound();
-  const limits = limitsOf(obstacleTypes.facts);
+  const limits = limitsOf(obstacleTypes);
   if (progress)
     return (
       <ImportWizard

@@ -1,6 +1,7 @@
 import type { Plural } from "../../lib/words";
 import type { SiteItemWords } from "../edit-site/SiteItems";
 import type { SaveBarWords } from "../save-bar/SaveBar";
+import type { SetbackWords } from "../shape-details/words";
 import type { ObstacleType } from "../site-map";
 import type { RepairWords } from "./MoreInformation";
 
@@ -86,7 +87,7 @@ export type ChangeGroupId =
   | "information";
 
 export interface ChangesWords {
-  details: { chooseType: string };
+  details: SetbackWords["details"] & { chooseType: string };
   edit: { removeOne: string };
   shape: { type: Record<ObstacleType, string> };
   wizard: {
@@ -96,6 +97,8 @@ export interface ChangesWords {
       title: string;
       area: { only: string; now: string; before: string; notKnown: string };
       none: string;
+      /** The row that says how the setback of the site for all plots changes. */
+      plotSetback: string;
       groups: Record<ChangeGroupId, string>;
       match: { label: string; none: string; nothing: string };
       type: { label: string; missing: string };

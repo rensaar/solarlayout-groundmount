@@ -146,7 +146,7 @@ export interface SiteChange {
   id?: string;
   /** Absent for a removed one. */
   place?: number;
-  corrected: ("shape" | "name" | "facts")[];
+  corrected: ("shape" | "name" | "facts" | "setback")[];
   /** For a plot whose shape is corrected. */
   areaBefore?: Area;
   /** Absent while its boundary has an open defect. */
@@ -193,7 +193,11 @@ export interface SiteImport {
     removed: number;
     corrected: number;
     unchanged: number;
+    /** The site's plot setback, when the import changes it. */
+    plotSetback?: { before: Length; after: Length };
   };
+  /** The setback from the boundary of the plots, which every plot without its own follows. */
+  plotSetback: SiteSetback;
   notShown: {
     kind: "image-overlay" | "model" | "track" | "link";
     name?: string;
@@ -257,6 +261,10 @@ export interface DraftShape {
   /** For a joined plot: from its last point back to its first. */
   closingLength?: Length;
   voltageToCheck?: VoltageToCheck;
+  /** What its setback is for while its own voltage is not known. */
+  assumedVoltage?: Voltage;
+  /** For a plot, and for an obstacle with a type. */
+  setback?: SiteSetback;
   /** For an obstacle: whether its shape can be moved or drawn again. */
   redrawable?: boolean;
   /** Whether it can be joined with others into a plot. */
@@ -375,10 +383,39 @@ export interface FactLimit {
   lowestAllowed?: boolean;
 }
 
+/** The setback of a plot or an obstacle, or of the site for all its plots. The backend says which applies. */
+export interface SiteSetback {
+  distance: Length;
+  from: "own" | "site" | "default";
+  /** What applies when the one that a person gave is taken away. */
+  withoutOwn: Length;
+}
+
+/** The setback that a person gives. Without a distance, the one that was given is taken away. */
+export interface GivenSetback {
+  distance?: Length;
+}
+
+/** What a person says of a shape: its name, and as an obstacle its facts. Without a setback, it stays as it is. */
+export interface ShapeDescription {
+  name: string;
+  obstacle?: ObstacleDescription;
+  setback?: GivenSetback;
+}
+
 /** The types to draw, and what the facts of any obstacle may be. */
 export interface ObstacleTypes {
   items: ObstacleTypeToDraw[];
   facts: FactLimit[];
+  /** What a setback may be, in metres. */
+  setback: { lowest: number; lowestAllowed: boolean };
+  /** The voltages to choose from for a line of each kind of current. */
+  lineVoltages: {
+    lineCurrent: LineCurrent;
+    standard: Voltage[];
+    /** The one that is taken while a line's own is not known. */
+    assumed?: Voltage;
+  }[];
 }
 
 /** An obstacle type, with the forms that a person can draw it in. */
@@ -409,6 +446,7 @@ export interface Plot {
   name: string;
   area: Area;
   perimeter: Length;
+  setback: SiteSetback;
   geometry: Geometry;
 }
 
@@ -428,6 +466,8 @@ export interface Obstacle {
   /** For an obstacle drawn as a line. */
   length?: Length;
   voltageToCheck?: VoltageToCheck;
+  assumedVoltage?: Voltage;
+  setback: SiteSetback;
   geometry: Geometry;
 }
 
@@ -449,6 +489,8 @@ export interface SiteRevision extends SiteRevisionSummary {
   sumOfPlotAreas: Area;
   /** Whether plots share land, so that the sum is more than the area. */
   plotsShareLand: boolean;
+  /** The setback from the boundary of the plots, which every plot without its own follows. */
+  plotSetback: SiteSetback;
   plots: Plot[];
   obstacles: Obstacle[];
 }

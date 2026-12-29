@@ -21,7 +21,10 @@ const CONFIRMED = SITE.filter(
   ...shape,
   statuses: shape.voltageToCheck ? shape.statuses : undefined,
   ...(shape.id === PLOT_2.id
-    ? { overlaps: [{ id: PLOT_3.id, name: PLOT_3.name, area: 4_000 }] }
+    ? {
+        overlaps: [{ id: PLOT_3.id, name: PLOT_3.name, area: 4_000 }],
+        setback: { distance: 10, from: "own" as const, withoutOwn: 6 },
+      }
     : {}),
 }));
 
@@ -62,6 +65,7 @@ const meta = preview.meta({
     area: 54_200,
     sumOfPlotAreas: 58_200,
     outerEdge: 1_304,
+    plotSetback: 6,
     buildable: { area: 41_000, shown: false, onShownChange: fn() },
     onSelect: fn(),
     onClear: fn(),
@@ -84,7 +88,7 @@ export const Site = meta.story({
   },
 });
 
-/** A plot's record takes the lists' place, with its holes and its overlaps. */
+/** A plot's record takes the lists' place, with its holes, its overlaps and a setback that differs from the site's. */
 export const PlotSelected = meta.story({
   tags: ["!test", "in-dark"],
   args: { selectedIds: [PLOT_2.id] },
@@ -145,7 +149,7 @@ export const NothingToFlag = meta.story({
     );
     await expect(
       c.queryByText(
-        fill(words.fix.voltageNotKnown.title, { name: line?.name ?? "" }),
+        fill(words.fix.voltageAssumed.title, { name: line?.name ?? "" }),
       ),
     ).not.toBeInTheDocument();
   },

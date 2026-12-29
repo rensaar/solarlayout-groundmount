@@ -38,6 +38,10 @@ import {
 import { formatCount } from "../../lib/count";
 import { fill, plural } from "../../lib/words";
 import { rowOf } from "../edit-site/SiteItems";
+import {
+  SetbackField,
+  type SetbackFieldProps,
+} from "../shape-details/SetbackField";
 import type { ObstacleType } from "../site-map";
 import { Line, type MadeRepair, Repairs } from "./MoreInformation";
 import { SomethingMissing } from "./SomethingMissing";
@@ -87,6 +91,10 @@ export interface ChangesStepProps {
   area?: string;
   /** The site's area until now. Absent for a first import, which has nothing before it. */
   areaBefore?: string;
+  /** The setback of the site for all its plots, to change. */
+  plotSetback: Pick<SetbackFieldProps, "setback" | "limit" | "onChange">;
+  /** How the import changes it, in words: "Now 8 m, was 6 m". Absent when it does not. */
+  plotSetbackChange?: string;
   /** Why it cannot be saved. The bar has it where there is room. */
   reason?: string;
   /** What only the person can put right. Each opens the screen that does it. */
@@ -158,7 +166,10 @@ export function ChangesStep(props: ChangesStepProps) {
 
   const isFirst = props.areaBefore === undefined;
   const information = notices.length + repairs.length;
-  const nothing = [fix, corrected, added, removed, dropped].flat().length === 0;
+  const { plotSetbackChange } = props;
+  const nothing =
+    plotSetbackChange === undefined &&
+    [fix, corrected, added, removed, dropped].flat().length === 0;
   const group = (
     id: ChangeGroupId,
     count: number,
@@ -230,6 +241,7 @@ export function ChangesStep(props: ChangesStepProps) {
           </DescriptionItem>
         )}
       </DescriptionList>
+      <SetbackField {...props.plotSetback} words={words} of="site" />
       {nothing ? (
         <p role="status" className="flex gap-2">
           <Icon icon={Info} className="mt-0.5 shrink-0 text-muted" />
@@ -256,7 +268,19 @@ export function ChangesStep(props: ChangesStepProps) {
             />
           )),
         )}
-        {group("corrected", corrected.length, list(corrected, matched))}
+        {group(
+          "corrected",
+          corrected.length + (plotSetbackChange === undefined ? 0 : 1),
+          <>
+            {plotSetbackChange === undefined ? null : (
+              <p className="flex min-h-touch items-center gap-2 px-2">
+                <span className={NAME}>{changes.plotSetback}</span>{" "}
+                <span className={NOTE}>{plotSetbackChange}</span>
+              </p>
+            )}
+            {list(corrected, matched)}
+          </>,
+        )}
         {group(
           "added",
           added.length,

@@ -22,6 +22,17 @@ export type ObstacleType =
  */
 export type VoltageToCheck = "not-known" | "above-table";
 
+/**
+ * The distance to keep from a plot's boundary or from an obstacle, in metres.
+ * It is its own, or for a plot that of the site for all plots, or the default.
+ */
+export interface SiteSetback {
+  distance: number;
+  from: "own" | "site" | "default";
+  /** What applies when the one that a person gave is taken away. */
+  withoutOwn: number;
+}
+
 /** A fact that only some obstacle types take, in some forms. */
 export type ObstacleFact =
   "height" | "canopy-width" | "line-voltage" | "line-current" | "width";
@@ -64,6 +75,10 @@ export interface SiteShape {
   current?: "AC" | "DC";
   /** Why its voltage is to check. Without one, there is nothing to check. */
   voltageToCheck?: VoltageToCheck;
+  /** In kV, the voltage that its setback is for while its own is not known. */
+  assumedVoltage?: number;
+  /** For a plot, and for an obstacle with a type. */
+  setback?: SiteSetback;
   /** The obstacle types it can be, each with the facts it then takes. */
   factsTaken?: readonly {
     type: ObstacleType;

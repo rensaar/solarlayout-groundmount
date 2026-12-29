@@ -23,6 +23,17 @@ describe("the facts that go with the type", () => {
     expect(factsCleared(shape)).toEqual({ height: 4, width: 6 });
   });
 
+  it("include a setback only when it is the obstacle's own", () => {
+    const cleared = (from: "own" | "default") =>
+      factsCleared({
+        ...shape,
+        setback: { distance: 9, from, withoutOwn: 5 },
+      });
+
+    expect(cleared("own")).toHaveProperty("setback", 9);
+    expect(cleared("default")).not.toHaveProperty("setback");
+  });
+
   it("leave out one that was never given, such as a height of 0, except a voltage, which was not known", () => {
     expect(
       factsCleared({ ...shape, height: 0, width: undefined }),

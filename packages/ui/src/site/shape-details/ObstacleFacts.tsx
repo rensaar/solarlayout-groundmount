@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Undo2 } from "lucide-react";
 import {
   Button,
@@ -21,9 +21,11 @@ import {
   takes,
   typesOf,
 } from "./obstacle-facts";
+import { SetbackField } from "./SetbackField";
 import { shared } from "./shared";
 import { ShapeProblem } from "./ShapeProblem";
 import { voltageProblem } from "./voltage-problem";
+import { VoltageField } from "./VoltageField";
 import type { ShapeDetailsWords } from "./words";
 
 export interface ObstacleFactsProps {
@@ -32,8 +34,8 @@ export interface ObstacleFactsProps {
   limits: FactLimits;
   /** A change to every one of them. A key with an undefined value clears that fact. The answer says whether the draft has it. */
   onChange: (facts: ShapeFacts) => void | Promise<boolean>;
-  /** Only the questions, for a step that says elsewhere what is to check. */
-  brief?: boolean;
+  /** What is measured on it, which its setback comes after. */
+  children?: ReactNode;
 }
 
 interface Cleared {
@@ -67,19 +69,22 @@ function clearedWords(
     ...(facts.width === undefined
       ? []
       : [fill(cleared.width, { value: String(facts.width) })]),
+    ...(facts.setback === undefined
+      ? []
+      : [fill(cleared.setback, { value: String(facts.setback) })]),
   ];
 }
 
 /**
  * An obstacle's type and the facts that its type takes: the API says which.
- * With several it shows what they share.
+ * With several it shows what they share, and no setback.
  */
 export function ObstacleFacts({
   shapes,
   limits,
   onChange,
   words,
-  brief = false,
+  children,
 }: ObstacleFactsProps) {
   const [only] = shapes;
   const { details, shape: shapeWords } = words;
@@ -93,13 +98,27 @@ export function ObstacleFacts({
   const hasCanopy = shapes.every((s) => takes(s, "canopy-width"));
   const wide = shapes.every((s) => takes(s, "width"));
   const hasVoltage = shapes.every((s) => takes(s, "line-voltage"));
-  const hasCurrent =
-    shapes.every((s) => takes(s, "line-current")) &&
-    (!brief || voltage.mixed || voltage.value !== undefined);
-  const toCheck = brief ? undefined : voltageProblem(shapes, words.fix);
+  const hasCurrent = shapes.every((s) => takes(s, "line-current"));
+  const toCheck = voltageProblem(shapes, words.fix);
+  const setback = shapes.length === 1 ? only.setback : undefined;
   const [lastCleared, setCleared] = useState<Cleared>();
   // An undo elsewhere on the page brings the old type and its facts back.
   const cleared = type.value === lastCleared?.to ? lastCleared : undefined;
+  /** The own setback that a line had, with the voltage and current it was for. */
+  const [ownWas, setOwnWas] = useState<ShapeFacts>();
+  // The API says whether the change took it away.
+  const isOwnGone = ownWas !== undefined && setback?.from === "default";
+
+  /** Another voltage or current, which may take the line's own setback away. */
+  const changeLine = (next: ShapeFacts) => {
+    if (setback?.from === "own")
+      setOwnWas({
+        voltage: only.voltage,
+        current: only.current,
+        setback: setback.distance,
+      });
+    return onChange(next);
+  };
 
   const changeType = (next: ObstacleType) => {
     const gone = shapes.length === 1 ? factsCleared(only) : undefined;
@@ -108,6 +127,7 @@ export function ObstacleFacts({
         ? { from: only.obstacleType, to: next, facts: gone }
         : undefined,
     );
+    setOwnWas(undefined);
     void onChange({ obstacleType: next });
   };
 
@@ -136,19 +156,6 @@ export function ObstacleFacts({
             ))}
           </Select>
         </Field>
-        {hasVoltage ? (
-          <FactField
-            label={details.voltage}
-            help={brief ? details.voltageHelp : details.voltageEmpty}
-            className="col-span-full"
-            unit="kV"
-            limit={limits["line-voltage"]}
-            value={voltage.value}
-            mixed={voltage.mixed}
-            onAccept={(next) => onChange({ voltage: next })}
-            words={words}
-          />
-        ) : null}
         {hasCurrent ? (
           <RadioGroup
             label={details.current}
@@ -156,12 +163,25 @@ export function ObstacleFacts({
             className="col-span-full"
             value={current.value ?? ""}
             onValueChange={(next) => {
-              void onChange({ current: next as "AC" | "DC" });
+              void changeLine({ current: next as "AC" | "DC" });
             }}
           >
             <Radio value="AC">{details.currents.AC}</Radio>
             <Radio value="DC">{details.currents.DC}</Radio>
           </RadioGroup>
+        ) : null}
+        {hasVoltage ? (
+          <VoltageField
+            // Another line, or another kind of current, has its own list.
+            key={`${only.id}-${current.value ?? ""}`}
+            value={voltage.value}
+            mixed={voltage.mixed}
+            current={current.value ?? "AC"}
+            voltages={limits.voltages[current.value ?? "AC"]}
+            limit={limits["line-voltage"]}
+            onAccept={(next) => changeLine({ voltage: next })}
+            words={words}
+          />
         ) : null}
         {hasHeight ? (
           <FactField
@@ -203,6 +223,19 @@ export function ObstacleFacts({
         ) : null}
       </InspectorFields>
       {wide ? <p className="text-sm text-muted">{details.widthHelp}</p> : null}
+      {children}
+      {setback ? (
+        <SetbackField
+          words={words}
+          of="obstacle"
+          setback={setback}
+          limit={limits.setback}
+          onChange={(next) => {
+            setOwnWas(undefined);
+            return onChange({ setback: next });
+          }}
+        />
+      ) : null}
       {toCheck ? (
         <ShapeProblem
           kind="to-check"
@@ -213,6 +246,26 @@ export function ObstacleFacts({
           }
         >
           {toCheck.body}
+        </ShapeProblem>
+      ) : null}
+      {isOwnGone ? (
+        <ShapeProblem
+          kind="note"
+          actions={
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setOwnWas(undefined);
+                void onChange(ownWas);
+              }}
+            >
+              <Icon icon={Undo2} />
+              {details.undo}
+            </Button>
+          }
+        >
+          {fill(details.setbackCleared, { value: String(ownWas.setback) })}
         </ShapeProblem>
       ) : null}
       {cleared ? (

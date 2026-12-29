@@ -26,7 +26,7 @@ import { fill, plural } from "../../lib/words";
 import { ShapeProblem } from "../shape-details/ShapeProblem";
 import { voltageProblem } from "../shape-details/voltage-problem";
 import { MapSwatch, type ObstacleType, type SiteShape } from "../site-map";
-import { formatArea, formatLength } from "../size";
+import { formatArea, formatLength, formatSetback } from "../size";
 import { OBSTACLES } from "../site-map/map-icons";
 import { holesIn } from "./record";
 import { RecordFacts } from "./RecordFacts";
@@ -49,6 +49,8 @@ export interface SiteSummaryProps extends Omit<
   sumOfPlotAreas?: number;
   /** Metres round all the plots together, without the edges they share. */
   outerEdge: number;
+  /** The setback of the site for all its plots, in metres. */
+  plotSetback: number;
   /** The buildable-area preview, and whether the map shows it. */
   buildable?: {
     /** In square metres. */
@@ -105,6 +107,7 @@ export function SiteSummary({
   area,
   sumOfPlotAreas,
   outerEdge,
+  plotSetback,
   buildable,
   selectedIds = [],
   onSelect,
@@ -210,6 +213,12 @@ export function SiteSummary({
                 <DescriptionTerm>{site.outerEdge}</DescriptionTerm>
                 <DescriptionDetails numeric>
                   {formatLength(outerEdge)}
+                </DescriptionDetails>
+              </DescriptionItem>
+              <DescriptionItem>
+                <DescriptionTerm>{site.plotSetback}</DescriptionTerm>
+                <DescriptionDetails numeric>
+                  {formatSetback(plotSetback)}
                 </DescriptionDetails>
               </DescriptionItem>
               <DescriptionItem>

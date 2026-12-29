@@ -41,6 +41,7 @@ import {
   markSchema,
   matchSchema,
   originalFileSchema,
+  plotSetbackSchema,
   removeSiteSchema,
   rereadSchema,
   resolveSchema,
@@ -262,13 +263,18 @@ export async function describeShape(request: unknown): Promise<ReviewStep> {
   const input = describeSchema.parse(request);
   return stepOf(
     input,
-    await site.describeShape(
-      refOf(input),
-      input.place,
-      input.name,
-      input.obstacle,
-    ),
+    await site.describeShape(refOf(input), input.place, {
+      name: input.name,
+      obstacle: input.obstacle,
+      setback: input.setback,
+    }),
   );
+}
+
+/** Gives the site 1 setback for all its plots, or takes it away. */
+export async function givePlotSetback(request: unknown): Promise<ReviewStep> {
+  const input = plotSetbackSchema.parse(request);
+  return stepOf(input, await site.givePlotSetback(refOf(input), input.setback));
 }
 
 /** Discards the draft, then goes back to the project. */

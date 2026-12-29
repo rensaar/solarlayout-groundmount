@@ -17,6 +17,9 @@ const record: SiteRecordWords["site"]["record"] = {
   width: "width",
   voltage: "voltage",
   notKnown: "who knows",
+  assumed: "taken as {value}",
+  setback: "setback",
+  setbackOfSite: "elsewhere {value}",
   current: "current",
 };
 const words: SiteRecordWords = {
@@ -72,6 +75,14 @@ describe("the record of an obstacle", () => {
     ).toMatchObject({ [record.voltage]: ["1500 kV"] });
   });
 
+  it("names the voltage that the API assumes", () => {
+    const line = obstacle({ voltageToCheck: "not-known", assumedVoltage: 132 });
+
+    expect(facts(line)).toMatchObject({
+      [record.voltage]: ["taken as 132 kV"],
+    });
+  });
+
   it("has only the facts and the size it was given", () => {
     expect(
       facts(obstacle({ obstacleType: "road", width: 6, length: 1_532 })),
@@ -83,5 +94,18 @@ describe("the record of an obstacle", () => {
     expect(Object.keys(facts(obstacle({ obstacleType: "canal" })))).toEqual([
       record.type,
     ]);
+  });
+});
+
+describe("the record of a plot", () => {
+  it("says what the site has only when the plot has its own setback", () => {
+    const plot = (from: "own" | "site") =>
+      facts({
+        ...obstacle({ use: "plot" }),
+        setback: { distance: 13.5, from, withoutOwn: 6 },
+      })[record.setback];
+
+    expect(plot("own")).toEqual(["13.5 m", "elsewhere 6 m"]);
+    expect(plot("site")).toEqual(["13.5 m"]);
   });
 });

@@ -2,7 +2,8 @@ import type {
   EditTarget,
   Geometry,
   Mark,
-  ObstacleDescription,
+  GivenSetback,
+  ShapeDescription,
   ObstacleType,
   Selection,
 } from "@/domain/site";
@@ -137,10 +138,17 @@ export async function describe(
   site: SiteBackend,
   draft: DraftRef,
   place: number,
-  name: string,
-  obstacle?: ObstacleDescription,
+  description: ShapeDescription,
 ) {
-  return site.describe(draft, place, name, obstacle);
+  return site.describe(draft, place, description);
+}
+
+export async function givePlotSetback(
+  site: SiteBackend,
+  draft: DraftRef,
+  setback: GivenSetback,
+) {
+  return site.givePlotSetback(draft, setback);
 }
 
 export async function addObstacle(
