@@ -4,7 +4,7 @@ The key flows of Site: who asks for what, which aggregate decides, and what othe
 
 ## Import a KMZ and create the site
 
-Status: Agreed, 24 Dec 2026, Arun Patra
+Status: Agreed, 29 Dec 2026, Arun Patra
 
 - **Trigger:** an engineer uploads a KML or KMZ file to a project that has no site.
 - **Outcome:** the project has a site at revision 1, or the engineer knows why the file was not accepted.
@@ -41,9 +41,9 @@ sequenceDiagram
     UC-->>Web: draft
     Web-->>Engineer: the raw file on the map, defects on top
     loop until the engineer is ready
-      Engineer->>Web: accept suggested outlines, mark shapes,<br/>select points to join,<br/>resolve a defect, undo a repair, or undo and redo a change
-      Web->>UC: acceptOutlines, mark, joinPoints, resolve, undoRepair, undo or redo
-      UC->>Imp: acceptOutlines, mark, joinPoints, resolve, undoRepair, undo or redo
+      Engineer->>Web: accept suggested outlines, mark shapes,<br/>select points to join,<br/>resolve a defect, undo a repair, give the plot setback,<br/>or undo and redo a change
+      Web->>UC: acceptOutlines, mark, joinPoints, resolve, undoRepair, givePlotSetback,<br/>undo or redo
+      UC->>Imp: acceptOutlines, mark, joinPoints, resolve, undoRepair, givePlotSetback,<br/>undo or redo
       opt a line is marked as a plot
         Imp->>Imp: close a gap up to 100 m, then check the boundary for loops
       end
@@ -52,7 +52,7 @@ sequenceDiagram
       end
       opt the boundary is done
         Imp-->>Web: the obstacles that the names stand for
-        Engineer->>Web: accept suggested obstacles, give a type and facts,<br/>or say that the obstacles are checked
+        Engineer->>Web: accept suggested obstacles, give a type, facts and a setback,<br/>or say that the obstacles are checked
         Web->>UC: acceptObstacles, mark, describe or checkObstacles
         UC->>Imp: acceptObstacles, mark, describe or checkObstacles
       end
@@ -85,18 +85,20 @@ sequenceDiagram
 | 12   | Points are joined in file order. The draft plot has a warning, and the engineer accepts it, selects other points or leaves them out.                                                                                    | Q29, A18                    |
 | 13   | Land drawn within 1 m is suggested as 1 outer boundary, and so is each clean area that stands alone, and each closed line that holds other areas or lines, largest first. None is marked until the engineer accepts it. | Q68, Q69, Q72, Q76, A44     |
 | 16   | The engineer sees what was uploaded, and each repair, before anything is confirmed.                                                                                                                                     | Q10, Q17, Q18               |
+| 19   | The site has 1 setback for all its plots. It is the default, 6 m, until the engineer gives another.                                                                                                                     | Q108, Q109                  |
 | 20   | A line is checked for a gap only when it is marked as a plot. A gap up to 100 m is closed, and the closed boundary is checked for loops.                                                                                | Q18, Q40                    |
 | 21   | A fix to an area that may be a boundary finds the outlines again. Plots that the engineer accepted stay plots.                                                                                                          | A48, A55                    |
 | 22   | The domain says when the boundary is done: there is a plot, and no area or plot is to be fixed. The screen reads it.                                                                                                    | A56, A64                    |
 | 23   | A name can stand for an obstacle. None is marked until the engineer accepts it.                                                                                                                                         | A67, Q82                    |
 | 23   | A plot that changes later means that the obstacles are to be checked again.                                                                                                                                             | A61                         |
+| 25   | Another voltage of a line, or another type of an obstacle, removes the setback that the engineer gave it, and the default applies. The engineer is told when a line loses it.                                           | Q106, A125, A131            |
 | 27   | A shape that is not marked is left out. 1 quiet line says how many there are, and leads to them.                                                                                                                        | Q26, Q102, A123             |
 | 30   | Each obstacle has its type, no used shape has an open defect, and there is at least 1 plot. A line's voltage may be "not known".                                                                                        | B12, Q7, Q19, Q35           |
 | 33   | At most 1 site per project.                                                                                                                                                                                             | Q6                          |
 
 ## Import again while a design uses the site
 
-Status: Agreed, 23 Dec 2026, Arun Patra
+Status: Agreed, 29 Dec 2026, Arun Patra
 
 - **Trigger:** an engineer uploads a corrected file for a project that has a site.
 - **Outcome:** the site has a new revision, in which a corrected plot keeps its ID, after 1 check. A design that pins the earlier revision does not change.
@@ -114,7 +116,7 @@ sequenceDiagram
   Engineer->>UC: import a corrected file
   UC->>Rev: read revision 1
   Rev-->>UC: its plots and obstacles
-  UC->>Imp: start a draft from revision 1
+  UC->>Imp: start a draft from revision 1, with its plot setback
   Imp->>Imp: take each clear match and mark its shape,<br/>keep the obstacles added by hand that are on the new land
   alt no plot matches
     Imp-->>Engineer: it is different land
@@ -145,6 +147,10 @@ sequenceDiagram
     Engineer->>UC: remove it
     UC->>Imp: removeObstacle(obstacle)
   end
+  opt the plot setback is to change
+    Engineer->>UC: give another one
+    UC->>Imp: givePlotSetback(distance)
+  end
   Engineer->>UC: confirm the draft
   UC->>Imp: confirm()
   alt the site has moved past revision 1
@@ -160,29 +166,31 @@ sequenceDiagram
   Note over Des: moves only when the user asks
 ```
 
-| Step     | Rule checked                                                                                                                                                                                                                                                                                         | Comes from                               |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| 5        | An identical shape matches. Otherwise the likeliest shape is taken, an area only when it, or the pieces of a split plot together, cover at least half of the current one, and a line or a point only within 10 m. An ID goes to at most 1 shape. A matched shape is marked, with its name and facts. | Q24, Q31, Q38, Q39, Q65, Q67, A106, A112 |
-| 5        | An obstacle added by hand is kept when it is on the new land, and dropped when it is not, without a question. It is worked out again when the plots change.                                                                                                                                          | Q88, A80, A91                            |
-| 6        | It is different land when no plot matches.                                                                                                                                                                                                                                                           | A109, A116                               |
-| 7        | An outline and an area inside it are never both taken, so 2 plots that touch stay 2, and a joined plot stays 1.                                                                                                                                                                                      | A111, A113, A117                         |
-| 8        | The engineer sees what changed against the current revision. No plot disappears without the engineer seeing it.                                                                                                                                                                                      | DDD review, Q24, Q26, A108               |
-| 9 to 12  | The engineer can change a match. The shape that loses it is new, with its name from the file.                                                                                                                                                                                                        | A107, A114                               |
-| 13 to 15 | What needs the engineer comes first, and nothing is saved before it is answered. An area to be fixed can be left out.                                                                                                                                                                                | Q101, A62, B12, Q19                      |
-| 16, 17   | The engineer can leave out each plot and obstacle.                                                                                                                                                                                                                                                   | A111                                     |
-| 18, 19   | The engineer can remove a kept obstacle. Undo brings it back.                                                                                                                                                                                                                                        | A83, Q78                                 |
-| 22       | A draft from an older revision cannot be confirmed.                                                                                                                                                                                                                                                  | DDD review, ADR 031                      |
-| 23       | The next revision is the current number plus 1.                                                                                                                                                                                                                                                      | DDD review, B4                           |
-| 24       | A plot or an obstacle keeps its ID when a shape is matched with it.                                                                                                                                                                                                                                  | Q24, A106                                |
-| 28       | A revision never changes, and the design keeps the one it pins.                                                                                                                                                                                                                                      | B4, B5, Q25                              |
+| Step     | Rule checked                                                                                                                                                                                                                                                                                                                     | Comes from                               |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| 4        | The site keeps its plot setback, and a new plot follows it.                                                                                                                                                                                                                                                                      | Q110, A133                               |
+| 5        | An identical shape matches. Otherwise the likeliest shape is taken, an area only when it, or the pieces of a split plot together, cover at least half of the current one, and a line or a point only within 10 m. An ID goes to at most 1 shape. A matched shape is marked, with its name, its facts and its own setback (A126). | Q24, Q31, Q38, Q39, Q65, Q67, A106, A112 |
+| 5        | An obstacle added by hand is kept when it is on the new land, and dropped when it is not, without a question. It is worked out again when the plots change.                                                                                                                                                                      | Q88, A80, A91                            |
+| 6        | It is different land when no plot matches.                                                                                                                                                                                                                                                                                       | A109, A116                               |
+| 7        | An outline and an area inside it are never both taken, so 2 plots that touch stay 2, and a joined plot stays 1.                                                                                                                                                                                                                  | A111, A113, A117                         |
+| 8        | The engineer sees what changed against the current revision. No plot disappears without the engineer seeing it.                                                                                                                                                                                                                  | DDD review, Q24, Q26, A108               |
+| 9 to 12  | The engineer can change a match. The shape that loses it is new, with its name from the file.                                                                                                                                                                                                                                    | A107, A114                               |
+| 13 to 15 | What needs the engineer comes first, and nothing is saved before it is answered. An area to be fixed can be left out.                                                                                                                                                                                                            | Q101, A62, B12, Q19                      |
+| 16, 17   | The engineer can leave out each plot and obstacle.                                                                                                                                                                                                                                                                               | A111                                     |
+| 18, 19   | The engineer can remove a kept obstacle. Undo brings it back.                                                                                                                                                                                                                                                                    | A83, Q78                                 |
+| 20, 21   | A changed plot setback is 1 change of the site, with the old and the new distance. The plots that follow it are not corrected.                                                                                                                                                                                                   | Q108, A134                               |
+| 24       | A draft from an older revision cannot be confirmed.                                                                                                                                                                                                                                                                              | DDD review, ADR 031                      |
+| 25       | The next revision is the current number plus 1.                                                                                                                                                                                                                                                                                  | DDD review, B4                           |
+| 26       | A plot or an obstacle keeps its ID when a shape is matched with it.                                                                                                                                                                                                                                                              | Q24, A106                                |
+| 30       | A revision never changes, and the design keeps the one it pins.                                                                                                                                                                                                                                                                  | B4, B5, Q25                              |
 
 Detailed Design arrives in phase 7. Until then nothing pins a revision, and this flow shows what Site must already guarantee.
 
 ## Change a voltage without a file
 
-Status: Agreed, 17 Dec 2026, Arun Patra
+Status: Agreed, 29 Dec 2026, Arun Patra
 
-- **Trigger:** the utility confirms the voltage of a line that was "not known". The same flow changes a name, a type, a height, the canopy width of a tree, or the setback of a plot or an obstacle (Q103), where step 6 is `giveSetback(shape, distance)`.
+- **Trigger:** the utility confirms the voltage of a line that was "not known". The same flow changes a name, a type, a height, the canopy width of a tree, or the setback of a plot or an obstacle (Q103). The plot setback of the site changes in the same way, where step 7 is `givePlotSetback(distance)` (Q108).
 - **Outcome:** the site has a new revision with the same shapes and IDs.
 
 ```mermaid
@@ -199,8 +207,8 @@ sequenceDiagram
   UC->>Imp: start a draft from revision N, without a file
   Imp-->>Engineer: the draft, with lines to check flagged
   Engineer->>UC: give the line its voltage
-  UC->>Imp: describe(shape, name and facts)
-  Imp-->>Engineer: the updated draft
+  UC->>Imp: describe(shape, name, facts and setback)
+  Imp-->>Engineer: the updated draft, and whether the line lost its own setback
   Engineer->>UC: confirm the draft
   UC->>Imp: confirm()
   alt the site has moved past revision N
@@ -213,13 +221,14 @@ sequenceDiagram
   end
 ```
 
-| Step | Rule checked                                                                                  | Comes from          |
-| ---- | --------------------------------------------------------------------------------------------- | ------------------- |
-| 4    | Each shape keeps its marks, its facts and its ID.                                             | Q36, Q24            |
-| 5    | A line whose voltage is not known is flagged.                                                 | Q35                 |
-| 7    | Only names, facts and setbacks change in this flow. The next flow adds and removes obstacles. | Q36, Q87, Q103      |
-| 11   | A draft from an older revision cannot be confirmed.                                           | DDD review, ADR 031 |
-| 13   | The source records "edited from revision N".                                                  | Q36                 |
+| Step | Rule checked                                                                                                                                                       | Comes from          |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
+| 4    | Each shape keeps its marks, its facts and its ID.                                                                                                                  | Q36, Q24            |
+| 5    | A line whose voltage is not known is flagged.                                                                                                                      | Q35                 |
+| 7    | Only names, facts and setbacks change in this flow. The next flow adds and removes obstacles.                                                                      | Q36, Q87, Q103      |
+| 7    | Another voltage, or a change between AC and DC, removes the line's own setback, and the default of the new values applies. Confirming the assumed 132 kV keeps it. | Q106, A131          |
+| 11   | A draft from an older revision cannot be confirmed.                                                                                                                | DDD review, ADR 031 |
+| 13   | The source records "edited from revision N".                                                                                                                       | Q36                 |
 
 ## Add and remove obstacles without a file
 
