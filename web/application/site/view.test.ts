@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { SiteShape } from "@solarlayout/ui/site/site-map";
-import { descriptionOf, formatLimit, revisionsShown, siteShapes } from "./view";
+import {
+  descriptionOf,
+  formatLimit,
+  revisionsShown,
+  savedChanges,
+  siteShapes,
+} from "./view";
 
 describe("site values", () => {
   it("writes the land file limit as the API's problems do, in binary megabytes", () => {
@@ -68,6 +74,29 @@ describe("a shape's description, as the API replaces it", () => {
     expect(obstacle?.lineVoltage).toBeUndefined();
     expect(obstacle?.width).toEqual({ value: 6, unit: "m" });
   });
+});
+
+it("sums up the saved changes, with the old and the new plot setback", () => {
+  const kind = (word: string) => ({ one: `# ${word}`, many: `# ${word}s` });
+  const words = {
+    kinds: {
+      added: kind("new"),
+      removed: kind("gone"),
+      corrected: kind("other"),
+      plotSetback: "{before} to {after}",
+    },
+    separator: ", ",
+  };
+  const metres = (value: number) => ({ value, unit: "m" as const });
+  const counts = { added: 0, removed: 2, corrected: 0, unchanged: 5 };
+
+  expect(
+    savedChanges(
+      { ...counts, plotSetback: { before: metres(6), after: metres(7.5) } },
+      words,
+    ),
+  ).toBe("2 gones, 6 m to 7.5 m");
+  expect(savedChanges(counts, words)).toBe("2 gones");
 });
 
 describe("the confirmed site", () => {

@@ -914,7 +914,7 @@
         "notKnown": "Not known",
         "assumed": "Not known, {value} assumed",
         "another": "Another voltage",
-        "other": "Another voltage",
+        "other": "Voltage of the line",
         "value": {
           "AC": "{value} kV",
           "DC": "±{value} kV"
@@ -959,15 +959,15 @@
     "fix": {
       "voltageAssumed": {
         "title": "{name}: voltage not known.",
-        "body": "The setback is for {voltage}, which is assumed until you choose a voltage."
+        "body": "The default setback is for {voltage}, which is assumed until you choose a voltage."
       },
       "voltageNotKnown": {
-        "body": "It takes the largest DC setback in the table until you choose a voltage.",
+        "body": "The default setback is the largest for DC in the table until you choose a voltage.",
         "title": "{name}: voltage not known."
       },
       "voltageAboveTable": {
         "title": "{name}: voltage above the highest for its current in the table.",
-        "body": "The table has no setback for this line. It takes the largest AC setback in the table."
+        "body": "The table has no setback for this line. The default is the largest AC setback in the table."
       }
     },
     "map": {

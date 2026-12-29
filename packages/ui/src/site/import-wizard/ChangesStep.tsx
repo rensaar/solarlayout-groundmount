@@ -273,7 +273,12 @@ export function ChangesStep(props: ChangesStepProps) {
           corrected.length + (plotSetbackChange === undefined ? 0 : 1),
           <>
             {plotSetbackChange === undefined ? null : (
-              <p className="flex min-h-touch items-center gap-2 px-2">
+              <p
+                className={cn(
+                  "flex min-h-touch items-center gap-2 border-default px-2",
+                  corrected.length > 0 && "border-b",
+                )}
+              >
                 <span className={NAME}>{changes.plotSetback}</span>{" "}
                 <span className={NOTE}>{plotSetbackChange}</span>
               </p>
