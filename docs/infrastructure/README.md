@@ -2,7 +2,7 @@
 
 Where SolarLayout ground-mount runs, and how to look after it. The decisions are in [ADR 055](../adr/055-staging-before-terrain-deployed-by-a-person.md), [ADR 056](../adr/056-1-aws-account-1-database-server-web-on-vercel.md) and [ADR 057](../adr/057-aws-resources-from-scripts.md).
 
-**Status, 29 Dec 2026:** staging is made. Its first deployment comes next.
+**Status, 29 Dec 2026:** staging runs.
 
 | Document                        | Use it to                                                        |
 | ------------------------------- | ---------------------------------------------------------------- |

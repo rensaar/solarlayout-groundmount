@@ -2,11 +2,11 @@
 
 What to do, step by step. Replace `staging` with the environment. Set the AWS profile first: `export AWS_PROFILE=journium-dev`.
 
-**Status, 29 Dec 2026:** written before staging exists. A runbook that has been tried for real says when, under its title.
+**Status:** a runbook that has been tried for real says when, under its title.
 
 ## Deploy
 
-_Not tried yet._
+_Done for real on 29 Dec 2026. The checks took 10 minutes, and the rest 9._
 
 1. On GitHub, open **Actions**, **Deploy**, **Run workflow**. Choose the environment and the branch: any branch for Staging, and `main` only for Production ([ADR 059](../adr/059-staging-deploys-from-any-branch.md)).
 2. The job stops when the branch has a migration that `main` does not have. Then it runs every check, builds the image, migrates the database, starts the API and publishes the web app.
