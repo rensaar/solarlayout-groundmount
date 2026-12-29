@@ -2,7 +2,7 @@
 
 Where SolarLayout ground-mount runs, and how to look after it. The decisions are in [ADR 055](../adr/055-staging-before-terrain-deployed-by-a-person.md), [ADR 056](../adr/056-1-aws-account-1-database-server-web-on-vercel.md) and [ADR 057](../adr/057-aws-resources-from-scripts.md).
 
-**Status, 29 Dec 2026:** steps 1 to 6 below are done for staging. The load balancer, the service and the web app are not made yet.
+**Status, 29 Dec 2026:** staging is made. Its first deployment comes next.
 
 | Document                        | Use it to                                                        |
 | ------------------------------- | ---------------------------------------------------------------- |
@@ -42,7 +42,7 @@ flowchart LR
 | API      | `groundmount-api-staging.solarlayout.app`    | `groundmount-api.solarlayout.app`    |
 | Names    | `groundmount-staging-…`                      | `groundmount-production-…`           |
 | Settings | [`staging.env`](../../infra/aws/staging.env) | `production.env`, not written yet    |
-| Made     | Next                                         | When the product is feature complete |
+| Made     | 29 Dec 2026                                  | When the product is feature complete |
 
 Each environment has a Clerk application of its own, with users and keys of its own. Staging uses the production instance of **SolarLayout Groundmount (Staging)**, and never its development instance. Production will use another application, **SolarLayout Groundmount**. Local work uses **SolarLayout Groundmount (local)**.
 
