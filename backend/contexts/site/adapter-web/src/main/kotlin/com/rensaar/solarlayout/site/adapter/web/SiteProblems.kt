@@ -160,8 +160,9 @@ internal fun LandFileLimit.inWords(): String {
 
 private const val SQUARE_METRES_IN_A_HECTARE = 10_000.0
 
-/** The area as a person reads it: "12,450.3 ha". */
-private fun Area.inWords() = "%,.1f ha".format(Locale.ROOT, squareMetres / SQUARE_METRES_IN_A_HECTARE)
+/** The area as a person reads it: "12,450.3 ha", or "10,000 ha" when it is whole. */
+private fun Area.inWords() =
+    "%,.1f".format(Locale.ROOT, squareMetres / SQUARE_METRES_IN_A_HECTARE).removeSuffix(".0") + " ha"
 
 /** The catalog of the problems above. */
 @Configuration(proxyBeanMethods = false)
