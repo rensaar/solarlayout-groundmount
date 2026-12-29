@@ -3632,6 +3632,7 @@ components:
                 type: tree
                 height: { value: 10, unit: m }
                 canopyWidth: { value: 5, unit: m }
+              heightGiven: true
           madeGeometry:
             - place: 11
               drawn: { type: Point, coordinates: [75.001, 25.001] }
@@ -5106,6 +5107,9 @@ components:
         obstacle:
           description: The type and facts of an obstacle, and of one that was removed in this draft, as it was. The mark says whether the obstacle is on the site, and this does not.
           $ref: "#/components/schemas/ObstacleDescription"
+        heightGiven:
+          type: boolean
+          description: Whether a height was given to an obstacle that takes one. A height of 0 means that none was given (A148). Absent for an obstacle that takes no height, and for a shape that is not an obstacle.
         match:
           $ref: "#/components/schemas/Match"
         voltageToCheck:
@@ -5615,6 +5619,9 @@ components:
         height:
           description: The height of a tree, or of a building or another obstacle that is an area. Absent for the others.
           $ref: "./shared.yaml#/components/schemas/Length"
+        heightGiven:
+          type: boolean
+          description: Whether a height was given to an obstacle that takes one. A height of 0 means that none was given (A148). Absent for an obstacle that takes no height.
         canopyWidth:
           description: The canopy width of a tree that is a point. Absent for the others.
           $ref: "./shared.yaml#/components/schemas/Length"

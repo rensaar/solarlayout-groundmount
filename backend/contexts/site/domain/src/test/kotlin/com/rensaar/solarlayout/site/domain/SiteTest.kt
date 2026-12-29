@@ -259,4 +259,13 @@ class SiteTest {
         shouldThrow<IllegalArgumentException> { tree.copy(height = Length(-1.0)) }
         shouldThrow<IllegalArgumentException> { tree.copy(canopyWidth = Length(0.0)) }
     }
+
+    @Test
+    fun `a height of 0 was not given, and an obstacle that takes none says neither (A148)`() {
+        val building = ObstacleFacts(ObstacleType.of(ObstacleKind.BUILDING), Length(0.0))
+
+        building.isHeightGiven shouldBe false
+        building.copy(height = Length(0.5)).isHeightGiven shouldBe true
+        ObstacleFacts(ObstacleType.of(ObstacleKind.CANAL), height = null).isHeightGiven shouldBe null
+    }
 }

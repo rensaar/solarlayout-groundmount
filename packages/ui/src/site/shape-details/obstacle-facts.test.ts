@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SiteShape } from "../site-map";
-import { factsCleared, typesOf } from "./obstacle-facts";
+import { factsCleared, sidesOf, typesOf } from "./obstacle-facts";
 
 // The API's list, made up: no rule of the product is repeated here.
 const shape: SiteShape = {
@@ -9,6 +9,7 @@ const shape: SiteShape = {
   use: "obstacle",
   obstacleType: "road",
   height: 4,
+  heightGiven: true,
   width: 6,
   geometry: { type: "Point", coordinates: [77.6, 15.2] },
   factsTaken: [
@@ -34,13 +35,23 @@ describe("the facts that go with the type", () => {
     expect(cleared("default")).not.toHaveProperty("setback");
   });
 
-  it("leave out one that was never given, such as a height of 0, except a voltage, which was not known", () => {
+  it("leave out one that was never given, such as a height that the API says is not, except a voltage, which was not known", () => {
     expect(
-      factsCleared({ ...shape, height: 0, width: undefined }),
+      factsCleared({ ...shape, heightGiven: false, width: undefined }),
     ).toBeUndefined();
     expect(factsCleared({ ...shape, obstacleType: "canal" })).toEqual({
       voltage: undefined,
     });
+  });
+});
+
+describe("the sides that a setback is on", () => {
+  it("are those of an obstacle drawn as a line, from its width when it has one", () => {
+    const line: SiteShape = { ...shape, length: 90, width: undefined };
+
+    expect(sidesOf(line)).toBe("line");
+    expect(sidesOf({ ...line, width: 6 })).toBe("width");
+    expect(sidesOf({ ...line, length: undefined })).toBeUndefined();
   });
 });
 

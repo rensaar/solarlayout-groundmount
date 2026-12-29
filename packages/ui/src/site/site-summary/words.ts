@@ -14,6 +14,8 @@ export interface SiteRecordWords {
       type: string;
       length: string;
       height: string;
+      /** Under a height that nobody gave. */
+      heightNotGiven: string;
       canopyWidth: string;
       width: string;
       voltage: string;
@@ -23,6 +25,8 @@ export interface SiteRecordWords {
       setback: string;
       /** For a plot with its own: what the site has, {value}. */
       setbackOfSite: string;
+      /** For an obstacle drawn as a line: that it is on both sides, of the line or of its width. */
+      eachSide: Record<"line" | "width", string>;
       current: string;
     };
   };
@@ -57,6 +61,7 @@ export interface SiteSummaryWords extends SiteRecordWords {
     plot: { perimeter: string; holes: Plural; overlaps: string };
     obstacle: {
       height: string;
+      heightNotGiven: string;
       /** The name of a group: "Transmission lines". */
       types: Record<ObstacleType, string>;
     };

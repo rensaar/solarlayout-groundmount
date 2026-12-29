@@ -483,9 +483,11 @@ function ObstacleGroup({
                   <span className="min-w-0 truncate">{obstacle.name}</span>{" "}
                   {obstacle.height === undefined ? null : (
                     <span className="shrink-0 text-sm text-muted tabular-nums">
-                      {fill(site.obstacle.height, {
-                        height: `${String(obstacle.height)} m`,
-                      })}
+                      {obstacle.heightGiven === false
+                        ? site.obstacle.heightNotGiven
+                        : fill(site.obstacle.height, {
+                            height: `${String(obstacle.height)} m`,
+                          })}
                     </span>
                   )}
                 </button>

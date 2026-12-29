@@ -61,6 +61,7 @@ export function draftShapes(
       perimeter: shape.measuredPerimeter?.value,
       length: shape.measuredLength?.value,
       ...obstacleFacts(shape.obstacle),
+      heightGiven: shape.heightGiven,
       voltageToCheck: shape.voltageToCheck,
       assumedVoltage: shape.assumedVoltage && kilovolts(shape.assumedVoltage),
       setback: shape.setback && setbackShown(shape.setback),

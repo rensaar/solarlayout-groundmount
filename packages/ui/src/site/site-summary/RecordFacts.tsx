@@ -18,7 +18,7 @@ export function RecordFacts({
 }) {
   return (
     <DescriptionList size="sm">
-      {recordOf(shape, words).map(({ term, values, numeric }) => (
+      {recordOf(shape, words).map(({ term, values, numeric, note }) => (
         <DescriptionItem key={term}>
           <DescriptionTerm>{term}</DescriptionTerm>
           <DescriptionDetails numeric={numeric}>
@@ -27,6 +27,9 @@ export function RecordFacts({
                 {value}
               </span>
             ))}
+            {note ? (
+              <span className="block text-sm text-muted">{note}</span>
+            ) : null}
           </DescriptionDetails>
         </DescriptionItem>
       ))}

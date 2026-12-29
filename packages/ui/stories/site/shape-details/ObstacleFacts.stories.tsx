@@ -321,7 +321,7 @@ export const VoltageAboveTable = meta.story({
 
 /** Several at once: what they share, "Mixed" where they differ, and 1 change for them all. */
 export const Several = meta.story({
-  args: { shapes: [{ ...PUMP_HOUSE, height: 4 }, NEEM] },
+  args: { shapes: [{ ...PUMP_HOUSE, height: 4, heightGiven: true }, NEEM] },
   play: async ({ args, canvasElement }) => {
     const height = within(canvasElement).getByRole("textbox", {
       name: details.height,

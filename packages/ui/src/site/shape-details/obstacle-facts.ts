@@ -56,8 +56,7 @@ export function factsCleared(shape: SiteShape): ShapeFacts | undefined {
     ...(goes("line-voltage") && { voltage: shape.voltage }),
     ...(goes("line-current") &&
       shape.current !== undefined && { current: shape.current }),
-    // A height of 0 was never given.
-    ...(goes("height") && shape.height && { height: shape.height }),
+    ...(goes("height") && shape.heightGiven && { height: shape.height }),
     ...(goes("canopy-width") &&
       shape.canopyWidth !== undefined && { canopyWidth: shape.canopyWidth }),
     ...(goes("width") && shape.width !== undefined && { width: shape.width }),
@@ -65,6 +64,18 @@ export function factsCleared(shape: SiteShape): ShapeFacts | undefined {
   };
   return Object.keys(cleared).length > 0 ? cleared : undefined;
 }
+
+/**
+ * What a setback is measured from on both sides: an obstacle's line, or the
+ * edges of the width that it was given. Undefined for a point or an area,
+ * which has no sides.
+ */
+export const sidesOf = (shape: SiteShape): "line" | "width" | undefined =>
+  shape.use === "plot" || shape.length === undefined
+    ? undefined
+    : shape.width === undefined
+      ? "line"
+      : "width";
 
 /** The types that every one of the shapes can be: the API's answer. */
 export const typesOf = (shapes: readonly SiteShape[]): ObstacleType[] =>

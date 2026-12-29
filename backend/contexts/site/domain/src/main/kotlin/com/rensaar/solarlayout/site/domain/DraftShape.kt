@@ -97,6 +97,9 @@ data class DraftShape(
     /** What a plot has left when it lost land to a plot that it overlaps. Only a [ReviewedImport] knows. */
     val keptLand: AreaShape? = null,
 ) {
+    /** Whether the obstacle was given a height; null for a shape that takes none. */
+    val isHeightGiven: Boolean? get() = height?.isGivenHeight
+
     /** The shape as it is drawn now, without a repair. */
     val drawn: Shape get() = redrawn ?: uploaded
 
