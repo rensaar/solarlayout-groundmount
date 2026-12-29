@@ -106,8 +106,12 @@ export function ObstacleFacts({
   const cleared = type.value === lastCleared?.to ? lastCleared : undefined;
   /** The own setback that a line had, with the voltage and current it was for. */
   const [ownWas, setOwnWas] = useState<ShapeFacts>();
-  // The API says whether the change took it away.
-  const isOwnGone = ownWas !== undefined && setback?.from === "default";
+  // The API says whether the change took it away. With the old voltage and
+  // current back, an undo elsewhere on the page did it.
+  const isOwnGone =
+    ownWas !== undefined &&
+    setback?.from === "default" &&
+    (only.voltage !== ownWas.voltage || only.current !== ownWas.current);
 
   /** Another voltage or current, which may take the line's own setback away. */
   const changeLine = (next: ShapeFacts) => {

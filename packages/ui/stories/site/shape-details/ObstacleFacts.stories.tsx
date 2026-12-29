@@ -173,6 +173,9 @@ export const TakenAsTyped = meta.story({
   },
 });
 
+/** Stands for the undo in the top bar of the page. */
+const UNDO_ALL = "Undo all";
+
 const OWN = { distance: 20, from: "own", withoutOwn: 13.5 } as const;
 
 /**
@@ -184,24 +187,27 @@ export const SetbackGoesWithTheVoltage = meta.story({
   render: function Api({ shapes: [first], ...args }) {
     const [line, setLine] = useState(first);
     return (
-      <ObstacleFacts
-        {...args}
-        shapes={[line]}
-        onChange={(facts) => {
-          const { setback, ...others } = facts;
-          setLine({
-            ...line,
-            ...others,
-            setback:
-              setback !== undefined
-                ? { ...OWN, distance: setback }
-                : facts.voltage === 132
-                  ? line.setback
-                  : { distance: 17.5, from: "default", withoutOwn: 17.5 },
-          });
-          return args.onChange(facts);
-        }}
-      />
+      <>
+        <ObstacleFacts
+          {...args}
+          shapes={[line]}
+          onChange={(facts) => {
+            const { setback, ...others } = facts;
+            setLine({
+              ...line,
+              ...others,
+              setback:
+                setback !== undefined
+                  ? { ...OWN, distance: setback }
+                  : facts.voltage === 132
+                    ? line.setback
+                    : { distance: 17.5, from: "default", withoutOwn: 17.5 },
+            });
+            return args.onChange(facts);
+          }}
+        />
+        <Button onClick={() => setLine(POWER_LINE)}>{UNDO_ALL}</Button>
+      </>
     );
   },
   play: async ({ args, canvasElement }) => {
@@ -221,6 +227,20 @@ export const SetbackGoesWithTheVoltage = meta.story({
       setback: 20,
     });
     await expect(undo()).not.toBeInTheDocument();
+  },
+});
+
+/** The undo of the page takes the setback away with no other voltage, so no note says so. */
+export const UndoneOnThePage = SetbackGoesWithTheVoltage.extend({
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const voltage = c.getByRole("combobox", { name: details.voltage.label });
+    await userEvent.selectOptions(voltage, "132");
+    await userEvent.click(c.getByRole("button", { name: UNDO_ALL }));
+    await expect(voltage).toHaveValue("not-known");
+    await expect(
+      c.queryByText(fill(details.setbackCleared, { value: "20" })),
+    ).not.toBeInTheDocument();
   },
 });
 
