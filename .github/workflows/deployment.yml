@@ -1,0 +1,278 @@
+name: Deploy
+run-name: Deploy ground-mount to ${{ inputs.environment }}
+
+# A person starts it, and a push never deploys (ADR 055). What it needs is in
+# DEVELOPMENT.md, "Deployment". `type: environment` lists the repository's own
+# environments, so the list cannot differ from what exists.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        type: environment
+
+permissions:
+  contents: read
+
+concurrency:
+  # A deployment that has started always ends: half of one is worse than a wait.
+  group: deployment-${{ inputs.environment }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash # it stops at the first error, also inside a pipe
+
+jobs:
+  # This job runs the packages' own code, so it has no way into AWS.
+  verify:
+    name: Check settings and code
+    # x86, because the PostGIS image of the tests exists for x86 only.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Check the settings
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          REF: ${{ github.ref }}
+          AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+          API_COUNT: ${{ vars.API_COUNT }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          case "$ENVIRONMENT" in
+            Staging | Production) ;;
+            *) echo "::error::Deploy to Staging or Production, not '$ENVIRONMENT'."; exit 1 ;;
+          esac
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::Deploy from main, not $REF."
+            exit 1
+          fi
+          for name in AWS_ACCOUNT_ID API_COUNT VERCEL_ORG_ID VERCEL_PROJECT_ID VERCEL_TOKEN NPM_TOKEN; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is empty. DEVELOPMENT.md, Deployment, says where to set it."
+              exit 1
+            fi
+          done
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # pnpm ignores ${NPM_TOKEN} in a project's .npmrc, so the runner's own
+      # ~/.npmrc names it. The file holds the variable's name, not the token.
+      - name: Install
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          # shellcheck disable=SC2016
+          echo '//npm.pkg.github.com/:_authToken=${NPM_TOKEN}' >> ~/.npmrc
+          pnpm install --frozen-lockfile
+          pnpm --filter web exec playwright install --with-deps chromium
+
+      - run: make verify
+
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write # to sign in to AWS with no stored key
+    env:
+      AWS_REGION: ap-south-1
+      NAME: groundmount-${{ inputs.environment == 'Production' && 'production' || 'staging' }}
+      REPOSITORY: groundmount/backend
+      REGISTRY: ${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.ap-south-1.amazonaws.com
+      APP_URL: https://groundmount.${{ inputs.environment != 'Production' && 'staging.' || '' }}solarlayout.app
+      API_URL: https://api.groundmount.${{ inputs.environment != 'Production' && 'staging.' || '' }}solarlayout.app
+      VERCEL_CLI: vercel@69.10.0
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          # shellcheck disable=SC2016
+          echo '//npm.pkg.github.com/:_authToken=${NPM_TOKEN}' >> ~/.npmrc
+          pnpm install --frozen-lockfile
+
+      # Built before anything changes, so that a web app that does not build
+      # stops the deployment here.
+      - name: Read the web app's settings from Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          npx --yes "$VERCEL_CLI" pull --yes --environment=production --token "$VERCEL_TOKEN"
+          settings=$(npx --yes "$VERCEL_CLI" env ls production --token "$VERCEL_TOKEN" 2>&1)
+          for name in API_BASE_URL NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY CLERK_SECRET_KEY NEXT_PUBLIC_ESRI_API_KEY; do
+            if ! grep -qw "$name" <<< "$settings"; then
+              echo "::error::$name is not set in the Vercel project."
+              exit 1
+            fi
+          done
+      - name: Build the web app
+        run: npx --yes "$VERCEL_CLI" build --target=production
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: ap-south-1
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/${{ env.NAME }}-deploy
+
+      # Staging builds a commit once. Production takes only an image that a
+      # deployment to staging has marked, below.
+      - name: Look for the image
+        id: image
+        env:
+          TAG: ${{ inputs.environment == 'Production' && 'staging-' || '' }}${{ github.sha }}
+        run: |
+          if digest=$(aws ecr describe-images --repository-name "$REPOSITORY" --image-ids "imageTag=$TAG" \
+              --query 'imageDetails[0].imageDigest' --output text 2> error.txt); then
+            echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          elif ! grep -q ImageNotFoundException error.txt; then
+            cat error.txt
+            exit 1
+          elif [ "$NAME" = "groundmount-production" ]; then
+            echo "::error::Commit $GITHUB_SHA has not run on staging. Deploy it to Staging first."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: ${{ !steps.image.outputs.digest }}
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+      - name: Build the image
+        if: ${{ !steps.image.outputs.digest }}
+        run: make image
+      - name: Scan the image
+        if: ${{ !steps.image.outputs.digest }}
+        run: |
+          scan() {
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache aquasec/trivy:0.77.0 \
+              image --quiet --scanners vuln --severity CRITICAL "$@" groundmount/backend:local
+          }
+          {
+            echo "### Critical vulnerabilities without a fix"
+            echo '```'
+            scan --ignore-status fixed --table-mode detailed
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          scan --ignore-unfixed --exit-code 1
+      - name: Store the image
+        id: store
+        if: ${{ !steps.image.outputs.digest }}
+        run: |
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+          docker tag groundmount/backend:local "$REGISTRY/$REPOSITORY:$GITHUB_SHA"
+          docker push "$REGISTRY/$REPOSITORY:$GITHUB_SHA"
+          digest=$(aws ecr describe-images --repository-name "$REPOSITORY" --image-ids "imageTag=$GITHUB_SHA" \
+            --query 'imageDetails[0].imageDigest' --output text)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Migrate the database
+        env:
+          IMAGE: ${{ env.REGISTRY }}/${{ env.REPOSITORY }}@${{ steps.image.outputs.digest || steps.store.outputs.digest }}
+        run: |
+          definition=$(scripts/register-task-definition.sh "$NAME-migrate" "$IMAGE")
+          # The migration runs in the API's network, to reach the database.
+          network=$(aws ecs describe-services --cluster "$NAME" --services "$NAME-api" \
+            --query 'services[0].networkConfiguration' --output json)
+          task=$(aws ecs run-task --cluster "$NAME" --task-definition "$definition" --launch-type FARGATE \
+            --network-configuration "$network" --query 'tasks[0].taskArn' --output text)
+          if [ "$task" = "None" ]; then
+            echo "::error::The migration did not start."
+            exit 1
+          fi
+          aws ecs wait tasks-stopped --cluster "$NAME" --tasks "$task"
+          result=$(aws ecs describe-tasks --cluster "$NAME" --tasks "$task" \
+            --query 'tasks[0].[containers[0].exitCode, stoppedReason]' --output text)
+          echo "$result"
+          if [ "${result%%$'\t'*}" != "0" ]; then
+            aws logs get-log-events --log-group-name "/groundmount/${NAME#groundmount-}/backend" \
+              --log-stream-name "migrate/backend/${task##*/}" --limit 30 --query 'events[].[message]' --output text || true
+            echo "::error::The migration failed, and the API was not changed. Its last log lines are above."
+            exit 1
+          fi
+
+      - name: Deploy the API
+        env:
+          API_COUNT: ${{ vars.API_COUNT }}
+          IMAGE: ${{ env.REGISTRY }}/${{ env.REPOSITORY }}@${{ steps.image.outputs.digest || steps.store.outputs.digest }}
+        run: |
+          definition=$(scripts/register-task-definition.sh "$NAME-api" "$IMAGE")
+          aws ecs update-service --cluster "$NAME" --service "$NAME-api" --task-definition "$definition" \
+            --desired-count "$API_COUNT" --query 'service.serviceName' --output text
+          aws ecs wait services-stable --cluster "$NAME" --services "$NAME-api"
+          # ECS goes back to the previous version when the new one does not start.
+          running=$(aws ecs describe-services --cluster "$NAME" --services "$NAME-api" \
+            --query 'services[0].taskDefinition' --output text)
+          if [ "$running" != "$definition" ]; then
+            echo "::error::The new API did not start, and ECS went back to $running. The database is migrated."
+            exit 1
+          fi
+
+      - name: Deploy the web app
+        id: web
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          url=$(npx --yes "$VERCEL_CLI" deploy --prebuilt --target=production --token "$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Check that both answer
+        run: scripts/check-deployment.sh "$APP_URL" "$API_URL" "$GITHUB_SHA"
+
+      - name: Mark the image for production
+        if: ${{ inputs.environment == 'Staging' }}
+        env:
+          DIGEST: ${{ steps.image.outputs.digest || steps.store.outputs.digest }}
+        run: |
+          marked=$(aws ecr describe-images --repository-name "$REPOSITORY" --image-ids "imageDigest=$DIGEST" \
+            --query 'imageDetails[0].imageTags' --output text)
+          if ! grep -qw "staging-$GITHUB_SHA" <<< "$marked"; then
+            manifest=$(aws ecr batch-get-image --repository-name "$REPOSITORY" --image-ids "imageDigest=$DIGEST" \
+              --query 'images[0].imageManifest' --output text)
+            aws ecr put-image --repository-name "$REPOSITORY" --image-tag "staging-$GITHUB_SHA" \
+              --image-manifest "$manifest" --query 'image.imageId.imageTag' --output text
+          fi
+
+      - name: Summary
+        if: ${{ always() }}
+        env:
+          RESULT: ${{ job.status }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          WEB: ${{ steps.web.outputs.url }}
+          DIGEST: ${{ steps.image.outputs.digest || steps.store.outputs.digest }}
+        run: |
+          {
+            echo "### Deployment to $ENVIRONMENT: $RESULT"
+            echo
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Image: ${DIGEST:-none}"
+            echo "- Web app: $APP_URL (${WEB:-not deployed})"
+            echo "- API: $API_URL"
+          } >> "$GITHUB_STEP_SUMMARY"

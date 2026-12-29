@@ -25,6 +25,10 @@ ENV POSTGRES_SSL_MODE=verify-full \
     POSTGRES_SSL_ROOT_CERT=/etc/ssl/rds.pem \
     SPRING_FLYWAY_ENABLED=false
 
+# The load balancer ends HTTPS and says so in a header. The API believes it from
+# a private address only, and then sends the HSTS header.
+ENV SERVER_FORWARD_HEADERS_STRATEGY=native
+
 USER 65532
 EXPOSE 8080
 # Half of the container's memory is heap: 1 GB of 2 GB (ADR 050). A process
