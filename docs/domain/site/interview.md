@@ -1076,6 +1076,14 @@ In the same test, a building showed a height of 0 m: "I do not know whether 0 me
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | A148 | A height of 0 always means that no height was given, also when the user typed the 0 or took a height away. The domain says whether a height was given. | People need to record that something is flat on the ground, apart from a height that nobody gave. |
 
+### Undo and the ticks that are not saved
+
+In a test on staging, a tester clicked a suggested transmission line on the map only to look at it. The click took its tick away, and Undo then went back to the step Boundary, because it reversed the last saved change. Q78 says that Undo reverses the last change. For a user, the tick was the last one. Lisa decided this on 30 Dec 2026.
+
+| ID   | Assumption                                                                                                                                                                                                                                                                                                                                                                                                            | What would prove it wrong                                                                          |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| A149 | In the steps Boundary and Obstacles, Undo first takes back the ticks of the open screen that are not saved yet, the last one first, and then the saved changes. 1 action is 1 Undo: a click, a group in the list, or an area drawn on the map. Redo brings a tick back until the user ticks something else. A tick is still no draft change (A59): it is saved with Continue, and it is gone when the page is closed. | Users expect Undo to go to the last saved change, or lose ticks by closing the page and miss them. |
+
 ### Plots that overlap
 
 Input: what Arun Patra said to Lisa on 29 Dec 2026, on a voice call and in the chat. A speech recognizer wrote down the voice call. The proposals that he answered, and the measurements in the sample files, are in [issue 183](https://github.com/rensaar/solarlayout-groundmount/issues/183).

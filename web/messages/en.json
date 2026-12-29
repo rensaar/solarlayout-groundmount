@@ -1274,7 +1274,8 @@
           "many": "Continue with # plots"
         },
         "recheck": "Accepting this change checks your obstacles and questions again.",
-        "cleared": "{name} is cleared",
+        "cleared": "{name} is no longer a plot",
+        "ticked": "{name} is now a plot",
         "none": {
           "title": "No boundary found",
           "body": "This file has no closed outline that may be the site boundary. Choose the shapes that make up your land."
@@ -1311,6 +1312,8 @@
       },
       "obstacles": {
         "suggested": {
+          "cleared": "{name} is no longer an obstacle",
+          "ticked": "{name} is an obstacle again",
           "title": "Are these your obstacles?",
           "body": "Their names say what they are. Clear any that are not obstacles.",
           "bodyShort": "Clear any that are not obstacles."

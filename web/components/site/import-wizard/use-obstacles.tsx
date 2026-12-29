@@ -39,10 +39,11 @@ import {
 } from "@/components/site/actions";
 import type { SiteChange } from "@/domain/site";
 import { messages } from "@/lib/messages";
-import { nameOf, type Stage, useChoice, type Wizard, sizeOf } from "./stage";
+import { nameOf, type Stage, type Wizard, sizeOf } from "./stage";
 import { useSweep } from "./use-boundary";
 import { useTicks } from "./use-ticks";
 
+const NONE: readonly string[] = [];
 const words = messages.site;
 const { boundary, obstacles: say, changes, choose } = words.wizard;
 const TYPES = Object.entries(words.shape.type) as [ObstacleType, string][];
@@ -65,7 +66,9 @@ export function useObstacles(w: Wizard): Stage & {
   const [screen, setScreen] = useState<"list" | "mark">();
   /** The user went through the marked obstacles, which come before the suggested ones. */
   const [kept, setKept] = useState(false);
-  const [refused, setRefused] = useState<readonly string[]>([]);
+  // What the user cleared stays cleared when this step is opened again.
+  const refusing = useTicks<string>(NONE, { key: draft.version, stays: true });
+  const { ids: refused, choose: setRefused } = refusing;
   const [editing, setEditing] = useState<string>();
   /** The last step sent the user here, and takes them back. */
   const [isAsked, setAsked] = useState(false);
@@ -74,7 +77,8 @@ export function useObstacles(w: Wizard): Stage & {
     const use = w.byId.get(id)?.use;
     return use !== "plot" && use !== "obstacle";
   };
-  const { selected, choose: tick, done: ticksDone } = useTicks(isFree);
+  const marking = useTicks<string>(NONE, { has: isFree });
+  const { ids: selected, choose: tick, saved: ticksSaved } = marking;
   const choice = (ids: readonly string[]) => tick(ids.filter(isFree));
   const sweep = useSweep(w, selected, choice);
   const inFile = useMemo(
@@ -84,10 +88,10 @@ export function useObstacles(w: Wizard): Stage & {
   const { byHand } = w;
   const count = inFile.length + byHand.length;
   // What was cleared stays so while another obstacle is removed or corrected.
-  const [cleared, setCleared] = useChoice<readonly string[]>(
-    useMemo(() => inFile.map((it) => it.id).join(), [inFile]),
-    [],
-  );
+  const clearing = useTicks<string>(NONE, {
+    key: useMemo(() => inFile.map((it) => it.id).join(), [inFile]),
+  });
+  const { ids: cleared, choose: setCleared, saved: clearedSaved } = clearing;
   const leftOut = draft.droppedObstacles
     ? plural(
         draft.droppedObstacles,
@@ -226,7 +230,7 @@ export function useObstacles(w: Wizard): Stage & {
           mark: "left-out",
         }),
       () => {
-        setCleared([]);
+        clearedSaved(cleared);
         then();
       },
     );
@@ -263,6 +267,7 @@ export function useObstacles(w: Wizard): Stage & {
     return {
       show,
       screen: "obstacle-groups",
+      ticks: clearing.steps,
       focus,
       primary: goOn(() => {
         if (cleared.length === 0) return next();
@@ -344,6 +349,7 @@ export function useObstacles(w: Wizard): Stage & {
     return {
       show,
       screen: "suggested-obstacles",
+      ticks: refusing.steps,
       focus,
       primary: goOn(() => accept(() => w.go())),
       panel: (
@@ -369,9 +375,17 @@ export function useObstacles(w: Wizard): Stage & {
         toggles: true,
         onSelectedIdsChange: ([id]) => {
           if (id === undefined || !byPlace.has(id)) return;
-          setRefused(
-            out.has(id) ? refused.filter((it) => it !== id) : [...refused, id],
+          const goesOut = !out.has(id);
+          const step = setRefused(
+            goesOut ? [...refused, id] : refused.filter((it) => it !== id),
           );
+          if (step)
+            w.say(
+              fill(goesOut ? say.suggested.cleared : say.suggested.ticked, {
+                name: nameOf(w.byId.get(id), id),
+              }),
+              step,
+            );
         },
       },
     };
@@ -431,7 +445,7 @@ export function useObstacles(w: Wizard): Stage & {
                       type,
                     }),
                   (passed) => {
-                    ticksDone(selected);
+                    ticksSaved(selected);
                     w.say(plural(sent - passed, say.marked[type]), "last");
                   },
                 );
@@ -440,6 +454,7 @@ export function useObstacles(w: Wizard): Stage & {
   return {
     show,
     screen: "mark-obstacles",
+    ticks: marking.steps,
     focus,
     primary:
       selected.length > 0 || waiting || w.corrected ? undefined : goOn(next),
