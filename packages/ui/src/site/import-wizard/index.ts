@@ -14,7 +14,7 @@ export {
   type MatchOptions,
 } from "./ChangesStep";
 export { type Choice, ChoiceStep, type ChoiceStepProps } from "./ChoiceStep";
-export type { MadeRepair } from "./GoodToKnow";
+export type { MadeRepair } from "./MoreInformation";
 export { type HandObstacles, LeftOutNote } from "./HandObstacles";
 export { JoinPointsStep, type JoinPointsStepProps } from "./JoinPointsStep";
 export {

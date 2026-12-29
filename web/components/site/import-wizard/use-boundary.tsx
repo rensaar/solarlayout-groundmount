@@ -378,15 +378,13 @@ function ChooseLand({
           shapes={shapes}
           selectedIds={selected}
           onSelectedIdsChange={onSelected}
-          choosing={LAND}
+          noteOf={sizeOf}
           summary={heading}
         />
       )}
     />
   );
 }
-
-const LAND = { noteOf: sizeOf };
 
 /** The shapes in the file that an outline is made of. */
 const placesOf = ({ place, joinedFrom }: SuggestedOutline) =>

@@ -875,125 +875,6 @@
         }
       }
     },
-    "filter": {
-      "all": {
-        "chip": "All",
-        "found": {
-          "one": "# shape",
-          "many": "# shapes"
-        },
-        "empty": "No shapes in this file",
-        "match": "shapes"
-      },
-      "notMarked": {
-        "chip": "Not marked",
-        "found": {
-          "one": "# shape not marked",
-          "many": "# shapes not marked"
-        },
-        "empty": "Every shape is marked",
-        "match": "shapes not marked"
-      },
-      "plots": {
-        "chip": "Plots",
-        "found": {
-          "one": "# plot",
-          "many": "# plots"
-        },
-        "empty": "No plots yet",
-        "match": "plots"
-      },
-      "obstacles": {
-        "chip": "Obstacles",
-        "found": {
-          "one": "# obstacle",
-          "many": "# obstacles"
-        },
-        "empty": "No obstacles yet",
-        "match": "obstacles"
-      },
-      "leftOut": {
-        "chip": "Left out",
-        "found": {
-          "one": "# shape left out",
-          "many": "# shapes left out"
-        },
-        "empty": "Nothing left out",
-        "match": "shapes left out"
-      },
-      "toResolve": {
-        "chip": "To resolve",
-        "found": {
-          "one": "# shape to resolve",
-          "many": "# shapes to resolve"
-        },
-        "empty": "Nothing left to resolve",
-        "match": "shapes to resolve"
-      },
-      "openDefect": {
-        "chip": "Open defects",
-        "found": {
-          "one": "# shape with an open defect",
-          "many": "# shapes with an open defect"
-        },
-        "empty": "No open defects",
-        "match": "shapes with an open defect"
-      },
-      "noType": {
-        "chip": "No type",
-        "found": {
-          "one": "# obstacle without a type",
-          "many": "# obstacles without a type"
-        },
-        "empty": "Every obstacle has a type",
-        "match": "obstacles without a type"
-      },
-      "splitPlot": {
-        "chip": "Split plots",
-        "found": {
-          "one": "# piece of a split plot not marked",
-          "many": "# pieces of split plots not marked"
-        },
-        "empty": "No pieces of split plots left to mark",
-        "match": "pieces of split plots"
-      },
-      "lineToCheck": {
-        "chip": "Lines to check",
-        "found": {
-          "one": "# transmission line to check",
-          "many": "# transmission lines to check"
-        },
-        "empty": "No lines to check",
-        "match": "lines to check"
-      },
-      "joinedPlot": {
-        "chip": "Joined plots",
-        "found": {
-          "one": "# joined plot not accepted",
-          "many": "# joined plots not accepted"
-        },
-        "empty": "No joined plots to check",
-        "match": "joined plots"
-      },
-      "insidePlot": {
-        "chip": "Inside {plot}",
-        "found": {
-          "one": "# shape inside the plot not marked",
-          "many": "# shapes inside the plot not marked"
-        },
-        "empty": "No shapes inside the plot left to mark",
-        "match": "shapes inside the plot"
-      },
-      "unmarkedOutside": {
-        "chip": "Outside the plots",
-        "found": {
-          "one": "# shape outside the plots not marked",
-          "many": "# shapes outside the plots not marked"
-        },
-        "empty": "No shapes outside the plots left to mark",
-        "match": "shapes outside the plots"
-      }
-    },
     "details": {
       "plot": "Plot",
       "obstacle": "Obstacle",
@@ -1075,18 +956,12 @@
       },
       "scale": "{scale}, choose a scale",
       "inView": "{shown} of {total} shapes in view",
-      "show": "Show",
-      "view": {
-        "use": "Use",
-        "changes": "Changes"
-      },
       "change": {
         "added": "{name}, new",
         "removed": "{name}, removed",
         "corrected": "{name}, corrected"
       },
       "inViewFar": "{inView} · zoom in to see labels",
-      "pickCancel": "Cancel",
       "tools": {
         "label": "Map tools",
         "pan": "Pan",
@@ -1276,8 +1151,7 @@
     "list": {
       "label": "{title}, {count}",
       "find": "Find a shape",
-      "filters": "Show shapes",
-      "removeFilter": "Remove filter: {filter}",
+      "empty": "No shapes in this file",
       "selectAll": "Select all {count}",
       "select": "Select {name}",
       "selectFolder": "Select the shapes in {name}",
@@ -1306,25 +1180,10 @@
           }
         },
         "none": {
-          "title": "No {filter} match “{text}”",
+          "title": "No shapes match “{text}”",
           "body": "Try another name, or show all shapes.",
-          "clear": "Clear the search",
-          "showAll": "Show all"
+          "clear": "Clear the search"
         }
-      },
-      "bulk": {
-        "label": "Actions for the selected shapes",
-        "selected": {
-          "one": "# selected",
-          "many": "# selected"
-        },
-        "points": {
-          "one": "# point selected",
-          "many": "# points selected"
-        },
-        "markAs": "Mark as",
-        "join": "Join into a plot",
-        "clear": "Clear selection"
       }
     },
     "outlines": {
@@ -1604,6 +1463,10 @@
           "line-to-check": {
             "one": "# transmission line has a voltage to check",
             "many": "# transmission lines have a voltage to check"
+          },
+          "unmarked": {
+            "one": "Review # other shape in the file",
+            "many": "Review # other shapes in the file"
           }
         },
         "repairs": {
@@ -1648,7 +1511,7 @@
           "removed": "Removed",
           "dropped": "Added by hand and left out",
           "unchanged": "Not changed",
-          "good": "Good to know"
+          "information": "More information"
         },
         "areas": "Now {now}, was {before}",
         "shape": "Shape changed",

@@ -524,7 +524,7 @@ function MarkObstacles({
           shapes={shapes}
           selectedIds={selected}
           onSelectedIdsChange={onSelected}
-          choosing={choosing}
+          {...choosing}
           summary={heading}
         />
       )}

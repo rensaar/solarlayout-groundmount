@@ -11,12 +11,6 @@ import { nameOf, type Wizard } from "./stage";
 const q = messages.site.wizard.question;
 const fixWords = messages.site.review.fix;
 
-/** What the map calls a plot or obstacle as the site has it now. */
-export const revisionLabel = ({ from }: Pick<Wizard, "from">) =>
-  from
-    ? fill(messages.site.wizard.boundary.current, { revision: from.number })
-    : "";
-
 /** 1 answer: what it is called, what it does, and how it looks on the map. */
 export interface Answer extends Choice {
   change: Change;

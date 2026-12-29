@@ -28,36 +28,11 @@ import {
   cn,
   EmptyState,
   Icon,
-  RemoveButton,
   SearchInput,
-  Segment,
-  SegmentedControl,
-  Skeleton,
 } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
 import { fill, plural } from "../../lib/words";
-import type { Readiness } from "./readiness";
-import {
-  type MarkerKind,
-  MapSwatch,
-  type MapSwatchOf,
-  type ShapeUse,
-  type SiteMapPick,
-  type SiteMapView,
-  type SiteShape,
-} from "../site-map";
-import { statusesOf } from "../site-map/map-data";
-import { MARKERS } from "../site-map/map-icons";
-import { ShapeBulkBar } from "./ShapeBulkBar";
-import {
-  buttonOf,
-  FILTER_KEYS,
-  FILTERS,
-  isUseFilter,
-  passes,
-  readinessCount,
-  type ShapeFilter,
-} from "./shape-filter";
+import type { SiteShape } from "../site-map";
 import {
   countByFolder,
   type FolderRow,
@@ -69,53 +44,22 @@ import {
 } from "./shape-rows";
 import type { ShapeListWords } from "./words";
 
-export interface ShapeListProps extends Omit<
-  ComponentPropsWithRef<"section">,
-  "children" | "title"
-> {
+export interface ShapeListProps
+  extends
+    Omit<ComponentPropsWithRef<"section">, "children" | "title">,
+    ShapeChoosing {
   words: ShapeListWords;
   /** Every shape, in the file's order. Keep the same array while it is the same. */
   shapes: readonly SiteShape[];
   selectedIds: readonly string[];
-  /** `many` is true when a checkbox or a range was used: on a phone, call the map's `startSelecting`. */
-  onSelectedIdsChange: (ids: string[], many: boolean) => void;
-  /** Fly the map to a shape: a click on its row, or Enter. */
-  onShow?: (id: string) => void;
-  /** P, O, L and the bulk bar mark these shapes. Leave it out where people only look. */
-  onMark?: (ids: string[], use: ShapeUse) => void;
-  /** Joins the selected points into a plot, in the file's order. */
-  onJoin?: (ids: string[]) => void;
-  /** The fewest points that can be joined, from the API. Without it, joining is not offered. */
-  fewestPointsToJoin?: number;
-  /** What is listed, when a link such as the import summary's can change it. */
-  filter?: ShapeFilter;
-  /** Fetch the shapes behind "to-resolve" or a narrower filter, then pass them as `filteredIds`. */
-  onFilterChange?: (filter: ShapeFilter) => void;
-  /**
-   * The shapes the app's API found for "to-resolve" or a narrower filter, by
-   * id. Leave it out while they load: the list shows placeholder rows.
-   */
-  filteredIds?: readonly string[];
-  /** What the API says about confirming: the counts of To resolve and the narrower filters. */
-  readiness?: Readiness;
-  /** For the "inside-plot" filter: the plot it is about, and the API's count of what is inside. */
-  insidePlot?: { name: string; count: number };
-  /** What the flags say: problems, or in Changes what is new. Default "use". */
-  view?: SiteMapView;
-  /** Choosing a shape as the answer to something, here or on the map. */
-  pick?: SiteMapPick;
-  /**
-   * Choosing several shapes as the answer to something: a click ticks a row,
-   * and the list offers nothing else. Each row has a note below its name, and
-   * the folders start closed.
-   */
-  choosing?: ShapeChoosing;
-  /** What stands above the search, such as the import summary. */
+  onSelectedIdsChange: (ids: string[]) => void;
+  /** What stands above the search, such as the step's heading. */
   summary?: ReactNode;
   /** The list's heading, such as "Shapes". */
   title: string;
 }
 
+/** What the list says of each shape. */
 export interface ShapeChoosing {
   /** A row's note: "31.2 ha". */
   noteOf?: (shape: SiteShape) => string | undefined;
@@ -125,8 +69,6 @@ export interface ShapeChoosing {
   missing?: (shape: SiteShape) => string | undefined;
   /** Opens a settled shape. Undefined for 1 that does not open. */
   onOpen?: (shape: SiteShape) => (() => void) | undefined;
-  /** Lists only these shapes, with their folders open. */
-  only?: (shape: SiteShape) => boolean;
 }
 
 const ROW = Number.parseFloat(component["menu-item-height"]);
@@ -135,53 +77,26 @@ const SPARE = 8;
 /** Before the list has been measured, enough rows for a tall screen. */
 const TALL = 960;
 
-const FLAG: Record<(typeof MARKERS)[MarkerKind]["tone"], string> = {
-  danger: "bg-danger-subtle text-danger",
-  warning: "bg-warning-subtle text-warning",
-  success: "bg-success-subtle text-success",
-  neutral: "bg-muted text-muted",
-};
-
-/** Everything a row flags: its problems, or in Changes what happened to it. */
-function flagsOf(shape: SiteShape, view: SiteMapView): MarkerKind[] {
-  const change = shape.change === "unchanged" ? undefined : shape.change;
-  if (view === "changes") return change ? [change] : [];
-  return [...statusesOf(shape)];
-}
-
-/** As the map draws it: a point obstacle is its type's marker. */
-const swatchOf = ({ use, geometry, obstacleType }: SiteShape): MapSwatchOf =>
-  use === "obstacle" && geometry.type === "Point" && obstacleType
-    ? { obstacle: obstacleType }
-    : { use, form: geometry.type };
-
 const isBox = (event: MouseEvent) =>
   event.target instanceof Element &&
   event.target.closest("[data-part=check]") !== null;
 
 /**
- * Every shape of a draft, in the file's folders: the way in by keyboard and
- * screen reader, and the way to select whole folders. Only the rows in view
- * exist, so thousands cost what a few dozen do. One tab stop: arrow keys move,
- * open and close; Space ticks; Enter selects and shows; P, O and L mark.
+ * Every shape of a draft, in the file's folders, to choose several from: a
+ * click ticks a row or a whole folder, and the folders start closed. It is the
+ * way in by keyboard and screen reader. Only the rows in view exist, so
+ * thousands cost what a few dozen do. One tab stop: arrow keys move, open and
+ * close; Space and Enter tick.
  */
 export function ShapeList({
   words,
   shapes,
   selectedIds,
   onSelectedIdsChange,
-  onShow,
-  onMark,
-  onJoin,
-  fewestPointsToJoin,
-  filter: filterProp,
-  onFilterChange,
-  filteredIds,
-  readiness,
-  insidePlot,
-  view = "use",
-  pick,
-  choosing,
+  noteOf,
+  settledAs,
+  missing,
+  onOpen,
   summary,
   title,
   className,
@@ -194,77 +109,27 @@ export function ShapeList({
   const search = useRef<HTMLInputElement>(null);
 
   const [query, setQuery] = useState("");
-  const [ownFilter, setOwnFilter] = useState<ShapeFilter>("all");
-  const filter = filterProp ?? ownFilter;
-  const setFilter = (next: ShapeFilter) => {
-    setOwnFilter(next);
-    onFilterChange?.(next);
-  };
   const [closed, setClosed] = useState<ReadonlySet<string>>(
-    () => new Set(choosing ? countByFolder(shapes).keys() : []),
+    () => new Set(countByFolder(shapes).keys()),
   );
   const [visited, setVisited] = useState<string>();
   const anchor = useRef<string>(undefined);
-  /** A single shape shows its tick only when ticking is how it was chosen. */
-  const [ticking, setTicking] = useState(false);
-
-  const { list, shape: shapeWords } = words;
+  const { list } = words;
   const q = query.trim().toLowerCase();
-  const only = choosing?.only;
-  const narrowed = q !== "" || filter !== "all" || only !== undefined;
-  // The app's API knows which shapes are behind a blocker or a notice.
-  const theirs = !isUseFilter(filter);
-  const loading = theirs && filteredIds === undefined;
-  const found = useMemo(() => new Set(filteredIds), [filteredIds]);
-  const shown = useMemo(
-    () =>
-      narrowed
-        ? shapes.filter(
-            (shape) =>
-              (isUseFilter(filter)
-                ? passes(shape, filter)
-                : found.has(shape.id)) &&
-              (only?.(shape) ?? true) &&
-              shape.name.toLowerCase().includes(q),
-          )
-        : shapes,
-    [shapes, filter, found, only, q, narrowed],
-  );
-  // Rows that have loaded win over the count the summary gave.
-  const listed = useMemo(
-    () =>
-      theirs && !loading
-        ? shapes.filter((shape) => found.has(shape.id)).length
-        : undefined,
-    [shapes, found, theirs, loading],
-  );
-  const counts = useMemo(
-    () =>
-      FILTERS.map((value) =>
-        value === "to-resolve"
-          ? filter === "to-resolve" && listed !== undefined
-            ? listed
-            : readinessCount(readiness, value)
-          : shapes.filter((shape) => passes(shape, value)).length,
-      ),
-    [shapes, readiness, filter, listed],
-  );
-  const narrow = theirs && filter !== "to-resolve" ? filter : undefined;
-  const narrowCount = narrow
-    ? (listed ??
-      (narrow === "inside-plot"
-        ? insidePlot?.count
-        : readinessCount(readiness, narrow)) ??
-      0)
-    : 0;
-  const totals = useMemo(() => countByFolder(shapes), [shapes]);
-  const top = useMemo(() => treeOf(shown), [shown]);
   // A search opens every folder it finds something in.
   const searching = q !== "";
-  const opened = searching || only !== undefined;
+  const shown = useMemo(
+    () =>
+      q === ""
+        ? shapes
+        : shapes.filter((shape) => shape.name.toLowerCase().includes(q)),
+    [shapes, q],
+  );
+  const totals = useMemo(() => countByFolder(shapes), [shapes]);
+  const top = useMemo(() => treeOf(shown), [shown]);
   const rows = useMemo(
-    () => rowsOf(top, (key) => opened || !closed.has(key)),
-    [top, closed, opened],
+    () => rowsOf(top, (key) => searching || !closed.has(key)),
+    [top, closed, searching],
   );
   const places = useMemo(
     () => new Map(rows.map((row, i) => [row.key, i])),
@@ -272,18 +137,9 @@ export function ShapeList({
   );
 
   const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
-  const chosen = useMemo(
-    () => shapes.filter((shape) => selected.has(shape.id)),
-    [shapes, selected],
-  );
-  const ticks =
-    choosing !== undefined ||
-    selectedIds.length > 1 ||
-    (ticking && selectedIds.length === 1);
-  const settled = (shape: SiteShape) => choosing?.settledAs?.(shape);
   const picked = useMemo(
-    () => countByFolder(ticks ? shown.filter((s) => selected.has(s.id)) : []),
-    [shown, selected, ticks],
+    () => countByFolder(shown.filter((s) => selected.has(s.id))),
+    [shown, selected],
   );
 
   const nothing = rows.length === 0;
@@ -405,33 +261,30 @@ export function ShapeList({
   const fixed = useMemo(
     () =>
       new Set(
-        choosing?.settledAs
-          ? shapes.filter((s) => choosing.settledAs?.(s)).map((s) => s.id)
-          : [],
+        settledAs ? shapes.filter((s) => settledAs(s)).map((s) => s.id) : [],
       ),
-    [shapes, choosing],
+    [shapes, settledAs],
   );
   const free = (id: string) => !fixed.has(id);
   /** How many of a folder's shapes can be ticked: it is full without the settled ones. */
   const room = (ids: readonly string[]) =>
     fixed.size === 0 ? ids.length : ids.filter(free).length;
-  const select = (chosenIds: Iterable<string>, many: boolean) => {
+  const select = (chosenIds: Iterable<string>) => {
     const ids = [...chosenIds].filter(free);
-    setTicking(many);
     setMine(ids.at(-1));
-    onSelectedIdsChange(ids, many);
+    onSelectedIdsChange(ids);
   };
   /** Ticks one row, or a folder's every shape that the list shows. */
   const tick = (row: ListRow) => {
     const ids = (row.kind === "shape" ? [row.shape.id] : row.ids).filter(free);
     if (ids.length === 0) return;
     const next = new Set(selected);
-    const off = ids.every((id) => next.has(id)) && (ticks || ids.length > 1);
+    const off = ids.every((id) => next.has(id));
     for (const id of ids)
       if (off) next.delete(id);
       else next.add(id);
     anchor.current = row.key;
-    select(next, true);
+    select(next);
   };
   /** Adds every shape between the last one used and this one. */
   const extend = (row: ListRow) => {
@@ -444,10 +297,10 @@ export function ShapeList({
       Math.max(start, end) + 1,
     ))
       if (between.kind === "shape") next.add(between.shape.id);
-    select(next, true);
+    select(next);
   };
   const toggle = (key: string) => {
-    if (opened) return;
+    if (searching) return;
     const next = new Set(closed);
     if (!next.delete(key)) next.add(key);
     setClosed(next);
@@ -457,35 +310,16 @@ export function ShapeList({
       toggle(row.key);
       return;
     }
-    const { shape } = row;
-    if (choosing) {
-      const openIt = settled(shape) && choosing.onOpen?.(shape);
-      if (openIt) openIt();
-      else tick(row);
-      return;
-    }
-    if (pick) {
-      if (pick.canPick?.(shape) ?? true) pick.onPick(shape.id);
-      return;
-    }
-    anchor.current = row.key;
-    select([shape.id], false);
-    onShow?.(shape.id);
-  };
-  const mark = (row: ListRow, use: ShapeUse) => {
-    if (!onMark || pick) return false;
-    const ids = row.kind === "shape" ? [row.shape.id] : row.ids;
-    // A row outside the selection is marked alone.
-    onMark(ids.some((id) => selected.has(id)) ? [...selectedIds] : ids, use);
-    return true;
+    const openIt = settledAs?.(row.shape) && onOpen?.(row.shape);
+    if (openIt) openIt();
+    else tick(row);
   };
 
   function handleClick(event: MouseEvent<HTMLElement>, row: ListRow) {
     setVisited(row.key);
     // A click on the checkbox leaves the keyboard on its row.
     event.currentTarget.focus({ preventScroll: true });
-    if (pick) open(row);
-    else if (event.shiftKey) extend(row);
+    if (event.shiftKey) extend(row);
     else if (isBox(event) || event.metaKey || event.ctrlKey) tick(row);
     else open(row);
   }
@@ -494,11 +328,8 @@ export function ShapeList({
     const at = places.get(row.key) ?? 0;
     const act = () => {
       if (event.metaKey || event.ctrlKey) {
-        if (event.key.toLowerCase() !== "a" || pick) return false;
-        select(
-          shown.map((shape) => shape.id),
-          true,
-        );
+        if (event.key.toLowerCase() !== "a") return false;
+        select(shown.map((shape) => shape.id));
         return true;
       }
       if (event.altKey) return false;
@@ -514,7 +345,7 @@ export function ShapeList({
           else if (row.kind === "folder") goTo(rows[at + 1]?.key);
           return true;
         case "ArrowLeft":
-          if (row.kind === "folder" && row.open && !opened) toggle(row.key);
+          if (row.kind === "folder" && row.open && !searching) toggle(row.key);
           else goTo(row.parent);
           return true;
         case "Home":
@@ -527,21 +358,7 @@ export function ShapeList({
           open(row);
           return true;
         case " ":
-          if (pick) open(row);
-          else tick(row);
-          return true;
-        case "p":
-        case "P":
-          return mark(row, "plot");
-        case "o":
-        case "O":
-          return mark(row, "obstacle");
-        case "l":
-        case "L":
-          return mark(row, "left-out");
-        case "Escape":
-          if (!pick) return false;
-          pick.onCancel();
+          tick(row);
           return true;
         default:
           return false;
@@ -556,16 +373,10 @@ export function ShapeList({
     ? "point"
     : "shape";
   const starts = shown.every((s) => s.name.toLowerCase().startsWith(q));
-  const named = words.filter[FILTER_KEYS[filter]];
-  const chip = fill(named.chip, { plot: insidePlot?.name ?? "" });
-  const said = searching
-    ? fill(
-        plural(shown.length, list.search[starts ? "starts" : "holds"][kind]),
-        {
-          text: query.trim(),
-        },
-      )
-    : plural(shown.length, named.found);
+  const said = fill(
+    plural(shown.length, list.search[starts ? "starts" : "holds"][kind]),
+    { text: query.trim() },
+  );
 
   return (
     <section
@@ -576,16 +387,9 @@ export function ShapeList({
       )}
       {...props}
     >
-      <div
-        className={cn(
-          "flex min-h-control-xl shrink-0 items-center gap-2 border-b border-default pr-2 pl-4 @max-tablet/review:sr-only",
-          choosing && "sr-only",
-        )}
-      >
-        <h2 id={titleId} className="flex-1 font-semibold text-strong">
-          {title}
-        </h2>
-      </div>
+      <h2 id={titleId} className="sr-only">
+        {title}
+      </h2>
       <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto">
         {summary}
         <div ref={tools} className="sticky top-0 z-1 bg-surface">
@@ -601,138 +405,48 @@ export function ShapeList({
               }}
             />
           </div>
-          {choosing ? null : (
-            <div className="scrollbar-none overflow-x-auto px-2 pt-2">
-              <SegmentedControl
-                label={list.filters}
-                hideLabel
-                value={buttonOf(filter)}
-                onValueChange={(next) => {
-                  setFilter(next as ShapeFilter);
-                }}
-                className="w-max"
-              >
-                {FILTERS.map((value, i) => {
-                  const count = counts[i];
-                  return (
-                    <Segment
-                      key={value}
-                      value={value}
-                      // The kind a link chose gives way to all of them.
-                      onClick={() => {
-                        if (value !== filter) setFilter(value);
-                      }}
-                    >
-                      {words.filter[FILTER_KEYS[value]].chip}
-                      {count === undefined ? null : (
-                        <>
-                          {" "}
-                          <span className="text-muted tabular-nums">
-                            {formatCount(count)}
-                          </span>
-                        </>
-                      )}
-                    </Segment>
-                  );
-                })}
-              </SegmentedControl>
-            </div>
-          )}
-          {narrow && !searching ? (
-            <div className="flex flex-wrap items-center gap-2 px-3 pt-2">
-              <span className="inline-flex h-control-sm max-w-full items-center gap-1 overflow-clip rounded-full bg-surface-raised pl-3 text-sm text-default shadow-button-secondary">
-                <span className="truncate">{chip}</span>
-                <RemoveButton
-                  aria-label={fill(list.removeFilter, { filter: chip })}
-                  onClick={() => {
-                    setFilter(buttonOf(filter));
-                  }}
-                  className="mr-1 focus-visible:focus-inside"
-                />
-              </span>
-              <span role="status" className="basis-full text-sm text-muted">
-                {plural(narrowCount, named.found)}
-              </span>
-            </div>
-          ) : null}
-          {(searching || filter !== "all") &&
-          !narrow &&
-          !loading &&
-          shown.length > 0 ? (
+          {searching && shown.length > 0 ? (
             <div className="flex items-center gap-2 px-3 pt-2 text-sm text-muted">
               <span role="status" className="min-w-0 flex-1">
                 {said}
               </span>
-              {pick ? null : (
-                <Button
-                  variant="link"
-                  size="sm"
-                  onClick={() => {
-                    select(
-                      shown.map((shape) => shape.id),
-                      true,
-                    );
-                  }}
-                >
-                  {fill(list.selectAll, { count: formatCount(shown.length) })}
-                </Button>
-              )}
+              <Button
+                variant="link"
+                size="sm"
+                onClick={() => {
+                  select(shown.map((shape) => shape.id));
+                }}
+              >
+                {fill(list.selectAll, { count: formatCount(shown.length) })}
+              </Button>
             </div>
           ) : null}
         </div>
-        {loading ? (
-          <div
-            role="group"
-            aria-busy="true"
-            aria-label={chip}
-            className="grid gap-1 px-4 pt-2 pb-2"
-          >
-            {Array.from({ length: 6 }, (_, i) => (
-              <Skeleton key={i} className="h-menu-item-height" />
-            ))}
-          </div>
-        ) : nothing ? (
+        {nothing ? (
           searching ? (
             <EmptyState
               icon={Search}
               title={
                 <span role="status">
-                  {fill(list.search.none.title, {
-                    filter: named.match,
-                    text: query.trim(),
-                  })}
+                  {fill(list.search.none.title, { text: query.trim() })}
                 </span>
               }
               description={list.search.none.body}
               action={
-                <>
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      setQuery("");
-                      search.current?.focus();
-                    }}
-                  >
-                    {list.search.none.clear}
-                  </Button>
-                  {choosing ? null : (
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        setQuery("");
-                        setFilter("all");
-                        search.current?.focus();
-                      }}
-                    >
-                      {list.search.none.showAll}
-                    </Button>
-                  )}
-                </>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setQuery("");
+                    search.current?.focus();
+                  }}
+                >
+                  {list.search.none.clear}
+                </Button>
               }
             />
           ) : (
             <p role="status" className="px-4 py-2 text-sm text-muted">
-              {named.empty}
+              {list.empty}
             </p>
           )
         ) : (
@@ -778,8 +492,7 @@ export function ShapeList({
                       } as CSSProperties
                     }
                     className={cn(
-                      "absolute inset-x-0 isolate flex h-menu-item-height cursor-default items-center gap-2 rounded-xs pr-1 pl-depth select-none focus-visible:focus-inside pointer-coarse:h-touch pointer-coarse:gap-3 pointer-coarse:pr-0",
-                      choosing && "h-touch",
+                      "absolute inset-x-0 isolate flex h-touch cursor-default items-center gap-2 rounded-xs pr-1 pl-depth select-none focus-visible:focus-inside pointer-coarse:gap-3 pointer-coarse:pr-0",
                       row.kind === "shape" && selected.has(row.shape.id)
                         ? "bg-brand-subtle text-strong"
                         : "hover:bg-state-hover",
@@ -793,71 +506,23 @@ export function ShapeList({
           </div>
         )}
       </div>
-      {onMark && !pick && chosen.length > 1 ? (
-        // In a phone's sheet the bar is on the map instead.
-        <div className="p-2 @max-tablet/review:hidden">
-          <ShapeBulkBar
-            words={words}
-            shapes={chosen}
-            onMark={(use) => {
-              onMark([...selectedIds], use);
-            }}
-            onJoin={
-              onJoin
-                ? () => {
-                    onJoin(chosen.map((shape) => shape.id));
-                  }
-                : undefined
-            }
-            fewestPointsToJoin={fewestPointsToJoin}
-            onClear={() => {
-              select([], false);
-            }}
-          />
-        </div>
-      ) : null}
     </section>
   );
-
-  /**
-   * The pick tag without the shape's name: the map's tag needs the name, and
-   * the row shows it already ("Plot 2 · 91%" is "91%" here).
-   */
-  function rowTag(shape: SiteShape) {
-    const tag = pick?.tagOf?.(shape) ?? "";
-    return tag.startsWith(shape.name)
-      ? tag.slice(shape.name.length).replace(/^[\s·]+/, "")
-      : tag;
-  }
 
   function stateOf(row: ListRow) {
     if (row.kind === "shape")
       return {
         // A row's name starts with the words on it.
-        "aria-label": (pick
-          ? [
-              [row.shape.name, rowTag(row.shape)].filter(Boolean).join(" "),
-              shapeWords.use[row.shape.use],
-            ]
-          : choosing
-            ? [
-                row.shape.name,
-                settled(row.shape) ?? choosing.noteOf?.(row.shape),
-                settled(row.shape) && choosing.missing?.(row.shape),
-              ].filter(Boolean)
-            : [
-                row.shape.name,
-                shapeWords.use[row.shape.use],
-                ...flagsOf(row.shape, view).map(
-                  (kind) => shapeWords.flag[kind],
-                ),
-              ]
-        ).join(", "),
+        "aria-label": [
+          row.shape.name,
+          settledAs?.(row.shape) ?? noteOf?.(row.shape),
+          settledAs?.(row.shape) && missing?.(row.shape),
+        ]
+          .filter(Boolean)
+          .join(", "),
         "aria-selected": selected.has(row.shape.id),
         "aria-disabled":
-          pick?.canPick?.(row.shape) === false ||
-          (settled(row.shape) !== undefined &&
-            !choosing?.onOpen?.(row.shape)) ||
+          (settledAs?.(row.shape) !== undefined && !onOpen?.(row.shape)) ||
           undefined,
       };
     const on = picked.get(row.key) ?? 0;
@@ -865,13 +530,8 @@ export function ShapeList({
     return {
       "aria-label": fill(list.label, { title: row.name, count: amountIn(row) }),
       "aria-expanded": row.open,
-      "aria-checked": pick
-        ? undefined
-        : on === 0
-          ? false
-          : on === most
-            ? true
-            : ("mixed" as const),
+      "aria-checked":
+        on === 0 ? false : on === most ? true : ("mixed" as const),
     };
   }
 
@@ -906,13 +566,11 @@ export function ShapeList({
             className={cn("transition-transform", !row.open && "-rotate-90")}
           />
         </span>
-        {pick ? null : (
-          <RowCheckbox
-            label={fill(list.selectFolder, { name: row.name })}
-            checked={on > 0 && on === most}
-            indeterminate={on > 0 && on < most}
-          />
-        )}
+        <RowCheckbox
+          label={fill(list.selectFolder, { name: row.name })}
+          checked={on > 0 && on === most}
+          indeterminate={on > 0 && on < most}
+        />
         <Icon icon={row.open ? FolderOpen : Folder} />
         <span className="min-w-0 flex-1 truncate font-semibold text-strong">
           {row.name}
@@ -922,10 +580,10 @@ export function ShapeList({
     );
   }
 
-  function choiceContent(shape: SiteShape, choice: ShapeChoosing) {
-    const is = settled(shape);
-    const lacks = is === undefined ? undefined : choice.missing?.(shape);
-    const note = is === undefined ? choice.noteOf?.(shape) : undefined;
+  function shapeContent({ shape }: ShapeRow) {
+    const is = settledAs?.(shape);
+    const lacks = is === undefined ? undefined : missing?.(shape);
+    const note = is === undefined ? noteOf?.(shape) : undefined;
     return (
       <>
         <span className="size-icon-md shrink-0" />
@@ -955,46 +613,9 @@ export function ShapeList({
         {is === undefined || lacks ? null : (
           <span className="shrink-0 pr-1 text-xs text-muted">{is}</span>
         )}
-        {is !== undefined && choice.onOpen?.(shape) ? (
+        {is !== undefined && onOpen?.(shape) ? (
           <Icon icon={ChevronRight} className="shrink-0 text-muted" />
         ) : null}
-      </>
-    );
-  }
-
-  function shapeContent({ shape }: ShapeRow) {
-    if (choosing) return choiceContent(shape, choosing);
-    return (
-      <>
-        <span className="size-icon-md shrink-0" />
-        {pick ? null : (
-          <RowCheckbox
-            label={fill(list.select, { name: shape.name })}
-            checked={ticks && selected.has(shape.id)}
-          />
-        )}
-        <MapSwatch size="sm" of={swatchOf(shape)} />
-        <span className="min-w-0 flex-1 truncate">{shape.name}</span>{" "}
-        {pick ? (
-          <span className="text-xs text-muted tabular-nums">
-            {rowTag(shape)}
-          </span>
-        ) : (
-          <span className="inline-flex shrink-0 gap-1">
-            {flagsOf(shape, view).map((kind) => (
-              <span
-                key={kind}
-                title={shapeWords.flag[kind]}
-                className={cn(
-                  "inline-grid size-icon-lg place-items-center rounded-full",
-                  FLAG[MARKERS[kind].tone],
-                )}
-              >
-                <Icon icon={MARKERS[kind].icon} size="sm" />
-              </span>
-            ))}
-          </span>
-        )}
       </>
     );
   }

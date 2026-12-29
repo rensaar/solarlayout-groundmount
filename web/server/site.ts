@@ -52,16 +52,8 @@ export async function getChangeInProgress(projectId: string) {
   return queries.changeInProgress(await site(), projectId);
 }
 
-export async function getRevisions(siteId: string) {
-  return queries.revisions(await site(), siteId);
-}
-
 export async function getRevision(siteId: string, number: number) {
   return queries.revision(await site(), siteId, number);
-}
-
-export async function getPreview(siteId: string, number: number) {
-  return queries.preview(await site(), siteId, number);
 }
 
 export async function getOriginalFile(siteId: string, number: number) {

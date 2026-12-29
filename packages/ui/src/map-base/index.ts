@@ -29,7 +29,6 @@ export {
   MapMessage,
   type MapMessageAction,
   type MapMessageProps,
-  MapStatus,
 } from "./MapNotices";
 export { MapStep, type MapStepMessage } from "./MapStep";
 export { FitButton, MapZoom, type MapZoomProps } from "./MapZoom";

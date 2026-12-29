@@ -384,7 +384,10 @@ function untypedDraft(
     };
   else if (asked !== "GET ") return undefined;
   const count = facts.shapes.length - given.size;
-  const ready = readyExample as { progress: object };
+  const ready = readyExample as {
+    progress: object;
+    readiness: { notices: object[] };
+  };
   return {
     ...ready,
     progress: { ...ready.progress, readyToConfirm: count === 0 },
@@ -392,8 +395,8 @@ function untypedDraft(
     projectId: draft.replace("simp_", "prj_"),
     linesToCheck: [],
     readiness: {
+      ...ready.readiness,
       blockers: count > 0 ? [{ kind: "no-type", count }] : [],
-      notices: [],
     },
   };
 }

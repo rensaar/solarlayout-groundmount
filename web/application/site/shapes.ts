@@ -7,9 +7,7 @@ import type {
   ShapeGeometry,
   SiteChange,
 } from "@/domain/site";
-import type { CurrentLand } from "./view";
-
-const VOLTS_IN_A_KILOVOLT = 1000;
+import { type CurrentLand, obstacleFacts } from "./view";
 
 /**
  * A draft's shapes as the map and the list show them: each with its facts,
@@ -28,21 +26,26 @@ export function draftShapes(
     if (made) drawn.set(place, made);
   }
   const names = new Map(facts.shapes.map((it) => [it.place, it.name ?? ""]));
-  return facts.shapes.flatMap((shape) => {
-    const { place, obstacle } = shape;
-    const outline = drawn.get(place);
-    if (outline === undefined) return [];
-    const shared = overlaps
-      .filter((it) => it.places.includes(place))
-      .flatMap((it) =>
-        it.places
+  const shared = new Map<
+    number,
+    NonNullable<SiteShape["overlaps"]>[number][]
+  >();
+  for (const { places, area } of overlaps)
+    for (const place of places)
+      shared.set(place, [
+        ...(shared.get(place) ?? []),
+        ...places
           .filter((other) => other !== place)
           .map((other) => ({
             id: String(other),
             name: names.get(other) ?? "",
-            area: it.area.value,
+            area: area.value,
           })),
-      );
+      ]);
+  return facts.shapes.flatMap((shape) => {
+    const { place } = shape;
+    const outline = drawn.get(place);
+    if (outline === undefined) return [];
     return {
       id: String(place),
       name: shape.name ?? "",
@@ -52,22 +55,12 @@ export function draftShapes(
       area: shape.measuredArea?.value,
       perimeter: shape.measuredPerimeter?.value,
       length: shape.measuredLength?.value,
-      areaInFile: shape.areaInFile,
-      obstacleType: obstacle?.type,
-      height: obstacle?.height?.value,
-      canopyWidth: obstacle?.canopyWidth?.value,
-      width: obstacle?.width?.value,
-      voltage:
-        obstacle?.lineVoltage === undefined
-          ? undefined
-          : obstacle.lineVoltage.value / VOLTS_IN_A_KILOVOLT,
-      current:
-        obstacle?.lineCurrent === "dc" ? "DC" : obstacle?.lineCurrent && "AC",
+      ...obstacleFacts(shape.obstacle),
       voltageToCheck: shape.voltageToCheck,
       factsTaken: shape.factsTaken,
       redrawable: shape.redrawable,
       joinable: shape.joinable,
-      overlaps: shared.length > 0 ? shared : undefined,
+      overlaps: shared.get(place),
       statuses: statusesOf(shape),
       defect: locationOf(shape),
       joinedFrom:
@@ -122,13 +115,6 @@ function shown(geometry: Geometry): SiteShape["geometry"] {
 
 /** The map's id for a plot or obstacle that confirming removes. */
 export const removedId = (id: string) => `removed-${id}`;
-
-/** The map ids of the plots and obstacles that confirming removes, from the API's changes. */
-export function removedIds(changes: readonly SiteChange[]): string[] {
-  return changes.flatMap((it) =>
-    it.kind === "removed" && it.id !== undefined ? [removedId(it.id)] : [],
-  );
-}
 
 /**
  * The shapes as the map's Changes view draws them, from what confirming the

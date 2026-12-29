@@ -30,23 +30,6 @@ export interface SiteMapOutline {
   look?: "chosen" | "cleared" | "current";
 }
 
-/** Choosing one shape on the map, as the answer to something. */
-export interface SiteMapPick {
-  /** "Choose the shape that replaces Plot 2". */
-  prompt: string;
-  /** What is being replaced, drawn dash-dot, with its name: "Plot 2 now". */
-  current?: { geometry: ShapeGeometry; label: string };
-  /**
-   * What the pointed-at shape's tag says. Default its name. ShapeList shows
-   * it without the name the tag starts with, since its row has the name.
-   */
-  tagOf?: (shape: SiteShape) => string;
-  /** False for a shape that can't be chosen. Its tag says why. */
-  canPick?: (shape: SiteShape) => boolean;
-  onPick: (id: string) => void;
-  onCancel: () => void;
-}
-
 export interface Buildable {
   areas: readonly ShapeGeometry[];
   /** The whole area, for the legend: "41.8 ha". */
@@ -99,11 +82,10 @@ const ordered = (points: readonly SiteShape[]): OverlayFeature[] =>
 export interface OverlayOptions {
   shapes: ReadonlyMap<string, SiteShape>;
   selected: readonly SiteShape[];
-  /** The shape reached with the keyboard, or pointed at while picking. */
+  /** The shape reached with the keyboard. */
   named?: SiteShape;
   preview?: SiteMapPreview;
   outlines?: readonly SiteMapOutline[];
-  pick?: SiteMapPick;
   buildable?: Buildable;
 }
 
@@ -128,7 +110,6 @@ export function overlayOf({
   named,
   preview,
   outlines = [],
-  pick,
   buildable,
 }: OverlayOptions): OverlayFeature[] {
   const list: OverlayFeature[] = [];
@@ -174,14 +155,6 @@ export function overlayOf({
     }
   }
 
-  if (pick?.current) {
-    add("previous", pick.current.geometry);
-    add("note", point(lowest(pick.current.geometry)), {
-      text: pick.current.label,
-      place: "below",
-    });
-  }
-
   // Points are joined in the file's order, so they show it.
   if (selected.length > 1 && selected.every((s) => s.geometry.type === "Point"))
     list.push(...ordered(selected));
@@ -199,10 +172,7 @@ export function overlayOf({
   const tagged = taggedOf({ selected, named, preview });
   if (tagged)
     add("tag", point(anchorOf(tagged.geometry)), {
-      text:
-        pick && tagged === named && pick.tagOf
-          ? pick.tagOf(tagged)
-          : (tagged.label ?? tagged.name),
+      text: tagged.label ?? tagged.name,
       below: tagged.use === "obstacle" || tagged.geometry.type !== "Polygon",
     });
   return list;

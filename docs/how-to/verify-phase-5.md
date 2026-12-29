@@ -43,7 +43,7 @@ Clear the box. **Continue** is off, as a site has at least 1 plot. Tick it again
 
 To keep each parcel as a plot of its own, press **Choose manually** and tick the folder **Budharmora Land**: its 8 parcels and their 8 label points. Press **Accept 16 as plots**. The parcels are plots, and the points stay other shapes, as a point has no area.
 
-Press **Continue**. The last step, **Check your site**, shows the total area, 24.4 ha, and each group closed with its count: **Added**, 8, and **Good to know**, 1. Press **Save**. The project page opens and says **The site is ready**, saved as revision 1. Press **Open site**.
+Press **Continue**. The last step, **Check your site**, shows the total area, 24.4 ha, and each group closed with its count: **Added**, 8, and **More information**, 1. Press **Save**. The project page opens and says **The site is ready**, saved as revision 1. Press **Open site**.
 
 | Value                  | Shown                                        |
 | ---------------------- | -------------------------------------------- |
@@ -68,7 +68,7 @@ docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "sel
 
 In a new project, import `synthetic-open-boundary.kml`: 2 lines, **Plot with a gap of 40 m** and **Plot with a gap of 150 m**. The review says **No boundary found**, as neither line is closed. Press **Choose manually**, tick both lines and press **Accept 2 as plots**.
 
-The review says **Fix this area first**: the ends of the second line are 150 m apart, and only a gap of up to 100 m is closed for you. The choices are **Close it with a straight line**, 150 m, and **Leave Plot with a gap of 150 m out**. Press **Close the gap**, then **Continue**. The last step shows 24.0 ha and **Added**, 2. **Good to know** says **1 repair was made for you**, the gap of 40 m, with its **Undo**.
+The review says **Fix this area first**: the ends of the second line are 150 m apart, and only a gap of up to 100 m is closed for you. The choices are **Close it with a straight line**, 150 m, and **Leave Plot with a gap of 150 m out**. Press **Close the gap**, then **Continue**. The last step shows 24.0 ha and **Added**, 2. **More information** says **1 repair was made for you**, the gap of 40 m, with its **Undo**.
 
 ## 9. A boundary that crosses itself
 
@@ -88,7 +88,7 @@ On the project page, open **Change site**, press **Replace with a new file** and
 
 - **Corrected**, 2: **Plot 2**, **Now 11.2 ha, was 12.0 ha**, and **TL**, **Shape changed**. The file moves TL about 5 m east. Press **Plot 2**: the map shows its old and its new outline, and **Matched with** names its shape in the file, or **None**.
 - **Not changed**, 1: **Plot 1**.
-- **Good to know**, 1: **TL · Voltage not known**.
+- **More information**, 1: **TL · Voltage not known**.
 
 Set **Matched with** for **Plot 2** to **None**. The plot goes to **Removed** and its shape to **Added**. Press **Undo**: Plot 2 is corrected again. Then press **Save**. The project page opens and says **The site is now at revision 2**.
 

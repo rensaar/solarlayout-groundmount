@@ -8,9 +8,6 @@ export interface SiteMapWords {
     label: Plural & { selected: string };
     inView: string;
     inViewFar: string;
-    show: string;
-    pickCancel: string;
-    view: { use: string; changes: string };
     change: {
       added: string;
       removed: string;

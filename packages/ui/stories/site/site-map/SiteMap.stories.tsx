@@ -19,7 +19,7 @@ import preview from "../../../.storybook/preview";
 import { atMobile } from "../../viewports";
 import { formatCount } from "../../../src/lib/count";
 import { fill } from "../../../src/lib/words";
-import { drag, LOADING, named, nameOf, readMap, voices } from "./map-play";
+import { drag, LOADING, named, nameOf, readMap } from "./map-play";
 import { Example } from "./map-example";
 import { manyShapes } from "./map-states";
 import { area, line, SITE } from "./site-demo";
@@ -157,26 +157,9 @@ export const SelectingWithKeys = meta.story({
   },
 });
 
-/** P, O and L mark the selected shapes. */
-export const MarkingWithKeys = meta.story({
-  args: { selectedIds: ["plot-3"], onMark: fn() },
-  play: async ({ canvasElement, args }) => {
-    const { map, isDrawn } = await readMap(canvasElement);
-    await isDrawn();
-    map.focus();
-    await userEvent.keyboard("p");
-    await userEvent.keyboard("o");
-    await userEvent.keyboard("l");
-    await expect(args.onMark).toHaveBeenNthCalledWith(1, "plot");
-    await expect(args.onMark).toHaveBeenNthCalledWith(2, "obstacle");
-    await expect(args.onMark).toHaveBeenNthCalledWith(3, "left-out");
-  },
-});
-
 /** Fit keeps every shape clear of what lies above and below it. */
 export const FitClearOfTheControls = meta.story({
   args: {
-    tool: "select",
     onSweep: fn(),
     // Taller than wide, so that it fills the map from top to bottom.
     shapes: SITE.filter((shape) => /^(Polygon|BP-0[45])/.test(shape.name)),
@@ -192,7 +175,7 @@ export const FitClearOfTheControls = meta.story({
     );
     const bottom = part(c.getByText(legend.title).getBoundingClientRect().top);
     map.focus();
-    await userEvent.keyboard("f");
+    await userEvent.keyboard("sf");
     const [west, south, east, north] =
       boundsOf(args.shapes.map((shape) => shape.geometry)) ?? [];
     if (west === undefined) throw new Error("There is nothing to fit.");
@@ -228,10 +211,12 @@ export const WithOutlines = meta.story({
 
 /** Dragging with Select area gives the page the area: which shapes it selects is the page's to find. Shift adds, Alt removes. */
 export const SelectArea = meta.story({
-  args: { tool: "select", onSweep: fn() },
+  args: { onSweep: fn() },
   play: async ({ args, canvasElement }) => {
     const { map, isNamed, isDrawn } = await readMap(canvasElement);
     await isDrawn();
+    map.focus();
+    await userEvent.keyboard("s");
     await drag(map, [0.9, 0.9], [0.1, 0.1]);
     await drag(map, [0.5, 0.1], [0.9, 0.9], { shiftKey: true });
     await drag(map, [0.5, 0.1], [0.9, 0.9], { altKey: true });
@@ -254,13 +239,14 @@ export const SelectArea = meta.story({
 /** The area says whether the map shows the shapes left out, so that a hidden shape is never selected. */
 export const SelectAreaWithLeftOutHidden = meta.story({
   args: {
-    tool: "select",
     onSweep: fn(),
     layers: { ground: "plain", labels: true, preview: false, leftOut: false },
   },
   play: async ({ args, canvasElement }) => {
     const { map, isDrawn } = await readMap(canvasElement);
     await isDrawn();
+    map.focus();
+    await userEvent.keyboard("s");
     await drag(map, [0.9, 0.9], [0.1, 0.1]);
     const [area] = sweptOf(args.onSweep).at(-1) ?? [];
     await expect(area?.leftOut).toBe(false);
@@ -326,7 +312,6 @@ export const LayersMenu = meta.story({
 /** On a narrow map the legend folds, and a finger on a shape starts selecting. */
 export const Phone = meta.story({
   globals: atMobile,
-  args: { bar: <span>Bulk bar</span> },
   play: async ({ canvasElement }) => {
     const { c, map, isDrawn } = await readMap(canvasElement);
     await expect(c.getByRole("button", { name: legend.title })).toBeVisible();
@@ -346,54 +331,14 @@ export const Phone = meta.story({
     map.dispatchEvent(
       new PointerEvent("pointerdown", { ...at, bubbles: true }),
     );
-    await waitFor(() => expect(c.getByText("Bulk bar")).toBeVisible());
+    await waitFor(() =>
+      expect(c.getByRole("button", named(say.tools.select))).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      ),
+    );
     await expect(map.ariaLabel).toBe(nameOf(SITE.length, 1));
     map.dispatchEvent(new PointerEvent("pointerup", { ...at, bubbles: true }));
-  },
-});
-
-/** Choosing the shape that replaces another. */
-export const Picking = meta.story({
-  args: {
-    pick: {
-      prompt: "Choose the shape that replaces Plot 2",
-      current: {
-        geometry: area([
-          [490, 76],
-          [720, 92],
-          [712, 262],
-          [496, 268],
-        ]),
-        label: "Plot 2 now",
-      },
-      tagOf: (shape) => `${shape.name} · 91%`,
-      canPick: (shape) => shape.id !== "plot-2",
-      onPick: fn(),
-      onCancel: fn(),
-    },
-  },
-  play: async ({ canvasElement, args }) => {
-    const { c, map } = await readMap(canvasElement);
-    // The keys go from the middle of the map outwards, so the order follows
-    // the fit: step until the shape is reached.
-    const said = (tag: string) =>
-      voices(canvasElement).some((voice) => voice.includes(tag));
-    const stepTo = async (tag: string) => {
-      for (let i = 0; i < 5 && !said(tag); i += 1)
-        await userEvent.keyboard("]");
-      await expect(said(tag)).toBe(true);
-    };
-    map.focus();
-    await stepTo("Plot 3 · 91%");
-    await userEvent.keyboard("{Enter}");
-    await expect(args.pick?.onPick).toHaveBeenLastCalledWith("plot-3");
-    // The shape being replaced can't replace itself.
-    await stepTo("Plot 2 · 91%");
-    await userEvent.keyboard("{Enter}");
-    await expect(args.pick?.onPick).toHaveBeenCalledTimes(1);
-    await userEvent.keyboard("{Escape}");
-    await userEvent.click(c.getByRole("button", { name: say.pickCancel }));
-    await expect(args.pick?.onCancel).toHaveBeenCalledTimes(2);
   },
 });
 

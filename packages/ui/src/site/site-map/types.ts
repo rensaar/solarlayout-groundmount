@@ -50,8 +50,6 @@ export interface SiteShape {
   perimeter?: number;
   /** A line's measured length, in metres. */
   length?: number;
-  /** The area the file states, as the file writes it. For information. */
-  areaInFile?: string;
   /** What an obstacle is. */
   obstacleType?: ObstacleType;
   /** An obstacle's height in metres, when its type takes one. */

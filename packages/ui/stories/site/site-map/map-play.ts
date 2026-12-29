@@ -29,7 +29,7 @@ export const LOADING = { timeout: 5_000 };
  * What each live region says now. A query by role weighs every element of the
  * page each time it is asked, which a page of shapes makes slow.
  */
-export const voices = (root: HTMLElement) =>
+const voices = (root: HTMLElement) =>
   [...root.querySelectorAll('[role="status"]')].map((el) => el.textContent);
 
 /** What a play function reads off a map, once it can be worked. */

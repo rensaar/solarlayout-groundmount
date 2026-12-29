@@ -405,11 +405,11 @@ function choices(
   }));
 }
 
-/** What is good to know, each in a sentence. */
+/** What the user can look at before Save, each in a sentence. */
 function noticesOf(
   w: Wizard,
   show: (ids: readonly string[]) => void,
-  onObstacles: (what: { id: string }) => void,
+  onObstacles: (what: "all" | { id: string }) => void,
 ): NonNullable<ChangesStepProps["notices"]> {
   const { draft, facts } = w;
   const count = (kind: string) =>
@@ -469,6 +469,16 @@ function noticesOf(
             kind: "beside-plot" as const,
             text: plural(count("beside-plot"), say.beside),
             onClick: () => show(placesWith("beside-plot")),
+          },
+        ]
+      : []),
+    ...(count("unmarked") > 0
+      ? [
+          {
+            id: "unmarked",
+            kind: "unmarked" as const,
+            text: plural(count("unmarked"), notice.unmarked),
+            onClick: () => onObstacles("all"),
           },
         ]
       : []),
