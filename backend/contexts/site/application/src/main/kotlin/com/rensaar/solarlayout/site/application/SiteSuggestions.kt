@@ -6,6 +6,7 @@ import com.rensaar.solarlayout.application.NotFound
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteSuggestion
+import com.rensaar.solarlayout.site.domain.SuggestedOutline
 import com.rensaar.solarlayout.site.domain.acceptObstacles
 
 /** What a draft suggests as the site: its plots, and the obstacles of those it has (Q82). */
@@ -14,10 +15,11 @@ class GetSiteSuggestion(
     private val stores: SiteStores,
     private val ports: CommonPorts,
 ) : SiteOperation<SiteImportId, GetSiteSuggestion.Result>(gate, Effect.READS, Subject::OfImport) {
-    /** The [suggestion] with the [import] whose outlines and shapes it names. */
+    /** The [suggestion] with the [import] whose outlines and shapes it names, and those that are [chosen] now. */
     class Result(
         val import: SiteImport,
         val suggestion: SiteSuggestion,
+        val chosen: List<SuggestedOutline>,
     )
 
     override fun run(
@@ -30,7 +32,7 @@ class GetSiteSuggestion(
                 val import = stores.imports.find(command) ?: throw NotFound("site import $command")
                 import to suggestions
             }
-        return Result(import, suggestions.suggestFor(import))
+        return Result(import, suggestions.suggestFor(import), suggestions.chosenIn(import))
     }
 }
 

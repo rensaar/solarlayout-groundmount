@@ -55,11 +55,9 @@ export function useBoundary(w: Wizard): Stage {
   const choosing = useTicks<string>(plots, { key: draft.version });
   const { ids: selected, choose: setSelected } = choosing;
   const [joining, setJoining] = useChoice(draft.version, false);
-  // Until the land is accepted, every outline that nobody has cleared is chosen.
-  const atFirst = outlines
-    .filter((it) => it.accepted || it.waits)
-    .map((it) => it.number);
-  const outlining = useTicks<number>(atFirst, { key: draft.version });
+  const outlining = useTicks<number>(w.suggestion.chosen, {
+    key: draft.version,
+  });
   const chosen = outlining.ids;
   const sweep = useSweep(w, selected, setSelected);
   const [look, setLook] = useChoice<string | undefined>(
