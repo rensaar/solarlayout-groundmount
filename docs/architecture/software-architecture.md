@@ -289,7 +289,7 @@ Security and observability are built into the first release through standard Spr
 - Spring Security OAuth2 resource server; 1 authentication provider per token type, producing 1 `Principal`.
 - Each application use case declares the permission it needs, by name, never by role, and checks it in plain code before it runs (ADR 026).
 - Secrets (`CLERK_SECRET_KEY`, webhook secret, database credentials) in AWS Secrets Manager, with separate values per environment. No secret in a repository or an image.
-- Dependency scanning in `make verify`, and container image scanning once images are built in phase 9; a critical finding fails the build.
+- Dependency scanning in `make verify`, and container image scanning once images are built for staging; a critical finding fails the build.
 - Database credentials for the application role cannot alter schema. Flyway runs with a separate migration role.
 - Encryption at rest for RDS and S3; TLS everywhere.
 
@@ -324,7 +324,7 @@ Every test must fail for a reason a user or the business would care about. Tests
 
 ## Guardrails and CI
 
-The build, not memory or goodwill, keeps the architecture intact. Each rule below fails `make verify` when broken, and fails the pull request once CI exists in phase 9.
+The build, not memory or goodwill, keeps the architecture intact. Each rule below fails `make verify` when broken, stops the deployment job, and fails the pull request once CI exists (ADR 055).
 
 | Guardrail                                                       | Enforced by                                                                              |
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -339,7 +339,7 @@ The build, not memory or goodwill, keeps the architecture intact. Each rule belo
 | Frontend uses only `@rensaar/ui` and theme utilities            | `rensaar/no-literals` from `@rensaar/eslint-config`                                      |
 | `packages/ui` holds components only, with 1 copy of the library | Its ESLint rules on imports, words and style names; `check-library-version.sh` (ADR 045) |
 | No literal product text; voice lint at 0 errors                 | ESLint rule, `voice_lint.py` on catalogs                                                 |
-| Dependencies and images free of critical vulnerabilities        | Dependency scanner in `make verify`; image scanner from phase 9                          |
+| Dependencies and images free of critical vulnerabilities        | Dependency scanner in `make verify`; image scanner from the first staging image          |
 
 **Keeping CI fast:**
 
@@ -352,23 +352,24 @@ The build, not memory or goodwill, keeps the architecture intact. Each rule belo
 
 ## Environments and deployment
 
-The platform runs on AWS in 3 environments, each with its own Clerk application, database and secrets.
+The platform has 3 environments, each with its own Clerk application, database and secrets. Staging and production run in 1 AWS account in Mumbai (`ap-south-1`), with the web app on Vercel ([ADR 056](../adr/056-1-aws-account-1-database-server-web-on-vercel.md)).
 
 | Environment | Purpose                               | Clerk                                     | Data                                                                                             |
 | ----------- | ------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Local       | Development on a laptop               | Separate Clerk app (development instance) | Postgres with PostGIS and SeaweedFS for S3 (ADR 033) in Docker Compose; SQS and SNS from phase 6 |
-| Staging     | Integration, end-to-end tests, review | Separate Clerk app                        | RDS Postgres with PostGIS, own S3 buckets                                                        |
-| Production  | Customers                             | Separate Clerk app (production instance)  | RDS Postgres with PostGIS, own S3 buckets                                                        |
+| Staging     | Integration, end-to-end tests, review | Separate Clerk app                        | Own database on the shared RDS server, own S3 buckets                                            |
+| Production  | Customers                             | Separate Clerk app (production instance)  | Own database on the shared RDS server, own S3 buckets                                            |
 
-- **Backend runtime:** container image on Amazon ECS with AWS Fargate (no servers to manage). EKS is not planned.
-- **Web app runtime:** to be decided; it needs to reach the API and Clerk only.
-- **Infrastructure as code:** every AWS resource defined in code; the tool (Terraform or AWS CDK) is a deferred decision.
+- **Backend runtime:** 1 container image on Amazon ECS with AWS Fargate (no servers to manage), started as API or as worker. EKS is not planned.
+- **Web app runtime:** Vercel, with its functions in Mumbai. It reaches the API and Clerk only.
+- **AWS resources** come from small scripts in `infra/aws/`, with an inventory and runbooks in `docs/infrastructure/` ([ADR 057](../adr/057-aws-resources-from-scripts.md)).
+- **Deployment:** a job that a person starts for Staging or Production. It runs `make verify` before it changes anything ([ADR 055](../adr/055-staging-before-terrain-deployed-by-a-person.md)).
 - **Releases:** the same image is promoted from staging to production. Flyway migrations run as a separate step before the new version takes traffic, and every migration stays compatible with the previous application version.
 - **Versions:** latest stable Java LTS, Kotlin and Spring Boot at project start, upgraded deliberately by pull request.
 
 ## Sequence of work
 
-The foundation is built local-first in 10 phases, each with a goal and an exit check that a person can run. CI, cloud infrastructure and deployment come last, because the local `make verify` command becomes the CI job unchanged. Tooling and every local procedure are documented in `DEVELOPMENT.md`, which the `CLAUDE.md` files link to.
+The foundation is built local-first in 10 phases, each with a goal and an exit check that a person can run. Staging comes before phase 6, and CI on pull requests and production come last ([ADR 055](../adr/055-staging-before-terrain-deployed-by-a-person.md)). The local `make verify` command becomes the CI job unchanged. Tooling and every local procedure are documented in `DEVELOPMENT.md`, which the `CLAUDE.md` files link to.
 
 ### Speed rules
 
@@ -376,7 +377,7 @@ The foundation is built local-first in 10 phases, each with a goal and an exit c
 - **1 command checks everything:** `make verify`. A pre-push hook runs it, so main stays green without CI. Bypassing the hook (`--no-verify`) is not allowed.
 - **Vertical slices.** Each slice runs from database to screen, with tests, catalog strings and docs, before the next one starts.
 - **Project is the golden path.** It is built first, exactly as every later context will be, and a scaffold task copies its structure.
-- **Defer what no phase needs yet:** webhooks, LocalStack, the outbox relay, CI, deployment. Each deferral is listed under open items.
+- **Defer what no phase needs yet:** webhooks, LocalStack, the outbox relay, CI on pull requests, production. Each deferral is listed under open items.
 - **Decide once.** A settled decision is an ADR. Reopening it takes a new ADR.
 - **Spikes are disposable.** An experiment lives on a branch that is deleted; its findings go into an ADR or a how-to, never into main as code.
 
@@ -408,9 +409,11 @@ solarlayout-groundmount/
   README.md             what this is, and from clone to running app on 1 page
   DEVELOPMENT.md        tooling, local setup, every procedure
   CLAUDE.md             rules for AI tools: architecture, voice, design system
+  infra/aws/            scripts that make the AWS resources (ADR 057)
   docs/
     architecture/       this document
     adr/                1 file per decision (MADR template)
+    infrastructure/     overview, inventory and runbooks for AWS and Vercel (ADR 057)
     how-to/             add a context, add an endpoint, add a migration, add a string
     domain/             1 folder per bounded context: glossary, model, lifecycle, flows; the context map
     learn/              guides to DDD, hexagonal architecture and Mermaid
@@ -424,18 +427,19 @@ solarlayout-groundmount/
 
 ### Phases
 
-| Phase                                | Goal                                                          | Delivers                                                                                                                                                                                                                                                                             | Exit check                                                                                                                                                             |
-| ------------------------------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0. Repository and toolchain          | A fresh clone runs in minutes                                 | Layout above, `Makefile`, husky and lint-staged, Compose, Gradle `build-logic`, empty Spring Boot app, Next.js app on `rensaar-ui` in both themes, README, `DEVELOPMENT.md`, `CLAUDE.md`, the ADR files, a first fixture corpus                                                      | On a clean laptop, following `DEVELOPMENT.md`, `make dev` starts database, backend and web app; `make verify` passes                                                   |
-| 1. Guardrails and walking skeleton   | Breaking the architecture fails the build                     | Shared kernel (TypeID, SI quantities, `TenantId`), Konsist and ArchUnit rules, detekt and ktlint gates, Flyway baseline, Problem Details, JSON logs with trace IDs, the contract pipeline on both sides, UI and voice lint, 1 contract-first endpoint end to end                     | Each planted violation (Spring import in the domain, raw hex colour, literal JSX text, a voice error) fails `verify`                                                   |
-| 2. Identity and tenancy              | Every request knows its tenant, user and permissions          | Clerk app, sign-up that creates the first org, resource server, `Principal`, just-in-time provisioning, tenant, user and membership tables, permission mapping, staff claim, `/v1/me`, audit and outbox tables                                                                       | A new sign-up sees its `usr_` and `ten_` IDs; the cross-tenant test and the staff-only endpoint test pass                                                              |
-| 3. Golden path: Project              | 1 context built the way every later context is built          | Project from domain to screen: ETag, idempotency, pagination, catalog strings, tests at each level; `how-to/add-a-context.md`; `make new-context` scaffold                                                                                                                           | The second engineer adds a field to Project from the how-to alone, and it passes `verify` first time                                                                   |
-| 4. Equipment Catalog                 | Tenants and staff manage equipment                            | Global and tenant items, spec revisions, archive, copy from global, PAN and OND parser, uploads to local S3 (ADR 033), staff admin screens                                                                                                                                           | Fixture PAN and OND files import with correct values; an archived item stays readable where pinned                                                                     |
-| 5. Site and site import              | A project has a confirmed site geometry                       | PostGIS mapping, KML and KMZ import, the raw file shown on the map, draft review and confirm, matching on importing again, changing names and obstacle facts without a file, adding and removing obstacles by hand, removing a site, default setbacks and the buildable-area preview | Fixture files land in the right place on the map; an unreadable file is rejected with a voice-compliant message; an open defect in a used shape stops the confirmation |
-| 6. Terrain and async jobs            | Long work runs outside requests                               | Outbox relay, SQS and SNS in LocalStack, job records and status API, Copernicus GLO-30 fetch, Cloud-Optimized GeoTIFF storage, slope and aspect, terrain source in the UI                                                                                                            | A terrain job completes, survives a restart mid-run, and records source, resolution and vertical datum                                                                 |
-| 7. Detailed Design                   | A detailed design works on a project                          | Design revisions and issue, pinned equipment and site revisions                                                                                                                                                                                                                      | Editing equipment or the site changes no existing revision; an issued revision rejects edits                                                                           |
-| 8. Platform completion               | The identity copy stays correct and staff can support tenants | Clerk webhooks and nightly reconciliation, view as tenant, entitlements stub, API key and OAuth token verification                                                                                                                                                                   | Removing a member in Clerk updates the local copy within seconds; an impersonated action appears in the audit log                                                      |
-| 9. CI, infrastructure and deployment | The same gate runs on every pull request, and staging runs    | CI job running `make verify`, infrastructure as code, ECS on Fargate, RDS, S3, SQS, staging Clerk app, end-to-end journeys on staging                                                                                                                                                | A pull request with a planted violation fails CI; staging passes the end-to-end journeys                                                                               |
+| Phase                               | Goal                                                                        | Delivers                                                                                                                                                                                                                                                                                                                                                           | Exit check                                                                                                                                                             |
+| ----------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0. Repository and toolchain         | A fresh clone runs in minutes                                               | Layout above, `Makefile`, husky and lint-staged, Compose, Gradle `build-logic`, empty Spring Boot app, Next.js app on `rensaar-ui` in both themes, README, `DEVELOPMENT.md`, `CLAUDE.md`, the ADR files, a first fixture corpus                                                                                                                                    | On a clean laptop, following `DEVELOPMENT.md`, `make dev` starts database, backend and web app; `make verify` passes                                                   |
+| 1. Guardrails and walking skeleton  | Breaking the architecture fails the build                                   | Shared kernel (TypeID, SI quantities, `TenantId`), Konsist and ArchUnit rules, detekt and ktlint gates, Flyway baseline, Problem Details, JSON logs with trace IDs, the contract pipeline on both sides, UI and voice lint, 1 contract-first endpoint end to end                                                                                                   | Each planted violation (Spring import in the domain, raw hex colour, literal JSX text, a voice error) fails `verify`                                                   |
+| 2. Identity and tenancy             | Every request knows its tenant, user and permissions                        | Clerk app, sign-up that creates the first org, resource server, `Principal`, just-in-time provisioning, tenant, user and membership tables, permission mapping, staff claim, `/v1/me`, audit and outbox tables                                                                                                                                                     | A new sign-up sees its `usr_` and `ten_` IDs; the cross-tenant test and the staff-only endpoint test pass                                                              |
+| 3. Golden path: Project             | 1 context built the way every later context is built                        | Project from domain to screen: ETag, idempotency, pagination, catalog strings, tests at each level; `how-to/add-a-context.md`; `make new-context` scaffold                                                                                                                                                                                                         | The second engineer adds a field to Project from the how-to alone, and it passes `verify` first time                                                                   |
+| 4. Equipment Catalog                | Tenants and staff manage equipment                                          | Global and tenant items, spec revisions, archive, copy from global, PAN and OND parser, uploads to local S3 (ADR 033), staff admin screens                                                                                                                                                                                                                         | Fixture PAN and OND files import with correct values; an archived item stays readable where pinned                                                                     |
+| 5. Site and site import             | A project has a confirmed site geometry                                     | PostGIS mapping, KML and KMZ import, the raw file shown on the map, draft review and confirm, matching on importing again, changing names and obstacle facts without a file, adding and removing obstacles by hand, removing a site, default setbacks and the buildable-area preview                                                                               | Fixture files land in the right place on the map; an unreadable file is rejected with a voice-compliant message; an open defect in a used shape stops the confirmation |
+| Platform on staging, before phase 6 | The product runs on AWS, and heavy work runs outside requests               | Container image, deployment job, `infra/aws/` and `docs/infrastructure/`, Fargate, S3, SQS, a database on the shared RDS server, the web app on Vercel, a Clerk app for staging, job records and status API with reading a land file as the first job, limits on land size, the sizing pass ([ADR 055](../adr/055-staging-before-terrain-deployed-by-a-person.md)) | A person deploys `main` to staging with 1 job; a heavy job waits its turn and survives the loss of its worker; the size and cost of production are known               |
+| 6. Terrain and async jobs           | Long work runs outside requests                                             | Outbox relay, SNS, Copernicus GLO-30 fetch, Cloud-Optimized GeoTIFF storage, slope and aspect, terrain source in the UI                                                                                                                                                                                                                                            | A terrain job completes, survives a restart mid-run, and records source, resolution and vertical datum                                                                 |
+| 7. Detailed Design                  | A detailed design works on a project                                        | Design revisions and issue, pinned equipment and site revisions                                                                                                                                                                                                                                                                                                    | Editing equipment or the site changes no existing revision; an issued revision rejects edits                                                                           |
+| 8. Platform completion              | The identity copy stays correct and staff can support tenants               | Clerk webhooks and nightly reconciliation, view as tenant, entitlements stub, API key and OAuth token verification                                                                                                                                                                                                                                                 | Removing a member in Clerk updates the local copy within seconds; an impersonated action appears in the audit log                                                      |
+| 9. CI and production                | The same gate runs on every pull request, and customers can use the product | CI job running `make verify`, production from the same scripts as staging, a spending alert, a security review of the shared database server, backups for 30 days, end-to-end journeys on staging                                                                                                                                                                  | A pull request with a planted violation fails CI; staging passes the end-to-end journeys                                                                               |
 
 **Backlog, with no phase:**
 
@@ -463,40 +467,41 @@ solarlayout-groundmount/
 
 The first 20 decisions, and ADR 050, which binds all later work. Each is an ADR file in the repository, with context, decision, alternatives and consequences. [`docs/adr/`](../adr/README.md) lists them all.
 
-| ADR | Decision                                                                                                                                    | Main alternative rejected                             |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| 001 | Modular monolith, 1 deployable                                                                                                              | Microservices                                         |
-| 002 | Hexagonal architecture with DDD; Gradle module per context and layer                                                                        | Package-only layering                                 |
-| 003 | Kotlin, latest Spring Boot and Java LTS                                                                                                     | Java                                                  |
-| 004 | Postgres with PostGIS on RDS                                                                                                                | Separate geospatial store                             |
-| 005 | Flyway with SQL migrations                                                                                                                  | Liquibase                                             |
-| 006 | Spring Data JPA in adapters only; JPA entities separate from domain                                                                         | JPA annotations on domain classes; Spring Data JDBC   |
-| 007 | Shared schema, `tenant_id` on every tenant table, Hibernate `@TenantId` and build rules                                                     | Row-level security now; schema or database per tenant |
-| 008 | Clerk as identity provider; tenant = Clerk organization                                                                                     | Self-hosted identity server                           |
-| 009 | Local read-only copy of identity data; Clerk is the source of truth; sync by webhooks, just-in-time provisioning and nightly reconciliation | Runtime joins with Clerk; 2-way sync                  |
-| 010 | Own IDs (`usr_`, `ten_`) mapped to Clerk IDs                                                                                                | Clerk IDs as primary keys                             |
-| 011 | TypeID semantic IDs over UUIDv7, stored as `uuid`                                                                                           | Bare UUIDs; text IDs in the database                  |
-| 012 | Permission-based authorization; roles mapped to permissions in 1 place                                                                      | Role checks in code                                   |
-| 013 | Staff role in Clerk `publicMetadata`; admin API under `/v1/admin`                                                                           | Staff as an internal tenant                           |
-| 014 | Partner access by Clerk OAuth applications; customer access by Clerk org API keys                                                           | Own authorization server                              |
-| 015 | Entitlements context and port now, permissive adapter until plans are defined                                                               | Plan checks in code                                   |
-| 016 | Pre-bid Estimation and Detailed Design as separate contexts; no bid process                                                                 | 1 design entity with a kind flag                      |
-| 017 | Immutable equipment spec revisions, pinned by designs; archive only                                                                         | Live references to editable specs                     |
-| 018 | REST contract-first with OpenAPI 3.1, RFC 9457 errors, ETags, idempotency keys, cursor pagination                                           | Code-first API                                        |
-| 019 | `@rensaar/ui` as the only UI source; Rensaar Voice V1 on every product surface, enforced by `make verify`                                   | Guidelines without enforcement                        |
-| 020 | Local-first build in 10 phases; 1 verify command enforced by a pre-push hook; CI, infrastructure and deployment last                        | CI and cloud environments from day one                |
-| 050 | [Time and memory have limits that every algorithm keeps](../adr/050-time-and-memory-have-limits.md): growth of n log n, 1 GB of heap        | A guide only; tests of speed at the largest size      |
-| 052 | [Calls and database reads stay fixed as a site grows](../adr/052-calls-and-database-reads-stay-fixed.md)                                    | Tests of speed in containers with small limits        |
-| 053 | [The import takes each clear match, and the user can change it](../adr/053-the-import-takes-clear-matches.md)                               | A question for each match; only identical shapes      |
+| ADR | Decision                                                                                                                                    | Main alternative rejected                                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| 001 | Modular monolith, 1 deployable                                                                                                              | Microservices                                             |
+| 002 | Hexagonal architecture with DDD; Gradle module per context and layer                                                                        | Package-only layering                                     |
+| 003 | Kotlin, latest Spring Boot and Java LTS                                                                                                     | Java                                                      |
+| 004 | Postgres with PostGIS on RDS                                                                                                                | Separate geospatial store                                 |
+| 005 | Flyway with SQL migrations                                                                                                                  | Liquibase                                                 |
+| 006 | Spring Data JPA in adapters only; JPA entities separate from domain                                                                         | JPA annotations on domain classes; Spring Data JDBC       |
+| 007 | Shared schema, `tenant_id` on every tenant table, Hibernate `@TenantId` and build rules                                                     | Row-level security now; schema or database per tenant     |
+| 008 | Clerk as identity provider; tenant = Clerk organization                                                                                     | Self-hosted identity server                               |
+| 009 | Local read-only copy of identity data; Clerk is the source of truth; sync by webhooks, just-in-time provisioning and nightly reconciliation | Runtime joins with Clerk; 2-way sync                      |
+| 010 | Own IDs (`usr_`, `ten_`) mapped to Clerk IDs                                                                                                | Clerk IDs as primary keys                                 |
+| 011 | TypeID semantic IDs over UUIDv7, stored as `uuid`                                                                                           | Bare UUIDs; text IDs in the database                      |
+| 012 | Permission-based authorization; roles mapped to permissions in 1 place                                                                      | Role checks in code                                       |
+| 013 | Staff role in Clerk `publicMetadata`; admin API under `/v1/admin`                                                                           | Staff as an internal tenant                               |
+| 014 | Partner access by Clerk OAuth applications; customer access by Clerk org API keys                                                           | Own authorization server                                  |
+| 015 | Entitlements context and port now, permissive adapter until plans are defined                                                               | Plan checks in code                                       |
+| 016 | Pre-bid Estimation and Detailed Design as separate contexts; no bid process                                                                 | 1 design entity with a kind flag                          |
+| 017 | Immutable equipment spec revisions, pinned by designs; archive only                                                                         | Live references to editable specs                         |
+| 018 | REST contract-first with OpenAPI 3.1, RFC 9457 errors, ETags, idempotency keys, cursor pagination                                           | Code-first API                                            |
+| 019 | `@rensaar/ui` as the only UI source; Rensaar Voice V1 on every product surface, enforced by `make verify`                                   | Guidelines without enforcement                            |
+| 020 | Local-first build in 10 phases; 1 verify command enforced by a pre-push hook; CI, infrastructure and deployment last                        | CI and cloud environments from day one                    |
+| 050 | [Time and memory have limits that every algorithm keeps](../adr/050-time-and-memory-have-limits.md): growth of n log n, 1 GB of heap        | A guide only; tests of speed at the largest size          |
+| 052 | [Calls and database reads stay fixed as a site grows](../adr/052-calls-and-database-reads-stay-fixed.md)                                    | Tests of speed in containers with small limits            |
+| 053 | [The import takes each clear match, and the user can change it](../adr/053-the-import-takes-clear-matches.md)                               | A question for each match; only identical shapes          |
+| 055 | [Staging comes before Terrain, and a person starts each deployment](../adr/055-staging-before-terrain-deployed-by-a-person.md)              | CI and staging together; all of it in phase 9             |
+| 056 | [1 AWS account and 1 database server, with the web app on Vercel](../adr/056-1-aws-account-1-database-server-web-on-vercel.md)              | New accounts and database servers; the web app on Fargate |
+| 057 | [AWS resources come from small scripts](../adr/057-aws-resources-from-scripts.md)                                                           | Terraform or AWS CDK; the console                         |
 
 ## Deferred decisions and open items
 
-7 items are deliberately left open. None blocks the first release.
+5 items are deliberately left open. None blocks the first release.
 
 - [ ] Compliance targets and data retention policy (handled as a separate topic).
-- [ ] Availability targets: SLO, RPO, RTO, backup and multi-AZ setup.
-- [ ] Infrastructure as code tool: Terraform or AWS CDK.
+- [ ] Availability targets: SLO, RPO, RTO and multi-AZ setup.
 - [ ] Observability backend: CloudWatch, Grafana or Datadog (OTLP export keeps this open).
-- [ ] Web app hosting on AWS.
 - [ ] Plans and entitlements: names and limits for Free and Paid, for example `report.download`.
 - [ ] Staff MFA, rate limiting and an API gateway, before partner access opens.

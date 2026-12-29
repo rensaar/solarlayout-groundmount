@@ -121,7 +121,8 @@ Do not reopen them without being asked.
 - Next.js web app on `@rensaar/ui`, following the reference app.
 - Monorepo; root `Makefile` as the only entry point; husky and lint-staged
   hooks; Node from `.nvmrc`; pnpm from `packageManager`.
-- Local-first: CI, infrastructure and deployment come in phase 9.
+- Local-first. Staging comes before phase 6; CI and production come in phase 9
+  (ADR 055).
 
 ## 4. Before phase 0: confirm with the person
 

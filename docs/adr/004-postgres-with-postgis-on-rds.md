@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 14 Dec 2026
 - Deciders: the 2 platform engineers
+- Amended by: [ADR 056](056-1-aws-account-1-database-server-web-on-vercel.md), for the RDS instance of each environment
 
 ## Context and problem statement
 

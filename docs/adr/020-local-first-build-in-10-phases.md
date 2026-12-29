@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 14 Dec 2026
 - Deciders: the 2 platform engineers
+- Amended by: [ADR 055](055-staging-before-terrain-deployed-by-a-person.md), for when staging and CI come, and [ADR 057](057-aws-resources-from-scripts.md), for infrastructure as code
 
 ## Context and problem statement
 
