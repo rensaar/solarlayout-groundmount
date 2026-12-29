@@ -101,7 +101,7 @@ private class PlotsToTake(
         val area = byPlace.getValue(place).markedAs(Mark.PLOT)
         val land = area.plotShape?.let(::Enclosure) ?: return null
         return area.named(free).takeIf { plot ->
-            suggestions.typeOf(plot) == null && inside.none { land.holds(it.shape) }
+            !suggestions.isNoLand(plot) && inside.none { land.holds(it.shape) }
         }
     }
 
@@ -144,7 +144,7 @@ private class PlotsToTake(
         return outline.places
             .filter { outline.isJoined && it !in taken }
             .mapNotNull(byPlace::get)
-            .filter { it.mark == null && suggestions.typeOf(it) == null && it.markedAs(Mark.PLOT).plotShape != null }
+            .filter { it.mark == null && !suggestions.isNoLand(it) && it.markedAs(Mark.PLOT).plotShape != null }
     }
 
     private companion object {

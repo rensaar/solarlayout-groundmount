@@ -30,30 +30,34 @@ class SiteSuggestions(
     internal fun obstaclesWaitIn(import: SiteImport) = !import.obstaclesChecked && obstaclesOf(import).isNotEmpty()
 
     /** The outlines without a pond or a road, and without the small boxes that belong to the drawing. */
-    internal fun landOf(import: SiteImport): List<SuggestedOutline> {
-        val land = import.suggestedOutlines.filterNot(words::nameObstacle)
-        val largest = land.firstOrNull()?.area ?: return emptyList()
-        return land.filter { it.area.squareMetres >= largest.squareMetres * SMALLEST_PART }
-    }
+    internal fun landOf(import: SiteImport) = words.landIn(import.suggestedOutlines)
 
     /** The named shapes without a mark that affect the plots: inside, across an edge or within the largest setback. */
     internal fun obstaclesOf(import: SiteImport): List<SuggestedObstacle> {
         val plots = import.nearbyPlots(setbacks) ?: return emptyList()
-        val corners =
+        val parts =
             import.shapes
                 .filter { it.mark == Mark.PLOT && it.plotShape != null }
                 .flatMap { it.joinedFrom }
                 .toSet()
+        val land = parts + landOf(import).flatMap { it.places }
         return import.shapes
             .filter { it.mark == null && it.match == null && it.cannotBe(Mark.OBSTACLE) == null }
             // A point that the boundary is joined from is a corner of it, whatever it is called.
-            .filterNot { it.uploaded is PointShape && it.place in corners }
+            .filterNot { it.uploaded is PointShape && it.place in parts }
+            .filterNot { !words.nameNoLand(it.name) && (it.place in land || mayBeLand(it, plots)) }
             .mapNotNull { shape -> typeOf(shape)?.let { shape to it } }
             .filter { (shape) -> plots.isNear(shape.shape) }
             .map { (shape, type) ->
                 SuggestedObstacle(shape.place, shape.name.orEmpty(), type, setbacks.lines.voltageToCheck(type))
             }
     }
+
+    /** Whether this [shape] is an area to fix that is not inside the [plots]. It may be land once the user fixes it. */
+    private fun mayBeLand(
+        shape: DraftShape,
+        plots: NearbyPlots,
+    ) = shape.hasOpenDefect && (shape.uploaded as? AreaShape)?.let { !plots.surround(it) } ?: false
 
     /** What the name and the drawing say together. A stream with an area is a water body. */
     internal fun typeOf(shape: DraftShape): ObstacleType? {
@@ -63,11 +67,19 @@ class SiteSuggestions(
         return type?.takeIf { it.kind.canBe(form) }
     }
 
-    private companion object {
-        /** The smallest outline that is suggested, as a part of the largest. */
-        const val SMALLEST_PART = 0.01
-    }
+    /** Whether the [shape] is an obstacle by its name, so that it is no land (A74). */
+    internal fun isNoLand(shape: DraftShape) = typeOf(shape) != null && words.nameNoLand(shape.name)
 }
+
+/** Those of the [outlines], the largest first, that are suggested as land. */
+internal fun ObstacleWords.landIn(outlines: List<SuggestedOutline>): List<SuggestedOutline> {
+    val land = outlines.filterNot { nameNoLand(it.name) }
+    val largest = land.firstOrNull()?.area ?: return emptyList()
+    return land.filter { it.area.squareMetres >= largest.squareMetres * SMALLEST_PART }
+}
+
+/** The smallest outline that is suggested, as a part of the largest. */
+private const val SMALLEST_PART = 0.01
 
 /** Whether nobody has said yet if this [outline] is the land. A joined one has no shape until it is accepted. */
 fun SiteImport.isWaiting(outline: SuggestedOutline): Boolean =
