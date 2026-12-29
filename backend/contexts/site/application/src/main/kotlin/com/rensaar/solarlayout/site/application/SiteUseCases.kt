@@ -73,6 +73,7 @@ class SiteUseCases(
     val resolve = ResolveDefect(gate, drafts)
     val undoRepair = UndoRepair(gate, drafts)
     val describe = DescribeShape(gate, drafts)
+    val givePlotSetback = GivePlotSetback(gate, drafts)
     val confirmMatch = ConfirmMatch(gate, drafts)
     val markAsNew = MarkAsNew(gate, drafts)
     val undo = UndoChange(gate, drafts)
@@ -85,7 +86,7 @@ class SiteUseCases(
     val redrawObstacle = RedrawObstacle(gate, drafts)
     val removeObstacle = RemoveObstacle(gate, drafts)
     val bringBackObstacle = BringBackObstacle(gate, drafts)
-    val listObstacleTypes = ListObstacleTypes()
+    val listObstacleTypes = ListObstacleTypes(stores, ports)
     val checkDrawnShape = CheckDrawnShape()
 
     val getSite = GetProjectSite(gate, stores, ports)

@@ -1,6 +1,7 @@
 package com.rensaar.solarlayout.site.domain
 
 import com.rensaar.solarlayout.sharedkernel.IdGenerator
+import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.sharedkernel.TenantId
 import com.rensaar.solarlayout.sharedkernel.UserId
 import java.time.Instant
@@ -86,6 +87,8 @@ data class SiteImport(
      * without a site before, and for a draft from the current revision.
      */
     val differentLand: Boolean? = null,
+    /** The setback that the user gave the site for all its plots. Without one, the default applies. */
+    val plotSetback: Length? = null,
 ) {
     /** The file's shapes that a confirmation leaves out. What a used plot was joined from is not. */
     internal val leftOut: List<DraftShape>
@@ -137,14 +140,20 @@ data class SiteImport(
             shapes.with(marked.map { it.markedAs(mark).ofKind(kind).named(free) })
         }
 
-    /** Changes a shape's [name] and, for an obstacle, its facts. A fact that its type does not have is cleared. */
+    /**
+     * Changes a shape's name and, for an obstacle, its facts. A fact that its
+     * type does not have is cleared. The user may also give the shape a setback
+     * of its own, or take it away (Q103). The [rules] say when it goes with the facts.
+     */
     fun describe(
         place: Int,
-        name: String,
-        obstacle: ObstacleDescription?,
+        description: ShapeDescription,
+        rules: SetbackRules,
         at: Instant,
     ): SiteImport =
-        change(at, UserAction.DESCRIBE) { copy(shapes = shapes.with(shapeAt(place).described(name, obstacle))) }
+        change(at, UserAction.DESCRIBE) {
+            copy(shapes = shapes.with(shapeAt(place).described(description, rules)))
+        }
 
     /** Joins the selected points, in the file's order, into 1 plot. Its last point is joined to its first. */
     fun joinPoints(
@@ -258,7 +267,8 @@ data class SiteImport(
         val problems = blockers(currentRevision)
         if (problems.isNotEmpty()) throw ConfirmationRefused(problems)
         val used = reviewed(rules).import.shapes
-        val land = ConfirmedLand(used.mapNotNull { it.toPlot() }, used.mapNotNull { it.toObstacle() }, source)
+        val land =
+            ConfirmedLand(used.mapNotNull { it.toPlot() }, used.mapNotNull { it.toObstacle() }, source, plotSetback)
         return ConfirmedImport(confirmed, land)
     }
 
@@ -451,6 +461,7 @@ class NewImports(
         version = 0,
         createdAt = at,
         updatedAt = at,
+        plotSetback = current?.plotSetback,
     )
 }
 

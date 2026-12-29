@@ -8,6 +8,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.SiteChangeAreaAfter
 import com.rensaar.solarlayout.site.adapter.web.api.SiteChangeAreaBefore
 import com.rensaar.solarlayout.site.domain.Change
 import com.rensaar.solarlayout.site.domain.ChangeKind
+import com.rensaar.solarlayout.site.domain.ChangedSetback
 import com.rensaar.solarlayout.site.domain.Match
 import com.rensaar.solarlayout.site.adapter.web.api.ChangeKind as ApiChangeKind
 import com.rensaar.solarlayout.site.adapter.web.api.Correction as ApiCorrection
@@ -29,13 +30,14 @@ internal fun Match.toResponse(
     distance?.let { MatchDistance(it.metres, MatchDistance.Unit.M) },
 )
 
-internal fun List<Change>.counts(): ChangeCounts {
+internal fun List<Change>.counts(plotSetback: ChangedSetback?): ChangeCounts {
     val byKind = groupingBy { it.kind }.eachCount()
     return ChangeCounts(
         added = byKind[ChangeKind.ADDED] ?: 0,
         removed = byKind[ChangeKind.REMOVED] ?: 0,
         corrected = byKind[ChangeKind.CORRECTED] ?: 0,
         unchanged = byKind[ChangeKind.UNCHANGED] ?: 0,
+        plotSetback = plotSetback?.toResponse(),
     )
 }
 

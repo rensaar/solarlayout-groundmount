@@ -64,6 +64,8 @@ internal fun DraftShape.toResponse(facts: ShapeFacts) =
         blockers = facts.blockers[place].orEmpty().map { ApiProblemKind.valueOf(it.name) },
         notices = facts.notices[place].orEmpty().map { ApiNoticeKind.valueOf(it.name) },
         voltageToCheck = facts.voltagesToCheck[place]?.toResponse(),
+        assumedVoltage = facts.assumedVoltages[place]?.toAssumed(),
+        setback = facts.setbacks[place]?.toResponse(),
         name = name,
         nameInFile = nameInFile?.takeIf { match != null },
         mark = mark?.toResponse(),

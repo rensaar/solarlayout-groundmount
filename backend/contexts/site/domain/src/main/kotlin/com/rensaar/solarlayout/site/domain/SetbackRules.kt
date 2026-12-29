@@ -6,78 +6,95 @@ import com.rensaar.solarlayout.sharedkernel.Voltage
 /**
  * 1 row of the default setbacks: the [distance] to keep from what it
  * [appliesTo], or from the plot boundary when that is absent. A row for a
- * transmission line is for 1 voltage of 1 kind of current.
+ * transmission line is for 1 voltage of 1 kind of current, and its voltage may
+ * be the 1 that is [assumedWhenNotKnown].
  */
 data class DefaultSetback(
     val appliesTo: ObstacleKind?,
     val distance: Length,
     val lineVoltage: Voltage? = null,
     val lineCurrent: LineCurrent? = null,
+    val assumedWhenNotKnown: Boolean = false,
 )
 
-/** Why the user is asked to check a line's voltage. The line takes the largest AC setback until then. */
+/** Why the user is asked to check a line's voltage. */
 enum class VoltageToCheck {
+    /** An AC line then takes the setback of the assumed voltage, and a DC line the largest for DC (Q105, A128). */
     NOT_KNOWN,
 
-    /** Above the highest voltage of the line's own kind, AC or DC, in the default setbacks. */
+    /** Above the highest voltage of the line's own kind. The line takes the largest AC setback (A22). */
     ABOVE_TABLE,
 }
+
+/** The voltage that is assumed for each line among these shapes whose own is not known, by place (Q105). */
+fun List<DraftShape>.assumedVoltages(rules: SetbackRules): Map<Int, Voltage> =
+    filter { it.mark == Mark.OBSTACLE }
+        .mapNotNull { shape -> shape.type?.let(rules.lines::assumedVoltage)?.let { shape.place to it } }
+        .toMap()
 
 /** The lines among these shapes whose voltage the user is asked to check, by place, with the reason. */
 fun List<DraftShape>.voltagesToCheck(rules: SetbackRules): Map<Int, VoltageToCheck> =
     filter { it.mark == Mark.OBSTACLE }
-        .mapNotNull { shape -> shape.type?.let(rules::voltageToCheck)?.let { shape.place to it } }
+        .mapNotNull { shape -> shape.type?.let(rules.lines::voltageToCheck)?.let { shape.place to it } }
         .toMap()
 
 /** The lines of the revision whose voltage the user is asked to check, with the reason. */
 fun SiteRevision.voltagesToCheck(rules: SetbackRules): Map<ObstacleId, VoltageToCheck> =
-    obstacles.mapNotNull { line -> rules.voltageToCheck(line.facts.type)?.let { line.id to it } }.toMap()
+    obstacles.mapNotNull { line -> rules.lines.voltageToCheck(line.facts.type)?.let { line.id to it } }.toMap()
 
-/** The setbacks that apply until a design overrides them, looked up in the [defaults] that the system holds. */
+/**
+ * The site's setbacks: what the user gave, or else the default, looked up in
+ * the [defaults] that the system holds.
+ */
 class SetbackRules(
     defaults: List<DefaultSetback>,
 ) {
     private val byKind = defaults.filter { it.appliesTo != ObstacleKind.TRANSMISSION_LINE }.associateBy { it.appliesTo }
-    private val lines = defaults.filter { it.appliesTo == ObstacleKind.TRANSMISSION_LINE }
-    private val largestForAc: DefaultSetback
 
-    /** The largest distance to keep from anything. */
+    val lines = LineSetbacks(defaults.filter { it.appliesTo == ObstacleKind.TRANSMISSION_LINE })
+
+    /** The largest default distance to keep from anything. */
     val largest: Length = defaults.maxOf { it.distance }
 
     init {
         val missing = (ObstacleKind.entries - ObstacleKind.TRANSMISSION_LINE + null) - byKind.keys
         require(missing.isEmpty()) { "No default setback for $missing" }
-        require(
-            lines.all { it.lineVoltage != null && it.lineCurrent != null },
-        ) { "A line's row has a voltage and a current" }
-        val ac = lines.filter { it.lineCurrent == LineCurrent.AC }
-        require(ac.isNotEmpty()) { "No default setback for an AC line" }
-        largestForAc = ac.maxBy { it.distance }
     }
 
-    /** The distance to keep from the outer edge of the plots and from each hole. */
-    fun defaultForPlotBoundary(): Length = byKind.getValue(null).distance
+    /** The setback of the site for all its plots, from the one that was [given] to it. */
+    fun plotSetback(given: Length?): SiteSetback {
+        val default = byKind.getValue(null).distance
+        return SiteSetback(given ?: default, if (given == null) SetbackFrom.DEFAULT else SetbackFrom.SITE, default)
+    }
 
-    /** The distance to keep from an obstacle of this [type]. */
+    /** The setback of a plot: its [own], or else what the site [gives] all plots, or else the default. */
+    internal fun ofPlot(
+        own: Length?,
+        gives: Length?,
+    ) = plotSetback(gives).with(own)
+
+    /** The setback of an obstacle of this [type]: its [own], or else the default. */
+    internal fun ofObstacle(
+        own: Length?,
+        type: ObstacleType,
+    ) = defaultFor(type).let { SiteSetback(it, SetbackFrom.DEFAULT, it) }.with(own)
+
+    private fun SiteSetback.with(own: Length?) =
+        if (own == null) copy(withoutOwn = distance) else SiteSetback(own, SetbackFrom.OWN, withoutOwn = distance)
+
+    /** The default distance to keep from an obstacle of this [type]. */
     fun defaultFor(type: ObstacleType): Length =
-        when (type.kind) {
-            ObstacleKind.TRANSMISSION_LINE -> (rowFor(type) ?: largestForAc).distance
-            else -> byKind.getValue(type.kind).distance
-        }
+        type.lineCurrent?.let { lines.defaultFor(it, type.lineVoltage) } ?: byKind.getValue(type.kind).distance
 
-    /** Why a line takes the largest AC setback, for the user to check its voltage. Null for any other obstacle. */
-    fun voltageToCheck(type: ObstacleType): VoltageToCheck? =
-        when {
-            type.kind != ObstacleKind.TRANSMISSION_LINE || rowFor(type) != null -> null
-            type.lineVoltage == null -> VoltageToCheck.NOT_KNOWN
-            else -> VoltageToCheck.ABOVE_TABLE
-        }
+    /**
+     * Whether an obstacle that was of the type [before] keeps its own setback
+     * as [after]: the type, the voltage and the current are the same, where the
+     * assumed voltage counts as the line's until the user gives it (Q106, A131).
+     */
+    internal fun isSameFor(
+        before: ObstacleType?,
+        after: ObstacleType?,
+    ) = before?.taken() == after?.taken()
 
-    /** The row for a line's voltage, or for the next higher one of the same kind. */
-    private fun rowFor(line: ObstacleType): DefaultSetback? {
-        val voltage = line.lineVoltage ?: return null
-        return lines
-            .filter { it.lineCurrent == line.lineCurrent && checkNotNull(it.lineVoltage) >= voltage }
-            .minByOrNull { checkNotNull(it.lineVoltage) }
-    }
+    private fun ObstacleType.taken() = Triple(kind, lineCurrent, lineVoltage ?: lines.assumedVoltage(this))
 }

@@ -45,6 +45,7 @@ data class ShapeChangeJson(
     var boundary: List<BoundaryJson>?,
     var match: List<MatchJson?>?,
     var redrawn: List<ShapeJson?>?,
+    var ownSetbackMetres: List<Double?>?,
 ) {
     fun toDomain() =
         ShapeChange(
@@ -55,6 +56,7 @@ data class ShapeChangeJson(
             boundary = boundary?.toDomain { it.toDomain() },
             match = match?.toDomain { it?.toDomain() },
             redrawn = redrawn?.toDomain { it?.toDomain() },
+            ownSetback = ownSetbackMetres?.toDomain { it?.let(::Length) },
         )
 
     companion object {
@@ -67,6 +69,7 @@ data class ShapeChangeJson(
                 boundary = change.boundary?.toJson(BoundaryJson::of),
                 match = change.match?.toJson { it?.let(MatchJson::of) },
                 redrawn = change.redrawn?.toJson { it?.let(ShapeJson::of) },
+                ownSetbackMetres = change.ownSetback?.toJson { it?.metres },
             )
     }
 }

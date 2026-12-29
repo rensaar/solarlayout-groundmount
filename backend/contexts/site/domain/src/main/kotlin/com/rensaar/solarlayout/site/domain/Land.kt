@@ -56,9 +56,22 @@ internal class Land(
         return enclosed.area <= JOIN * enclosed.exteriorRing.length / 2
     }
 
-    /** The land at least [distance] inside the outer edge and the holes. It is never land between plots. */
-    fun insideSetback(distance: Length): Geometry =
-        OverlayNGRobust.overlay(joined.grown(-distance.metres), together, OverlayNG.INTERSECTION)
+    /**
+     * The land outside the setback of each plot, which are the [distances] in
+     * the order of the plots. A setback is kept from the plot's part of the
+     * outer edge and from its holes, whoever's land lies there (A129, A132).
+     * It is never land between plots.
+     *
+     * The least setback applies to the whole edge, so it is cut in 1 step. Only
+     * a plot with a larger one is cut again ([OuterEdge]).
+     */
+    fun insideSetbacks(distances: List<Length>): Geometry {
+        val least = distances.min()
+        val larger = plots.zip(distances).filter { (_, distance) -> distance > least }
+        val inside = joined.grown(-least.metres)
+        val left = if (larger.isEmpty()) inside else inside.without(OuterEdge(joined).setbacksOf(larger))
+        return OverlayNGRobust.overlay(left, together, OverlayNG.INTERSECTION)
+    }
 
     /**
      * The plots with the gaps of up to 1 m between them filled: its outline
@@ -75,15 +88,15 @@ internal class Land(
 
     private fun isBetweenPlots(gap: Polygon) = plots.count { it.isWithinDistance(gap, TOUCH) } > 1
 
-    private companion object {
+    internal companion object {
         /** Plots up to this far apart count as joined, in metres. */
-        const val JOIN = 1.0
+        private const val JOIN = 1.0
 
         /** Edges this close touch, in metres: far above rounding, far below the land data. */
         const val TOUCH = 0.001
 
         /** How much wider a slot is cut to measure the edge, in metres: above rounding, and too little to change it. */
-        const val OVERLAP = 0.00001
+        private const val OVERLAP = 0.00001
 
         /** Corners stay sharp, so that widening and narrowing again gives the same outline. */
         val MITRED =

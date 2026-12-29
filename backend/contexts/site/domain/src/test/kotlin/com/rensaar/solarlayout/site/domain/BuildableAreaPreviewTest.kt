@@ -15,9 +15,12 @@ import kotlin.math.PI
 class BuildableAreaPreviewTest {
     private val field = rectangle(0, 0, 100, 100)
 
+    /** The areas in this test are for 5 m from the boundary, whatever the table says. */
+    private val table = Setbacks.table.map { if (it.appliesTo == null) it.copy(distance = Length(5.0)) else it }
+
     private fun preview(
         land: ConfirmedLand,
-        table: List<DefaultSetback> = Setbacks.table,
+        table: List<DefaultSetback> = this.table,
     ) = BuildableAreaPreview.of(Drawn.newSite(land).revision, SetbackRules(table))
 
     private fun obstacle(
@@ -64,10 +67,18 @@ class BuildableAreaPreviewTest {
     }
 
     @Test
-    fun `a line of unknown voltage takes the largest AC setback`() {
+    fun `a line of unknown voltage takes the setback of 132 kV (Q105)`() {
         val line = obstacle(line(0 to -50, 0 to 150), ObstacleKind.TRANSMISSION_LINE)
 
-        preview(land(field, obstacles = listOf(line))) shouldBeAbout (95 - 44.5) * 90
+        preview(land(field, obstacles = listOf(line))) shouldBeAbout (95 - 13.5) * 90
+    }
+
+    @Test
+    fun `an obstacle's own setback takes the place of the default, also when it is 0 m (Q103)`() {
+        val road = obstacle(line(50 to -50, 50 to 150), ObstacleKind.ROAD)
+
+        preview(land(field, obstacles = listOf(road.copy(ownSetback = Length(12.0))))) shouldBeAbout (90.0 - 24) * 90
+        preview(land(field, obstacles = listOf(road.copy(ownSetback = Length(0.0))))) shouldBeAbout 90.0 * 90
     }
 
     @Test
@@ -78,6 +89,49 @@ class BuildableAreaPreviewTest {
         // The circle is drawn with 32 sides.
         preview(land(field, obstacles = listOf(tree))) shouldBeAbout 8_100 - PI * 2.5 * 2.5
         preview(land(field, obstacles = listOf(wide))).area.squareMetres shouldBe (8_100 - PI * 100 plusOrMinus 3.0)
+    }
+
+    @Test
+    fun `a plot's own setback applies along its own part of the edge, and reaches into the plot beside it`() {
+        val beside = rectangle(100, 0, 100, 100)
+        val both = land(field, beside)
+        val own =
+            both.copy(
+                plots =
+                    both.plots.map {
+                        if (it.shape ==
+                            beside
+                        ) {
+                            it.copy(ownSetback = Length(20.0))
+                        } else {
+                            it
+                        }
+                    },
+            )
+
+        // From where the plots meet, 20 m reaches 215 m2 further into the field at the top, and again below (A132).
+        val expected = 95.0 * 90 + 80.0 * 60 - 2 * 215.2
+        preview(own).area.squareMetres shouldBe (expected plusOrMinus 5.0)
+    }
+
+    @Test
+    fun `where 2 plots have the same edge, the larger setback applies (A129)`() {
+        val both = land(field, field)
+        val own = both.copy(plots = both.plots.mapIndexed { i, plot -> plot.copy(ownSetback = Length(5.0 + 5 * i)) })
+
+        preview(own) shouldBeAbout 80.0 * 80
+    }
+
+    @Test
+    fun `the setback of the site applies to each plot, and a hole takes that of its plot`() {
+        val withHole = land(rectangle(0, 0, 100, 100, corners(40, 40, 20, 20)))
+        val expected = 80.0 * 80 - (400 + 4 * 20 * 10 + PI * 100)
+
+        preview(land(field).copy(plotSetback = Length(10.0))) shouldBeAbout 80.0 * 80
+        val own = withHole.plots.map { it.copy(ownSetback = Length(10.0)) }
+        for (site in listOf(withHole.copy(plotSetback = Length(10.0)), withHole.copy(plots = own))) {
+            preview(site).area.squareMetres shouldBe (expected plusOrMinus 3.0)
+        }
     }
 
     @Test

@@ -13,6 +13,12 @@ internal fun SiteRevision.nameOf(id: LandId) =
         is ObstacleId -> obstacle(id).name
     }
 
+internal fun SiteRevision.ownSetbackOf(id: LandId) =
+    when (id) {
+        is PlotId -> plot(id).ownSetback
+        is ObstacleId -> obstacle(id).ownSetback
+    }
+
 /** The facts of the obstacle; null while its type is missing. */
 internal val DraftShape.facts: ObstacleFacts?
     get() = type?.let { ObstacleFacts(it, height, width, canopyWidth) }
@@ -29,11 +35,15 @@ internal fun DraftShape.obstacleProblems(): List<Problem> =
     }
 
 internal fun DraftShape.toPlot(): ConfirmedPlot? =
-    if (mark == Mark.PLOT) ConfirmedPlot(landId as? PlotId, checkNotNull(name), checkNotNull(plotShape)) else null
+    if (mark == Mark.PLOT) {
+        ConfirmedPlot(landId as? PlotId, checkNotNull(name), checkNotNull(plotShape), ownSetback)
+    } else {
+        null
+    }
 
 internal fun DraftShape.toObstacle(): ConfirmedObstacle? =
     if (mark == Mark.OBSTACLE) {
-        ConfirmedObstacle(landId as? ObstacleId, checkNotNull(name), shape, checkNotNull(facts), origin)
+        ConfirmedObstacle(landId as? ObstacleId, checkNotNull(name), shape, checkNotNull(facts), origin, ownSetback)
     } else {
         null
     }

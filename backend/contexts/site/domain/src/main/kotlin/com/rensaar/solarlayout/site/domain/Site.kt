@@ -16,6 +16,7 @@ data class ConfirmedPlot(
     val id: PlotId?,
     val name: String,
     val shape: AreaShape,
+    val ownSetback: Length? = null,
 ) {
     internal fun measuredOn(
         plane: LocalPlane,
@@ -24,7 +25,7 @@ data class ConfirmedPlot(
         require(shape.boundaries.all { it.first() == it.last() }) { "A plot's boundaries are closed: $name" }
         val polygon = plane.polygonOf(shape)
         require(polygon.isValid) { "A plot's boundaries do not cross: $name" }
-        return Plot(id, name, shape, Area(polygon.area), Length(polygon.exteriorRing.length))
+        return Plot(id, name, shape, Area(polygon.area), Length(polygon.exteriorRing.length), ownSetback)
     }
 }
 
@@ -35,13 +36,15 @@ data class ConfirmedObstacle(
     val shape: Shape,
     val facts: ObstacleFacts,
     val origin: Origin = Origin.FILE,
+    val ownSetback: Length? = null,
 )
 
-/** What a confirmed draft gives to a site: its next plots and obstacles, and where they came from. */
+/** What a confirmed draft gives to a site: its next plots and obstacles, where they came from, and its plot setback. */
 data class ConfirmedLand(
     val plots: List<ConfirmedPlot>,
     val obstacles: List<ConfirmedObstacle>,
     val source: Source,
+    val plotSetback: Length? = null,
 )
 
 /**
@@ -62,8 +65,11 @@ data class SiteRevision(
     val perimeter: Length,
     val source: Source,
     val createdAt: Instant,
+    /** The setback that the user gave the site for all its plots. Without one, the default applies. */
+    val plotSetback: Length? = null,
 ) {
     init {
+        requireSetback(plotSetback)
         require(plots.isNotEmpty()) { "A site revision has at least 1 plot" }
         val ids = plots.map { it.id.uuid } + obstacles.map { it.id.uuid }
         require(ids.toSet().size == ids.size) { "A site revision has no ID twice" }
@@ -164,7 +170,7 @@ data class Site(
                 plots = land.plots.map { it.measuredOn(measured.plane, it.id ?: PlotId.next(ids)) },
                 obstacles =
                     land.obstacles.map {
-                        Obstacle(it.id ?: ObstacleId.next(ids), it.name, it.shape, it.facts, it.origin)
+                        Obstacle(it.id ?: ObstacleId.next(ids), it.name, it.shape, it.facts, it.origin, it.ownSetback)
                     },
                 centroid = measured.centroid,
                 timeZone = timeZones.at(measured.centroid),
@@ -172,6 +178,7 @@ data class Site(
                 perimeter = measured.perimeter,
                 source = land.source,
                 createdAt = at,
+                plotSetback = land.plotSetback,
             )
         return RevisedSite(copy(currentRevision = number, updatedAt = at), revision)
     }

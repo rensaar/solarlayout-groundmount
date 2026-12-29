@@ -16,11 +16,20 @@ value class Area(
     override fun toString() = "$squareMetres m²"
 }
 
-/** 1 piece of land in a site revision. Its area leaves out its holes, and its perimeter follows its outer boundary. */
+/**
+ * 1 piece of land in a site revision. Its area leaves out its holes, and its
+ * perimeter follows its outer boundary. The [ownSetback] is what a user gave
+ * it, from its boundary; without one the default applies (Q103).
+ */
 data class Plot(
     val id: PlotId,
     val name: String,
     val shape: AreaShape,
     val area: Area,
     val perimeter: Length,
-)
+    val ownSetback: Length? = null,
+) {
+    init {
+        requireSetback(ownSetback)
+    }
+}

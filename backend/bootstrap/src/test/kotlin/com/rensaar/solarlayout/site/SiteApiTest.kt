@@ -62,7 +62,7 @@ class SiteApiTest : SiteApi() {
         change(member, again, 0, "confirm").first shouldBe OK
 
         val edit = id(post(member, "/v1/projects/$project/site-imports", EDIT))
-        val known = line("""{"value": 220000, "unit": "V"}""")
+        val known = line("""{"value": 11000, "unit": "V"}""")
         change(member, edit, 0, "shapes/3/describe", known).first shouldBe OK
         change(member, edit, 1, "obstacles", TREE).first shouldBe OK
         change(member, edit, 2, "confirm").first shouldBe OK
@@ -80,7 +80,7 @@ class SiteApiTest : SiteApi() {
         JsonPath.read<List<String>>(last, "$.obstacles[*].id") shouldContainExactly listOf(tree)
         JsonPath.read<Int>(get(member, "/v1/sites/$site/revisions/3"), "$.source.editedFrom") shouldBe 2
         get(member, "/v1/sites/$site/revisions/1") shouldBe first
-        // A line of 220 kV takes less land than one whose voltage is not known.
+        // A line of 11 kV takes less land than the 132 kV that is assumed while the voltage is not known (Q105).
         previewArea(member, site, 3) shouldBeGreaterThan previewArea(member, site, 2)
         auditOf(again) shouldContainExactlyInAnyOrder
             listOf(

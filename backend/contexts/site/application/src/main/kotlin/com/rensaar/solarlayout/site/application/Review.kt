@@ -9,18 +9,20 @@ import com.rensaar.solarlayout.application.StaleVersion
 import com.rensaar.solarlayout.site.domain.ChangeRefused
 import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.DefectKind
+import com.rensaar.solarlayout.site.domain.GivenSetback
 import com.rensaar.solarlayout.site.domain.LandId
 import com.rensaar.solarlayout.site.domain.Mark
-import com.rensaar.solarlayout.site.domain.ObstacleDescription
 import com.rensaar.solarlayout.site.domain.ObstacleKind
 import com.rensaar.solarlayout.site.domain.PassedOver
 import com.rensaar.solarlayout.site.domain.Refusal
 import com.rensaar.solarlayout.site.domain.Resolution
 import com.rensaar.solarlayout.site.domain.Selection
+import com.rensaar.solarlayout.site.domain.ShapeDescription
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.StartingFacts
 import com.rensaar.solarlayout.site.domain.checkObstacles
+import com.rensaar.solarlayout.site.domain.givePlotSetback
 import com.rensaar.solarlayout.site.domain.passedOver
 import com.rensaar.solarlayout.site.domain.redo
 import com.rensaar.solarlayout.site.domain.undo
@@ -188,7 +190,7 @@ class UndoRepair(
         }
 }
 
-/** Changes the name of the shape at a place and, for an obstacle, its facts. */
+/** Changes the name and the setback of the shape at a place and, for an obstacle, its facts. */
 class DescribeShape(
     gate: ProjectGate,
     private val drafts: Drafts,
@@ -196,8 +198,7 @@ class DescribeShape(
     data class Command(
         val draft: DraftRef,
         val place: Int,
-        val name: String,
-        val obstacle: ObstacleDescription? = null,
+        val description: ShapeDescription,
     )
 
     override fun run(
@@ -205,8 +206,25 @@ class DescribeShape(
         command: Command,
     ): ImportReview =
         drafts.change(actor, command.draft, "shape-described") {
-            it.draft.describe(command.place, command.name, command.obstacle, it.at)
+            it.draft.describe(command.place, command.description, it.basis.setbacks, it.at)
         }
+}
+
+/** Gives the site 1 setback for all its plots, or takes it away. */
+class GivePlotSetback(
+    gate: ProjectGate,
+    private val drafts: Drafts,
+) : SiteOperation<GivePlotSetback.Command, ImportReview>(gate, Effect.CHANGES, { Subject.OfImport(it.draft.id) }) {
+    data class Command(
+        val draft: DraftRef,
+        val setback: GivenSetback,
+    )
+
+    override fun run(
+        actor: Actor,
+        command: Command,
+    ): ImportReview =
+        drafts.change(actor, command.draft, "plot-setback-given") { it.draft.givePlotSetback(command.setback, it.at) }
 }
 
 /** Says that the shape at a place is a plot or an obstacle of the revision that the draft started from. */

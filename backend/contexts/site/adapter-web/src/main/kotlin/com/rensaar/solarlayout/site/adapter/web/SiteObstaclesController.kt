@@ -11,10 +11,13 @@ import com.rensaar.solarlayout.site.adapter.web.api.RedrawObstacle
 import com.rensaar.solarlayout.site.adapter.web.api.ShapeCheck
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImport
 import com.rensaar.solarlayout.site.adapter.web.api.SiteObstaclesApi
+import com.rensaar.solarlayout.site.adapter.web.api.ValueLimit
 import com.rensaar.solarlayout.site.application.BringBackObstacle
 import com.rensaar.solarlayout.site.application.CheckDrawnShape
 import com.rensaar.solarlayout.site.application.RemoveObstacle
 import com.rensaar.solarlayout.site.application.SiteUseCases
+import com.rensaar.solarlayout.site.domain.LOWEST_SETBACK
+import com.rensaar.solarlayout.site.domain.LineCurrent
 import com.rensaar.solarlayout.site.domain.ObstacleFact
 import com.rensaar.solarlayout.site.domain.ObstacleKind
 import com.rensaar.solarlayout.web.CurrentActor
@@ -35,14 +38,21 @@ class SiteObstaclesController(
     override fun listObstacleTypes(): ResponseEntity<ObstacleTypes> {
         val types = site.listObstacleTypes(CurrentActor.get(), Unit)
         val items =
-            types.map { (kind, ways) ->
+            types.waysToDraw.map { (kind, ways) ->
                 DrawableType(ObstacleType.valueOf(kind.name), ways.map { it.toResponse() })
             }
         val facts =
             ObstacleFact.entries.map {
                 FactLimits(ApiObstacleFact.valueOf(it.name), it.isRequired, it.lowest?.value, it.lowest?.isAllowed)
             }
-        return ResponseEntity.ok(ObstacleTypes(items = items, facts = facts))
+        return ResponseEntity.ok(
+            ObstacleTypes(
+                items = items,
+                facts = facts,
+                setback = ValueLimit(LOWEST_SETBACK.value, LOWEST_SETBACK.isAllowed),
+                lineVoltages = LineCurrent.entries.map { types.setbacks.lines.toResponse(it) },
+            ),
+        )
     }
 
     override fun checkDrawnShape(

@@ -26,6 +26,7 @@ class DefaultSetbackEntity(
     @Enumerated(EnumType.STRING) @Column(name = "line_current") var lineCurrent: LineCurrent?,
     @Column(name = "line_voltage_v") var lineVoltageVolts: Double?,
     @Column(name = "distance_m") var distanceMetres: Double,
+    @Column(name = "assumed_when_not_known") var assumedWhenNotKnown: Boolean,
 ) {
     fun toDomain() =
         DefaultSetback(
@@ -33,6 +34,7 @@ class DefaultSetbackEntity(
             distance = Length(distanceMetres),
             lineVoltage = lineVoltageVolts?.let(::Voltage),
             lineCurrent = lineCurrent,
+            assumedWhenNotKnown = assumedWhenNotKnown,
         )
 
     private companion object {

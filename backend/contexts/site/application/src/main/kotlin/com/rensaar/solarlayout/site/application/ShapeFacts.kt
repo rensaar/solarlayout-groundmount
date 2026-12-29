@@ -1,6 +1,7 @@
 package com.rensaar.solarlayout.site.application
 
 import com.rensaar.solarlayout.sharedkernel.Length
+import com.rensaar.solarlayout.sharedkernel.Voltage
 import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.NoticeKind
@@ -8,7 +9,9 @@ import com.rensaar.solarlayout.site.domain.Origin
 import com.rensaar.solarlayout.site.domain.ProblemKind
 import com.rensaar.solarlayout.site.domain.Readiness
 import com.rensaar.solarlayout.site.domain.SiteImport
+import com.rensaar.solarlayout.site.domain.SiteSetback
 import com.rensaar.solarlayout.site.domain.VoltageToCheck
+import com.rensaar.solarlayout.site.domain.assumedVoltages
 import com.rensaar.solarlayout.site.domain.canJoin
 import com.rensaar.solarlayout.site.domain.canRedraw
 import com.rensaar.solarlayout.site.domain.canRemove
@@ -16,11 +19,13 @@ import com.rensaar.solarlayout.site.domain.closingLengths
 import com.rensaar.solarlayout.site.domain.isRemoved
 import com.rensaar.solarlayout.site.domain.matchDistances
 import com.rensaar.solarlayout.site.domain.matchOverlaps
+import com.rensaar.solarlayout.site.domain.setbacksOf
 import com.rensaar.solarlayout.site.domain.voltagesToCheck
 
 /**
  * What the import finds about some of its shapes, by place: the
- * [voltagesToCheck] of its lines, which are [joinable], the [blockers] and the
+ * [voltagesToCheck] of its lines, the [assumedVoltages] of those whose own is
+ * not known, the [setbacks], which are [joinable], the [blockers] and the
  * [notices] of its readiness about each (Q29, Q46, Q47), the [overlaps] of its
  * matches with areas and the [distances] of those with lines and points, and
  * the [closingLengths] of plots joined from points. Of its obstacles, also a
@@ -29,6 +34,8 @@ import com.rensaar.solarlayout.site.domain.voltagesToCheck
  */
 data class ShapeFacts(
     val voltagesToCheck: Map<Int, VoltageToCheck>,
+    val assumedVoltages: Map<Int, Voltage>,
+    val setbacks: Map<Int, SiteSetback>,
     val joinable: Set<Int>,
     val blockers: Map<Int, List<ProblemKind>>,
     val notices: Map<Int, List<NoticeKind>>,
@@ -43,6 +50,7 @@ data class ShapeFacts(
     internal fun about(place: Int): List<Any?> =
         listOf(
             voltagesToCheck[place],
+            setbacks[place],
             place in joinable,
             blockers[place],
             notices[place],
@@ -104,6 +112,8 @@ internal fun SiteImport.factsOf(
     val places = shapes.map { it.place }.toSet()
     return ShapeFacts(
         voltagesToCheck = shapes.voltagesToCheck(basis.setbacks),
+        assumedVoltages = shapes.assumedVoltages(basis.setbacks),
+        setbacks = setbacksOf(shapes, basis.setbacks),
         joinable = shapes.filter { canJoin(it) }.map { it.place }.toSet(),
         blockers =
             readiness.blockers.filter { it.place in places }.groupBy({ checkNotNull(it.place) }, { it.kind }),

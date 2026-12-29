@@ -146,15 +146,21 @@ data class ObstacleFacts(
     }
 }
 
-/** Something on the land, of any shape, that a design must take into account. It belongs to the site, not to a plot. */
+/**
+ * Something on the land, of any shape, that a design must take into account.
+ * It belongs to the site, not to a plot. The [ownSetback] is what a user gave
+ * it; without one the default applies (Q103).
+ */
 data class Obstacle(
     val id: ObstacleId,
     val name: String,
     val shape: Shape,
     val facts: ObstacleFacts,
     val origin: Origin = Origin.FILE,
+    val ownSetback: Length? = null,
 ) {
     init {
+        requireSetback(ownSetback)
         val kind = facts.type.kind
         require(kind.canBe(shape.form)) { "A ${shape.form} is no $kind" }
         val taken = kind.factsTakenAs(shape.form)

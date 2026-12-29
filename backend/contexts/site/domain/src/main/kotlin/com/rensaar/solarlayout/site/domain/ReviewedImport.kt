@@ -18,7 +18,8 @@ data class ReviewedImport(
 
 /**
  * Finds which obstacles added by hand this import from a file keeps: those
- * near a plot, by the [rules] for a suggested obstacle (A80). A shape of the
+ * near a plot, by the [rules] for a suggested obstacle or within its own
+ * setback (A80, A127). A shape of the
  * file that is the same obstacle stands in its place (A82, A90).
  *
  * The draft stores each of them and never which are kept, so this is right
@@ -31,7 +32,7 @@ fun SiteImport.reviewed(rules: SetbackRules): ReviewedImport {
     val inFile = ownShapes.mapNotNull { it.landId }.toSet()
     val (removed, others) = carried.filter { it.match?.id !in inFile }.partition(::isRemoved)
     val plots = nearbyPlots(rules)
-    val kept = others.filter { plots?.isNear(it.shape) == true }
+    val kept = others.filter { plots?.isNear(it.shape, it.ownSetback) == true }
     val shown = (kept + removed).map { it.place }.toSet()
     return ReviewedImport(
         import = copy(shapes = shapes.filter { !isCarriedOver(it) || it.place in shown }),

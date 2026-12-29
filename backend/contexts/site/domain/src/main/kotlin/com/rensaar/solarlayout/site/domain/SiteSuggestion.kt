@@ -51,7 +51,7 @@ class SiteSuggestions(
             .mapNotNull { shape -> typeOf(shape)?.let { shape to it } }
             .filter { (shape) -> plots.isNear(shape.shape) }
             .map { (shape, type) ->
-                SuggestedObstacle(shape.place, shape.name.orEmpty(), type, setbacks.voltageToCheck(type))
+                SuggestedObstacle(shape.place, shape.name.orEmpty(), type, setbacks.lines.voltageToCheck(type))
             }
     }
 

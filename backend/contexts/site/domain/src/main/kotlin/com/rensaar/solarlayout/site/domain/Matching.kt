@@ -52,6 +52,7 @@ internal class Matching(
             Correction.SHAPE.takeUnless { isIdentical(id, onPlane(draft)) },
             Correction.NAME.takeIf { draft.name != current.nameOf(id) },
             Correction.FACTS.takeIf { id is ObstacleId && draft.facts != current.obstacle(id).facts },
+            Correction.SETBACK.takeIf { draft.ownSetback != current.ownSetbackOf(id) },
         )
 
     /**
@@ -162,14 +163,21 @@ internal fun List<DraftShape>.with(changed: List<DraftShape>): List<DraftShape> 
     return map { byPlace[it.place] ?: it }
 }
 
-/** This shape with a [match], marked as what it is in the [current] revision, with its name and facts. */
+/**
+ * This shape with a [match], marked as what it is in the [current] revision,
+ * with its name, its facts and its own setback (A126).
+ */
 internal fun DraftShape.matchedAs(
     match: Match,
     current: SiteRevision,
 ): DraftShape =
     when (val id = match.id) {
         is PlotId -> {
-            markedAs(Mark.PLOT).copy(match = match, name = current.plot(id).name)
+            markedAs(Mark.PLOT).copy(
+                match = match,
+                name = current.plot(id).name,
+                ownSetback = current.ownSetbackOf(id),
+            )
         }
 
         is ObstacleId -> {
@@ -177,7 +185,7 @@ internal fun DraftShape.matchedAs(
             val facts = obstacle.facts
             markedAs(Mark.OBSTACLE)
                 .withFacts(DraftFacts(facts.type, facts.height, facts.width, facts.canopyWidth))
-                .copy(match = match, name = obstacle.name)
+                .copy(match = match, name = obstacle.name, ownSetback = obstacle.ownSetback)
         }
     }
 

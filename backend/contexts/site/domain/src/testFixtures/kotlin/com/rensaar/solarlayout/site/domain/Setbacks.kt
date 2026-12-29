@@ -7,8 +7,10 @@ import com.rensaar.solarlayout.site.domain.LineCurrent.DC
 import com.rensaar.solarlayout.site.domain.ObstacleKind.ROAD
 import com.rensaar.solarlayout.site.domain.ObstacleKind.TRANSMISSION_LINE
 
-/** The default setbacks as the domain expert gave them (interview.md, Q15 and Q22). */
+/** The default setbacks as the domain expert gave them (interview.md, Q15, Q22 and Q105). */
 object Setbacks {
+    private const val ASSUMED = 132
+
     private val lines =
         listOf(
             11 to 3.5,
@@ -22,7 +24,8 @@ object Setbacks {
             1_200 to 44.5,
         )
     private val kinds =
-        listOf(null, ROAD, ObstacleKind.STREAM, ObstacleKind.BUILDING).map { it to 5.0 } +
+        listOf(ROAD, ObstacleKind.STREAM, ObstacleKind.BUILDING).map { it to 5.0 } +
+            listOf(null).map { it to 6.0 } +
             listOf(ObstacleKind.CANAL, ObstacleKind.WATER_BODY).map { it to 10.0 } +
             listOf(ObstacleKind.TREE, ObstacleKind.OTHER).map { it to 0.0 }
 
@@ -35,5 +38,5 @@ object Setbacks {
         kilovolts: Int,
         current: LineCurrent,
         metres: Double,
-    ) = DefaultSetback(TRANSMISSION_LINE, Length(metres), Voltage(kilovolts * 1_000.0), current)
+    ) = DefaultSetback(TRANSMISSION_LINE, Length(metres), Voltage(kilovolts * 1_000.0), current, kilovolts == ASSUMED)
 }
