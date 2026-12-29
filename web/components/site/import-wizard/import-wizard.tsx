@@ -68,14 +68,18 @@ export function ImportWizard({
       ? "boundary"
       : undefined,
   );
-  const [said, setSaid] = useState<{ text: string; undo: () => void }>();
+  const [said, setSaid] = useState<{ text: string; undo: "last" | object }>();
+  // Its text stays while it fades out.
+  const [saying, setSaying] = useState(false);
+  // Each message has its own time on the screen, also when it takes the place of another.
+  const [turn, setTurn] = useState(0);
   const [discarding, setDiscarding] = useState(false);
   const legend = useLegend();
   const steps = stepsOf(draft.progress ?? first);
   const at = corrected ? (chosen ?? "check") : currentStep(steps, chosen);
   const ref = { projectId, importId: draft.id };
   const undo = () => {
-    setSaid(undefined);
+    setSaying(false);
     change((version) => undoChange({ ...ref, version }));
   };
 
@@ -109,9 +113,13 @@ export function ImportWizard({
     ref,
     pending: changes.pending,
     change,
-    say: (text, back) => setSaid({ text, undo: back === "last" ? undo : back }),
+    say: (text, back) => {
+      setSaid({ text, undo: back });
+      setSaying(true);
+      setTurn((now) => now + 1);
+    },
     go: (step) => {
-      setSaid(undefined);
+      setSaying(false);
       setChosen(step);
     },
   };
@@ -154,6 +162,15 @@ export function ImportWizard({
       }
     : { boundary, obstacles, questions, check }[at];
 
+  const { ticks } = stage;
+  const about = saying ? said?.undo : undefined;
+  // A message about a tick goes with it: when it is taken back, or is not on the screen.
+  if (about && about !== "last" && !ticks?.holds(about)) setSaying(false);
+  const undoSaid = () => {
+    if (about === "last") return undo();
+    if (about) ticks?.undo(about);
+  };
+
   const canSave = draft.progress?.readyToConfirm === true;
   const reason = stage === check ? check.reason : undefined;
   const primary =
@@ -177,14 +194,20 @@ export function ImportWizard({
   const bar = {
     file: draft.source.file?.name ?? "",
     onLeave: () => router.push(projectPath(projectId)),
-    onUndo: draft.canUndo ? undo : undefined,
-    onRedo: draft.canRedo
-      ? () =>
-          void change(async (version, now) =>
-            // A value typed just before leaves nothing to redo.
-            now.canRedo ? redoChange({ ...ref, version }) : undefined,
-          )
-      : undefined,
+    onUndo: ticks?.canUndo
+      ? () => ticks.undo()
+      : draft.canUndo
+        ? undo
+        : undefined,
+    onRedo: ticks?.canRedo
+      ? () => ticks.redo()
+      : draft.canRedo
+        ? () =>
+            void change(async (version, now) =>
+              // A value typed just before leaves nothing to redo.
+              now.canRedo ? redoChange({ ...ref, version }) : undefined,
+            )
+        : undefined,
     onDiscard: () => setDiscarding(true),
   };
 
@@ -245,13 +268,14 @@ export function ImportWizard({
       </WizardLayout>
 
       <Toast
+        key={turn}
         tone="success"
-        open={said !== undefined}
+        open={saying}
         onOpenChange={(open) => {
-          if (!open) setSaid(undefined);
+          if (!open) setSaying(false);
         }}
         action={
-          <Button variant="link" onClick={() => said?.undo()}>
+          <Button variant="link" onClick={undoSaid}>
             {wizard.undo}
           </Button>
         }
