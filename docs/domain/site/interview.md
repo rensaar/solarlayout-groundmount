@@ -1068,6 +1068,14 @@ In a test on staging, a tester opened Edit site, changed nothing and went back. 
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | A147 | Going back from Edit site discards the draft without a question when the user has changed nothing in it. This keeps Q59: Discard is still offered only inside the review, and here there is no work to see. A change that was undone still counts as work, because Redo can bring it back. A draft from a file always stays. A draft also stays when the user leaves in another way, such as with the Back button of the browser or by closing the tab. | People open Edit site, go back, and expect to find a change in progress. |
 
+### A height of 0
+
+In the same test, a building showed a height of 0 m: "I do not know whether 0 means not known." Q79 answers it: every height starts at 0, and the user gives one only where it makes sense. Lisa decided on 30 Dec 2026 that the product says so.
+
+| ID   | Assumption                                                                                                                                             | What would prove it wrong                                                                         |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| A148 | A height of 0 always means that no height was given, also when the user typed the 0 or took a height away. The domain says whether a height was given. | People need to record that something is flat on the ground, apart from a height that nobody gave. |
+
 ### Plots that overlap
 
 Input: what Arun Patra said to Lisa on 29 Dec 2026, on a voice call and in the chat. A speech recognizer wrote down the voice call. The proposals that he answered, and the measurements in the sample files, are in [issue 183](https://github.com/rensaar/solarlayout-groundmount/issues/183).

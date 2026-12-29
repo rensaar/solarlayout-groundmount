@@ -259,6 +259,8 @@ export interface DraftShape {
   /** For a line that is not marked as a plot. */
   measuredLength?: Length;
   obstacle?: ObstacleDescription;
+  /** For an obstacle that takes a height. One of 0 was not given. */
+  heightGiven?: boolean;
   match?: Match;
   /** For a joined plot: from its last point back to its first. */
   closingLength?: Length;
@@ -460,6 +462,8 @@ export interface Obstacle {
   lineCurrent?: LineCurrent;
   /** Only a tree, a building or another obstacle has one. */
   height?: Length;
+  /** Whether that height was given: one of 0 was not. */
+  heightGiven?: boolean;
   /** For a tree that is a point. */
   canopyWidth?: Length;
   width?: Length;

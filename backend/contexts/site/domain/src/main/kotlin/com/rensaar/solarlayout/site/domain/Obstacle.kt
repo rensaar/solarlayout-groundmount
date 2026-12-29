@@ -144,7 +144,13 @@ data class ObstacleFacts(
             "A canopy width is more than 0, not $canopyWidth"
         }
     }
+
+    /** Whether a height was given; null for an obstacle that takes none. */
+    val isHeightGiven: Boolean? get() = height?.isGivenHeight
 }
+
+/** A height starts at 0 where nobody knows one, so 0 means that none was given (Q79, A148). */
+internal val Length.isGivenHeight get() = metres > 0
 
 /**
  * Something on the land, of any shape, that a design must take into account.

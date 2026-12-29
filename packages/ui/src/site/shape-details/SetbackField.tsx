@@ -15,6 +15,8 @@ export interface SetbackFieldProps {
   of: keyof SetbackWords["details"]["setback"]["of"];
   setback: SiteSetback;
   limit: FactLimit;
+  /** How it is measured, where the number alone leaves it open. */
+  help?: string;
   /** A new distance in metres, or undefined to take away the one that was given. The answer says whether the draft has it. */
   onChange: (distance: number | undefined) => void | Promise<boolean>;
 }
@@ -28,6 +30,7 @@ export function SetbackField({
   of,
   setback: { distance, from, withoutOwn },
   limit,
+  help,
   onChange,
 }: SetbackFieldProps) {
   const { setback } = words.details;
@@ -38,6 +41,7 @@ export function SetbackField({
     <div className="grid gap-1">
       <FactField
         label={say.label}
+        help={help}
         unit="m"
         limit={limit}
         value={distance}

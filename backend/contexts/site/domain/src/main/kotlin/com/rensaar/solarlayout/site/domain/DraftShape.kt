@@ -95,6 +95,9 @@ data class DraftShape(
     /** The setback that the user gave it as a plot or an obstacle. Without one, the default applies (Q103). */
     val ownSetback: Length? = null,
 ) {
+    /** Whether the obstacle was given a height; null for a shape that takes none. */
+    val isHeightGiven: Boolean? get() = height?.isGivenHeight
+
     /** The shape as it is drawn now, without a repair. */
     val drawn: Shape get() = redrawn ?: uploaded
 

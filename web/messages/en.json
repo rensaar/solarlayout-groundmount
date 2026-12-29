@@ -824,7 +824,8 @@
         "keep": "Keep the changes",
         "action": "Discard changes"
       },
-      "height": "{value} m high"
+      "height": "{value} m high",
+      "heightNotGiven": "No height given"
     },
     "page": {
       "title": "Site",
@@ -905,10 +906,11 @@
       "type": "Type",
       "chooseType": "Choose a type",
       "height": "Height",
+      "heightNotGiven": "0 m means that no height is given. Give one only where the shade of the obstacle matters.",
       "canopyWidth": "Canopy width",
       "width": "Width",
       "optional": "Optional",
-      "widthHelp": "The width is added before the setback, half on each side of the line.",
+      "widthHelp": "The full width, with the line in the middle.",
       "voltage": {
         "label": "Voltage",
         "notKnown": "Not known",
@@ -935,7 +937,11 @@
             "instead": "The default is {value}."
           }
         },
-        "use": "Use {value}"
+        "use": "Use {value}",
+        "eachSide": {
+          "line": "This distance is kept on each side of the line.",
+          "width": "This distance is kept on each side, beyond the width."
+        }
       },
       "setbackCleared": "The setback of {value} m was set before this change. The default now applies.",
       "current": "Current",
@@ -1106,6 +1112,7 @@
       },
       "obstacle": {
         "height": "Height {height}",
+        "heightNotGiven": "No height given",
         "types": {
           "tree": "Trees",
           "building": "Buildings",
@@ -1131,6 +1138,7 @@
         "type": "Type",
         "length": "Length",
         "height": "Height",
+        "heightNotGiven": "No height given. It is needed only where the shade matters.",
         "canopyWidth": "Canopy width",
         "width": "Width",
         "voltage": "Voltage",
@@ -1138,6 +1146,10 @@
         "assumed": "Not known, {value} assumed",
         "setback": "Setback",
         "setbackOfSite": "The site has {value}",
+        "eachSide": {
+          "line": "On each side of the line",
+          "width": "On each side, beyond the width"
+        },
         "current": "Current"
       },
       "selectObstacle": "Select one to change or remove it.",

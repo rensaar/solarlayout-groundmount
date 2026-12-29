@@ -65,6 +65,8 @@ export interface SiteShape {
   obstacleType?: ObstacleType;
   /** An obstacle's height in metres, when its type takes one. */
   height?: number;
+  /** Whether its height was given. False for one that says 0 because nobody gave it. */
+  heightGiven?: boolean;
   /** In metres, for a tree that is a point. */
   canopyWidth?: number;
   /** In metres, for a road, stream or canal drawn as a line. */

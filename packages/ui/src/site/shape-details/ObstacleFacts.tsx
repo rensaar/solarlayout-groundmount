@@ -17,6 +17,7 @@ import { FactField } from "./FactField";
 import {
   type FactLimits,
   factsCleared,
+  sidesOf,
   type ShapeFacts,
   takes,
   typesOf,
@@ -101,6 +102,7 @@ export function ObstacleFacts({
   const hasCurrent = shapes.every((s) => takes(s, "line-current"));
   const toCheck = voltageProblem(shapes, words.fix);
   const setback = shapes.length === 1 ? only.setback : undefined;
+  const sides = sidesOf(only);
   const [lastCleared, setCleared] = useState<Cleared>();
   // An undo elsewhere on the page brings the old type and its facts back.
   const cleared = type.value === lastCleared?.to ? lastCleared : undefined;
@@ -190,6 +192,11 @@ export function ObstacleFacts({
         {hasHeight ? (
           <FactField
             label={details.height}
+            help={
+              shapes.every((s) => s.heightGiven === false)
+                ? details.heightNotGiven
+                : undefined
+            }
             className={hasCanopy ? undefined : "col-span-full"}
             unit="m"
             limit={limits.height}
@@ -214,6 +221,7 @@ export function ObstacleFacts({
         {wide ? (
           <FactField
             label={details.width}
+            help={details.widthHelp}
             optional={!limits.width.required}
             optionalLabel={details.optional}
             className="col-span-full"
@@ -226,7 +234,6 @@ export function ObstacleFacts({
           />
         ) : null}
       </InspectorFields>
-      {wide ? <p className="text-sm text-muted">{details.widthHelp}</p> : null}
       {children}
       {setback ? (
         <SetbackField
@@ -234,6 +241,7 @@ export function ObstacleFacts({
           of="obstacle"
           setback={setback}
           limit={limits.setback}
+          help={sides && details.setback.eachSide[sides]}
           onChange={(next) => {
             setOwnWas(undefined);
             return onChange({ setback: next });

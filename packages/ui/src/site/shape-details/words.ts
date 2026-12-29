@@ -40,6 +40,8 @@ export interface SetbackWords extends FactFieldWords {
       >;
       /** The way back to it: "Use 6 m". */
       use: string;
+      /** That it is on both sides of an obstacle drawn as a line: of the line, or of its width. */
+      eachSide: Record<"line" | "width", string>;
     };
   };
 }
@@ -51,6 +53,8 @@ export interface ShapeDetailsWords {
     type: string;
     chooseType: string;
     height: string;
+    /** Beside a height that nobody gave. */
+    heightNotGiven: string;
     canopyWidth: string;
     width: string;
     optional: string;
