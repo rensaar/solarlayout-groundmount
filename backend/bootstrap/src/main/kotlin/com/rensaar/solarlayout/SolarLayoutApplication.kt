@@ -7,6 +7,11 @@ import org.springframework.boot.runApplication
 @SpringBootApplication
 class SolarLayoutApplication
 
+/** Starts the API, or with the argument `migrate`, migrates the database and exits. */
 fun main(args: Array<String>) {
-    runApplication<SolarLayoutApplication>(args = args)
+    if (args.contentEquals(arrayOf("migrate"))) {
+        migrateDatabase()
+    } else {
+        runApplication<SolarLayoutApplication>(args = args)
+    }
 }

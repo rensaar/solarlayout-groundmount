@@ -104,6 +104,11 @@ springBoot {
     }
 }
 
+// 1 name for the container image to copy (Dockerfile).
+tasks.bootJar {
+    archiveFileName = "solarlayout.jar"
+}
+
 tasks.withType<Test>().configureEach {
     // The whole application, with the time zone boundaries (220 MB) and every
     // test's context in 1 process: more than Gradle's default of 512 MB.

@@ -289,7 +289,7 @@ Security and observability are built into the first release through standard Spr
 - Spring Security OAuth2 resource server; 1 authentication provider per token type, producing 1 `Principal`.
 - Each application use case declares the permission it needs, by name, never by role, and checks it in plain code before it runs (ADR 026).
 - Secrets (`CLERK_SECRET_KEY`, webhook secret, database credentials) in AWS Secrets Manager, with separate values per environment. No secret in a repository or an image.
-- Dependency scanning in `make verify`, and container image scanning once images are built for staging; a critical finding fails the build.
+- The deployment job scans the container image with Trivy, which also covers the backend's libraries. A critical finding with a fix stops the job, and one without a fix is listed in the job's summary. A scan of the web app's packages and of licences is open ([issue 1](https://github.com/rensaar/solarlayout-groundmount/issues/1)).
 - Database credentials for the application role cannot alter schema. Flyway runs with a separate migration role.
 - Encryption at rest for RDS and S3; TLS everywhere.
 
@@ -326,20 +326,20 @@ Every test must fail for a reason a user or the business would care about. Tests
 
 The build, not memory or goodwill, keeps the architecture intact. Each rule below fails `make verify` when broken, stops the deployment job, and fails the pull request once CI exists (ADR 055).
 
-| Guardrail                                                       | Enforced by                                                                              |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Layer and context dependency direction                          | Gradle module dependencies, Konsist and ArchUnit tests, Spring Modulith verification     |
-| No Spring, JPA or Jackson in domain modules                     | Konsist import allowlist                                                                 |
-| Every persistence entity has a tenant ID or is marked global    | Konsist rule                                                                             |
-| No native SQL outside the allowlisted read adapter              | Konsist rule                                                                             |
-| Permission checks on every application use case                 | Konsist rule on use case classes                                                         |
-| Code style and complexity                                       | ktlint and detekt as hard gates, no baseline file                                        |
-| API matches the contract                                        | OpenAPI validation, generated TypeScript client compiled in the same build               |
-| Flyway scripts immutable after merge                            | Checksum check against main                                                              |
-| Frontend uses only `@rensaar/ui` and theme utilities            | `rensaar/no-literals` from `@rensaar/eslint-config`                                      |
-| `packages/ui` holds components only, with 1 copy of the library | Its ESLint rules on imports, words and style names; `check-library-version.sh` (ADR 045) |
-| No literal product text; voice lint at 0 errors                 | ESLint rule, `voice_lint.py` on catalogs                                                 |
-| Dependencies and images free of critical vulnerabilities        | Dependency scanner in `make verify`; image scanner from the first staging image          |
+| Guardrail                                                                              | Enforced by                                                                              |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Layer and context dependency direction                                                 | Gradle module dependencies, Konsist and ArchUnit tests, Spring Modulith verification     |
+| No Spring, JPA or Jackson in domain modules                                            | Konsist import allowlist                                                                 |
+| Every persistence entity has a tenant ID or is marked global                           | Konsist rule                                                                             |
+| No native SQL outside the allowlisted read adapter                                     | Konsist rule                                                                             |
+| Permission checks on every application use case                                        | Konsist rule on use case classes                                                         |
+| Code style and complexity                                                              | ktlint and detekt as hard gates, no baseline file                                        |
+| API matches the contract                                                               | OpenAPI validation, generated TypeScript client compiled in the same build               |
+| Flyway scripts immutable after merge                                                   | Checksum check against main                                                              |
+| Frontend uses only `@rensaar/ui` and theme utilities                                   | `rensaar/no-literals` from `@rensaar/eslint-config`                                      |
+| `packages/ui` holds components only, with 1 copy of the library                        | Its ESLint rules on imports, words and style names; `check-library-version.sh` (ADR 045) |
+| No literal product text; voice lint at 0 errors                                        | ESLint rule, `voice_lint.py` on catalogs                                                 |
+| The image and the backend's libraries free of critical vulnerabilities that have a fix | Trivy, in the deployment job                                                             |
 
 **Keeping CI fast:**
 

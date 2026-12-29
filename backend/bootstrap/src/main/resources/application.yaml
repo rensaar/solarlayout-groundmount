@@ -4,8 +4,10 @@ spring:
   # Local values come from .env, exported by the Makefile (DEVELOPMENT.md).
   # Other environments set the same variables from their secret store.
   # DATABASE_NAME lets a local profile use its own database (ADR 029).
+  # The container image sets the 2 SSL values itself (Dockerfile).
   datasource:
-    url: jdbc:postgresql://localhost:${POSTGRES_PORT}/${DATABASE_NAME:${POSTGRES_DB}}
+    url: "jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT}/${DATABASE_NAME:${POSTGRES_DB}}\
+      ?sslmode=${POSTGRES_SSL_MODE:prefer}&sslrootcert=${POSTGRES_SSL_ROOT_CERT:}"
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
     hikari:
