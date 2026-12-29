@@ -17,8 +17,10 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
+import kotlin.math.cos
+import kotlin.math.sin
 
-/** What the import takes itself from a new land file for a site (Q100, A106 to A121). */
+/** What the import takes itself from a new land file for a site (Q100, A106 to A122). */
 class CorrectedFileTest {
     private val words = ObstacleWords(ObstacleWordList.words)
     private val rules = SetbackRules(Setbacks.table)
@@ -52,6 +54,38 @@ class CorrectedFileTest {
         same.changes(current) shouldContainExactly listOf(UNCHANGED to 3)
         corrected.changes(current) shouldContainExactly listOf(CORRECTED to 3)
         same.leftOut.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a point more or less on a straight side changes nothing, but one beside it does (A122)`() {
+        fun landWith(vararg more: Pair<Number, Number>) =
+            AreaShape(path(0 to 0, *more, 200 to 0, 200 to 100, 0 to 100, 0 to 0))
+        val (plain, onSide) = landWith() to landWith(60 to 0, 100 to 0.009, 150 to 0)
+
+        for ((before, after) in listOf(plain to onSide, onSide to plain)) {
+            val current = site(before)
+            draft(after, current = current).changes(current) shouldContainExactly listOf(UNCHANGED to 1)
+        }
+        val current = site(plain)
+        draft(landWith(100 to 0.5), current = current).changes(current) shouldContainExactly listOf(CORRECTED to 1)
+    }
+
+    @Test
+    fun `land with a curved edge is the same from any corner, and another curve is not (A122)`() {
+        // Each corner lies within 1 cm of the line between the corners beside it.
+        fun circle(
+            radius: Double,
+            first: Int = 0,
+        ): AreaShape {
+            val angles = List(360) { Math.toRadians(first + it.toDouble()) }
+            val corners = angles.map { radius * cos(it) to radius * sin(it) }
+            return AreaShape(path(*(corners + corners.first()).toTypedArray()))
+        }
+        val current = site(circle(50.0))
+
+        draft(circle(50.0, first = 90), current = current).changes(current) shouldContainExactly
+            listOf(UNCHANGED to 1)
+        draft(circle(49.0), current = current).changes(current) shouldContainExactly listOf(CORRECTED to 1)
     }
 
     @Test

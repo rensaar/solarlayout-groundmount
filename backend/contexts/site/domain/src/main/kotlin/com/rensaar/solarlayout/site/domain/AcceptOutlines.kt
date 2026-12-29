@@ -8,9 +8,8 @@ import java.time.Instant
  * left out, also when it was accepted before. One that the [words] name as an
  * obstacle keeps its mark, or stays without one (A57).
  *
- * It copies the draft's shapes and looks through all of them for each outline,
- * so it grows with outlines times shapes. A land file has few outlines: the
- * sample files suggest at most 11, and 250 of them took 65 ms.
+ * A file can have thousands of outlines, 1 for each parcel, so all of them
+ * are accepted in 1 pass over the draft. It grows as n log n with the shapes.
  */
 fun SiteImport.acceptOutlines(
     numbers: Set<Int>,
@@ -23,67 +22,72 @@ fun SiteImport.acceptOutlines(
         refuseUnless(numbers.all { it in 1..suggestedOutlines.size }, Refusal.NO_SUCH_OUTLINE)
         val land = numbers.sorted().map { suggestedOutlines[it - 1] }
         val others = (suggestedOutlines - land.toSet()).filterNot(words::nameObstacle)
-        val cleared = others.fold(this) { draft, outline -> draft.copy(shapes = draft.leavingOut(outline)) }
-        land.fold(cleared) { draft, outline -> draft.copy(shapes = draft.accepting(outline, names, current)) }.shapes
+        val cleared = others.flatMap(::shapesOf).map { it.markedAs(Mark.LEFT_OUT) }
+        copy(shapes = shapes.with(cleared)).accepting(land, names, current)
     }
 
 /**
- * The shapes without this [outline]'s land. One that is not joined yet has no
- * shape, so its parts are left out, but not a part that the user marked. An
+ * The shapes to leave out with this [outline]. One that is not joined yet has
+ * no shape, so these are its parts, but not a part that the user marked. An
  * outline that the user marked as an obstacle stays it.
  */
-private fun SiteImport.leavingOut(outline: SuggestedOutline): List<DraftShape> {
-    val drawn = draftOf(outline)
-    val cleared =
-        if (drawn == null) {
-            shapes.filter { it.place in outline.places.toSet() && it.mark == null }
-        } else {
-            listOf(drawn).filter { it.mark != Mark.OBSTACLE }
-        }
-    return shapes.with(cleared.map { it.markedAs(Mark.LEFT_OUT) })
+private fun SiteImport.shapesOf(outline: SuggestedOutline): List<DraftShape> {
+    val drawn = draftOf(outline) ?: return partsOf(outline).filter { it.mark == null }
+    return listOf(drawn).filter { it.mark != Mark.OBSTACLE }
 }
 
 /**
- * The shapes with this [outline] as a plot. It replaces the plots made from
- * its parts or inside it (A58). A joined one becomes 1 shape more, after the
- * file's shapes, and is matched like any other (Q24).
+ * The shapes with each of the outlines that are the [land] as a plot. It
+ * replaces the plots made from its parts or inside it (A58). A joined one
+ * becomes 1 shape more, after the file's shapes, and is matched like any
+ * other (Q24). All of them are matched together, so that the likeliest is
+ * taken (A106).
  */
-internal fun SiteImport.accepting(
-    outline: SuggestedOutline,
+private fun SiteImport.accepting(
+    land: List<SuggestedOutline>,
     names: DefaultNames,
     current: SiteRevision?,
 ): List<DraftShape> {
-    val known = draftOf(outline)
-    if (known?.mark == Mark.PLOT) return shapes
-    val shape = known ?: joinedOutline(outline, shapes.size + 1)
-    val others = releasingPartsOf(outline).replacing(Enclosure(shapeOf(outline)), shape.place)
-    val accepted = shape.markedAs(Mark.PLOT).named(shapes.freeNames(names))
-    return when {
-        known == null -> copy(shapes = others + accepted).matched(current, accepted.place).shapes
-        others == shapes -> shapes.with(accepted)
-        else -> copy(shapes = others.with(accepted)).matched(current, accepted.place).shapes
-    }
+    val outlines = land.filterNot(::isAccepted)
+    val (known, joined) = outlines.partition { draftOf(it) != null }
+    val plots =
+        known.associateWith { checkNotNull(draftOf(it)) } +
+            joined.withIndex().associate { (i, outline) -> outline to joinedOutline(outline, shapes.size + i + 1) }
+    // The parts of a joined outline are matched no more, so that it can be matched in their place.
+    val released =
+        outlines.filter { it.isJoined }.associateWith { outline ->
+            partsOf(outline).filter { it.match != null && it.mark != Mark.OBSTACLE }
+        }
+    val replaced = shapes.plotsInside(outlines.associate { plots.getValue(it).place to shapeOf(it) })
+    val changed =
+        shapes
+            .with(released.values.flatten().map { it.copy(match = null) })
+            .with(replaced.values.flatten().map { it.leftOut() })
+            .with(known.map { plots.getValue(it).markedAs(Mark.PLOT) })
+    val added = joined.map { plots.getValue(it).markedAs(Mark.PLOT) }
+    val again =
+        plots.filter { (outline, plot) ->
+            plot.place > shapes.size || plot.place in replaced || !released[outline].isNullOrEmpty()
+        }
+    val matched = copy(shapes = changed + added).matched(current, again.values.toList().places).shapes
+    val free = matched.freeNames(names)
+    // The largest is "Plot 1", as the list of outlines numbers them.
+    return matched.with(outlines.map { matched[plots.getValue(it).place - 1].named(free) })
 }
 
 /** This shape as no part of the site, and no longer matched. */
 internal fun DraftShape.leftOut() = markedAs(Mark.LEFT_OUT).copy(match = null)
 
-/** Each plot inside [land] except the 1 at [place] is left out. The parts of an outline always lie inside it. */
-internal fun List<DraftShape>.replacing(
-    land: Enclosure,
-    place: Int,
-): List<DraftShape> =
-    map { shape ->
-        val isReplaced = shape.mark == Mark.PLOT && shape.place != place && land.holds(shape.shape)
-        if (isReplaced) shape.leftOut() else shape
-    }
+/** The shapes where each plot inside 1 of these [lands], by their places, is left out. A land's own plot stays. */
+internal fun List<DraftShape>.replacing(lands: Map<Int, AreaShape>): List<DraftShape> =
+    with(plotsInside(lands).values.flatten().map { it.leftOut() })
 
-/**
- * The shapes where no part of a joined [outline] is matched any more, so that
- * the outline can be matched in their place. An obstacle keeps its match.
- */
-internal fun SiteImport.releasingPartsOf(outline: SuggestedOutline): List<DraftShape> {
-    if (!outline.isJoined) return shapes
-    val parts = outline.places.toSet()
-    return shapes.map { if (it.place in parts && it.mark != Mark.OBSTACLE) it.copy(match = null) else it }
+/** The other plots inside each of the [lands], by the land's place. A land without 1 is left out. */
+private fun List<DraftShape>.plotsInside(lands: Map<Int, AreaShape>): Map<Int, List<DraftShape>> {
+    val plots = ShapesByPlace(filter { it.mark == Mark.PLOT })
+    return lands
+        .mapValues { (place, area) ->
+            val land = Enclosure(area)
+            plots.near(area).filter { it.place != place && land.holds(it.shape) }
+        }.filterValues { it.isNotEmpty() }
 }

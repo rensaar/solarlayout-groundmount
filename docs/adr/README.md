@@ -57,3 +57,4 @@ An architecture decision record (ADR) states 1 settled decision: its context, th
 | 051 | [Browser tests run without Clerk](051-browser-tests-run-without-clerk.md)                                                                 | Accepted |
 | 052 | [Calls and database reads stay fixed as a site grows](052-calls-and-database-reads-stay-fixed.md)                                         | Accepted |
 | 053 | [The import takes each clear match, and the user can change it](053-the-import-takes-clear-matches.md)                                    | Accepted |
+| 054 | [A change to a site draft reads and reviews the whole draft](054-a-change-to-a-site-draft-reads-the-whole-draft.md)                       | Accepted |

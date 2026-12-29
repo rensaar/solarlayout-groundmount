@@ -79,6 +79,22 @@ class GrowthTest {
         } shouldBeLessThan MOST
     }
 
+    @Test
+    fun `accepting the outlines of separate parcels grows with their number`() {
+        val far = Drawn.newSite(Drawn.land(rectangle(-WIDTH, -WIDTH, 80, 80))).revision
+        growthOf { size ->
+            // In each parcel lies a plot that it replaces, so each parcel is matched again.
+            val parcels = List(size) { rectangle(it % ROW * FIELD, it / ROW * FIELD, 80, 80) }
+            val inside = List(size) { rectangle(it % ROW * FIELD + 9, it / ROW * FIELD + 9, 20, 20) }
+            val draft = Drawn.draft(*(parcels + inside).toTypedArray(), current = far)
+            val plots = draft.mark(Selection.Places((size + 1..2 * size).toSet()), Mark.PLOT, names, now)
+            val all = (1..size).toSet()
+            val accept = { plots.acceptOutlines(all, ObstacleWords(ObstacleWordList.words), names, far, now) }
+            accept().shapes.count { it.mark == Mark.PLOT } shouldBe size
+            accept
+        } shouldBeLessThan MOST
+    }
+
     /** A plot of 1,000 m by 1,000 m with this many [corners] along its south edge. */
     private fun plotOf(corners: Int): AreaShape {
         val south = List(corners) { point(it * WIDTH.toDouble() / corners, it % 2).position }

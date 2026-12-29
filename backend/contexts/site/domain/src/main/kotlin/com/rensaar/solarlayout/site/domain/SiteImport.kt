@@ -106,6 +106,17 @@ data class SiteImport(
     /** The areas that the user has to fix or leave out, worked out at most once. */
     internal val areasToFix: List<AreaToFix> by lazy { findAreasToFix() }
 
+    internal val byPlace by lazy { shapes.associateBy { it.place } }
+
+    /** The shapes joined from others, by what they are joined from. */
+    internal val byParts by lazy { shapes.filter { it.joinedFrom.isNotEmpty() }.groupBy { it.joinedFrom } }
+
+    /** The outlines that the lines of each folder draw, in order, by their first line. */
+    internal val outlinesOfLines by lazy {
+        val lines = shapes.filter { it.uploaded is LineShape }
+        if (lines.isEmpty()) emptyMap() else outlinesDrawnBy(lines).withIndex().associateBy { it.value.places.first() }
+    }
+
     /** The boundary of each suggested outline, worked out at most once, because joining the land takes long. */
     internal val outlineBoundaries: Map<SuggestedOutline, Lazy<AreaShape>> by lazy {
         suggestedOutlines.associateWith { lazy { boundaryDrawnFor(it) } }
@@ -153,9 +164,11 @@ data class SiteImport(
     ): SiteImport =
         changeShapes(at, UserAction.JOIN_POINTS) {
             val joined = join(selected(points)) ?: throw ChangeRefused(Refusal.TOO_FEW_POINTS)
-            copy(shapes = shapes + joined.markedAs(Mark.PLOT)).matched(current, joined.place).shapes.let { matched ->
-                matched.with(matched.last().named(shapes.freeNames(names)))
-            }
+            val matched =
+                copy(
+                    shapes = shapes + joined.markedAs(Mark.PLOT),
+                ).matched(current, setOf(joined.place)).shapes
+            matched.with(matched.last().named(shapes.freeNames(names)))
         }
 
     /** Fixes the boundary at [place]. In a corrected file, new land is then taken as at the start (A121). */
@@ -279,7 +292,7 @@ data class SiteImport(
 fun SiteImport.canJoin(shape: DraftShape): Boolean =
     isDraft && source.editedFrom == null && !isCarriedOver(shape) && shape.uploaded is PointShape
 
-internal fun SiteImport.shapeAt(place: Int) = shapes.firstOrNull { it.place == place } ?: throw UnknownShape(place)
+internal fun SiteImport.shapeAt(place: Int) = byPlace[place] ?: throw UnknownShape(place)
 
 /**
  * The selected shapes. An obstacle added by hand is left alone, as it is
@@ -298,21 +311,22 @@ fun SiteImport.selected(selection: Selection): List<DraftShape> {
 private fun SiteImport.join(selected: List<DraftShape>) = joinedPlot(selected, shapes.size + 1)
 
 /**
- * The draft with the shape at [place] matched again, because its boundary
- * changed, together with the outlines [found] that this changes: those that
- * it is a part of now, or that a part of the plot it was in makes now (A119).
+ * The draft with the shapes at these [places] matched again, because their
+ * boundaries changed, together with the outlines [found] that this changes:
+ * those that they are a part of now, or that a part of the plot they were in
+ * makes now (A119).
  */
 internal fun SiteImport.matched(
     current: SiteRevision?,
-    place: Int,
+    places: Set<Int>,
     found: List<FoundOutline> = emptyList(),
 ): SiteImport =
-    if (current == null) {
+    if (current == null || places.isEmpty()) {
         this
     } else {
-        val parts = ownShapes.filter { place in it.joinedFrom }.flatMap { it.joinedFrom }.toSet() + place
+        val parts = ownShapes.filter { it.joinedFrom.any(places::contains) }.flatMap { it.joinedFrom }.toSet() + places
         val changed = found.filter { outline -> outline.outline.places.any { it in parts } }
-        copy(shapes = Rematching(this, current, place, joinedOutlines(changed)).shapes())
+        copy(shapes = Rematching(this, current, places, joinedOutlines(changed)).shapes())
     }
 
 /** 1 plot from the points among [selected], in the file's order; null when they are fewer than 3 places. */

@@ -73,10 +73,8 @@ class SiteSuggestions(
 }
 
 /** Whether nobody has said yet if this [outline] is the land. A joined one has no shape until it is accepted. */
-fun SiteImport.isWaiting(outline: SuggestedOutline): Boolean {
-    val parts = outline.places.toSet()
-    return draftOf(outline)?.let { it.mark == null } ?: shapes.any { it.place in parts && it.mark == null }
-}
+fun SiteImport.isWaiting(outline: SuggestedOutline): Boolean =
+    draftOf(outline)?.let { it.mark == null } ?: partsOf(outline).any { it.mark == null }
 
 /**
  * The user says which of the obstacles that [suggestions] gives are
