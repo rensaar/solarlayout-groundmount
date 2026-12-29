@@ -92,18 +92,17 @@ you use a Next.js API.
 ## Tests
 
 - Vitest for logic in view code, hooks and formatters (`*.test.ts`).
-- Playwright with axe on key screens, at desktop width in both themes
-  (`e2e/pages.spec.ts`). A screen whose layout changes with width (a table
-  that becomes a record list) also gets an `@layout` test, which runs at
-  360, 768 and 1280 px. Pages read the API served by `e2e/mock-api.ts`,
-  which answers with the contracts' examples: to change the data a test
-  sees, change the contract's example. Import `test` from `e2e/test.ts`: it
-  stands in for Clerk and Esri, waits until React runs a page that a test
-  opens, and fails a page that asks for anything outside the machine ([ADR 051](../docs/adr/051-browser-tests-run-without-clerk.md)).
+- Playwright for the 6 browser tests in `e2e/pages.spec.ts`, and no more: a new
+  one needs a yes from the DDD session
+  ([ADR 060](../docs/adr/060-few-browser-tests-journeys-on-staging.md)). Test
+  logic in Vitest, and a whole journey on staging. Pages read the API served by
+  `e2e/mock-api.ts`, which answers with the contracts' examples: to change the
+  data a test sees, change the contract's example. Import `test` from
+  `e2e/test.ts`: it stands in for Clerk and Esri, waits until React runs a page
+  that a test opens, and fails a page that asks for anything outside the machine
+  ([ADR 051](../docs/adr/051-browser-tests-run-without-clerk.md)).
 - A test must fail for a reason a user would care about, and fail only
   then. No tests of how third-party UI behaves (Clerk's forms), of markup a
-  component library already tests, or of a 1-line condition. 1 exception on
-  looks: `e2e/clerk-look.spec.ts` checks that the library's look reaches
-  Clerk's elements, because a renamed element loses it without an error. A flaky test is fixed or
+  component library already tests, or of a 1-line condition. A flaky test is fixed or
   deleted, never retried (architecture, "Testing strategy").
 - Never weaken a check: no disabled lint rule, test or axe rule.

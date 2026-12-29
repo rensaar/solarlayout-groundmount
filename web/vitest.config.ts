@@ -1,9 +1,7 @@
 import { defineConfig } from "vitest/config";
 
 // Unit tests for logic in the web app: view logic, hooks and formatters. No
-// browser and no Next.js; pages are tested end to end with Playwright (e2e/).
-// The app has no such logic yet, so an empty run passes; the first test file
-// makes this suite real.
+// browser and no Next.js server; Playwright shows that pages open (e2e/).
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {

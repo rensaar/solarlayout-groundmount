@@ -5,7 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = 3210;
 const MOCK_API_PORT = 3219;
 export const baseURL = `http://localhost:${String(PORT)}`;
-/** The mock API, which a test may also call itself. */
+/** The mock API, which also signs a test's session token. */
 export const API_URL = `http://localhost:${String(MOCK_API_PORT)}`;
 
 /** Where the test build looks for Clerk: a host that does not exist (ADR 051). */
@@ -14,12 +14,7 @@ export const CLERK_HOST = "clerk.stand-in.invalid";
 /** The Esri key the test build carries, so a test can see it on tile requests. */
 export const ESRI_TEST_KEY = "e2e-esri-key";
 
-/**
- * Pages against a production build. Key screens run at desktop width in both
- * themes; a test tagged @layout, for a screen whose layout changes with
- * width, also runs at the phone and tablet widths (architecture, "Testing
- * strategy").
- */
+/** The 6 browser tests of ADR 060, against a production build, at 1 screen size. */
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
@@ -27,34 +22,12 @@ export default defineConfig({
   // No retries: a flaky test should fail (architecture, "Testing strategy").
   retries: 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
-  use: { baseURL, trace: "retain-on-failure" },
-  projects: [
-    {
-      name: "mobile",
-      grep: /@layout/,
-      use: {
-        ...devices["Desktop Chrome"],
-        viewport: { width: 360, height: 780 },
-        hasTouch: true,
-        isMobile: true,
-      },
-    },
-    {
-      name: "tablet",
-      grep: /@layout/,
-      use: {
-        ...devices["Desktop Chrome"],
-        viewport: { width: 768, height: 1024 },
-      },
-    },
-    {
-      name: "desktop",
-      use: {
-        ...devices["Desktop Chrome"],
-        viewport: { width: 1280, height: 800 },
-      },
-    },
-  ],
+  use: {
+    ...devices["Desktop Chrome"],
+    viewport: { width: 1280, height: 800 },
+    baseURL,
+    trace: "retain-on-failure",
+  },
   webServer: [
     {
       // The backend, as contracts/ describe it (e2e/mock-api.ts).
