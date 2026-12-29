@@ -38,7 +38,7 @@ stateDiagram-v2
 
 A file that cannot be read, or that holds no usable shape, is rejected when it arrives and makes no draft (Q10). A file with survey points only does make a draft (Q29).
 
-A project has at most 1 draft open, however it was started (Q58, [ADR 043](../../adr/043-one-change-in-progress-per-project.md)). Confirming or discarding it lets the next one start. Until then the project and site pages offer only Continue, which opens the draft. Discard is offered only inside the review (Q59). Removing the site also ends the draft, and the question before it says so (A79). A second draft is refused (Q60).
+A project has at most 1 draft open, however it was started (Q58, [ADR 043](../../adr/043-one-change-in-progress-per-project.md)). Confirming or discarding it lets the next one start. Until then the project and site pages offer only Continue, which opens the draft. Discard is offered only inside the review (Q59). Going back from Edit site with nothing changed discards the draft without a question (A147). Removing the site also ends the draft, and the question before it says so (A79). A second draft is refused (Q60).
 
 A draft from the current revision has no shapes to mark, repair or match. The user changes names and obstacle facts (Q36), adds and removes obstacles (Q87), redraws one that was added by hand (A85), then confirms or discards. Plots change only with a file.
 
