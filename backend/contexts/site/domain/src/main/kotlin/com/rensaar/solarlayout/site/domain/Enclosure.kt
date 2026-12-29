@@ -49,9 +49,9 @@ internal class Enclosure(
             }
 
             else -> {
-                val within = Overlay.OnGrid.lengthIn(line, land)
+                val within = Overlay.Exact.lengthIn(line, land)
                 within >= line.length * INSIDE &&
-                    within - Overlay.OnGrid.lengthIn(line, land.boundary) > LineEnds.TOUCHING
+                    within - Overlay.Exact.lengthIn(line, land.boundary) > LineEnds.TOUCHING
             }
         }
 
@@ -59,7 +59,7 @@ internal class Enclosure(
     fun holdsEdgeOf(area: AreaShape): Boolean {
         val edge = plane.geometryOf(LineShape(area.outer + area.outer.first()))
         return prepared.covers(edge) ||
-            (prepared.intersects(edge) && Overlay.OnGrid.lengthIn(edge, land) >= edge.length * INSIDE)
+            (prepared.intersects(edge) && Overlay.Exact.lengthIn(edge, land) >= edge.length * INSIDE)
     }
 
     /** [shape] on the plane without its loops; null when its boundaries have too few corners to be an area. */

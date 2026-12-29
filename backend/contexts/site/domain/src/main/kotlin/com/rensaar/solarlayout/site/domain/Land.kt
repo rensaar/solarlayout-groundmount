@@ -25,12 +25,7 @@ internal class Land(
     init {
         require(plots.isNotEmpty()) { "A site has at least 1 plot" }
         val rough = LocalPlane.centredOn(plots)
-        centroid =
-            rough.positionOf(
-                Overlay.OnGrid
-                    .union(plots.map(rough::polygonOf))
-                    .centroid.coordinate,
-            )
+        centroid = rough.positionOf(union(plots.map(rough::polygonOf)).centroid.coordinate)
         plane = LocalPlane(centroid)
         this.plots = plots.map(plane::polygonOf)
         measured = JoinedPlots(this.plots, Overlay.OnGrid)
@@ -38,7 +33,7 @@ internal class Land(
     }
 
     /** The land inside the plots, without holes. Land that plots share counts once. */
-    val area get() = Area(measured.together.area)
+    val area get() = Area(drawn.together.area)
 
     /** The length of the outer edge. */
     val perimeter get() = Length(polygonsIn(measured.land).sumOf { it.exteriorRing.length })
@@ -51,7 +46,7 @@ internal class Land(
      */
     val pieces: List<Polygon> by lazy { polygonsIn(drawnWhole() ?: measured.land) }
 
-    private fun drawnWhole(): Geometry? = drawn.land.takeIf { it.area >= measured.together.area - ROUNDING }
+    private fun drawnWhole(): Geometry? = drawn.land.takeIf { it.area >= drawn.together.area - ROUNDING }
 
     /**
      * Whether the land in this [hole] is a gap that the drawing left: at most

@@ -16,6 +16,7 @@ internal class Matching(
 ) {
     val plane = LocalPlane(current.centroid)
     private val samePlaces = SamePlaces(plane)
+    private val cleared = mutableMapOf<PlotId, AreaShape>()
 
     /** The [shapes] of a file matched, and after them each of the joined [outlines] that was taken as a plot. */
     fun match(
@@ -70,7 +71,7 @@ internal class Matching(
             val kept = matched.polygon
             if (kept == null || isIdentical(id, matched)) return@mapValues emptyList()
             val land = plane.polygonOf(current.plot(id).shape)
-            val lost = Overlay.OnGrid.without(land, kept)
+            val lost = land.without(kept)
             val pieces =
                 candidates.near(id, 0.0).filter { piece -> piece.polygon?.let { sharedLand(lost, it) } != null } +
                     matched
@@ -129,13 +130,31 @@ internal class Matching(
         id: LandId,
         candidate: Candidate,
     ): Boolean {
-        val shape = current.shapeOf(id)
+        val drawn = (if (id is PlotId) candidate.area else candidate.draft.shape) ?: return false
+        return isSame(current.shapeOf(id), drawn, candidate) || isClearedOutline(id, drawn, candidate)
+    }
+
+    private fun isSame(
+        shape: Shape,
+        drawn: Shape,
+        candidate: Candidate,
+    ): Boolean {
         // A repair only takes land away, so a shape that reaches less far than the land is not the same.
         val reach = Envelope(candidate.extent).apply { expandBy(SamePlaces.METRES) }
-        if (!shape.positions.all { reach.contains(plane.pointOf(it)) }) return false
-        val drawn = if (id is PlotId) candidate.area else candidate.draft.shape
-        return drawn != null && samePlaces.areSame(shape, drawn)
+        return shape.positions.all { reach.contains(plane.pointOf(it)) } && samePlaces.areSame(shape, drawn)
     }
+
+    /**
+     * Whether the joined outline [drawn] is this plot, saved before outlines
+     * were cleared ([clear]). It may have had a hairline without land.
+     */
+    private fun isClearedOutline(
+        id: LandId,
+        drawn: Shape,
+        candidate: Candidate,
+    ) = id is PlotId &&
+        candidate.draft.joinedFrom.isNotEmpty() &&
+        isSame(cleared.getOrPut(id) { current.plot(id).shape.clear() }, drawn, candidate)
 
     companion object {
         /** How far a corrected line or point may have moved, in metres (Q39). */

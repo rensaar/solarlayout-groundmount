@@ -11,7 +11,7 @@ internal class NearbyPlots(
     reach: Length,
 ) {
     private val plane = LocalPlane.centredOn(plots)
-    private val land = NearbyLand(Overlay.OnGrid.union(plots.map(plane::polygonOf)), reach)
+    private val land = NearbyLand(union(plots.map(plane::polygonOf)), reach)
 
     /**
      * Whether an obstacle with this [shape] affects a plot: inside, across its

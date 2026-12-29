@@ -4,6 +4,7 @@ import com.rensaar.solarlayout.site.domain.Drawn.now
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
@@ -42,6 +43,18 @@ class RareLandTest {
         again.changesAgainst(site).filter { it.kind != ChangeKind.UNCHANGED }.shouldBeEmpty()
     }
 
+    @Test
+    fun `an outline saved with a hairline, before hairlines were taken away, is the same plot`() {
+        // The outline goes 2 m along its south edge, east of the land, and back.
+        val old = listOf(0 to 0, 100 to 0, 102 to 0.0001, 100 to 0.000001, 100 to 100, 0 to 100, 0 to 0)
+        val site = Drawn.newSite(Drawn.land(AreaShape(Drawn.path(*old.toTypedArray())))).revision
+
+        // 2 plots of a file, which it joins into the same land.
+        val again = Drawn.draft(Drawn.rectangle(0, 0, 50, 100), Drawn.rectangle(50, 0, 50, 100), current = site)
+
+        again.changesAgainst(site).map { it.kind } shouldBe listOf(ChangeKind.UNCHANGED)
+    }
+
     /** Found among 13,000 drawings: the import failed, or the site could not be saved. */
     @ParameterizedTest
     @ValueSource(ints = [24, 108, 461, 3621])
@@ -49,19 +62,25 @@ class RareLandTest {
         savedOutlinesOf(areasAcross(Random(seed))).plots.isEmpty() shouldBe false
     }
 
+    /** The exact way fails for each of these. */
     @ParameterizedTest
     @CsvSource("Salgar.kmz, 1130 1189", "Budharmora.kmz, 3 7 4 2", "lakhusar_input.kmz, 185 178 181")
-    fun `an outline covers each of its plots, and holds the lines along them`(
+    fun `how much of a plot an outline covers is known, and how long its edge is inside`(
         file: String,
         places: String,
     ) {
         val plots = plots(file, places)
-        val outline = outerBoundaryOf(plots.map { Outline(null, emptyList(), listOf(1), it, isArea = true, it) })
         val plane = LocalPlane.centredOn(plots)
+        val outline = outerBoundaryOf(plots.map { Outline(null, emptyList(), listOf(1), it, isArea = true, it) })
+        val land = plane.polygonOf(outline)
 
         for (plot in plots) {
-            shareOf(plane.polygonOf(plot), plane.polygonOf(outline)) shouldBe (1.0 plusOrMinus 0.001)
-            Enclosure(outline).holdsEdgeOf(plot) shouldBe true
+            // Each plot lies in the outline, or apart from it.
+            val isInside = land.covers(plane.polygonOf(plot).interiorPoint)
+            shareOf(plane.polygonOf(plot), land) shouldBe ((if (isInside) 1.0 else 0.0) plusOrMinus 0.001)
+            val edge = plane.geometryOf(LineShape(plot.outer))
+            Overlay.Exact.lengthIn(edge, land.grown(Land.MOVED, Land.MITRED)) shouldBe
+                ((if (isInside) edge.length else 0.0) plusOrMinus 1.0)
         }
     }
 

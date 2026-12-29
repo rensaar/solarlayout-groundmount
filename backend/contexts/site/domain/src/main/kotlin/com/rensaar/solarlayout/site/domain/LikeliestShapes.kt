@@ -74,7 +74,7 @@ internal class LikeliestShapes(
         pieces: List<Geometry>,
     ): Boolean {
         val half = land.area * ENOUGH
-        return pieces.sumOf { it.area } >= half && Overlay.OnGrid.union(pieces).area >= half
+        return pieces.sumOf { it.area } >= half && union(pieces).area >= half
     }
 
     private fun isFree(match: PossibleMatch) =

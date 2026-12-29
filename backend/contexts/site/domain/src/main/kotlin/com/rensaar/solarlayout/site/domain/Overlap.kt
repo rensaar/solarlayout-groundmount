@@ -47,7 +47,7 @@ private fun intersectionOf(
     other: Geometry,
 ): Geometry? {
     if (!one.envelopeInternal.intersects(other.envelopeInternal)) return null
-    return Overlay.OnGrid.shared(one, other)
+    return Overlay.Exact.shared(one, other)
 }
 
 /** In square metres. */

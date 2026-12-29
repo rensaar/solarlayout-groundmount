@@ -141,6 +141,6 @@ private fun uncovered(drawn: List<Pair<Outline, Polygon>>): List<Pair<Outline, P
     return drawn.filterIndexed { i, (_, polygon) ->
         val before = larger.query(polygon.envelopeInternal).map { it as Int }.filter { it < i }
         val over = before.map { drawn[it].second }
-        over.isEmpty() || sharedSquareMetres(Overlay.OnGrid.union(over), polygon) < polygon.area * Enclosure.INSIDE
+        over.isEmpty() || sharedSquareMetres(union(over), polygon) < polygon.area * Enclosure.INSIDE
     }
 }
