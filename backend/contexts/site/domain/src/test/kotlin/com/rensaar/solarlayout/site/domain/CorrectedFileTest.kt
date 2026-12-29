@@ -337,6 +337,24 @@ class CorrectedFileTest {
     }
 
     @Test
+    fun `new land whose name ends with a word for an obstacle is a plot (A74)`() {
+        fun named(vararg shapes: Pair<String, AreaShape>) =
+            shapes.map { (name, shape) -> UploadedShape(name, emptyList(), shape) }
+        val (west, east) = rectangle(0, 0, 100, 100) to rectangle(100, 0, 100, 100)
+        val current = site(west, east)
+        val beside = named("West" to west, "East" to east, "Plot near the canal" to rectangle(200, 0, 50, 100))
+
+        draft(beside, current).changes(current).last() shouldBe (ADDED to 3)
+
+        val other = site(parcels[0])
+        val file = named("A" to parcels[0], "B" to rectangle(0, 0, 100, 100), "Plot near the canal" to crossed)
+        val fixed = draft(file, other).describe(2, "North", null, now).resolve(3, Resolution.KeepPart(0), other, now)
+
+        fixed.changes(other).last() shouldBe (ADDED to 3)
+        fixed[3].mark shouldBe Mark.PLOT
+    }
+
+    @Test
     fun `different land takes nothing after a fix (A109)`() {
         val current = site(parcels[0])
 

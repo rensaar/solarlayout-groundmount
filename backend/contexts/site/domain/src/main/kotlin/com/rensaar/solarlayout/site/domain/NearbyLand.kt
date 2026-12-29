@@ -22,6 +22,9 @@ internal class NearbyPlots(
         shape: Shape,
         ownSetback: Length? = null,
     ): Boolean = land.isNear(plane.geometryOf(shape), ownSetback)
+
+    /** Whether the edge of this [area] lies in the plots, also when it crosses itself. */
+    fun surround(area: AreaShape): Boolean = land.holds(plane.geometryOf(LineShape(area.outer)))
 }
 
 /** The import's plots, with the largest setback of the [rules] as their reach. Null while the land of none is known. */
@@ -45,6 +48,9 @@ internal class NearbyLand(
 
     /** Measures to the edges only, so a shape deep inside the land is far from them. */
     private val edges = IndexedFacetDistance(land)
+
+    /** Whether the [line], on the same plane, lies in the land. */
+    fun holds(line: Geometry): Boolean = prepared.covers(line)
 
     /** Whether the [shape], on the same plane, lies in the land, crosses its edge or is within reach, or its [own]. */
     fun isNear(

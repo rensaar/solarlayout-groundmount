@@ -4478,7 +4478,7 @@ components:
     SuggestedObstacle:
       type: object
       description: >-
-        A shape that is suggested as an obstacle, because its name starts with a word that stands for the type.
+        A shape that is suggested as an obstacle, because its name starts or ends with a word that stands for the type, or gives a voltage in kV.
       additionalProperties: false
       required:
         - place

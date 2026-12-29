@@ -564,7 +564,7 @@ class SitePersistenceTest {
     }
 
     @Test
-    fun `the word list is the one the domain expert approved`() {
+    fun `the word list is the one in the model`() {
         read(TenantId.next(ids)) { wordList.all() } shouldContainExactlyInAnyOrder ObstacleWordList.words
     }
 

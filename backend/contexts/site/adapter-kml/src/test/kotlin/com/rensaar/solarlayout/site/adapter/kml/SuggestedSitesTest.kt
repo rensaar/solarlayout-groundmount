@@ -60,6 +60,7 @@ class SuggestedSitesTest {
                 "Bijabagri.kml" to (listOf(3) to mapOf(OTHER to 5)),
                 // The 4 villages, joined, and none of the 2,134 parcels inside.
                 "Salgar.kmz" to (listOf(6730) to emptyMap()),
+                // Its line called "Untitled Path" is no road.
                 "Bellary.kmz" to (listOf(261, 138, 38) to emptyMap()),
                 // Without the 9 small boxes of its legend.
                 "lakhusar_input.kmz" to (listOf(1603, 1321) to emptyMap()),
