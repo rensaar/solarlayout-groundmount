@@ -69,8 +69,8 @@ internal class Land(
         val least = distances.min()
         val larger = plots.zip(distances).filter { (_, distance) -> distance > least }
         val inside = joined.grown(-least.metres)
-        val left = if (larger.isEmpty()) inside else inside.without(OuterEdge(joined).setbacksOf(larger))
-        return OverlayNGRobust.overlay(left, together, OverlayNG.INTERSECTION)
+        val left = if (larger.isEmpty()) inside else inside.without(OuterEdge(joined, together).setbacksOf(larger))
+        return areas(left, together, OverlayNG.INTERSECTION)
     }
 
     /**
@@ -95,6 +95,13 @@ internal class Land(
         /** Edges this close touch, in metres: far above rounding, far below the land data. */
         const val TOUCH = 0.001
 
+        /**
+         * How far from the edge of its plot [joined] can lie, in metres. Widening
+         * and narrowing each leave out a nearly straight corner, which JTS lets
+         * be a hundredth of the distance. That makes 1 cm, and [TOUCH] on top.
+         */
+        const val MOVED = JOIN * BufferParameters.DEFAULT_SIMPLIFY_FACTOR + TOUCH
+
         /** How much wider a slot is cut to measure the edge, in metres: above rounding, and too little to change it. */
         private const val OVERLAP = 0.00001
 
@@ -112,10 +119,27 @@ internal class Land(
 internal fun union(polygons: Collection<Geometry>): Geometry = OverlayNGRobust.union(polygons, LocalPlane.GEOMETRY)
 
 /** What is left of this shape outside [other]. */
-internal fun Geometry.without(other: Geometry): Geometry = OverlayNGRobust.overlay(this, other, OverlayNG.DIFFERENCE)
+internal fun Geometry.without(other: Geometry): Geometry = areas(this, other, OverlayNG.DIFFERENCE)
 
-/** Round corners, drawn finely enough to be within 2 mm of a true arc at 5 m. */
-private val ROUND = BufferParameters(ARC_SEGMENTS)
+/**
+ * What 2 areas make. JTS adds a line where they only touch, or are too thin to
+ * be an area. It is no land, and JTS refuses such a mix in the next step.
+ */
+private fun areas(
+    one: Geometry,
+    other: Geometry,
+    operation: Int,
+): Geometry {
+    val made = OverlayNGRobust.overlay(one, other, operation)
+    return LocalPlane.GEOMETRY.createMultiPolygon(polygonsIn(made).toTypedArray())
+}
+
+/**
+ * Round corners, drawn finely enough to be within 2 mm of a true arc at 5 m. The
+ * shape is not simplified first: JTS would do so by a hundredth of the distance,
+ * and then widens a line that ends in a small hook on 1 side only.
+ */
+private val ROUND = BufferParameters(ARC_SEGMENTS).apply { simplifyFactor = 0.0 }
 private const val ARC_SEGMENTS = 32
 
 /** This shape widened by [metres] on each side, or narrowed when negative. */

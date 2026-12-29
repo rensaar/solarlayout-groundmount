@@ -74,6 +74,17 @@ class BuildableAreaPreviewTest {
     }
 
     @Test
+    fun `a line that ends in a small hook keeps its setback on both sides`() {
+        val wide = rectangle(0, 0, 700, 200)
+        val corners = arrayOf(600 to 150, 599.9 to 149.54, 589.45 to 103.11, 29.35 to 141.55)
+
+        fun left(road: Shape) =
+            preview(land(wide, obstacles = listOf(obstacle(road, ObstacleKind.ROAD, 14.0)))).area.squareMetres
+
+        left(line(*corners, 29.37 to 141.56)) shouldBe (left(line(*corners)) plusOrMinus 1.0)
+    }
+
+    @Test
     fun `an obstacle's own setback takes the place of the default, also when it is 0 m (Q103)`() {
         val road = obstacle(line(50 to -50, 50 to 150), ObstacleKind.ROAD)
 
@@ -115,6 +126,89 @@ class BuildableAreaPreviewTest {
     }
 
     @Test
+    fun `a plot keeps its own setback where joining the plots moved the outer edge a little`() {
+        // A small plot beside a large one, where the outer edge leaves out a corner of a few millimetres.
+        val salgar = SampleFiles.areas("Salgar.kmz")
+        val pair = listOf(salgar[1852], salgar[2138])
+        val far = salgar[45]
+        val expected = preview(land(*pair.toTypedArray()).copy(plotSetback = Length(12.0))).area.squareMetres
+
+        val farAway = Land(listOf(far)).area.squareMetres
+        val all = land(*pair.toTypedArray(), far)
+        val own =
+            all.copy(
+                plots =
+                    all.plots.mapIndexed { i, it ->
+                        it.copy(
+                            ownSetback =
+                                Length(
+                                    if (i ==
+                                        2
+                                    ) {
+                                        0.0
+                                    } else {
+                                        12.0
+                                    },
+                                ),
+                        )
+                    },
+            )
+        preview(own).area.squareMetres shouldBe (expected + farAway plusOrMinus 20.0)
+    }
+
+    @Test
+    fun `a plot takes no land with the edge of the plot beside it, where joining them moved the outer edge a little`() {
+        val salgar = SampleFiles.areas("Salgar.kmz")
+        val land = Land(listOf(salgar[1846], salgar[1847], salgar[2138]))
+        val plot = land.plane.polygonOf(salgar[1846])
+
+        val whole = land.insideSetbacks(List(3) { Length(0.0) })
+        val left = land.insideSetbacks(listOf(Length(12.0), Length(0.0), Length(0.0)))
+
+        whole.without(left).without(plot.grown(12.1)).area shouldBe (0.0 plusOrMinus 1.0)
+    }
+
+    @Test
+    fun `on real land, 1 plot without a setback changes nothing further away from it than the setback of the others`() {
+        val areas = SampleFiles.areas("lakhusar_input.kmz")
+        val rough = LocalPlane.centredOn(areas)
+        val valid = areas.filter { rough.polygonOf(it).isValid }
+        val land = Land(valid)
+        val plots = valid.map(land.plane::polygonOf)
+
+        val everywhere = land.insideSetbacks(plots.map { Length(12.0) })
+        val butOne = land.insideSetbacks(plots.mapIndexed { i, _ -> Length(if (i == 0) 0.0 else 12.0) })
+
+        butOne.without(everywhere).without(plots.first().grown(12.1)).area shouldBe (0.0 plusOrMinus 1.0)
+    }
+
+    @Test
+    fun `the edge across a gap between 2 plots takes the larger setback of the 2 (A129)`() {
+        val both = land(field, rectangle(100.9, 0, 100, 100))
+        val own =
+            both.copy(
+                plots =
+                    both.plots.mapIndexed { i, it ->
+                        it.copy(
+                            ownSetback =
+                                Length(
+                                    if (i ==
+                                        0
+                                    ) {
+                                        0.0
+                                    } else {
+                                        12.0
+                                    },
+                                ),
+                        )
+                    },
+            )
+
+        // The second plot loses 12 m on 3 sides. In the field, 12 m reaches a quarter circle around 2 corners.
+        preview(own) shouldBeAbout 88.0 * 76 + 10_000 - PI * 144 / 2
+    }
+
+    @Test
     fun `where 2 plots have the same edge, the larger setback applies (A129)`() {
         val both = land(field, field)
         val own = both.copy(plots = both.plots.mapIndexed { i, plot -> plot.copy(ownSetback = Length(5.0 + 5 * i)) })
@@ -132,6 +226,17 @@ class BuildableAreaPreviewTest {
         for (site in listOf(withHole.copy(plotSetback = Length(10.0)), withHole.copy(plots = own))) {
             preview(site).area.squareMetres shouldBe (expected plusOrMinus 3.0)
         }
+    }
+
+    @Test
+    fun `a site with a setback of 0 m keeps its land, also where 2 plots nearly touch`() {
+        // Joining these 2 plots leaves a line without any land, which no obstacle can be taken out of.
+        val lakhusar = SampleFiles.areas("lakhusar_input.kmz")
+        val (plot, beside) = listOf(lakhusar[443], lakhusar[444])
+        val overThePlot = obstacle(plot, ObstacleKind.BUILDING).copy(ownSetback = Length(0.0))
+        val site = land(plot, beside, obstacles = listOf(overThePlot)).copy(plotSetback = Length(0.0))
+
+        preview(site) shouldBeAbout Land(listOf(beside)).area.squareMetres
     }
 
     @Test
