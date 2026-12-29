@@ -1,0 +1,48 @@
+# Inventory
+
+Every resource of ground-mount, what it is for, and what it costs. `infra/aws/check.sh staging` compares the names with AWS.
+
+**Status, 29 Dec 2026:** planned. Nothing is made yet.
+
+## Staging, on AWS
+
+The costs are for a month of 730 hours, in US dollars before tax, at AWS's list prices for Mumbai on 29 Dec 2026.
+
+| Resource                       | Name                                                                                 | What it is for                                   | Script | Cost           |
+| ------------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------ | ------ | -------------- |
+| Security groups                | `groundmount-staging-load-balancer`, `groundmount-staging-api`                       | Who may reach the load balancer and the API      | 01     | 0              |
+| Rule on the database server    | Port 5432 from `groundmount-staging-api`                                             | The API reaches the database                     | 01     | 0              |
+| Certificate                    | `api.groundmount.staging.solarlayout.app`                                            | HTTPS for the API                                | 02     | 0              |
+| Bucket                         | `groundmount-staging-files`                                                          | Uploaded land and equipment files                | 03     | Under 1        |
+| Image registry, shared         | `groundmount/backend`                                                                | The images of the backend                        | 03     | Under 1        |
+| 3 secrets                      | `groundmount/staging/…`                                                              | 2 database passwords and the Clerk key           | 04     | 1.20           |
+| Database, on the shared server | `groundmount_staging`                                                                | All data of staging                              | 05     | 0              |
+| Database logins                | `groundmount_staging_api`, `groundmount_staging_migrate`                             | The API, and the migrations                      | 05     | 0              |
+| Roles                          | `groundmount-staging-start`, `groundmount-staging-api`, `groundmount-staging-deploy` | Start the container, the API, the deployment job | 06     | 0              |
+| Load balancer                  | `groundmount-staging`                                                                | Ends HTTPS, and checks that the API is healthy   | 07     | 17.45, and use |
+| 3 public addresses             | 2 of the load balancer, 1 of the API's task                                          | Reach the internet                               | 07, 08 | 10.95          |
+| Logs                           | `/groundmount/staging/backend`                                                       | Logs of the API and the migrations, for 14 days  | 08     | About 1        |
+| Cluster                        | `groundmount-staging`                                                                | Holds the service                                | 08     | 0              |
+| Service, 1 task                | `groundmount-staging-api`                                                            | The API: 1 vCPU and 2 GB, arm64                  | 08     | 21.21          |
+| Migration task                 | `groundmount-staging-migrate`                                                        | Runs for less than a minute in each deployment   | 08     | 0              |
+| **Total**                      |                                                                                      |                                                  |        | **About 55**   |
+
+The worker comes with the first job (issue 119), and adds about 25.
+
+## Staging, elsewhere
+
+| Where   | What                                                                 | Who made it |
+| ------- | -------------------------------------------------------------------- | ----------- |
+| Vercel  | The project of the web app                                           | Not made    |
+| Clerk   | The application for staging                                          | Not made    |
+| Esri    | A map key that works on staging's address only                       | Not made    |
+| GoDaddy | DNS entries: the web app, the API, and the proof for the certificate | Not made    |
+| GitHub  | The environment `Staging`, with its settings and secrets             | Not made    |
+
+## Shared with the company's other products
+
+| Resource        | Name                      | What to know                                                                                                             |
+| --------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| AWS account     | `378240665051`            | Mumbai, `ap-south-1`                                                                                                     |
+| Network         | The account's default VPC | The database server is in it                                                                                             |
+| Database server | `solarlayout-db`          | RDS Postgres 18.7, `db.t4g.medium`, 20 GB, 1 zone, backups for 7 days. Upgraded from 17.6 on 29 Dec 2026, in 3.5 minutes |
