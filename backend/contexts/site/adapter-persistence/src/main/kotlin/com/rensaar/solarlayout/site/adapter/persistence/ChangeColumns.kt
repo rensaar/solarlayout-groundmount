@@ -20,6 +20,7 @@ import com.rensaar.solarlayout.site.domain.Position
 import com.rensaar.solarlayout.site.domain.Question
 import com.rensaar.solarlayout.site.domain.Shape
 import com.rensaar.solarlayout.site.domain.ShapeChange
+import com.rensaar.solarlayout.site.domain.SharedLandAnswer
 import com.rensaar.solarlayout.site.domain.draftFacts
 import com.rensaar.solarlayout.site.domain.withFacts
 import java.util.UUID
@@ -182,6 +183,7 @@ data class AddedShapeJson(
     var facts: FactsJson,
     var boundary: BoundaryJson,
     var match: MatchJson?,
+    var ownSetbackMetres: Double?,
 ) {
     fun toDomain(): DraftShape {
         val checked = boundary.toDomain()
@@ -196,6 +198,7 @@ data class AddedShapeJson(
             defects = checked.defects,
             mark = mark,
             match = match?.toDomain(),
+            ownSetback = ownSetbackMetres?.let(::Length),
         ).withFacts(facts.toDomain())
     }
 
@@ -214,6 +217,7 @@ data class AddedShapeJson(
                 facts = FactsJson.of(shape.draftFacts),
                 boundary = BoundaryJson.of(CheckedBoundary(shape.repaired, shape.defects)),
                 match = shape.match?.let(MatchJson::of),
+                ownSetbackMetres = shape.ownSetback?.metres,
             )
         }
     }
@@ -228,5 +232,18 @@ data class QuestionJson(
 
     companion object {
         fun of(question: Question) = QuestionJson(question.place)
+    }
+}
+
+/** The user's answer for 2 plots: the 1 at place [keeper] keeps the land that it shares with the [other]. */
+@JsonDocument
+data class SharedLandAnswerJson(
+    var keeper: Int,
+    var other: Int,
+) {
+    fun toDomain() = SharedLandAnswer(keeper, other)
+
+    companion object {
+        fun of(answer: SharedLandAnswer) = SharedLandAnswerJson(answer.keeper, answer.other)
     }
 }

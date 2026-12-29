@@ -101,6 +101,8 @@ class SiteFollowsItsProjectTest {
             operation(site.acceptOutlines, AcceptOutlines.Command(draft.ref(), setOf(1))),
             operation(site.acceptObstacles, AcceptObstacles.Command(draft.ref(), emptySet())),
             operation(site.joinPoints, JoinPoints.Command(draft.ref(), Selection.Places(1))),
+            operation(site.joinPlots, JoinPlots.Command(draft.ref(), 1, 2)),
+            operation(site.keepSharedLand, KeepSharedLand.Command(draft.ref(), 1, 2)),
             operation(site.resolve, ResolveDefect.Command(draft.ref(), 1, Resolution.CloseWithStraightLine)),
             operation(site.undoRepair, UndoRepair.Command(draft.ref(), 1, DefectKind.GAP)),
             operation(site.describe, DescribeShape.Command(draft.ref(), 1, ShapeDescription("P2"))),

@@ -23,6 +23,8 @@ tags:
     description: Start a draft from a land file or from the current revision, and read it.
   - name: site-review
     description: Review a draft, then confirm or discard it.
+  - name: site-overlaps
+    description: Solve where 2 plots of a draft overlap.
   - name: site-setbacks
     description: The setback that a draft gives all plots of the site.
   - name: site-obstacles
@@ -1374,7 +1376,7 @@ paths:
     post:
       operationId: joinPlots
       tags:
-        - site-review
+        - site-overlaps
       summary: Join 2 plots into 1
       description: >-
         Joins 2 plots that overlap into 1 plot with their outer boundary, as a suggested outline is joined. It takes the name and the own setback of the larger plot, and is matched with the current revision like any other shape. It is 1 change, also in a draft that started from the current revision. The response is the import's new summary. Needs site:manage.
@@ -1483,7 +1485,7 @@ paths:
     post:
       operationId: keepSharedLand
       tags:
-        - site-review
+        - site-overlaps
       summary: Say which plot keeps shared land
       description: >-
         Says which of 2 plots that overlap keeps the land that they share. The other plot loses it, in every place where the 2 overlap, and is left out when no land of it remains. It can also change an earlier answer, or what the import fixed itself. It is 1 change, also in a draft that started from the current revision. The response is the import's new summary. Needs site:manage.
@@ -5209,7 +5211,7 @@ components:
     MadeGeometry:
       type: object
       description: >-
-        What an import made of 1 shape. At least 1 of joined, repaired, parts and drawn is given.
+        What an import made of 1 shape. At least 1 of joined, repaired, parts, drawn and keptLand is given.
       additionalProperties: false
       required:
         - place
@@ -5232,6 +5234,9 @@ components:
             $ref: "#/components/schemas/Part"
         drawn:
           description: For an obstacle added by hand, its shape, when the draft did not start with it or it was drawn again.
+          $ref: "#/components/schemas/Geometry"
+        keptLand:
+          description: For a plot that lost land to another plot that it overlaps, the land that it keeps. The map draws the plot so.
           $ref: "#/components/schemas/Geometry"
     Part:
       type: object

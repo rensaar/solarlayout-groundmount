@@ -59,12 +59,14 @@ class ConfirmSiteImport(
         val now = ports.clock.now()
         // Read before the draft: a query after it costs far more (ReviewBasis).
         val setbacks = stores.setbackRules()
-        val project = stores.imports.overview(ref.id)?.projectId ?: throw NotFound("site import ${ref.id}")
+        val overview = stores.imports.overview(ref.id) ?: throw NotFound("site import ${ref.id}")
+        val project = overview.projectId
+        val startedFrom = stores.startOf(overview)
         val site = stores.sites.ofProject(project)
         val draft = stores.imports.at(ref)
-        val (confirmed, land) = draft.confirm(site?.currentRevision, setbacks, now)
+        val (confirmed, land) = draft.confirm(site?.currentRevision, startedFrom, setbacks, now)
         val stored = stores.imports.replace(confirmed, actor.userId)
-        val overview =
+        val saved =
             if (site == null) {
                 addingSiteTo(project)
                 val newSites = NewSites(ports.ids, rules.timeZones)
@@ -75,9 +77,9 @@ class ConfirmSiteImport(
                 val revised = site.revise(land, ports.ids, rules.timeZones, now)
                 SiteOverview(stores.sites.revise(revised, actor.userId), SiteRevisionSummary.of(revised.revision))
             }
-        val details = mapOf("siteId" to "${overview.site.id}", "revision" to "${overview.current.number}")
+        val details = mapOf("siteId" to "${saved.site.id}", "revision" to "${saved.current.number}")
         ports.events.record(importEvent("confirmed", actor, stored, details))
-        return overview
+        return saved
     }
 }
 

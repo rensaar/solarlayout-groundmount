@@ -37,6 +37,6 @@ private fun DraftShape.madeGeometry(): MadeGeometry? {
     val joined = if (joinedFrom.isEmpty()) null else uploaded.toGeometry()
     val parts = parts.map { Part(it.shape.toGeometry(), it.area.toDefectArea()) }.ifEmpty { null }
     val byHand = drawn.takeIf { origin == Origin.BY_HAND && (redrawn != null || !wasThereAtStart) }?.toGeometry()
-    val made = MadeGeometry(place, joined, repaired?.toGeometry(), parts, byHand)
-    return made.takeIf { listOfNotNull(it.joined, it.repaired, it.parts, it.drawn).isNotEmpty() }
+    val made = MadeGeometry(place, joined, repaired?.toGeometry(), parts, byHand, keptLand?.toGeometry())
+    return made.takeIf { listOfNotNull(it.joined, it.repaired, it.parts, it.drawn, it.keptLand).isNotEmpty() }
 }

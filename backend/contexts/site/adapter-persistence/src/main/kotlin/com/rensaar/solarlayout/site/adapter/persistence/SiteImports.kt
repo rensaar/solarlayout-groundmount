@@ -87,6 +87,10 @@ class SiteImportEntity(
     @JdbcTypeCode(SqlTypes.JSON)
     var answered: List<QuestionJson> = emptyList()
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "shared_land_answers")
+    var sharedLandAnswers: List<SharedLandAnswerJson> = emptyList()
+
     // Null until the first insert, so Spring Data persists a new import
     // instead of merging it; Hibernate then starts it at 0.
     @Version var version: Long? = null
@@ -109,6 +113,7 @@ class SiteImportEntity(
         obstaclesChecked = import.obstaclesChecked
         plotSetbackMetres = import.plotSetback?.metres
         answered = import.answered.map(QuestionJson::of)
+        sharedLandAnswers = import.sharedLandAnswers.map(SharedLandAnswerJson::of)
     }
 
     fun toDomain() =
@@ -130,6 +135,7 @@ class SiteImportEntity(
             answered = answered.map { it.toDomain() }.toSet(),
             differentLand = start.differentLand,
             plotSetback = plotSetbackMetres?.let(::Length),
+            sharedLandAnswers = sharedLandAnswers.map { it.toDomain() },
             changes = changes.map { it.toDomain() },
         )
 

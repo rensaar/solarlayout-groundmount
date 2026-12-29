@@ -15,6 +15,7 @@ import com.rensaar.solarlayout.sharedkernel.UtcClock
 import com.rensaar.solarlayout.sharedkernel.Voltage
 import com.rensaar.solarlayout.site.application.SiteRevisionSummary
 import com.rensaar.solarlayout.site.domain.AreaShape
+import com.rensaar.solarlayout.site.domain.ConfirmedLand
 import com.rensaar.solarlayout.site.domain.DefectKind
 import com.rensaar.solarlayout.site.domain.Drawn
 import com.rensaar.solarlayout.site.domain.GivenSetback
@@ -40,6 +41,7 @@ import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.SetbackRules
 import com.rensaar.solarlayout.site.domain.Setbacks
 import com.rensaar.solarlayout.site.domain.Shape
+import com.rensaar.solarlayout.site.domain.SharedLandAnswer
 import com.rensaar.solarlayout.site.domain.Site
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteRevision
@@ -56,6 +58,8 @@ import com.rensaar.solarlayout.site.domain.checkObstacles
 import com.rensaar.solarlayout.site.domain.confirm
 import com.rensaar.solarlayout.site.domain.describe
 import com.rensaar.solarlayout.site.domain.givePlotSetback
+import com.rensaar.solarlayout.site.domain.joinPlots
+import com.rensaar.solarlayout.site.domain.keepSharedLand
 import com.rensaar.solarlayout.site.domain.redo
 import com.rensaar.solarlayout.site.domain.redrawObstacle
 import com.rensaar.solarlayout.site.domain.removeObstacle
@@ -230,6 +234,36 @@ class SitePersistenceTest {
     }
 
     @Test
+    fun `who keeps shared land and a joined plot with its own setback are stored, undone and redone`() {
+        val tenant = TenantId.next(ids)
+        val shapes =
+            listOf(Drawn.rectangle(0, 0, 100, 100), Drawn.rectangle(90, 0, 80, 100), Drawn.rectangle(160, 0, 50, 50))
+        val uploaded = shapes.map { UploadedShape("P", emptyList(), it) }
+        val draft = draft(tenant, ProjectId.next(ids), uploaded, null)
+        val solved =
+            draft
+                .mark(Selection.Places(1, 2, 3), Mark.PLOT, Drawn.names, now())
+                .describe(1, "P", null, now(), GivenSetback(Length(9.0)))
+                .keepSharedLand(keeper = 3, other = 2, current = null, now())
+                .keepSharedLand(keeper = 2, other = 3, current = null, now())
+                .joinPlots(1, 2, current = null, now())
+        inTenant(tenant) { imports.add(draft, key, user) }
+
+        fun store(import: SiteImport): SiteImport {
+            val stored = inTenant(tenant) { imports.replace(import, user) }
+            return read(tenant) { imports.find(draft.id) }.also { it shouldBe stored } ?: stored
+        }
+
+        var found = store(solved)
+        found.shapes.last().ownSetback shouldBe Length(9.0)
+        repeat(2) { found = store(found.undo(now())) }
+        found.sharedLandAnswers shouldContainExactly listOf(SharedLandAnswer(keeper = 3, other = 2))
+        repeat(2) { found = store(found.redo(now())) }
+        found.shapes shouldBe solved.shapes
+        found.sharedLandAnswers shouldBe solved.sharedLandAnswers
+    }
+
+    @Test
     fun `an obstacle added by hand is stored in each form, drawn again and undone, and keeps its origin`() {
         val tenant = TenantId.next(ids)
         val site = newSite(tenant, ProjectId.next(ids))
@@ -287,7 +321,7 @@ class SitePersistenceTest {
         val site = newSite(tenant, project)
         inTenant(tenant) { sites.add(site, user) }
         val corrected = UploadedShape("A", emptyList(), Drawn.rectangle(10, 0, 50, 50))
-        val again = draft(tenant, project, listOf(corrected, shape("B")), site.revision)
+        val again = draft(tenant, project, listOf(corrected, beside), site.revision)
         val edit = edit(tenant, site)
 
         inTenant(tenant) { imports.add(again, key, user) }
@@ -571,6 +605,8 @@ class SitePersistenceTest {
 
     private fun shape(name: String) = UploadedShape(name, listOf("North", "Plots"), Drawn.rectangle(0, 0, 50, 50))
 
+    private val beside = UploadedShape("B", listOf("North"), Drawn.rectangle(300, 0, 50, 50))
+
     private fun draft(
         tenant: TenantId,
         project: ProjectId,
@@ -626,8 +662,8 @@ class SitePersistenceTest {
         project: ProjectId,
     ): RevisedSite = NewSites(ids, Drawn.timeZones).add(tenant, project, existing = null, land(), now())
 
-    private fun land() =
-        draft(TenantId.next(ids), ProjectId.next(ids), listOf(shape("A"), shape("B")))
+    private fun land(): ConfirmedLand =
+        draft(TenantId.next(ids), ProjectId.next(ids), listOf(shape("A"), beside))
             .let { it.copy(shapes = it.shapes + reviewedDraft(it.tenantId).shapes[LINE - 1].copy(place = 3)) }
             .mark(Selection.Places(1, 2), Mark.PLOT, Drawn.names, now())
             .confirm(null, now())

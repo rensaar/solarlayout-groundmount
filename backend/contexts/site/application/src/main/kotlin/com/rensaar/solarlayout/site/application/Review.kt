@@ -23,6 +23,8 @@ import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.StartingFacts
 import com.rensaar.solarlayout.site.domain.checkObstacles
 import com.rensaar.solarlayout.site.domain.givePlotSetback
+import com.rensaar.solarlayout.site.domain.joinPlots
+import com.rensaar.solarlayout.site.domain.keepSharedLand
 import com.rensaar.solarlayout.site.domain.passedOver
 import com.rensaar.solarlayout.site.domain.redo
 import com.rensaar.solarlayout.site.domain.undo
@@ -89,10 +91,11 @@ class Drafts(
             val changed = change(Reviewed(draft, basis, ports.clock.now()))
             val stored = stores.imports.replace(changed, actor.userId)
             ports.events.record(importEvent(verb, actor, stored))
-            val review = stored.review(basis)
+            val reviewed = stored.reviewed(basis)
+            val review = reviewed.review(basis)
             // An import from a file can change thousands of facts at once, so its facts are read again.
             if (draft.source.editedFrom == null) return@write review
-            review.copy(changedFacts = stored.changedSince(draft, basis, review.readiness))
+            review.copy(changedFacts = reviewed.changedSince(draft.reviewed(basis), basis, review.readiness))
         }
 }
 
@@ -147,6 +150,46 @@ class JoinPoints(
     ): ImportReview =
         drafts.change(actor, command.draft, "points-joined") {
             it.draft.joinPoints(command.points, drafts.names, it.current, it.at)
+        }
+}
+
+/** Joins 2 plots that overlap into 1 plot (Q112). */
+class JoinPlots(
+    gate: ProjectGate,
+    private val drafts: Drafts,
+) : SiteOperation<JoinPlots.Command, ImportReview>(gate, Effect.CHANGES, { Subject.OfImport(it.draft.id) }) {
+    data class Command(
+        val draft: DraftRef,
+        val place: Int,
+        val other: Int,
+    )
+
+    override fun run(
+        actor: Actor,
+        command: Command,
+    ): ImportReview =
+        drafts.change(actor, command.draft, "plots-joined") {
+            it.draft.joinPlots(command.place, command.other, it.current, it.at)
+        }
+}
+
+/** Says which of 2 plots that overlap keeps the land that they share (Q112). */
+class KeepSharedLand(
+    gate: ProjectGate,
+    private val drafts: Drafts,
+) : SiteOperation<KeepSharedLand.Command, ImportReview>(gate, Effect.CHANGES, { Subject.OfImport(it.draft.id) }) {
+    data class Command(
+        val draft: DraftRef,
+        val keeper: Int,
+        val other: Int,
+    )
+
+    override fun run(
+        actor: Actor,
+        command: Command,
+    ): ImportReview =
+        drafts.change(actor, command.draft, "shared-land-kept") {
+            it.draft.keepSharedLand(command.keeper, command.other, it.current, it.at)
         }
 }
 

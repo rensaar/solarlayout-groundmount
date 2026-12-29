@@ -70,6 +70,8 @@ class SiteUseCases(
     val acceptOutlines = AcceptOutlines(gate, drafts)
     val acceptObstacles = AcceptObstacles(gate, drafts)
     val joinPoints = JoinPoints(gate, drafts)
+    val joinPlots = JoinPlots(gate, drafts)
+    val keepSharedLand = KeepSharedLand(gate, drafts)
     val resolve = ResolveDefect(gate, drafts)
     val undoRepair = UndoRepair(gate, drafts)
     val describe = DescribeShape(gate, drafts)
