@@ -60,6 +60,16 @@ class PlotSetbackTest {
     }
 
     @Test
+    fun `to give the distance that applies already is kept, and is no change`() {
+        val byDefault = Drawn.newSite(drawn.confirm(null, now).land).revision
+
+        val given = Drawn.edit(byDefault).give(6.0)
+
+        given.changedPlotSetback(byDefault, rules) shouldBe null
+        given.confirm(byDefault.number, now).land.plotSetback shouldBe Length(6.0)
+    }
+
+    @Test
     fun `to change it is 1 change of the site, and the plots that follow it are not corrected (A134)`() {
         val changed = Drawn.edit(site).give(12.0)
 

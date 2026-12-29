@@ -67,13 +67,16 @@ private fun SiteImport.setbackOf(
     rules.ofObstacle(shape.ownSetback, checkNotNull(shape.type))
 }
 
-/** How the import changes the plot setback of the [current] revision; null when it does not. */
+/**
+ * How the import changes the plot setback of the [current] revision; null when
+ * the distance stays the same, also when the user gives the one that applies already.
+ */
 fun SiteImport.changedPlotSetback(
     current: SiteRevision,
     rules: SetbackRules,
 ): ChangedSetback? =
     ChangedSetback(current.plotSetback(rules).distance, plotSetback(rules).distance)
-        .takeIf { plotSetback != current.plotSetback }
+        .takeIf { it.before != it.after }
 
 /** Gives the site 1 setback for all its plots, or takes it away, and the default applies again. */
 fun SiteImport.givePlotSetback(
