@@ -3,7 +3,6 @@ package com.rensaar.solarlayout.site.domain
 import org.locationtech.jts.geom.Geometry
 import org.locationtech.jts.geom.PrecisionModel
 import org.locationtech.jts.geom.TopologyException
-import org.locationtech.jts.geom.util.GeometryFixer
 import org.locationtech.jts.operation.overlayng.OverlayNG
 import org.locationtech.jts.operation.overlayng.OverlayNGRobust
 import org.locationtech.jts.operation.overlayng.UnaryUnionNG
@@ -69,32 +68,22 @@ internal sealed class Overlay {
      * become the same. So nothing is lost. It is for what is measured, and not
      * for an outline that is saved: a later import knows that by its corners
      * (A106), and plots that touch at 1 corner only come out apart.
-     *
-     * An outline that crosses itself by rounding on this plane makes it fail,
-     * and is then mended first.
      */
     data object OnGrid : Overlay() {
         private const val PARTS_OF_A_METRE = 10_000.0
         private val grid = PrecisionModel(PARTS_OF_A_METRE)
 
         public override fun joined(areas: Collection<Geometry>): Geometry =
-            unlessItFails({ UnaryUnionNG.union(areas, LocalPlane.GEOMETRY, grid) }) {
-                UnaryUnionNG.union(areas.map(::mended), LocalPlane.GEOMETRY, grid)
-            }
+            UnaryUnionNG.union(areas, LocalPlane.GEOMETRY, grid)
 
         public override fun cut(
             one: Geometry,
             other: Geometry,
             operation: Int,
-        ): Geometry =
-            unlessItFails({ OverlayNG.overlay(one, other, operation, grid) }) {
-                OverlayNG.overlay(mended(one), mended(other), operation, grid)
-            }
+        ): Geometry = OverlayNG.overlay(one, other, operation, grid)
     }
 
     private companion object {
-        fun mended(shape: Geometry): Geometry = if (shape.isValid) shape else GeometryFixer.fix(shape)
-
         fun unlessItFails(
             overlay: () -> Geometry,
             otherwise: () -> Geometry,

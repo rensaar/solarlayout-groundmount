@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
+import org.locationtech.jts.algorithm.locate.SimplePointInAreaLocator
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -62,25 +63,30 @@ class RareLandTest {
         savedOutlinesOf(areasAcross(Random(seed))).plots.isEmpty() shouldBe false
     }
 
-    /** The exact way fails for each of these. */
+    /** The outline as it was saved before outlines were cleared. The exact way fails for each of these. */
     @ParameterizedTest
-    @CsvSource("Salgar.kmz, 1130 1189", "Budharmora.kmz, 3 7 4 2", "lakhusar_input.kmz, 185 178 181")
-    fun `how much of a plot an outline covers is known, and how long its edge is inside`(
+    @CsvSource(
+        "Salgar.kmz, 1130 1189",
+        "Budharmora.kmz, 3 7 4 2",
+        "lakhusar_input.kmz, 185 178 181",
+        "lakhusar_input.kmz, 73 74 75",
+        "lakhusar_input.kmz, 546 547 548 549 550",
+    )
+    fun `how much of a plot such an outline covers is known, and what they are together`(
         file: String,
         places: String,
     ) {
         val plots = plots(file, places)
         val plane = LocalPlane.centredOn(plots)
-        val outline = outerBoundaryOf(plots.map { Outline(null, emptyList(), listOf(1), it, isArea = true, it) })
-        val land = plane.polygonOf(outline)
+        val land = Land(plots)
+        val outline = plane.polygonOf(land.plane.areasOf(land.pieces.maxBy { it.area }).single())
 
-        for (plot in plots) {
+        for (plot in plots.map(plane::polygonOf)) {
             // Each plot lies in the outline, or apart from it.
-            val isInside = land.covers(plane.polygonOf(plot).interiorPoint)
-            shareOf(plane.polygonOf(plot), land) shouldBe ((if (isInside) 1.0 else 0.0) plusOrMinus 0.001)
-            val edge = plane.geometryOf(LineShape(plot.outer))
-            Overlay.Exact.lengthIn(edge, land.grown(Land.MOVED, Land.MITRED)) shouldBe
-                ((if (isInside) edge.length else 0.0) plusOrMinus 1.0)
+            val covered = if (SimplePointInAreaLocator.isContained(plot.interiorPoint.coordinate, outline)) 1.0 else 0.0
+            shareOf(plot, outline) shouldBe (covered plusOrMinus 0.001)
+            val most = outline.area + plot.area * (1 - covered)
+            union(listOf(outline, plot)).area shouldBe (most plusOrMinus 1.0)
         }
     }
 
