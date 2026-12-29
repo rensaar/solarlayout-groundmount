@@ -39,16 +39,16 @@ An arrow points from the context that depends to the context it depends on. "Pro
 
 ## Relationships
 
-| From                  | To                | Relationship                                                                        | Source                                                                     |
-| --------------------- | ----------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Site                  | Project           | By `ProjectId`. A project has 0 or 1 site.                                          | [ADR 040](../adr/040-site-has-its-own-identity.md)                         |
-| Terrain               | Site              | 1 terrain model per site                                                            | Architecture, "Core domain model"                                          |
-| Pre-bid Estimation    | Project           | Reference by ID                                                                     | Architecture; [ADR 016](../adr/016-prebid-and-detailed-design-separate.md) |
-| Pre-bid Estimation    | Equipment Catalog | Pins spec revisions                                                                 | [ADR 017](../adr/017-immutable-equipment-spec-revisions.md)                |
-| Detailed Design       | Project           | Reference by ID                                                                     | Architecture; ADR 016                                                      |
-| Detailed Design       | Equipment Catalog | Pins spec revisions                                                                 | ADR 017                                                                    |
-| Detailed Design       | Site              | Pins 1 site revision, by `SiteId` and number. Site also gives the default setbacks. | [ADR 039](../adr/039-immutable-site-revisions-pinned-by-designs.md)        |
-| Every product context | Platform          | Takes the tenant, the user and the permissions                                      | Architecture; ADRs 008, 012                                                |
+| From                  | To                | Relationship                                                                                                                   | Source                                                                     |
+| --------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| Site                  | Project           | By `ProjectId`. A project has 0 or 1 site.                                                                                     | [ADR 040](../adr/040-site-has-its-own-identity.md)                         |
+| Terrain               | Site              | 1 terrain model per site                                                                                                       | Architecture, "Core domain model"                                          |
+| Pre-bid Estimation    | Project           | Reference by ID                                                                                                                | Architecture; [ADR 016](../adr/016-prebid-and-detailed-design-separate.md) |
+| Pre-bid Estimation    | Equipment Catalog | Pins spec revisions                                                                                                            | [ADR 017](../adr/017-immutable-equipment-spec-revisions.md)                |
+| Detailed Design       | Project           | Reference by ID                                                                                                                | Architecture; ADR 016                                                      |
+| Detailed Design       | Equipment Catalog | Pins spec revisions                                                                                                            | ADR 017                                                                    |
+| Detailed Design       | Site              | Pins 1 site revision, by `SiteId` and number. Site also gives the setback of each plot and obstacle that a design starts with. | [ADR 039](../adr/039-immutable-site-revisions-pinned-by-designs.md)        |
+| Every product context | Platform          | Takes the tenant, the user and the permissions                                                                                 | Architecture; ADRs 008, 012                                                |
 
 Pre-bid Estimation and Detailed Design do not reference each other (ADR 016). Site B15, from the Site interview, questions whether they are 2 contexts or 1 model at 2 levels of detail.
 

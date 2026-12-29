@@ -182,7 +182,7 @@ Detailed Design arrives in phase 7. Until then nothing pins a revision, and this
 
 Status: Agreed, 17 Dec 2026, Arun Patra
 
-- **Trigger:** the utility confirms the voltage of a line that was "not known". The same flow changes a name, a type, a height, or the canopy width of a tree.
+- **Trigger:** the utility confirms the voltage of a line that was "not known". The same flow changes a name, a type, a height, the canopy width of a tree, or the setback of a plot or an obstacle (Q103), where step 6 is `giveSetback(shape, distance)`.
 - **Outcome:** the site has a new revision with the same shapes and IDs.
 
 ```mermaid
@@ -213,13 +213,13 @@ sequenceDiagram
   end
 ```
 
-| Step | Rule checked                                                                        | Comes from          |
-| ---- | ----------------------------------------------------------------------------------- | ------------------- |
-| 4    | Each shape keeps its marks, its facts and its ID.                                   | Q36, Q24            |
-| 5    | A line whose voltage is not known is flagged.                                       | Q35                 |
-| 7    | Only names and facts change in this flow. The next flow adds and removes obstacles. | Q36, Q87            |
-| 11   | A draft from an older revision cannot be confirmed.                                 | DDD review, ADR 031 |
-| 13   | The source records "edited from revision N".                                        | Q36                 |
+| Step | Rule checked                                                                                  | Comes from          |
+| ---- | --------------------------------------------------------------------------------------------- | ------------------- |
+| 4    | Each shape keeps its marks, its facts and its ID.                                             | Q36, Q24            |
+| 5    | A line whose voltage is not known is flagged.                                                 | Q35                 |
+| 7    | Only names, facts and setbacks change in this flow. The next flow adds and removes obstacles. | Q36, Q87, Q103      |
+| 11   | A draft from an older revision cannot be confirmed.                                           | DDD review, ADR 031 |
+| 13   | The source records "edited from revision N".                                                  | Q36                 |
 
 ## Add and remove obstacles without a file
 

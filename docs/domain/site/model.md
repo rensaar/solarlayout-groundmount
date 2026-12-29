@@ -4,7 +4,7 @@ The aggregates of the Site context, what they hold and the rules they keep. The 
 
 ## Site
 
-Status: Agreed, 22 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -33,6 +33,7 @@ classDiagram
       name
       outer boundary
       holes [0..*]
+      own setback in m [0..1]
       derived area in m²
       derived perimeter in m
     }
@@ -42,6 +43,7 @@ classDiagram
       name
       shape
       origin: from a file, or added by hand
+      own setback in m [0..1]
       derived area in m² or length in m
     }
     class ObstacleFacts {
@@ -128,7 +130,8 @@ classDiagram
 | No rule depends on the source. It is information only. Accuracy and survey date are optional, and are given when an import starts from a file.                                                | Domain expert (Q7, Q42)                                                                           |
 | A revision made without a file has the source "edited from revision N".                                                                                                                       | Domain expert (Q36)                                                                               |
 | An imported file is kept as it was uploaded.                                                                                                                                                  | Architecture, "Files"                                                                             |
-| A site holds no setback, no crossing rule and no choice of plots.                                                                                                                             | Domain expert (Q1b, Q8, B11)                                                                      |
+| A plot and an obstacle may each hold an own setback, which a user gave: 0 m or more. Without one, the default setback applies.                                                                | Domain expert (Q103, Q104); 0 m or more is Assumption (A124)                                      |
+| A site holds no crossing rule and no choice of plots.                                                                                                                                         | Domain expert (Q8, B11)                                                                           |
 
 - **Identity:** `SiteId` (`site_`). A site revision is named by its `SiteId` and its number, so it has no ID of its own.
 - **Consistency boundary:** 2 small aggregates. Site decides which number comes next. A site revision holds the land, and is loaded without the others. Contour is outside both (Q2).
@@ -136,12 +139,13 @@ classDiagram
 - **Removing a site** ([ADR 049](../../adr/049-a-site-can-be-removed.md)): the site has the state, and its revisions do not change. A draft that is open is discarded in the same transaction (A79), so no draft is left for a site that is gone. The removal names the draft that the person was told about. When another draft is open, the removal is refused, so that the page can ask again (A105). Site asks Detailed Design whether a design uses the site. Until that context exists (phase 7), the answer is no.
 - **Original file:** optional in the model, because drawing by hand has none. A revision edited from another has none either. Its shapes came from that revision, so the file and the coordinate system are found in that revision's source.
 - **References:** the project, by ID.
+- **Own setback:** only what a user gave is held. The default is looked up, so the site always says which of the 2 applies. Changing one is a change to a plot or an obstacle, so it makes the next site revision.
 - **Events:** none is proposed. No other context listens to Site in phase 5.
 - **Concurrency:** the version behind the API's ETag (ADR 031) is not the revision number, and is not part of this model.
 
 ## Site import
 
-Status: Agreed, 24 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -160,6 +164,8 @@ classDiagram
       acceptObstacles(suggested obstacles)
       mark(shapes, mark, obstacle type [0..1])
       describe(shape, name and facts)
+      giveSetback(shape, distance)
+      useDefaultSetback(shape)
       joinPoints(points)
       resolve(shape, choice)
       undoRepair(shape, defect)
@@ -189,6 +195,7 @@ classDiagram
       origin: from a file, or added by hand
       shape as repaired [0..1]
       mark: plot, obstacle or left out [0..1]
+      own setback in m [0..1]
       height in m [0..1]
       canopy width in m [0..1]
       width in m [0..1]
@@ -216,7 +223,7 @@ classDiagram
       name [0..1]
       plot or obstacle ID [0..1]
       place in the file [0..1]
-      corrected: shape, name or facts [0..*]
+      corrected: shape, name, facts or setback [0..*]
       old and new area in m², for a plot [0..1]
       dropped: yes or no
     }
@@ -298,8 +305,10 @@ classDiagram
 | An import is a draft until the user confirms it. Nothing in a draft is part of the site.                                                                                                                                                                                                                                                                                  | Architecture, "Core domain model"                                              |
 | An import starts from a file, or from the current revision without a file.                                                                                                                                                                                                                                                                                                | Domain expert (Q36)                                                            |
 | A project has at most 1 change in progress: 1 open draft, however it was started. A second one is refused.                                                                                                                                                                                                                                                                | Domain expert (Q58, Q60, Q63), ADR 043                                         |
-| In a draft from the current revision, the user can change names and obstacle facts: type, height, canopy width, voltage, and AC or DC.                                                                                                                                                                                                                                    | Domain expert (Q36, Q95)                                                       |
-| There the user can also add an obstacle by hand and remove any obstacle. No plot is added, removed or changed without a file.                                                                                                                                                                                                                                             | Domain expert (Q87, Q36)                                                       |
+| In a draft from the current revision, the user can change names, obstacle facts (type, height, canopy width, voltage, and AC or DC) and the setback of each plot and obstacle.                                                                                                                                                                                            | Domain expert (Q36, Q95, Q103)                                                 |
+| There the user can also add an obstacle by hand and remove any obstacle. No plot is added or removed, and no boundary is changed, without a file.                                                                                                                                                                                                                         | Domain expert (Q87, Q36)                                                       |
+| In every draft, the user can give a plot or an obstacle an own setback, or go back to the default.                                                                                                                                                                                                                                                                        | Domain expert (Q103); every draft, and going back, are Assumption (A124)       |
+| Changing a voltage, or AC or DC, keeps an own setback. Changing the type of an obstacle removes it.                                                                                                                                                                                                                                                                       | Assumption (A125)                                                              |
 | The shape of an obstacle added by hand can be changed. The shape of one from a file cannot.                                                                                                                                                                                                                                                                               | Assumption (A85)                                                               |
 | An obstacle is drawn by hand only as its type allows: as a point, a line or an area. A building is drawn as an area only. The domain says which, and refuses the others.                                                                                                                                                                                                  | Assumption (A86, A95, A71)                                                     |
 | A shape drawn by hand is valid from the start: a line has at least 2 different points, and an area has at least 3 different corners and does not cross itself. Otherwise it is refused, and nothing is repaired.                                                                                                                                                          | Assumption (A87)                                                               |
@@ -410,7 +419,7 @@ classDiagram
 | For an obstacle drawn as a line, the nearest line is taken, and for 1 drawn as a point the nearest point, within 10 m. Between 2 lines, the largest distance counts. The type comes from the obstacle.                                                                                                                                                                    | Domain expert (Q39)                                                            |
 | For an obstacle drawn as an area, the likeliest area is taken, if it covers at least half of the obstacle.                                                                                                                                                                                                                                                                | Domain expert (Q39, Q65)                                                       |
 | In an import from a file, an obstacle of the current revision that was added by hand is kept when it is on the new land, and dropped when it is not. No question is asked.                                                                                                                                                                                                | Domain expert (Q88)                                                            |
-| It is on the new land when it lies inside a plot of the import, across its edge, or within the largest default setback of it. This is worked out again when the plots change.                                                                                                                                                                                             | Assumption (A80, A91)                                                          |
+| It is on the new land when it lies inside a plot of the import, across its edge, or within the largest default setback of it, or within its own setback if that is larger. This is worked out again when the plots change.                                                                                                                                                | Assumption (A80, A127)                                                         |
 | A kept obstacle keeps its ID, its shape, its name and its facts. The user can remove it.                                                                                                                                                                                                                                                                                  | Assumption (A83); follows from Q24                                             |
 | A shape in the file is matched with an obstacle added by hand as with any other. If the user says that the shape is new, the one added by hand is kept or dropped by the rule above.                                                                                                                                                                                      | Assumption (A82, A110)                                                         |
 | A dropped obstacle shows as removed in what the confirmation changes. The change says that it was dropped, and the import says how many were. So the user can tell it from one that the new file no longer has. An obstacle from an earlier file that is missing from the new one also shows as removed, as before.                                                       | Assumption (A83); domain expert (Q55)                                          |
@@ -419,6 +428,7 @@ classDiagram
 | A plot may be drawn as a line in the new file. Plots are matched before obstacles drawn as areas.                                                                                                                                                                                                                                                                         | Assumption (A28)                                                               |
 | A plot or an obstacle is matched by at most 1 shape, so no ID is used twice in a revision.                                                                                                                                                                                                                                                                                | Domain expert (Q31)                                                            |
 | When a match is taken or confirmed, the shape is marked as what it is in the current revision. An obstacle takes the type, height, canopy width, width and voltage it has there.                                                                                                                                                                                          | Domain expert (Q38); DDD review                                                |
+| A matched shape also takes the own setback that its plot or obstacle has there.                                                                                                                                                                                                                                                                                           | Assumption (A126)                                                              |
 | A matched plot or obstacle also keeps its name.                                                                                                                                                                                                                                                                                                                           | DDD review (A20)                                                               |
 | Confirming a draft makes 1 site revision, however many shapes it changes.                                                                                                                                                                                                                                                                                                 | Domain expert (Q13, A8)                                                        |
 | A draft that started from an older revision than the current one cannot be confirmed.                                                                                                                                                                                                                                                                                     | DDD review, on the pattern of ADR 031; domain expert (Q61)                     |
@@ -508,11 +518,11 @@ The rules are in the table above. This diagram shows what the review needs to le
 
 - **Undo and Redo:** the changes live inside the import, so they last when the user closes the page. A change never holds a copy of the draft: a file can have more than 15,000 shapes, and 1 change often touches 1 of them. The changes are no longer needed once the import is confirmed or discarded.
 - **Progress:** it holds facts about the draft. Which step to show, and which steps can be opened, follows from them on the screen.
-- **Progress is for a draft from a file.** A draft from the current revision has no steps: it changes names, facts and obstacles (Q36, Q87), and `changesAgainst(revision)` says what changed. Undo and Redo work in both.
+- **Progress is for a draft from a file.** A draft from the current revision has no steps: it changes names, facts, setbacks and obstacles (Q36, Q87, Q103), and `changesAgainst(revision)` says what changed. Undo and Redo work in both.
 
-## Default setbacks and the buildable-area preview
+## Setbacks and the buildable-area preview
 
-Status: Agreed, 17 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -520,6 +530,8 @@ classDiagram
   namespace SiteContext {
     class SetbackRules {
       <<domain policy>>
+      assumed line voltage in V
+      setbackOf(plot or obstacle) SiteSetback
       defaultFor(obstacle type) distance
       defaultForPlotBoundary() distance
     }
@@ -529,6 +541,11 @@ classDiagram
       line voltage in V [0..1]
       line current: AC or DC [0..1]
       distance in m
+    }
+    class SiteSetback {
+      <<value object>>
+      distance in m
+      from: the user, or the default
     }
     class SiteRevision {
       <<aggregate root>>
@@ -547,31 +564,37 @@ classDiagram
     }
   }
   SetbackRules ..> ObstacleType : reads
+  SetbackRules ..> SiteSetback : gives
   SetbackRules --> "1..*" DefaultSetback : looks up
   BuildableAreaPreview ..> SiteRevision : of 1 revision
-  BuildableAreaPreview ..> SetbackRules : applies the defaults
+  BuildableAreaPreview ..> SetbackRules : applies the site's setbacks
 ```
 
-| Rule (invariant)                                                                                                                                                                     | Comes from                                |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
-| The system always has a default setback. It depends on the obstacle's type, and for a line on its voltage.                                                                           | Domain expert (Q1)                        |
-| A line's default setback comes from its right-of-way: half the width, measured from the centreline. It is not a strip stored on the site.                                            | Domain expert (Q9, Q15)                   |
-| A voltage that is not in the table takes the setback of the next higher voltage in the table.                                                                                        | Domain expert (Q22)                       |
-| That next higher voltage is of the same kind, AC or DC.                                                                                                                              | Domain expert (Q34)                       |
-| A line whose voltage is not known takes the largest AC setback in the table, and is flagged for the user to check.                                                                   | Domain expert (Q35)                       |
-| So does a line above the highest voltage of its kind.                                                                                                                                | DDD review (A22)                          |
-| The boundary setback applies along the outer edge of the plots and along the edge of each hole. It does not apply between plots that touch, overlap or lie within 1 m of each other. | Domain expert (Q27, Q30)                  |
-| For a road, stream or canal drawn as a line, the setback is measured from the line. A width that the user gives is added first, half on each side.                                   | Domain expert (Q23); half is A14          |
-| For a tree that is a point, half the canopy width is added first, around the point. So the ground under the canopy is left out.                                                      | Domain expert (Q98); half is A103         |
-| The default distances are seed data, not constants.                                                                                                                                  | Domain expert (Q15)                       |
-| The preview uses default setbacks only. It is not stored, and it is not a design.                                                                                                    | Domain expert (Q5)                        |
-| The preview is the land inside the plots, with shared land counted once, less the boundary setback, and less each obstacle with its setback.                                         | DDD review; domain expert (Q27, Q28, Q30) |
+| Rule (invariant)                                                                                                                                                                     | Comes from                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| The system always has a default setback. It depends on the obstacle's type, and for a line on its voltage.                                                                           | Domain expert (Q1)                                    |
+| The site's setback of a plot or an obstacle is its own setback, or else the default. The user sees it for each plot and obstacle, and can change it.                                 | Domain expert (Q103)                                  |
+| Every design starts with the site's setbacks. A design can change one for itself, and the site stays as it is.                                                                       | Domain expert (Q1b, Q104)                             |
+| A line's default setback comes from its right-of-way: half the width, measured from the centreline. It is not a strip stored on the site.                                            | Domain expert (Q9, Q15)                               |
+| A voltage that is not in the table takes the setback of the next higher voltage in the table.                                                                                        | Domain expert (Q22)                                   |
+| That next higher voltage is of the same kind, AC or DC.                                                                                                                              | Domain expert (Q34)                                   |
+| An AC line whose voltage is not known is taken as 132 kV, so its default setback is 13.5 m. It is shown as assumed, for the user to check, until the user gives the voltage.         | Domain expert (Q105)                                  |
+| A DC line whose voltage is not known takes the largest DC setback in the table, 34.5 m, and is flagged in the same way.                                                              | Assumption (A128)                                     |
+| A line above the highest voltage of its kind takes the largest AC setback in the table, 44.5 m, and is flagged for the user to check.                                                | DDD review (A22)                                      |
+| The boundary setback applies along the outer edge of the plots and along the edge of each hole. It does not apply between plots that touch, overlap or lie within 1 m of each other. | Domain expert (Q27, Q30)                              |
+| Each part of the outer edge, and each hole, takes the setback of its own plot. Where edges of 2 plots coincide, the larger one applies.                                              | Assumption (A129)                                     |
+| For a road, stream or canal drawn as a line, the setback is measured from the line. A width that the user gives is added first, half on each side.                                   | Domain expert (Q23); half is A14                      |
+| For a tree that is a point, half the canopy width is added first, around the point. So the ground under the canopy is left out.                                                      | Domain expert (Q98); half is A103                     |
+| The default distances and the assumed voltage are seed data, not constants.                                                                                                          | Domain expert (Q15); the voltage is Assumption (A130) |
+| The preview uses the site's setbacks. It is not stored, and it is not a design.                                                                                                      | Domain expert (Q5, Q103)                              |
+| The preview is the land inside the plots, with shared land counted once, less the boundary setback, and less each obstacle with its setback.                                         | DDD review; domain expert (Q27, Q28, Q30)             |
 
 - **The distances** are in [interview.md](interview.md#default-setbacks-q15-q22), with their sources.
 - **Where they live:** Detailed Design needs these defaults too, so they may move in phase 7.
 - **The final buildable area** belongs to the design. It is known only after the shadow analysis, which leaves out the ground that is shaded by what has a height (Q94, Q99). A transmission line's shadow does not count (Q81). It is not modelled here.
-- **Changed defaults:** the preview is not stored, so it follows the table as soon as the table changes.
+- **Changed defaults:** the preview is not stored, so it follows the table as soon as the table changes. An own setback does not follow the table.
 - **Between plots within 1 m:** the gap itself belongs to no plot, so it is not part of the preview.
+- **An assumed voltage is never stored.** The line's voltage stays "not known". When the user confirms 132 kV, the line gets that voltage like any other, and the flag is gone.
 - **Flagged lines:** the flag follows from the voltage and the table, so it is not stored. It says why: the voltage is not known, or is above the highest of its kind in the table. It shows in the review, in the obstacle list and with the preview.
 
 Site also gives a default per obstacle type for whether a cable may cross (Q8, Q15). Nothing in phase 5 uses it, so it is not drawn. It is recorded with O1 and is added when Detailed Design needs it.
@@ -613,7 +636,7 @@ classDiagram
 | A new contour survey does not make a new site revision.                  | Domain expert (Q2)      |
 | A design also keeps the contour version it used.                         | Proposed (A1)           |
 
-- **What a design takes:** 1 pinned site revision, held as its `SiteId` and number, with its plots and its obstacles with their type and the facts that it takes, such as a height, a canopy width or a line voltage. The shadow is worked out in the design (Q94, A98). Setbacks, crossings, plot choice and the final buildable area are decided in the design (O1, Q99).
+- **What a design takes:** 1 pinned site revision, held as its `SiteId` and number, with its plots and its obstacles with their type and the facts that it takes, such as a height, a canopy width or a line voltage. The shadow is worked out in the design (Q94, A98). It starts with the site's setback of each plot and obstacle (Q104). The setbacks used, crossings, plot choice and the final buildable area are decided in the design (O1, Q99).
 - **Moving a design to a newer revision:** Detailed Design owns the move and its impact report (Q25, O1). Site makes the report possible, because a plot's ID means the same land in both revisions.
 - **DesignContext:** Detailed Design, the first design consumer (Q3), modelled in phase 7. This model does not define it.
 - **`OwnerOpen_O2` is not a context.** It marks that the owner of Contour, Site or Terrain, is open (O2).
