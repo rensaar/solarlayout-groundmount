@@ -1363,6 +1363,240 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         default:
           $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/join-plots:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+    post:
+      operationId: joinPlots
+      tags:
+        - site-review
+      summary: Join 2 plots into 1
+      description: >-
+        Joins 2 plots that overlap into 1 plot with their outer boundary, as a suggested outline is joined. It takes the name and the own setback of the larger plot, and is matched with the current revision like any other shape. It is 1 change, also in a draft that started from the current revision. The response is the import's new summary. Needs site:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TwoPlots"
+            example:
+              places: [5, 6]
+      responses:
+        "200":
+          description: The import's summary after the change.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteImport"
+              example:
+                id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
+                projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                state: draft
+                source:
+                  date: "2026-12-17T09:30:00Z"
+                  addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+                  coordinateSystem: WGS 84
+                  file:
+                    name: Solapur.kmz
+                    sizeBytes: 21874
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                    type: kmz
+                notShown: []
+                overlaps: []
+                linesToCheck:
+                  - 1
+                suggestedOutlines: 5
+                fewestPointsToJoin: 3
+                canUndo: true
+                canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
+                progress:
+                  obstaclesSuggested: false
+                  areasToFix: []
+                  plotsToFix:
+                    - place: 5
+                      name: P5
+                  boundaryDone: false
+                  obstaclesChecked: false
+                  questionsOpen: []
+                  questionsAnswered: 0
+                  readyToConfirm: false
+                readiness:
+                  blockers:
+                    - kind: open-defect
+                      count: 1
+                  notices:
+                    - kind: unmarked
+                      count: 18
+                    - kind: line-to-check
+                      count: 1
+                version: 1
+                createdAt: "2026-12-17T09:30:00Z"
+                updatedAt: "2026-12-17T09:31:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The project is archived (project-archived), or the import is confirmed or discarded (site-import-closed).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), or the 2 shapes are not plots that overlap (plots-do-not-overlap).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ReviewProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/keep-shared-land:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+    post:
+      operationId: keepSharedLand
+      tags:
+        - site-review
+      summary: Say which plot keeps shared land
+      description: >-
+        Says which of 2 plots that overlap keeps the land that they share. The other plot loses it, in every place where the 2 overlap, and is left out when no land of it remains. It can also change an earlier answer, or what the import fixed itself. It is 1 change, also in a draft that started from the current revision. The response is the import's new summary. Needs site:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KeepSharedLand"
+            example:
+              places: [5, 6]
+              keptBy: 6
+      responses:
+        "200":
+          description: The import's summary after the change.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteImport"
+              example:
+                id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
+                projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                state: draft
+                source:
+                  date: "2026-12-17T09:30:00Z"
+                  addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+                  coordinateSystem: WGS 84
+                  file:
+                    name: Solapur.kmz
+                    sizeBytes: 21874
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                    type: kmz
+                notShown: []
+                overlaps:
+                  - places: [5, 6]
+                    state: answered
+                    area:
+                      value: 1840.2
+                      unit: m2
+                    land:
+                      - type: Polygon
+                        coordinates:
+                          - - [75.921, 17.661]
+                            - [75.9213, 17.661]
+                            - [75.9213, 17.6615]
+                            - [75.921, 17.6615]
+                            - [75.921, 17.661]
+                    keptBy: 6
+                    canKeep: [5, 6]
+                linesToCheck:
+                  - 1
+                suggestedOutlines: 5
+                fewestPointsToJoin: 3
+                canUndo: true
+                canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
+                progress:
+                  obstaclesSuggested: false
+                  areasToFix: []
+                  plotsToFix:
+                    - place: 5
+                      name: P5
+                  boundaryDone: false
+                  obstaclesChecked: false
+                  questionsOpen: []
+                  questionsAnswered: 0
+                  readyToConfirm: false
+                readiness:
+                  blockers:
+                    - kind: open-defect
+                      count: 1
+                  notices:
+                    - kind: unmarked
+                      count: 18
+                    - kind: line-to-check
+                      count: 1
+                version: 1
+                createdAt: "2026-12-17T09:30:00Z"
+                updatedAt: "2026-12-17T09:31:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The project is archived (project-archived), or the import is confirmed or discarded (site-import-closed).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), the 2 shapes are not plots that overlap (plots-do-not-overlap), or the other plot would not stay in 1 piece (cannot-keep-shared-land).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ReviewProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
   /v1/site-imports/{importId}/shapes/{place}/resolve:
     parameters:
       - name: importId
@@ -4321,14 +4555,69 @@ components:
             type: integer
             format: int32
             minimum: 1
+    OverlapState:
+      type: string
+      description: >-
+        What happened to the land that 2 plots share.
+        to-solve: the user has to join the plots, say which one keeps the land or, in an import from a file, leave 1 of them out. It stops the confirmation.
+        fixed: the import gave a strip of at most 1 m wide on average to 1 of the plots itself (Q113), or did again what the current revision has (A144).
+        answered: the user said which plot keeps the land.
+      enum:
+        - to-solve
+        - fixed
+        - answered
     Overlap:
       type: object
       description: >-
-        Land that 2 marked plots share. It does not stop a confirmation.
+        Land of more than 1 m² that 2 marked plots share, as the file draws them (Q112). 2 plots with a strip and a wider place have 1 entry for each state.
       additionalProperties: false
       required:
         - places
+        - state
         - area
+        - land
+        - canKeep
+      properties:
+        places:
+          type: array
+          description: The places of the 2 plots, the smaller number first.
+          minItems: 2
+          maxItems: 2
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+        state:
+          $ref: "#/components/schemas/OverlapState"
+        area:
+          description: The size of the shared land, in all its places together.
+          $ref: "./shared.yaml#/components/schemas/Area"
+        land:
+          type: array
+          description: The shared land, 1 polygon for each place where the 2 plots overlap.
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/Geometry"
+        keptBy:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The place of the plot that keeps the land. Absent while it is to be solved.
+        canKeep:
+          type: array
+          description: The places of those of the 2 plots that can keep the land, because the other one then stays in 1 piece or has no land left. Empty when neither can. The 2 can then be joined or, in an import from a file, 1 left out.
+          maxItems: 2
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+    TwoPlots:
+      type: object
+      description: >-
+        2 plots that overlap.
+      additionalProperties: false
+      required:
+        - places
       properties:
         places:
           type: array
@@ -4339,8 +4628,29 @@ components:
             type: integer
             format: int32
             minimum: 1
-        area:
-          $ref: "./shared.yaml#/components/schemas/Area"
+    KeepSharedLand:
+      type: object
+      description: >-
+        2 plots that overlap, and the one that keeps the land that they share.
+      additionalProperties: false
+      required:
+        - places
+        - keptBy
+      properties:
+        places:
+          type: array
+          description: The places of the 2 plots.
+          minItems: 2
+          maxItems: 2
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+        keptBy:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The place of the plot that keeps the shared land. It is 1 of the 2, or the request breaks a rule (validation-failed).
     SiteImport:
       type: object
       description: >-
@@ -4392,7 +4702,7 @@ components:
             $ref: "#/components/schemas/NotShown"
         overlaps:
           type: array
-          description: Marked plots that share land.
+          description: Each 2 marked plots that share land, those to solve first and then the largest first. A strip that the import fixed is in it too.
           items:
             $ref: "#/components/schemas/Overlap"
         droppedObstacles:
@@ -4427,7 +4737,7 @@ components:
           type: boolean
           description: Whether an undone change can be brought back. A new change drops what was undone (Q78).
         areaOfPlots:
-          description: The total area of the draft's plots, with shared land counted once, as for a site revision (Q28). Absent while there is no plot, or a plot has an open defect, because its land is not known yet (A64).
+          description: The total area of the draft's plots, with land that plots still share counted once (Q28). Absent while there is no plot, or a plot has an open defect, because its land is not known yet (A64).
           $ref: "./shared.yaml#/components/schemas/Area"
         plotSetback:
           description: The setback from the boundary of the plots, which every plot without its own follows. From is site or default.
@@ -4480,7 +4790,7 @@ components:
             $ref: "#/components/schemas/PlotToFix"
         boundaryDone:
           type: boolean
-          description: Whether the land of the site is known, which is when there is a plot, and no area or plot is to be fixed. The user can then go on to the obstacles. The import cannot be confirmed before that (Q101).
+          description: Whether the land of the site is known, which is when there is a plot, no area or plot is to be fixed, and no overlap is to be solved. The user can then go on to the obstacles. The import cannot be confirmed before that (Q101).
         obstaclesChecked:
           type: boolean
           description: Whether the user said that the obstacles are complete. A plot that is added, removed or drawn differently makes it false again (A61). It does not stop a confirmation.
@@ -4748,7 +5058,7 @@ components:
           description: True for an obstacle that can be removed from the site, which is each one in a draft that started from the current revision, and 1 added by hand in an import from a file. Another shape of a file is left out instead. Absent otherwise.
         joinedFrom:
           type: array
-          description: The places of the points or lines that a joined plot was made from.
+          description: The places of the points, lines, areas or plots that a joined plot was made from.
           items:
             type: integer
             format: int32
@@ -4760,7 +5070,7 @@ components:
           type: string
           description: The area as the file states it. Information only.
         measuredArea:
-          description: The area on the ground, without its holes, for an area or a plot. Absent while its boundary has an open defect.
+          description: The area on the ground, without its holes, for an area or a plot. For a plot, it is without the land that it lost to another plot that it overlapped. Absent while its boundary has an open defect.
           $ref: "./shared.yaml#/components/schemas/Area"
         measuredPerimeter:
           description: The length of its outer boundary on the ground. Given with measuredArea.
@@ -5195,7 +5505,7 @@ components:
           $ref: "./shared.yaml#/components/schemas/Area"
         plotsShareLand:
           type: boolean
-          description: True when 2 of its plots share more than 1 m² of land. Less than that is an error of drawing.
+          description: True when 2 of its plots share more than 1 m² of land. Less than that is an error of drawing. Only a revision that was made before plots had to be free of overlaps can have it (Q112).
         perimeter:
           description: The length of the outer edge of the plots together. Plots within 1 m of each other count as joined.
           $ref: "./shared.yaml#/components/schemas/Length"
@@ -5335,11 +5645,13 @@ components:
       description: >-
         Why a draft cannot be confirmed yet.
         open-defect: a plot or an obstacle has an open defect, or an area is to be fixed (progress.areasToFix). An area that is left out no longer stops it.
+        plots-overlap: a plot shares land with another one, and the user has not solved it (Q112).
         no-type: an obstacle has no type.
         no-plot: no shape is a plot.
         out-of-date: the site has a newer revision than the draft started from.
       enum:
         - open-defect
+        - plots-overlap
         - no-type
         - no-plot
         - out-of-date
