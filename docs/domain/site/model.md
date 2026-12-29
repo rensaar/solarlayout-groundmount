@@ -4,7 +4,7 @@ The aggregates of the Site context, what they hold and the rules they keep. The 
 
 ## Site
 
-Status: Proposed
+Status: Agreed, 29 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram
@@ -145,7 +145,7 @@ classDiagram
 
 ## Site import
 
-Status: Proposed
+Status: Agreed, 29 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram
@@ -524,7 +524,7 @@ The rules are in the table above. This diagram shows what the review needs to le
 
 ## Setbacks and the buildable-area preview
 
-Status: Proposed
+Status: Agreed, 29 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram
