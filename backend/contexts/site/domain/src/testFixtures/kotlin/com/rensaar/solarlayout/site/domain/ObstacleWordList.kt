@@ -1,9 +1,10 @@
 package com.rensaar.solarlayout.site.domain
 
-/** The word list as the domain expert approved it (interview.md, Q83). */
+/** The word list as the domain expert approved it, and "tree" (interview.md, Q83). */
 object ObstacleWordList {
     val words: List<ObstacleWord> =
         listOf(
+            ObstacleKind.TREE to listOf("tree"),
             ObstacleKind.WATER_BODY to listOf("pond", "water", "lake", "tank"),
             ObstacleKind.STREAM to listOf("stream", "river", "nala", "nallah", "nalla"),
             ObstacleKind.CANAL to listOf("canal"),

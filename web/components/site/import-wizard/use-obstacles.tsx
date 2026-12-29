@@ -212,6 +212,22 @@ export function useObstacles(w: Wizard): Stage & {
     };
   }
 
+  /** Saves what the user cleared in the list, so that the next screen shows it so. */
+  const leaveOutCleared = (then: () => void) =>
+    w.change(
+      (version) =>
+        markShapes({
+          ...w.ref,
+          version,
+          selection: { places: cleared.map(Number) },
+          mark: "left-out",
+        }),
+      () => {
+        setCleared([]);
+        then();
+      },
+    );
+
   // The marked obstacles come first, then the suggested ones.
   const isListFirst = !(kept && waiting);
   if (
@@ -247,19 +263,9 @@ export function useObstacles(w: Wizard): Stage & {
       focus,
       primary: goOn(() => {
         if (cleared.length === 0) return next();
-        w.change(
-          (version) =>
-            markShapes({
-              ...w.ref,
-              version,
-              selection: { places: cleared.map(Number) },
-              mark: "left-out",
-            }),
-          () => {
-            setCleared([]);
-            if (checked) next();
-          },
-        );
+        leaveOutCleared(() => {
+          if (checked) next();
+        });
         if (!checked) next();
       }),
       panel: (
@@ -286,7 +292,10 @@ export function useObstacles(w: Wizard): Stage & {
           cleared={cleared}
           onClearedChange={setCleared}
           onOpen={edit}
-          onMore={() => show("all")}
+          onMore={() => {
+            if (cleared.length === 0) return show("all");
+            leaveOutCleared(() => show("all"));
+          }}
           pending={w.pending}
         />
       ),
@@ -316,23 +325,24 @@ export function useObstacles(w: Wizard): Stage & {
       const shape = w.byId.get(id);
       return shape ? [{ ...shape, obstacleType: it.type }] : [];
     });
+    /** Saves which of them are obstacles. The next screen then shows and counts them. */
+    const accept = (then: () => void) =>
+      w.change(
+        (version) =>
+          acceptObstacles({
+            ...w.ref,
+            version,
+            places: suggested
+              .filter((it) => !out.has(it.id))
+              .map((it) => Number(it.id)),
+          }),
+        then,
+      );
     return {
       show,
       screen: "suggested-obstacles",
       focus,
-      primary: goOn(() =>
-        w.change(
-          (version) =>
-            acceptObstacles({
-              ...w.ref,
-              version,
-              places: suggested
-                .filter((it) => !out.has(it.id))
-                .map((it) => Number(it.id)),
-            }),
-          () => w.go(),
-        ),
-      ),
+      primary: goOn(() => accept(() => w.go())),
       panel: (
         <SuggestedObstacles
           groups={groupsOf(suggested, {
@@ -346,7 +356,7 @@ export function useObstacles(w: Wizard): Stage & {
           leftOut={count === 0 ? leftOut : undefined}
           cleared={refused}
           onClearedChange={setRefused}
-          onMore={() => show("all")}
+          onMore={() => accept(() => show("all"))}
           onBack={count > 0 ? () => setKept(false) : undefined}
           pending={w.pending}
         />
