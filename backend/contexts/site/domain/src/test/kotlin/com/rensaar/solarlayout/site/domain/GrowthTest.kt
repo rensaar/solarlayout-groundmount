@@ -111,6 +111,17 @@ class GrowthTest {
         } shouldBeLessThan MOST
     }
 
+    @Test
+    fun `finding the obstacles that take land away grows with their number and the corners of the land`() {
+        val plane = LocalPlane(Drawn.at(0.0, 0.0))
+        growthOf { size ->
+            // Every second shape lies on the edge of the land, and the others just outside it.
+            val land = plane.polygonOf(plotOf(size))
+            val shapes = List(size) { plane.geometryOf(point(it % WIDTH, if (it % 2 == 0) 0 else -3)).grown(2.0) }
+            ({ shapes.meeting(land).also { it.size shouldBe size / 2 } })
+        } shouldBeLessThan MOST
+    }
+
     /** A plot of 1,000 m by 1,000 m with this many [corners] along its south edge. */
     private fun plotOf(corners: Int): AreaShape {
         val south = List(corners) { point(it * WIDTH.toDouble() / corners, it % 2).position }
