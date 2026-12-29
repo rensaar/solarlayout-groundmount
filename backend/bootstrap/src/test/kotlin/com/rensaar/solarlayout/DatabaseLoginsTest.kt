@@ -39,7 +39,7 @@ class DatabaseLoginsTest {
         run(
             ADMINISTRATOR,
             postgres.databaseName,
-            "CREATE ROLE $MIGRATE LOGIN PASSWORD '$PASSWORD'",
+            "CREATE ROLE $MIGRATE LOGIN CONNECTION LIMIT 3 PASSWORD '$PASSWORD'",
             "CREATE ROLE $API LOGIN PASSWORD '$PASSWORD'",
             "CREATE DATABASE $DATABASE",
             "REVOKE ALL ON DATABASE $DATABASE FROM PUBLIC",

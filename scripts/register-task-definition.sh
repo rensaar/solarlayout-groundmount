@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Registers the next revision of an ECS task definition: the same as the one
-# given, with another image. Prints its ARN. The deployment job uses it
+# Registers the next revision of an ECS task definition: the same as the newest
+# one, with another image. The settings in it come from infra/aws/. Prints its ARN. The deployment job uses it
 # (.github/workflows/deployment.yml).
 #
-#   scripts/register-task-definition.sh <task definition> <image>
+#   scripts/register-task-definition.sh <name> <image>
 set -euo pipefail
 
 aws ecs describe-task-definition --task-definition "$1" --include TAGS --output json |

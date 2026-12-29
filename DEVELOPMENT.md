@@ -494,16 +494,17 @@ docker run --rm --env-file .env -e POSTGRES_HOST=host.docker.internal \
   --cpus 1 --memory 2g -p 127.0.0.1:8080:8080 groundmount/backend:local
 ```
 
-### Database settings
+### Settings of the image
 
-| Name                                 | Value                                                                                                |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `POSTGRES_HOST`, `POSTGRES_PORT`     | The server. The host is `localhost` when it is not set                                               |
-| `DATABASE_NAME`                      | The database. It is `POSTGRES_DB` when it is not set                                                 |
-| `POSTGRES_USER`, `POSTGRES_PASSWORD` | The login. On AWS the migration has a login of its own, and the API's login cannot change the schema |
-| `POSTGRES_SSL_MODE`                  | `verify-full` in the image: the server's certificate and name are checked. `prefer` outside it       |
-| `POSTGRES_SSL_ROOT_CERT`             | In the image, the file with AWS's certificates                                                       |
-| `SPRING_FLYWAY_ENABLED`              | `false` in the image, so that the API does not migrate                                               |
+| Name                                 | Value                                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `POSTGRES_HOST`, `POSTGRES_PORT`     | The server. The host is `localhost` when it is not set                                                                   |
+| `DATABASE_NAME`                      | The database. It is `POSTGRES_DB` when it is not set                                                                     |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD` | The login. On AWS the migration has a login of its own, and the API's login cannot change the schema                     |
+| `POSTGRES_SSL_MODE`                  | `verify-full` in the image: the server's certificate and name are checked. `prefer` outside it                           |
+| `POSTGRES_SSL_ROOT_CERT`             | In the image, the file with AWS's certificates                                                                           |
+| `SPRING_FLYWAY_ENABLED`              | `false` in the image, so that the API does not migrate                                                                   |
+| `SERVER_FORWARD_HEADERS_STRATEGY`    | `native` in the image: the API believes the load balancer that a request came over HTTPS, and then sends the HSTS header |
 
 `DatabaseLoginsTest` sets up the 2 logins and shows what each may do.
 
@@ -558,19 +559,20 @@ So when `main` has moved on, deploy to `Staging` again first.
 
 A person sets these once for each environment.
 
-| Where                                         | What                                                                                                                                                                                           |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GitHub, Settings, Environments                | `Staging` and `Production`, with deployment from `main` only                                                                                                                                   |
-| The GitHub environment, variables             | `AWS_ACCOUNT_ID`, `VERCEL_ORG_ID` (the team's ID), `VERCEL_PROJECT_ID`                                                                                                                         |
-| The GitHub environment, secrets               | `VERCEL_TOKEN`, and `NPM_TOKEN` with `read:packages` only                                                                                                                                      |
-| Vercel                                        | 1 project for each environment, with the root directory `web` and Node.js 26. [`web/vercel.json`](web/vercel.json) sets the rest                                                               |
-| The Vercel project, variables for Production  | `API_BASE_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_ESRI_API_KEY`                                                                                            |
-| The Vercel project, domains                   | The web app's address ([ADR 056](docs/adr/056-1-aws-account-1-database-server-web-on-vercel.md))                                                                                               |
-| AWS, for `<env>` = `staging` and `production` | The image repository `groundmount/backend`, the role `groundmount-<env>-deploy`, the cluster `groundmount-<env>`, its service `groundmount-<env>-api` and its task `groundmount-<env>-migrate` |
+| Where                                        | What                                                                                                                             |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub, Settings, Environments               | `Staging` and `Production`, with deployment from `main` only                                                                     |
+| The GitHub environment, variables            | `AWS_ACCOUNT_ID`, `API_COUNT` (how many API tasks run), `VERCEL_ORG_ID` (the team's ID), `VERCEL_PROJECT_ID`                     |
+| The GitHub environment, secrets              | `VERCEL_TOKEN`, and `NPM_TOKEN` with `read:packages` only                                                                        |
+| Vercel                                       | 1 project for each environment, with the root directory `web` and Node.js 26. [`web/vercel.json`](web/vercel.json) sets the rest |
+| The Vercel project, variables for Production | `API_BASE_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_ESRI_API_KEY`                              |
+| The Vercel project, domains                  | The web app's address ([ADR 056](docs/adr/056-1-aws-account-1-database-server-web-on-vercel.md))                                 |
+| AWS                                          | What the scripts in `infra/aws/` make                                                                                            |
 
 The job signs in to AWS through GitHub's identity provider, so no AWS key is
-stored. It takes each task as it is on AWS and changes only the image. The API
-and the migration get their settings there ([Container image](#container-image)).
+stored. It takes the newest definition of each task on AWS and changes only the
+image. The settings of the API and the migration are in that definition, so a
+change of a setting is a change in `infra/aws/`, then a deployment.
 
 ### Vercel's limit on answers
 

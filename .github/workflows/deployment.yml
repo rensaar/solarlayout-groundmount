@@ -38,6 +38,7 @@ jobs:
           ENVIRONMENT: ${{ inputs.environment }}
           REF: ${{ github.ref }}
           AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+          API_COUNT: ${{ vars.API_COUNT }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -51,7 +52,7 @@ jobs:
             echo "::error::Deploy from main, not $REF."
             exit 1
           fi
-          for name in AWS_ACCOUNT_ID VERCEL_ORG_ID VERCEL_PROJECT_ID VERCEL_TOKEN NPM_TOKEN; do
+          for name in AWS_ACCOUNT_ID API_COUNT VERCEL_ORG_ID VERCEL_PROJECT_ID VERCEL_TOKEN NPM_TOKEN; do
             if [ -z "${!name}" ]; then
               echo "::error::$name is empty. DEVELOPMENT.md, Deployment, says where to set it."
               exit 1
@@ -211,19 +212,20 @@ jobs:
             --query 'tasks[0].[containers[0].exitCode, stoppedReason]' --output text)
           echo "$result"
           if [ "${result%%$'\t'*}" != "0" ]; then
-            echo "::error::The migration failed, and the API was not changed. The log of $task says why."
+            aws logs get-log-events --log-group-name "/groundmount/${NAME#groundmount-}/backend" \
+              --log-stream-name "migrate/backend/${task##*/}" --limit 30 --query 'events[].[message]' --output text || true
+            echo "::error::The migration failed, and the API was not changed. Its last log lines are above."
             exit 1
           fi
 
       - name: Deploy the API
         env:
+          API_COUNT: ${{ vars.API_COUNT }}
           IMAGE: ${{ env.REGISTRY }}/${{ env.REPOSITORY }}@${{ steps.image.outputs.digest || steps.store.outputs.digest }}
         run: |
-          current=$(aws ecs describe-services --cluster "$NAME" --services "$NAME-api" \
-            --query 'services[0].taskDefinition' --output text)
-          definition=$(scripts/register-task-definition.sh "$current" "$IMAGE")
+          definition=$(scripts/register-task-definition.sh "$NAME-api" "$IMAGE")
           aws ecs update-service --cluster "$NAME" --service "$NAME-api" --task-definition "$definition" \
-            --query 'service.serviceName' --output text
+            --desired-count "$API_COUNT" --query 'service.serviceName' --output text
           aws ecs wait services-stable --cluster "$NAME" --services "$NAME-api"
           # ECS goes back to the previous version when the new one does not start.
           running=$(aws ecs describe-services --cluster "$NAME" --services "$NAME-api" \
