@@ -38,7 +38,7 @@ internal class OuterEdge(
 
     /** The land within the setback of each of these [plots], from its own part of the edge. */
     fun setbacksOf(plots: List<Pair<Polygon, Length>>): Geometry =
-        union(plots.flatMap { (plot, setback) -> partOf(plot).map { it.grown(setback.metres) } })
+        Overlay.OnGrid.union(plots.flatMap { (plot, setback) -> partOf(plot).map { it.grown(setback.metres) } })
 
     /**
      * The part of the edge that lies on the edge of this [plot] or ends there,

@@ -23,7 +23,7 @@ data class BuildableAreaPreview(
                 revision.obstacles
                     .map { it.withSetback(rules.setbackOf(it).distance, land.plane) }
                     .filter { it.intersects(inside) }
-            val left = inside.without(union(taken))
+            val left = Overlay.OnGrid.without(inside, Overlay.OnGrid.union(taken))
             return BuildableAreaPreview(Area(left.area), land.plane.areasOf(left))
         }
 
