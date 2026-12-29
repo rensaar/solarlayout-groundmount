@@ -138,8 +138,8 @@ class BuildableAreaPreviewTest {
         val own =
             all.copy(
                 plots =
-                    all.plots.mapIndexed { i, it ->
-                        it.copy(
+                    all.plots.mapIndexed { i, plot ->
+                        plot.copy(
                             ownSetback =
                                 Length(
                                     if (i ==
@@ -188,8 +188,8 @@ class BuildableAreaPreviewTest {
         val own =
             both.copy(
                 plots =
-                    both.plots.mapIndexed { i, it ->
-                        it.copy(
+                    both.plots.mapIndexed { i, plot ->
+                        plot.copy(
                             ownSetback =
                                 Length(
                                     if (i ==
