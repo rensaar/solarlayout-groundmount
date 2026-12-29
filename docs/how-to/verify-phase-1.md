@@ -20,7 +20,7 @@ Wait for the backend's line `Started SolarLayoutApplicationKt` and the web app's
 
 Open <http://localhost:3000/build>.
 
-- The heading is **Build**, with a table: **Version** `0.1.0` and **Commit**, the first 12 characters of the current commit. Hover over the commit to see all 40.
+- The heading is **Build**, with a table: **Version** `0.1.0` and **Commit**, 12 zeros. Only the jar that is deployed holds the real commit.
 - The page reads the backend through the client generated from `contracts/system.yaml`. Stop the backend (Ctrl+C in its terminal) and reload: the page shows **Page not loaded** with a reference, and no server text. Start it again with `make dev`.
 - Switch the theme in the footer, and narrow the window to phone width: nothing scrolls sideways.
 

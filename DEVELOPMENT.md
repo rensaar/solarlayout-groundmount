@@ -573,6 +573,11 @@ versions of Java, Node.js and GitHub's machine, the job skips it. The summary
 then links to the run that passed. To run each check again and use no cache,
 tick **Use no cache, and run each check again** when you start the job.
 
+**The commit is only in the jar of `make jar`.** Everywhere else, such as in
+the tests and `make dev`, `/v1/build-info` gives a commit of 40 zeros. So a new
+commit alone runs no test again. The last check of a deployment fails when the
+API does not run the deployed commit.
+
 **A branch with a new migration** does not go to staging: merge the migration
 into `main` first. A branch that is older than ADR 059 has the older job, which
 takes `main` only: merge `main` into the branch first.
