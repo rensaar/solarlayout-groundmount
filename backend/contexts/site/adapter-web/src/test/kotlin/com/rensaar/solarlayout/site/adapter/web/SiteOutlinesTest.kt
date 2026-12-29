@@ -89,6 +89,19 @@ class SiteOutlinesTest : SiteWebTest() {
     }
 
     @Test
+    fun `the plot that was chosen by hand is the only one that stays chosen`() {
+        val import = start("$SQUARE\narea Other 75.02,25 75.024,25 75.024,25.004 75.02,25.004 75.02,25")
+        read("/v1/site-imports/$import/suggestion").andExpect { jsonPath("$.chosen") { value(contains(1, 2)) } }
+
+        review(import, 0, "mark", """{"selection": {"places": [2]}, "mark": "plot"}""")
+
+        read("/v1/site-imports/$import/suggestion").andExpect {
+            jsonPath("$.outlines") { value(contains(1, 2)) }
+            jsonPath("$.chosen") { value(contains(2)) }
+        }
+    }
+
+    @Test
     fun `an undone change comes back, and the import says what is done and what is left`() {
         val import = start("$SQUARE\n$POND")
         read("/v1/site-imports/$import").andExpect {

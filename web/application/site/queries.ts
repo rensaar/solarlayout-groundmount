@@ -60,7 +60,11 @@ export async function review(
   };
 }
 
-const NO_SUGGESTION: SiteSuggestion = { outlines: [], obstacles: [] };
+const NO_SUGGESTION: SiteSuggestion = {
+  outlines: [],
+  chosen: [],
+  obstacles: [],
+};
 
 /** What to read again beside the facts. A change answers with its import, so that is read only after a refusal. */
 export interface Reread {

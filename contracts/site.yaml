@@ -742,7 +742,6 @@ paths:
                       value: 380000
                       unit: m2
                     accepted: true
-                    waits: false
                     geometry:
                       type: Polygon
                       coordinates:
@@ -760,7 +759,6 @@ paths:
                       value: 209000
                       unit: m2
                     accepted: false
-                    waits: true
                     geometry:
                       type: Polygon
                       coordinates:
@@ -1008,6 +1006,7 @@ paths:
                 $ref: "#/components/schemas/SiteSuggestion"
               example:
                 outlines: [1, 2]
+                chosen: [1]
                 obstacles:
                   - place: 7
                     name: TL132
@@ -4197,7 +4196,6 @@ components:
         - joinedFrom
         - area
         - accepted
-        - waits
         - geometry
       properties:
         number:
@@ -4232,9 +4230,6 @@ components:
         accepted:
           type: boolean
           description: Whether its shape is marked as a plot, however that happened.
-        waits:
-          type: boolean
-          description: Whether it still waits for the user, which is while it is neither accepted nor left out.
         geometry:
           description: The outline to draw, after the automatic repairs.
           $ref: "#/components/schemas/Geometry"
@@ -4245,11 +4240,19 @@ components:
       additionalProperties: false
       required:
         - outlines
+        - chosen
         - obstacles
       properties:
         outlines:
           type: array
           description: The numbers of the suggested outlines that become plots, the largest first.
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+        chosen:
+          type: array
+          description: Which of those outlines are the land as it is chosen now, the largest first. While the import has no plot, those that are not left out. Once it has 1, only the accepted ones (A150).
           items:
             type: integer
             format: int32
