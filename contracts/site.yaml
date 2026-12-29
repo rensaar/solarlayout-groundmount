@@ -535,6 +535,11 @@ paths:
                       value: 1532
                       unit: m
                     voltageToCheck: not-known
+                    assumedVoltage: { value: 132000, unit: V }
+                    setback:
+                      distance: { value: 13.5, unit: m }
+                      from: default
+                      default: { value: 13.5, unit: m }
                     marks: [plot, obstacle, left-out]
                     joinable: false
                     factsTaken:
@@ -562,6 +567,10 @@ paths:
                     kind: area
                     mark: plot
                     joinedFrom: []
+                    setback:
+                      distance: { value: 5, unit: m }
+                      from: default
+                      default: { value: 5, unit: m }
                     marks: [plot, obstacle, left-out]
                     joinable: false
                     factsTaken:
@@ -1786,7 +1795,7 @@ paths:
         - site-review
       summary: Describe a shape
       description: >-
-        Replaces a shape's name and, for an obstacle, its facts. With a new type, each fact that is left out starts at its start. With the same type, a height or a canopy width that is left out is refused with validation-failed, because both always have a value, and a voltage or width that is left out is not known. A fact that the obstacle's type does not take, such as the voltage of a road, is dropped. The response is the import's new summary. Needs site:manage.
+        Replaces a shape's name and, for an obstacle, its facts. With a new type, each fact that is left out starts at its start. With the same type, a height or a canopy width that is left out is refused with validation-failed, because both always have a value, and a voltage or width that is left out is not known. A fact that the obstacle's type does not take, such as the voltage of a road, is dropped. A setback that is left out stays as it is, but another type, voltage or current removes the user's own setback, and the default applies again (Q106, A125). To give the voltage that was assumed is not another voltage (A131). A setback given in the same request applies after that. The response is the import's new summary. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IfMatch"
       requestBody:
@@ -2663,7 +2672,7 @@ paths:
         - site-obstacles
       summary: List the obstacle types
       description: >-
-        Each obstacle type with its ways to draw, and where the facts of each start, and what a value of each fact may be. It is the same for every project, so a client reads it once. A shape from a file keeps the form it has: what it can be comes with its factsTaken. Needs site:read.
+        Each obstacle type with its ways to draw, and where the facts of each start, and what a value of each fact may be. Also the standard voltages of transmission lines, and what a setback may be. It is the same for every project, so a client reads it once. A shape from a file keeps the form it has: what it can be comes with its factsTaken. Needs site:read.
       responses:
         "200":
           description: The obstacle types, in the order to list them.
@@ -2698,6 +2707,18 @@ paths:
                       lowest: 0,
                       lowestAllowed: false,
                     }
+                setback: { lowest: 0, lowestAllowed: true }
+                lineVoltages:
+                  - lineCurrent: ac
+                    standard:
+                      - { value: 33000, unit: V }
+                      - { value: 132000, unit: V }
+                      - { value: 400000, unit: V }
+                    assumed: { value: 132000, unit: V }
+                  - lineCurrent: dc
+                    standard:
+                      - { value: 500000, unit: V }
+                      - { value: 800000, unit: V }
                 items:
                   - type: tree
                     waysToDraw:
@@ -2987,6 +3008,10 @@ paths:
                     perimeter:
                       value: 9120
                       unit: m
+                    setback:
+                      distance: { value: 10, unit: m }
+                      from: user
+                      default: { value: 5, unit: m }
                     geometry:
                       type: Polygon
                       coordinates:
@@ -3003,6 +3028,11 @@ paths:
                       value: 1532
                       unit: m
                     voltageToCheck: not-known
+                    assumedVoltage: { value: 132000, unit: V }
+                    setback:
+                      distance: { value: 13.5, unit: m }
+                      from: default
+                      default: { value: 13.5, unit: m }
                     geometry:
                       type: LineString
                       coordinates:
@@ -3040,7 +3070,7 @@ paths:
         - sites
       summary: Get a revision's buildable-area preview
       description: >-
-        The land inside the plots, less the default setback from the plot boundary, and less each obstacle with its default setback. The ground under the canopy of a tree that is a point is left out too. It is worked out on each read, so it follows the default setbacks as they are now. It is not a design. Needs site:read.
+        The land inside the plots, less the setback of each plot from its part of the outer edge and from its holes, and less each obstacle with its setback. The setback is the user's own or the default. A setback is a distance from the edge, so it can reach into the plot beside it. The ground under the canopy of a tree that is a point is left out too. It is worked out on each read, so it follows the default setbacks as they are now. It is not a design. Needs site:read.
       responses:
         "200":
           description: The preview.
@@ -3398,12 +3428,22 @@ components:
     ObstacleTypes:
       type: object
       description: >-
-        The obstacle types, with how each is drawn by hand, and what a value of each fact may be.
+        The obstacle types, with how each is drawn by hand, what a value of each fact and a setback may be, and the voltages of transmission lines.
       additionalProperties: false
       required:
         - items
         - facts
+        - setback
+        - lineVoltages
       properties:
+        setback:
+          description: What a setback that a user gives may be.
+          $ref: "#/components/schemas/ValueLimit"
+        lineVoltages:
+          type: array
+          description: The voltages to choose from, once for each kind of current.
+          items:
+            $ref: "#/components/schemas/LineVoltages"
         facts:
           type: array
           description: Each fact once. What it may be is the same for every type that takes it.
@@ -3791,6 +3831,7 @@ components:
         - shape
         - name
         - facts
+        - setback
     SiteChange:
       type: object
       description: >-
@@ -4377,10 +4418,83 @@ components:
         width:
           description: The width of a road, stream or canal that the file draws as a line.
           $ref: "./shared.yaml#/components/schemas/Length"
+    SiteSetback:
+      type: object
+      description: >-
+        The distance to keep from an obstacle, or from the boundary of a plot. Every design starts with it.
+      additionalProperties: false
+      required:
+        - distance
+        - from
+        - default
+      properties:
+        distance:
+          description: The setback that applies.
+          $ref: "./shared.yaml#/components/schemas/Length"
+        from:
+          $ref: "#/components/schemas/SetbackFrom"
+        default:
+          description: The default setback, which applies until a user gives another. For a transmission line it follows the voltage.
+          $ref: "./shared.yaml#/components/schemas/Length"
+    SetbackFrom:
+      type: string
+      description: Whether a setback is the user's own, or the default.
+      enum:
+        - user
+        - default
+    GivenSetback:
+      type: object
+      description: >-
+        The setback that the user gives a plot or an obstacle with a type, or the choice of the default.
+      additionalProperties: false
+      required:
+        - from
+      properties:
+        from:
+          description: With user, the distance becomes the user's own setback. With default, an own setback is removed.
+          $ref: "#/components/schemas/SetbackFrom"
+        distance:
+          description: The user's own setback, 0 m or more. Required with user, and ignored with default.
+          $ref: "./shared.yaml#/components/schemas/Length"
+    LineVoltages:
+      type: object
+      description: >-
+        The voltages to choose from for a transmission line of 1 kind of current. A user may give another one.
+      additionalProperties: false
+      required:
+        - lineCurrent
+        - standard
+      properties:
+        lineCurrent:
+          $ref: "#/components/schemas/LineCurrent"
+        standard:
+          type: array
+          description: The standard voltages, the lowest first. Each has its own default setback (Q107).
+          items:
+            $ref: "./shared.yaml#/components/schemas/Voltage"
+        assumed:
+          description: The voltage that a line's setback is taken from while its own is not known. Absent when none is assumed, and the line then takes the largest setback of its kind.
+          $ref: "./shared.yaml#/components/schemas/Voltage"
+    ValueLimit:
+      type: object
+      description: >-
+        The lowest value that a number may have.
+      additionalProperties: false
+      required:
+        - lowest
+        - lowestAllowed
+      properties:
+        lowest:
+          type: number
+          format: double
+          description: The lowest value, in SI units.
+        lowestAllowed:
+          type: boolean
+          description: Whether the lowest value itself is allowed. If not, the value is above it.
     VoltageToCheck:
       type: string
       description: >-
-        Why the user is asked to check a transmission line's voltage: it is not known, or it is above the highest of the line's own kind, AC or DC, in the default setbacks. The line then takes the largest AC setback. Absent when there is nothing to check.
+        Why the user is asked to check a transmission line's voltage: it is not known, or it is above the highest of the line's own kind, AC or DC, in the default setbacks. While it is not known, an AC line takes the setback of the assumed voltage, and a DC line the largest DC setback. A line above the table takes the largest AC setback. Absent when there is nothing to check.
       enum:
         - not-known
         - above-table
@@ -4460,6 +4574,12 @@ components:
           $ref: "#/components/schemas/Match"
         voltageToCheck:
           $ref: "#/components/schemas/VoltageToCheck"
+        assumedVoltage:
+          description: The voltage that the setback of an AC transmission line is taken from while its own is not known (Q105). It is not the line's voltage. Absent otherwise.
+          $ref: "./shared.yaml#/components/schemas/Voltage"
+        setback:
+          description: The setback of a plot, or of an obstacle that has a type. Absent for any other shape.
+          $ref: "#/components/schemas/SiteSetback"
         defects:
           type: array
           description: What was wrong with it in the file.
@@ -4751,6 +4871,8 @@ components:
           maxLength: 120
         obstacle:
           $ref: "#/components/schemas/ObstacleDescription"
+        setback:
+          $ref: "#/components/schemas/GivenSetback"
     Site:
       type: object
       description: >-
@@ -4904,6 +5026,7 @@ components:
         - name
         - area
         - perimeter
+        - setback
         - geometry
       properties:
         id:
@@ -4917,6 +5040,9 @@ components:
         perimeter:
           description: The length of its outer boundary.
           $ref: "./shared.yaml#/components/schemas/Length"
+        setback:
+          description: The setback from its boundary, along its part of the outer edge and its holes.
+          $ref: "#/components/schemas/SiteSetback"
         geometry:
           $ref: "#/components/schemas/Geometry"
     Obstacle:
@@ -4928,6 +5054,7 @@ components:
         - id
         - name
         - type
+        - setback
         - geometry
       properties:
         id:
@@ -4959,12 +5086,17 @@ components:
           $ref: "./shared.yaml#/components/schemas/Length"
         voltageToCheck:
           $ref: "#/components/schemas/VoltageToCheck"
+        assumedVoltage:
+          description: The voltage that the setback of an AC transmission line is taken from while its own is not known (Q105). It is not the line's voltage. Absent otherwise.
+          $ref: "./shared.yaml#/components/schemas/Voltage"
+        setback:
+          $ref: "#/components/schemas/SiteSetback"
         geometry:
           $ref: "#/components/schemas/Geometry"
     BuildableAreaPreview:
       type: object
       description: >-
-        The land left to build on in 1 revision, with the default setbacks.
+        The land left to build on in 1 revision, with the site's setbacks.
       additionalProperties: false
       required:
         - siteId
@@ -4990,7 +5122,7 @@ components:
             $ref: "#/components/schemas/Geometry"
         linesToCheck:
           type: array
-          description: The transmission lines that take the largest AC setback, because their voltage is not known or is above the highest in the default setbacks.
+          description: The transmission lines whose voltage the user is asked to check, because it is not known or is above the highest in the default setbacks.
           items:
             $ref: "#/components/schemas/ObstacleId"
     ProblemKind:
