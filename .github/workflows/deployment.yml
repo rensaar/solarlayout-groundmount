@@ -63,7 +63,12 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: 25
+          # The last one runs Gradle, and Gradle compiles with 25. detekt 1.23
+          # cannot read a version of 4 numbers, such as 25.0.5.1, so Gradle runs
+          # on 21. Remove 21 when detekt 2.0 is stable.
+          java-version: |
+            25
+            21
           cache: gradle
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
