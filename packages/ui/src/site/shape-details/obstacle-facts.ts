@@ -13,7 +13,10 @@ export type ShapeFacts = Partial<
     | "voltage"
     | "current"
   >
->;
+> & {
+  /** Its own setback in metres. Undefined takes it away. */
+  setback?: number;
+};
 
 /** What a value of a fact that is a number may be, in the unit of its box: the API's answer. */
 export interface FactLimit {
@@ -24,9 +27,16 @@ export interface FactLimit {
   lowestAllowed: boolean;
 }
 
+/** The voltages to choose from for a line of 1 kind of current, in kV. */
+export interface LineVoltages {
+  standard: readonly number[];
+  /** The one that is taken while the line's own is not known. */
+  assumed?: number;
+}
+
 export type FactLimits = Readonly<
-  Record<Exclude<ObstacleFact, "line-current">, FactLimit>
->;
+  Record<Exclude<ObstacleFact, "line-current"> | "setback", FactLimit>
+> & { voltages: Readonly<Record<"AC" | "DC", LineVoltages>> };
 
 /** Whether the shape takes this fact as an obstacle of this type: the API's answer. */
 export const takes = (shape: SiteShape, fact: ObstacleFact): boolean =>
@@ -51,6 +61,7 @@ export function factsCleared(shape: SiteShape): ShapeFacts | undefined {
     ...(goes("canopy-width") &&
       shape.canopyWidth !== undefined && { canopyWidth: shape.canopyWidth }),
     ...(goes("width") && shape.width !== undefined && { width: shape.width }),
+    ...(shape.setback?.from === "own" && { setback: shape.setback.distance }),
   };
   return Object.keys(cleared).length > 0 ? cleared : undefined;
 }

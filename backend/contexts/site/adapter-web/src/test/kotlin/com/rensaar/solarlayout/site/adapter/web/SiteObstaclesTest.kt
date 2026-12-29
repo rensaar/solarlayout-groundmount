@@ -192,6 +192,17 @@ class SiteObstaclesTest : SiteWebTest() {
             )
     }
 
+    @Test
+    fun `the types come with the standard voltages, the one that is assumed, and what a setback may be (Q105, Q107)`() {
+        val types = body(read("/v1/obstacle-types"))
+
+        JsonPath.read<List<String>>(types, "$.lineVoltages[*].lineCurrent") shouldBe listOf("ac", "dc")
+        JsonPath.read<Double>(types, "$.lineVoltages[0].standard[0].value") shouldBe 11_000.0
+        JsonPath.read<Double>(types, "$.lineVoltages[0].assumed.value") shouldBe 132_000.0
+        JsonPath.read<Map<String, Any>>(types, "$.lineVoltages[1]").keys shouldBe setOf("lineCurrent", "standard")
+        JsonPath.read<Map<String, Any>>(types, "$.setback") shouldBe mapOf("lowest" to 0.0, "lowestAllowed" to true)
+    }
+
     @ParameterizedTest
     @CsvSource(
         delimiter = '|',

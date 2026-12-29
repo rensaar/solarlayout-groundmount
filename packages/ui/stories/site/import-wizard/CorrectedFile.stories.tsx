@@ -12,7 +12,7 @@ import {
 import { atMobile } from "../../viewports";
 import { words } from "../../words";
 import { Example } from "../site-map/map-example";
-import { PLOT_1, PLOT_2, PLOT_3 } from "../site-map/site-demo";
+import { LIMITS, PLOT_1, PLOT_2, PLOT_3 } from "../site-map/site-demo";
 
 const { changes: say, check } = words.wizard;
 const { type } = words.shape;
@@ -84,6 +84,12 @@ const meta = preview.meta({
   args: {
     area: "283.1 ha",
     areaBefore: "286.4 ha",
+    plotSetback: {
+      setback: { distance: 8, from: "site", withoutOwn: 6 },
+      limit: LIMITS.setback,
+      onChange: fn(),
+    },
+    plotSetbackChange: fill(say.areas, { now: "8 m", before: "6 m" }),
     fix: [],
     corrected: [
       {

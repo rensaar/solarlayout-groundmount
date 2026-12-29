@@ -165,6 +165,8 @@ const meta = preview.meta({
     shapes: ON_SITE,
     changed: false,
     area: 2_864_000,
+    plotSetback: { distance: 6, from: "default", withoutOwn: 6 },
+    onPlotSetback: fn(),
     limits: LIMITS,
     types: TYPES,
     onLeave: fn(),
@@ -188,6 +190,36 @@ const meta = preview.meta({
 
 /** At rest: the site in groups, all closed. */
 export const AtRest = meta.story();
+
+/** The site has 1 setback for all its plots. One that was given leads back to the default. */
+export const PlotSetback = meta.story({
+  args: { plotSetback: { distance: 8, from: "site", withoutOwn: 6 } },
+  play: async ({ args, canvasElement }) => {
+    const c = within(canvasElement);
+    const { of, use } = details.setback;
+    await userEvent.click(
+      c.getByRole("button", { name: fill(use, { value: "6 m" }) }),
+    );
+    await expect(args.onPlotSetback).toHaveBeenLastCalledWith(undefined);
+    const box = c.getByRole("textbox", { name: of.site.label });
+    await userEvent.clear(box);
+    await userEvent.type(box, "12{Enter}");
+    await expect(args.onPlotSetback).toHaveBeenLastCalledWith(12);
+  },
+});
+
+/** A plot with its own setback says what the site has, and can go back to it. */
+export const PlotWithItsOwnSetback = meta.story({
+  tags: ["!test"],
+  args: {
+    shapes: ON_SITE.map((shape) =>
+      shape.id === PLOT_2.id
+        ? { ...shape, setback: { distance: 10, from: "own", withoutOwn: 6 } }
+        : shape,
+    ),
+    selectedId: PLOT_2.id,
+  },
+});
 
 /** An obstacle is removed. It waits at the top, to bring back, until the change is saved. */
 export const Removed = meta.story({

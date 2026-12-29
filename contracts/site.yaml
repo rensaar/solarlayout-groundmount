@@ -23,6 +23,8 @@ tags:
     description: Start a draft from a land file or from the current revision, and read it.
   - name: site-review
     description: Review a draft, then confirm or discard it.
+  - name: site-setbacks
+    description: The setback that a draft gives all plots of the site.
   - name: site-obstacles
     description: Add, redraw and remove obstacles by hand, without a file.
   - name: site-undo
@@ -225,6 +227,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -320,6 +326,10 @@ paths:
                     fewestPointsToJoin: 3
                     canUndo: true
                     canRedo: false
+                    plotSetback:
+                      distance: { value: 6, unit: m }
+                      from: default
+                      withoutOwn: { value: 6, unit: m }
                     progress:
                       obstaclesSuggested: false
                       areasToFix: []
@@ -366,6 +376,10 @@ paths:
                     fewestPointsToJoin: 3
                     canUndo: true
                     canRedo: false
+                    plotSetback:
+                      distance: { value: 6, unit: m }
+                      from: default
+                      withoutOwn: { value: 6, unit: m }
                     areaOfPlots:
                       value: 1834000
                       unit: m2
@@ -418,6 +432,10 @@ paths:
                     fewestPointsToJoin: 3
                     canUndo: false
                     canRedo: false
+                    plotSetback:
+                      distance: { value: 6, unit: m }
+                      from: default
+                      withoutOwn: { value: 6, unit: m }
                     areaOfPlots:
                       value: 118250
                       unit: m2
@@ -535,6 +553,11 @@ paths:
                       value: 1532
                       unit: m
                     voltageToCheck: not-known
+                    assumedVoltage: { value: 132000, unit: V }
+                    setback:
+                      distance: { value: 13.5, unit: m }
+                      from: default
+                      withoutOwn: { value: 13.5, unit: m }
                     marks: [plot, obstacle, left-out]
                     joinable: false
                     factsTaken:
@@ -562,6 +585,10 @@ paths:
                     kind: area
                     mark: plot
                     joinedFrom: []
+                    setback:
+                      distance: { value: 6, unit: m }
+                      from: default
+                      withoutOwn: { value: 6, unit: m }
                     marks: [plot, obstacle, left-out]
                     joinable: false
                     factsTaken:
@@ -901,6 +928,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -1058,6 +1089,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -1164,6 +1199,10 @@ paths:
                   fewestPointsToJoin: 3
                   canUndo: true
                   canRedo: false
+                  plotSetback:
+                    distance: { value: 6, unit: m }
+                    from: default
+                    withoutOwn: { value: 6, unit: m }
                   progress:
                     obstaclesSuggested: false
                     areasToFix: []
@@ -1271,6 +1310,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -1384,6 +1427,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -1497,6 +1544,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -1610,6 +1661,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -1715,6 +1770,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -1786,7 +1845,7 @@ paths:
         - site-review
       summary: Describe a shape
       description: >-
-        Replaces a shape's name and, for an obstacle, its facts. With a new type, each fact that is left out starts at its start. With the same type, a height or a canopy width that is left out is refused with validation-failed, because both always have a value, and a voltage or width that is left out is not known. A fact that the obstacle's type does not take, such as the voltage of a road, is dropped. The response is the import's new summary. Needs site:manage.
+        Replaces a shape's name and, for an obstacle, its facts. With a new type, each fact that is left out starts at its start. With the same type, a height or a canopy width that is left out is refused with validation-failed, because both always have a value, and a voltage or width that is left out is not known. A fact that the obstacle's type does not take, such as the voltage of a road, is dropped. A setback that is left out stays as it is, but another type, voltage or current removes the user's own setback, and the default applies again (Q106, A125). To give the voltage that was assumed is not another voltage (A131). A setback given in the same request applies after that. The response is the import's new summary. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IfMatch"
       requestBody:
@@ -1833,6 +1892,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -2273,6 +2336,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: false
                 canRedo: true
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -2365,6 +2432,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -2457,6 +2528,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -2489,6 +2564,110 @@ paths:
         "409":
           description: >-
             The project is archived (project-archived). The import is confirmed or discarded (site-import-closed), or it started from the current revision (shapes-are-fixed).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/plot-setback:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+    post:
+      operationId: givePlotSetback
+      tags:
+        - site-setbacks
+      summary: Give the site's plot setback
+      description: >-
+        Gives the setback from the boundary of the plots, which every plot without its own follows, or takes it away, and the default applies again. The import can be of either kind: from a file, or from the current revision. The response is the import's new summary. Needs site:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GivenSetback"
+            example:
+              distance: { value: 8, unit: m }
+      responses:
+        "200":
+          description: The import's summary after the change.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteImport"
+              example:
+                id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
+                projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                state: draft
+                source:
+                  date: "2026-12-17T09:30:00Z"
+                  addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+                  coordinateSystem: WGS 84
+                  file:
+                    name: Solapur.kmz
+                    sizeBytes: 21874
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                    type: kmz
+                notShown: []
+                overlaps: []
+                linesToCheck:
+                  - 1
+                suggestedOutlines: 5
+                fewestPointsToJoin: 3
+                canUndo: true
+                canRedo: false
+                plotSetback:
+                  distance: { value: 8, unit: m }
+                  from: site
+                  withoutOwn: { value: 6, unit: m }
+                progress:
+                  obstaclesSuggested: false
+                  areasToFix: []
+                  plotsToFix:
+                    - place: 5
+                      name: P5
+                  boundaryDone: false
+                  obstaclesChecked: true
+                  questionsOpen: []
+                  questionsAnswered: 0
+                  readyToConfirm: false
+                readiness:
+                  blockers:
+                    - kind: open-defect
+                      count: 1
+                  notices:
+                    - kind: unmarked
+                      count: 18
+                    - kind: line-to-check
+                      count: 1
+                version: 1
+                createdAt: "2026-12-17T09:30:00Z"
+                updatedAt: "2026-12-17T09:31:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed).
           content:
             application/problem+json:
               schema:
@@ -2549,6 +2728,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: false
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -2663,7 +2846,7 @@ paths:
         - site-obstacles
       summary: List the obstacle types
       description: >-
-        Each obstacle type with its ways to draw, and where the facts of each start, and what a value of each fact may be. It is the same for every project, so a client reads it once. A shape from a file keeps the form it has: what it can be comes with its factsTaken. Needs site:read.
+        Each obstacle type with its ways to draw, and where the facts of each start, and what a value of each fact may be. Also the standard voltages of transmission lines, and what a setback may be. It is the same for every project, so a client reads it once. A shape from a file keeps the form it has: what it can be comes with its factsTaken. Needs site:read.
       responses:
         "200":
           description: The obstacle types, in the order to list them.
@@ -2698,6 +2881,18 @@ paths:
                       lowest: 0,
                       lowestAllowed: false,
                     }
+                setback: { lowest: 0, lowestAllowed: true }
+                lineVoltages:
+                  - lineCurrent: ac
+                    standard:
+                      - { value: 33000, unit: V }
+                      - { value: 132000, unit: V }
+                      - { value: 400000, unit: V }
+                    assumed: { value: 132000, unit: V }
+                  - lineCurrent: dc
+                    standard:
+                      - { value: 500000, unit: V }
+                      - { value: 800000, unit: V }
                 items:
                   - type: tree
                     waysToDraw:
@@ -2965,6 +3160,10 @@ paths:
                 perimeter:
                   value: 9120
                   unit: m
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 centroid:
                   type: Point
                   coordinates: [75.91, 17.66]
@@ -2987,6 +3186,10 @@ paths:
                     perimeter:
                       value: 9120
                       unit: m
+                    setback:
+                      distance: { value: 10, unit: m }
+                      from: own
+                      withoutOwn: { value: 6, unit: m }
                     geometry:
                       type: Polygon
                       coordinates:
@@ -3003,6 +3206,11 @@ paths:
                       value: 1532
                       unit: m
                     voltageToCheck: not-known
+                    assumedVoltage: { value: 132000, unit: V }
+                    setback:
+                      distance: { value: 13.5, unit: m }
+                      from: default
+                      withoutOwn: { value: 13.5, unit: m }
                     geometry:
                       type: LineString
                       coordinates:
@@ -3040,7 +3248,7 @@ paths:
         - sites
       summary: Get a revision's buildable-area preview
       description: >-
-        The land inside the plots, less the default setback from the plot boundary, and less each obstacle with its default setback. The ground under the canopy of a tree that is a point is left out too. It is worked out on each read, so it follows the default setbacks as they are now. It is not a design. Needs site:read.
+        The land inside the plots, less the setback of each plot from its part of the outer edge and from its holes, and less each obstacle with its setback. The setback is the user's own or the default. A setback is a distance from the edge, so it can reach into the plot beside it. The ground under the canopy of a tree that is a point is left out too. It is worked out on each read, so it follows the default setbacks as they are now. It is not a design. Needs site:read.
       responses:
         "200":
           description: The preview.
@@ -3138,6 +3346,10 @@ components:
         fewestPointsToJoin: 3
         canUndo: true
         canRedo: false
+        plotSetback:
+          distance: { value: 6, unit: m }
+          from: default
+          withoutOwn: { value: 6, unit: m }
         readiness: { blockers: [], notices: [] }
         version: 1
         createdAt: "2026-12-22T09:30:00Z"
@@ -3398,12 +3610,22 @@ components:
     ObstacleTypes:
       type: object
       description: >-
-        The obstacle types, with how each is drawn by hand, and what a value of each fact may be.
+        The obstacle types, with how each is drawn by hand, what a value of each fact and a setback may be, and the voltages of transmission lines.
       additionalProperties: false
       required:
         - items
         - facts
+        - setback
+        - lineVoltages
       properties:
+        setback:
+          description: What a setback that a user gives may be.
+          $ref: "#/components/schemas/ValueLimit"
+        lineVoltages:
+          type: array
+          description: The voltages to choose from, once for each kind of current.
+          items:
+            $ref: "#/components/schemas/LineVoltages"
         facts:
           type: array
           description: Each fact once. What it may be is the same for every type that takes it.
@@ -3791,6 +4013,7 @@ components:
         - shape
         - name
         - facts
+        - setback
     SiteChange:
       type: object
       description: >-
@@ -3875,12 +4098,15 @@ components:
           type: integer
           format: int32
           minimum: 0
-          description: Plots and obstacles that keep their ID, with another shape, name or facts.
+          description: Plots and obstacles that keep their ID, with another shape, name, facts or setback of their own.
         unchanged:
           type: integer
           format: int32
           minimum: 0
           description: Plots and obstacles that stay the same.
+        plotSetback:
+          description: The site's plot setback, when the import changes it. A plot that follows it is not corrected by that. Absent when it stays the same.
+          $ref: "#/components/schemas/ChangedSetback"
     NotShown:
       type: object
       description: >-
@@ -4132,6 +4358,7 @@ components:
         - fewestPointsToJoin
         - canUndo
         - canRedo
+        - plotSetback
         - readiness
         - version
         - createdAt
@@ -4202,6 +4429,9 @@ components:
         areaOfPlots:
           description: The total area of the draft's plots, with shared land counted once, as for a site revision (Q28). Absent while there is no plot, or a plot has an open defect, because its land is not known yet (A64).
           $ref: "./shared.yaml#/components/schemas/Area"
+        plotSetback:
+          description: The setback from the boundary of the plots, which every plot without its own follows. From is site or default.
+          $ref: "#/components/schemas/SiteSetback"
         progress:
           description: What is done and what is left. Absent for an import that started from the current revision, which has no steps.
           $ref: "#/components/schemas/ImportProgress"
@@ -4377,10 +4607,95 @@ components:
         width:
           description: The width of a road, stream or canal that the file draws as a line.
           $ref: "./shared.yaml#/components/schemas/Length"
+    SiteSetback:
+      type: object
+      description: >-
+        The distance to keep from an obstacle, or from the boundary of the plots. Every design starts with it.
+      additionalProperties: false
+      required:
+        - distance
+        - from
+        - withoutOwn
+      properties:
+        distance:
+          description: The setback that applies.
+          $ref: "./shared.yaml#/components/schemas/Length"
+        from:
+          $ref: "#/components/schemas/SetbackFrom"
+        withoutOwn:
+          description: The setback that applies when the user's own is taken away. For a plot it is the site's plot setback or else the default, and for an obstacle the default, which follows the voltage of a transmission line. For the plot setback of the site it is the default.
+          $ref: "./shared.yaml#/components/schemas/Length"
+    SetbackFrom:
+      type: string
+      description: >-
+        Where a setback comes from. own: a user gave it to this plot or obstacle. site: it is the plot setback, which a user gave the site for all its plots. default: nobody gave one.
+      enum:
+        - own
+        - site
+        - default
+    GivenSetback:
+      type: object
+      description: >-
+        The setback that the user gives. Without a distance, the one that was given is taken away, and what applies without it applies again.
+      additionalProperties: false
+      properties:
+        distance:
+          description: The setback, 0 m or more.
+          $ref: "./shared.yaml#/components/schemas/Length"
+    ChangedSetback:
+      type: object
+      description: >-
+        The plot setback of the site before and after a change.
+      additionalProperties: false
+      required:
+        - before
+        - after
+      properties:
+        before:
+          description: The one that applies in the revision that the import started from.
+          $ref: "./shared.yaml#/components/schemas/Length"
+        after:
+          description: The one that applies once the import is confirmed.
+          $ref: "./shared.yaml#/components/schemas/Length"
+    LineVoltages:
+      type: object
+      description: >-
+        The voltages to choose from for a transmission line of 1 kind of current. A user may give another one.
+      additionalProperties: false
+      required:
+        - lineCurrent
+        - standard
+      properties:
+        lineCurrent:
+          $ref: "#/components/schemas/LineCurrent"
+        standard:
+          type: array
+          description: The standard voltages, the lowest first. Each has its own default setback (Q107).
+          items:
+            $ref: "./shared.yaml#/components/schemas/Voltage"
+        assumed:
+          description: The voltage that a line's setback is taken from while its own is not known. Absent when none is assumed, and the line then takes the largest setback of its kind.
+          $ref: "./shared.yaml#/components/schemas/Voltage"
+    ValueLimit:
+      type: object
+      description: >-
+        The lowest value that a number may have.
+      additionalProperties: false
+      required:
+        - lowest
+        - lowestAllowed
+      properties:
+        lowest:
+          type: number
+          format: double
+          description: The lowest value, in SI units.
+        lowestAllowed:
+          type: boolean
+          description: Whether the lowest value itself is allowed. If not, the value is above it.
     VoltageToCheck:
       type: string
       description: >-
-        Why the user is asked to check a transmission line's voltage: it is not known, or it is above the highest of the line's own kind, AC or DC, in the default setbacks. The line then takes the largest AC setback. Absent when there is nothing to check.
+        Why the user is asked to check a transmission line's voltage: it is not known, or it is above the highest of the line's own kind, AC or DC, in the default setbacks. While it is not known, an AC line takes the setback of the assumed voltage, and a DC line the largest DC setback. A line above the table takes the largest AC setback. Absent when there is nothing to check.
       enum:
         - not-known
         - above-table
@@ -4460,6 +4775,12 @@ components:
           $ref: "#/components/schemas/Match"
         voltageToCheck:
           $ref: "#/components/schemas/VoltageToCheck"
+        assumedVoltage:
+          description: The voltage that the setback of an AC transmission line is taken from while its own is not known (Q105). It is not the line's voltage. Absent otherwise.
+          $ref: "./shared.yaml#/components/schemas/Voltage"
+        setback:
+          description: The setback of a plot, or of an obstacle that has a type. Absent for any other shape.
+          $ref: "#/components/schemas/SiteSetback"
         defects:
           type: array
           description: What was wrong with it in the file.
@@ -4751,6 +5072,8 @@ components:
           maxLength: 120
         obstacle:
           $ref: "#/components/schemas/ObstacleDescription"
+        setback:
+          $ref: "#/components/schemas/GivenSetback"
     Site:
       type: object
       description: >-
@@ -4846,6 +5169,7 @@ components:
         - sumOfPlotAreas
         - plotsShareLand
         - perimeter
+        - plotSetback
         - centroid
         - timeZone
         - source
@@ -4875,6 +5199,9 @@ components:
         perimeter:
           description: The length of the outer edge of the plots together. Plots within 1 m of each other count as joined.
           $ref: "./shared.yaml#/components/schemas/Length"
+        plotSetback:
+          description: The setback from the boundary of the plots, which every plot without its own follows. From is site or default.
+          $ref: "#/components/schemas/SiteSetback"
         centroid:
           description: The centre of the land.
           $ref: "#/components/schemas/Geometry"
@@ -4904,6 +5231,7 @@ components:
         - name
         - area
         - perimeter
+        - setback
         - geometry
       properties:
         id:
@@ -4917,6 +5245,9 @@ components:
         perimeter:
           description: The length of its outer boundary.
           $ref: "./shared.yaml#/components/schemas/Length"
+        setback:
+          description: The setback from its boundary, along its part of the outer edge and its holes. It is its own, or the site's plot setback, or the default.
+          $ref: "#/components/schemas/SiteSetback"
         geometry:
           $ref: "#/components/schemas/Geometry"
     Obstacle:
@@ -4928,6 +5259,7 @@ components:
         - id
         - name
         - type
+        - setback
         - geometry
       properties:
         id:
@@ -4959,12 +5291,17 @@ components:
           $ref: "./shared.yaml#/components/schemas/Length"
         voltageToCheck:
           $ref: "#/components/schemas/VoltageToCheck"
+        assumedVoltage:
+          description: The voltage that the setback of an AC transmission line is taken from while its own is not known (Q105). It is not the line's voltage. Absent otherwise.
+          $ref: "./shared.yaml#/components/schemas/Voltage"
+        setback:
+          $ref: "#/components/schemas/SiteSetback"
         geometry:
           $ref: "#/components/schemas/Geometry"
     BuildableAreaPreview:
       type: object
       description: >-
-        The land left to build on in 1 revision, with the default setbacks.
+        The land left to build on in 1 revision, with the site's setbacks.
       additionalProperties: false
       required:
         - siteId
@@ -4990,7 +5327,7 @@ components:
             $ref: "#/components/schemas/Geometry"
         linesToCheck:
           type: array
-          description: The transmission lines that take the largest AC setback, because their voltage is not known or is above the highest in the default setbacks.
+          description: The transmission lines whose voltage the user is asked to check, because it is not known or is above the highest in the default setbacks.
           items:
             $ref: "#/components/schemas/ObstacleId"
     ProblemKind:

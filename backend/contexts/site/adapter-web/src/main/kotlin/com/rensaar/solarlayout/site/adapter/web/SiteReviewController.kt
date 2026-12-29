@@ -15,6 +15,7 @@ import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.domain.DefectKind
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.ObstacleKind
+import com.rensaar.solarlayout.site.domain.ShapeDescription
 import com.rensaar.solarlayout.web.CurrentActor
 import com.rensaar.solarlayout.web.ETags
 import org.springframework.http.ResponseEntity
@@ -83,9 +84,13 @@ class SiteReviewController(
         place: Int,
         describeShape: DescribeShape,
     ): ResponseEntity<SiteImport> {
-        val obstacle = describeShape.obstacle?.toDescription()
-        val command =
-            DescribeShapeUseCase.Command(draftRef(importId, ifMatch), place, describeShape.name, obstacle)
+        val description =
+            ShapeDescription(
+                describeShape.name,
+                describeShape.obstacle?.toDescription(),
+                describeShape.setback?.toGiven(),
+            )
+        val command = DescribeShapeUseCase.Command(draftRef(importId, ifMatch), place, description)
         return ok(site.describe(CurrentActor.get(), command))
     }
 

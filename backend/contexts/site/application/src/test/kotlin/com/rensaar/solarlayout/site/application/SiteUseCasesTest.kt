@@ -35,6 +35,7 @@ import com.rensaar.solarlayout.site.domain.ProjectHasSite
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.SetbackRules
+import com.rensaar.solarlayout.site.domain.ShapeDescription
 import com.rensaar.solarlayout.site.domain.SiteId
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteRevision
@@ -220,7 +221,7 @@ class SiteUseCasesTest {
     @Test
     fun `a line with an unknown voltage shows in the review, and in the confirmed revision`() {
         val draft = markedDraft()
-        val lineIsUnknown = DescribeShape.Command(draft.ref(), 2, "TL", line())
+        val lineIsUnknown = DescribeShape.Command(draft.ref(), 2, ShapeDescription("TL", line()))
 
         val described = site.describe(member, lineIsUnknown)
 
@@ -349,7 +350,11 @@ class SiteUseCasesTest {
         imports.rows[draft.import.id] shouldBe draft.import
         draft.linesToCheck shouldBe setOf(2)
         val known = line().copy(lineVoltage = Voltage(220_000.0))
-        val described = site.describe(member, DescribeShape.Command(draft.import.ref(), 2, "TL", known))
+        val described =
+            site.describe(
+                member,
+                DescribeShape.Command(draft.import.ref(), 2, ShapeDescription("TL", known)),
+            )
         val confirmed = site.confirm(member, described.import.ref())
 
         described.changes?.map { it.corrected } shouldBe listOf(emptySet(), setOf(Correction.FACTS))
@@ -591,7 +596,8 @@ class SiteUseCasesTest {
         return sites.revisions.single()
     }
 
-    private fun readyDraft() = site.describe(member, DescribeShape.Command(markedDraft().ref(), 2, "TL", line())).import
+    private fun readyDraft() =
+        site.describe(member, DescribeShape.Command(markedDraft().ref(), 2, ShapeDescription("TL", line()))).import
 
     private companion object {
         const val CORRECTED_PLOT = "area Corrected 75,25 75.004,25 75.004,25.002 75,25"

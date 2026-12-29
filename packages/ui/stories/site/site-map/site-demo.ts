@@ -51,6 +51,11 @@ export const LIMITS: FactLimits = {
   "canopy-width": { required: true, lowest: 0, lowestAllowed: false },
   width: { required: false, lowest: 0, lowestAllowed: false },
   "line-voltage": { required: false, lowest: 0, lowestAllowed: false },
+  setback: { required: true, lowest: 0, lowestAllowed: true },
+  voltages: {
+    AC: { standard: [33, 132, 220, 1_200], assumed: 132 },
+    DC: { standard: [500, 800] },
+  },
 };
 
 /** The same for a shape drawn as a line, which may have a width too. */
@@ -65,6 +70,7 @@ export const PLOT_1: SiteShape = {
   id: "plot-1",
   area: 28_100,
   perimeter: 689,
+  setback: { distance: 6, from: "default", withoutOwn: 6 },
   name: "Plot 1",
   folder: ["Boundaries"],
   use: "plot",
@@ -140,6 +146,8 @@ export const POWER_LINE: SiteShape = {
   length: 806,
   current: "AC",
   voltageToCheck: "not-known",
+  assumedVoltage: 132,
+  setback: { distance: 13.5, from: "default", withoutOwn: 13.5 },
   statuses: ["to-check"],
   factsTaken: LINE_FACTS,
   name: "132 kV line",

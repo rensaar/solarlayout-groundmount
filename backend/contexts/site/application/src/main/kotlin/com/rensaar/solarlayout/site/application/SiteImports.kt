@@ -14,6 +14,7 @@ import com.rensaar.solarlayout.site.domain.Area
 import com.rensaar.solarlayout.site.domain.Change
 import com.rensaar.solarlayout.site.domain.ChangeInProgress
 import com.rensaar.solarlayout.site.domain.ChangeKind
+import com.rensaar.solarlayout.site.domain.ChangedSetback
 import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.ImportProgress
 import com.rensaar.solarlayout.site.domain.ImportState
@@ -30,11 +31,14 @@ import com.rensaar.solarlayout.site.domain.ReviewedImport
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteRevision
+import com.rensaar.solarlayout.site.domain.SiteSetback
 import com.rensaar.solarlayout.site.domain.Source
 import com.rensaar.solarlayout.site.domain.UploadedLand
 import com.rensaar.solarlayout.site.domain.areaOfPlots
+import com.rensaar.solarlayout.site.domain.changedPlotSetback
 import com.rensaar.solarlayout.site.domain.matchCandidates
 import com.rensaar.solarlayout.site.domain.overlaps
+import com.rensaar.solarlayout.site.domain.plotSetback
 import com.rensaar.solarlayout.site.domain.progress
 import com.rensaar.solarlayout.site.domain.readiness
 import com.rensaar.solarlayout.site.domain.reviewed
@@ -48,7 +52,8 @@ import java.time.LocalDate
  * The changes are null for a project that had no site, as there is nothing to
  * compare with. The [droppedObstacles] are how many obstacles added by
  * hand are not on the new land (Q88). After a change to a draft without a file, the
- * [changedFacts] are what it made different.
+ * [changedFacts] are what it made different. The [plotSetback] is that of the
+ * site for all its plots, and [changedPlotSetback] says how the import changes it.
  */
 data class ImportReview(
     val import: SiteImport,
@@ -58,6 +63,8 @@ data class ImportReview(
     val readiness: Readiness,
     val progress: ImportProgress?,
     val areaOfPlots: Area?,
+    val plotSetback: SiteSetback,
+    val changedPlotSetback: ChangedSetback? = null,
     val droppedObstacles: Int? = null,
     val changedFacts: ChangedFacts? = null,
 )
@@ -79,6 +86,8 @@ private fun SiteImport.reviewAs(
     readiness = readiness(basis),
     progress = progress(basis.site?.currentRevision, basis.suggestions),
     areaOfPlots = areaOfPlots(),
+    plotSetback = plotSetback(basis.setbacks),
+    changedPlotSetback = basis.startedFrom?.let { changedPlotSetback(it, basis.setbacks) },
     droppedObstacles = reviewed.droppedObstacles?.size,
 )
 

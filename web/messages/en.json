@@ -813,7 +813,8 @@
         "corrected": {
           "one": "# plot or obstacle changed",
           "many": "# plots or obstacles changed"
-        }
+        },
+        "plotSetback": "Plot setback now {after}, was {before}"
       },
       "notReady": "The site changed after you started this edit. Discard these changes, then start again from the current site.",
       "discard": "Discard changes",
@@ -908,9 +909,35 @@
       "width": "Width",
       "optional": "Optional",
       "widthHelp": "The width is added before the setback, half on each side of the line.",
-      "voltage": "Voltage",
-      "voltageHelp": "It sets the clear corridor below the line. You can add it later.",
-      "voltageEmpty": "Leave it empty if you do not know it.",
+      "voltage": {
+        "label": "Voltage",
+        "notKnown": "Not known",
+        "assumed": "Not known, {value} assumed",
+        "another": "Another voltage",
+        "other": "Voltage of the line",
+        "value": {
+          "AC": "{value} kV",
+          "DC": "±{value} kV"
+        }
+      },
+      "setback": {
+        "of": {
+          "plot": {
+            "label": "Setback",
+            "instead": "The site has {value}."
+          },
+          "obstacle": {
+            "label": "Setback",
+            "instead": "The default is {value}."
+          },
+          "site": {
+            "label": "Plot setback",
+            "instead": "The default is {value}."
+          }
+        },
+        "use": "Use {value}"
+      },
+      "setbackCleared": "The setback of {value} m was set before this change. The default now applies.",
       "current": "Current",
       "currents": {
         "AC": "AC",
@@ -922,20 +949,25 @@
         "current": "current ({value})",
         "height": "height ({value} m)",
         "canopyWidth": "canopy width ({value} m)",
-        "width": "width ({value} m)"
+        "width": "width ({value} m)",
+        "setback": "setback ({value} m)"
       },
       "undo": "Undo",
       "increase": "Increase",
       "decrease": "Decrease"
     },
     "fix": {
+      "voltageAssumed": {
+        "title": "{name}: voltage not known.",
+        "body": "The default setback is for {voltage}, which is assumed until you choose a voltage."
+      },
       "voltageNotKnown": {
-        "body": "It takes the largest AC setback in the table until you give the voltage.",
+        "body": "The default setback is the largest for DC in the table until you choose a voltage.",
         "title": "{name}: voltage not known."
       },
       "voltageAboveTable": {
         "title": "{name}: voltage above the highest for its current in the table.",
-        "body": "The table has no setback for this line. It takes the largest AC setback in the table."
+        "body": "The table has no setback for this line. The default is the largest AC setback in the table."
       }
     },
     "map": {
@@ -1056,12 +1088,13 @@
         "note": "Shared land counted once; the plots add up to {area}"
       },
       "outerEdge": "Outer edge",
+      "plotSetback": "Plot setback",
       "plots": "Plots",
       "obstacles": "Obstacles",
       "preview": {
         "title": "Buildable-area preview",
         "switch": "Show the buildable-area preview on the map",
-        "body": "with the default setbacks. A preview, not a design."
+        "body": "with the site's setbacks. A preview, not a design."
       },
       "plot": {
         "perimeter": "Perimeter {length}",
@@ -1102,6 +1135,9 @@
         "width": "Width",
         "voltage": "Voltage",
         "notKnown": "Not known",
+        "assumed": "Not known, {value} assumed",
+        "setback": "Setback",
+        "setbackOfSite": "The site has {value}",
         "current": "Current"
       },
       "selectObstacle": "Select one to change or remove it.",
@@ -1504,6 +1540,7 @@
           "notKnown": "Not known yet"
         },
         "none": "This file changes nothing on the site.",
+        "plotSetback": "Plot setback",
         "groups": {
           "fix": "To fix",
           "corrected": "Corrected",

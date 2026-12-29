@@ -111,6 +111,9 @@ class SiteRevisionEntity(
     @Column(name = "created_by")
     lateinit var createdBy: UUID
 
+    @Column(name = "plot_setback_m")
+    var plotSetbackMetres: Double? = null
+
     @OneToMany(cascade = [CascadeType.ALL])
     @JoinColumn(name = "site_id", referencedColumnName = "site_id", insertable = false, updatable = false)
     @JoinColumn(name = "revision", referencedColumnName = "number", insertable = false, updatable = false)
@@ -135,6 +138,7 @@ class SiteRevisionEntity(
             perimeter = Length(measured.perimeterMetres),
             source = source.toDomain(),
             createdAt = createdAt,
+            plotSetback = plotSetbackMetres?.let(::Length),
         )
 
     fun toSummary() =
@@ -168,7 +172,10 @@ abstract class LandRow(
     @Id var id: UUID,
     var place: Int,
     var name: String,
-)
+) {
+    @Column(name = "own_setback_m")
+    var ownSetbackMetres: Double? = null
+}
 
 /** The size of a plot. */
 @Embeddable
@@ -189,7 +196,15 @@ class PlotEntity(
     var shape: Polygon,
     @Embedded var size: SizeColumns,
 ) : LandRow(checkNotNull(key.siteId), checkNotNull(key.revision), checkNotNull(key.id), place, name) {
-    fun toDomain() = Plot(PlotId(id), name, shape.toArea(), Area(size.areaSquareMetres), Length(size.perimeterMetres))
+    fun toDomain() =
+        Plot(
+            PlotId(id),
+            name,
+            shape.toArea(),
+            Area(size.areaSquareMetres),
+            Length(size.perimeterMetres),
+            ownSetbackMetres?.let(::Length),
+        )
 }
 
 /** The shape of an obstacle, and whether it came from a file or was added by hand. */
@@ -212,7 +227,15 @@ class ObstacleEntity(
     @Embedded var shape: ShapeColumns,
     @Embedded var facts: FactColumns,
 ) : LandRow(checkNotNull(key.siteId), checkNotNull(key.revision), checkNotNull(key.id), place, name) {
-    fun toDomain() = Obstacle(ObstacleId(id), name, shape.geometry.toShape(shape.kind), facts.toFacts(), shape.origin)
+    fun toDomain() =
+        Obstacle(
+            ObstacleId(id),
+            name,
+            shape.geometry.toShape(shape.kind),
+            facts.toFacts(),
+            shape.origin,
+            ownSetbackMetres?.let(::Length),
+        )
 }
 
 interface SiteRows : JpaRepository<SiteEntity, UUID> {
@@ -311,14 +334,18 @@ class JpaSiteRepository(
         val row = SiteRevisionEntity(revision.siteId.uuid, revision.number, tenantId, measured, source)
         row.createdAt = revision.createdAt
         row.createdBy = by.uuid
+        row.plotSetbackMetres = revision.plotSetback?.metres
         revision.plots.mapIndexedTo(row.plots) { i, plot ->
             val size = SizeColumns(plot.area.squareMetres, plot.perimeter.metres)
             PlotEntity(tenantId, row.keyOf(plot.id.uuid), i + 1, plot.name, plot.shape.toPolygon(), size)
+                .apply { ownSetbackMetres = plot.ownSetback?.metres }
         }
         revision.obstacles.mapIndexedTo(row.obstacles) { i, obstacle ->
             val shape = ShapeColumns(ShapeKind.of(obstacle.shape), obstacle.shape.toGeometry(), obstacle.origin)
             val facts = FactColumns.of(obstacle.facts)
+            val own = obstacle.ownSetback?.metres
             ObstacleEntity(tenantId, row.keyOf(obstacle.id.uuid), i + 1, obstacle.name, shape, facts)
+                .apply { ownSetbackMetres = own }
         }
         return row
     }

@@ -1,5 +1,6 @@
 package com.rensaar.solarlayout.site.adapter.persistence
 
+import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.site.domain.BeforeAndAfter
 import com.rensaar.solarlayout.site.domain.DraftChange
 import com.rensaar.solarlayout.site.domain.SiteImport
@@ -69,6 +70,11 @@ class DraftChangeEntity(
     @Column(name = "answered_after")
     var answeredAfter: List<QuestionJson>? = null
 
+    /** The plot setback in metres before and after, where each may be absent. Null when it was not touched. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "plot_setback")
+    var plotSetback: List<Double?>? = null
+
     /** A number is used again when a new change takes the place of an undone one. */
     fun set(change: DraftChange) {
         action = change.action
@@ -81,6 +87,7 @@ class DraftChangeEntity(
         checkedAfter = change.obstaclesChecked?.after
         answeredBefore = change.answered?.before?.map(QuestionJson::of)
         answeredAfter = change.answered?.after?.map(QuestionJson::of)
+        plotSetback = change.plotSetback?.let { listOf(it.before?.metres, it.after?.metres) }
     }
 
     fun toDomain() =
@@ -92,6 +99,7 @@ class DraftChangeEntity(
             obstaclesChecked = both(checkedBefore, checkedAfter) { it },
             answered = both(answeredBefore, answeredAfter) { all -> all.map { it.toDomain() }.toSet() },
             isUndone = undone,
+            plotSetback = plotSetback?.let { (from, to) -> BeforeAndAfter(from?.let(::Length), to?.let(::Length)) },
         )
 
     companion object {

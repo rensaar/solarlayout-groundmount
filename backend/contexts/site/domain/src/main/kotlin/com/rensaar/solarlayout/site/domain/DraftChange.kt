@@ -45,6 +45,7 @@ data class ShapeChange(
     val boundary: BeforeAndAfter<CheckedBoundary>? = null,
     val match: BeforeAndAfter<Match?>? = null,
     val redrawn: BeforeAndAfter<Shape?>? = null,
+    val ownSetback: BeforeAndAfter<Length?>? = null,
 ) {
     internal fun reversed() =
         ShapeChange(
@@ -55,6 +56,7 @@ data class ShapeChange(
             boundary?.reversed(),
             match?.reversed(),
             redrawn?.reversed(),
+            ownSetback?.reversed(),
         )
 
     internal companion object {
@@ -71,6 +73,7 @@ data class ShapeChange(
                 boundary = BeforeAndAfter.of(before.checkedBoundary, after.checkedBoundary),
                 match = BeforeAndAfter.of(before.match, after.match),
                 redrawn = BeforeAndAfter.of(before.redrawn, after.redrawn),
+                ownSetback = BeforeAndAfter.of(before.ownSetback, after.ownSetback),
             )
         }
     }
@@ -90,6 +93,7 @@ private fun DraftShape.after(change: ShapeChange): DraftShape {
         defects = boundary.defects,
         match = change.match.afterOr(match),
         redrawn = change.redrawn.afterOr(redrawn),
+        ownSetback = change.ownSetback.afterOr(ownSetback),
     )
 }
 
@@ -108,10 +112,15 @@ data class DraftChange(
     val obstaclesChecked: BeforeAndAfter<Boolean>?,
     val answered: BeforeAndAfter<Set<Question>>?,
     val isUndone: Boolean = false,
+    val plotSetback: BeforeAndAfter<Length?>? = null,
 ) {
     internal val isEmpty get() = added.isEmpty() && touched.all { it.isEmpty() }
 
-    private val touched get() = listOf(shapes, listOfNotNull(suggestedOutlines, obstaclesChecked, answered))
+    private val touched get() =
+        listOf(
+            shapes,
+            listOfNotNull(suggestedOutlines, obstaclesChecked, answered, plotSetback),
+        )
 
     internal companion object {
         /** What [action] changed from the draft [before] to the draft [after]. */
@@ -126,6 +135,7 @@ data class DraftChange(
             suggestedOutlines = BeforeAndAfter.of(before.suggestedOutlines, after.suggestedOutlines),
             obstaclesChecked = BeforeAndAfter.of(before.obstaclesChecked, after.obstaclesChecked),
             answered = BeforeAndAfter.of(before.answered, after.answered),
+            plotSetback = BeforeAndAfter.of(before.plotSetback, after.plotSetback),
         )
     }
 }
@@ -151,6 +161,7 @@ fun SiteImport.undo(at: Instant): SiteImport {
         suggestedOutlines = change.suggestedOutlines?.reversed().afterOr(suggestedOutlines),
         obstaclesChecked = change.obstaclesChecked?.reversed().afterOr(obstaclesChecked),
         answered = change.answered?.reversed().afterOr(answered),
+        plotSetback = change.plotSetback?.reversed().afterOr(plotSetback),
         changes = changes.withUndone(last, true),
         updatedAt = at,
     )
@@ -167,6 +178,7 @@ fun SiteImport.redo(at: Instant): SiteImport {
         suggestedOutlines = change.suggestedOutlines.afterOr(suggestedOutlines),
         obstaclesChecked = change.obstaclesChecked.afterOr(obstaclesChecked),
         answered = change.answered.afterOr(answered),
+        plotSetback = change.plotSetback.afterOr(plotSetback),
         changes = changes.withUndone(next, false),
         updatedAt = at,
     )

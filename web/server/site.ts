@@ -8,7 +8,8 @@ import type {
   Geometry,
   MapArea,
   Mark,
-  ObstacleDescription,
+  GivenSetback,
+  ShapeDescription,
   ObstacleType,
   Selection,
   SiteImport,
@@ -149,10 +150,13 @@ export async function markAsNew(draft: DraftRef, place: number) {
 export async function describeShape(
   draft: DraftRef,
   place: number,
-  name: string,
-  obstacle?: ObstacleDescription,
+  description: ShapeDescription,
 ) {
-  return commands.describe(await site(), draft, place, name, obstacle);
+  return commands.describe(await site(), draft, place, description);
+}
+
+export async function givePlotSetback(draft: DraftRef, setback: GivenSetback) {
+  return commands.givePlotSetback(await site(), draft, setback);
 }
 
 export async function getObstacleTypes() {

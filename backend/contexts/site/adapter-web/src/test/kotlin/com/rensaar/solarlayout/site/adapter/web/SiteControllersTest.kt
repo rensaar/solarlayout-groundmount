@@ -60,7 +60,10 @@ class SiteControllersTest : SiteWebTest() {
         val facts = """{"name": "Line", "obstacle": {"type": "transmission-line"}}"""
         review(import, 2, "shapes/2/describe", facts).andExpect { jsonPath("$.linesToCheck") { value(contains(2)) } }
 
-        val site = body(review(import, 3, "confirm").andExpect { header { string("ETag", "\"0\"") } })
+        val own = """{"name": "Line", "obstacle": {"type": "transmission-line"}, "setback": $OWN_SETBACK}"""
+        review(import, 3, "shapes/2/describe", own)
+
+        val site = body(review(import, 4, "confirm").andExpect { header { string("ETag", "\"0\"") } })
 
         val id = JsonPath.read<String>(site, "$.id")
         read("/v1/projects/$project/site").andExpect {
@@ -74,6 +77,10 @@ class SiteControllersTest : SiteWebTest() {
             jsonPath("$.obstacles[0].type") { value("transmission-line") }
             jsonPath("$.obstacles[0].lineVoltage") { doesNotExist() }
             jsonPath("$.obstacles[0].voltageToCheck") { value("not-known") }
+            jsonPath("$.obstacles[0].assumedVoltage.value") { value(132_000.0) }
+            jsonPath("$.obstacles[0].setback.from") { value("own") }
+            jsonPath("$.obstacles[0].setback.distance.value") { value(20.0) }
+            jsonPath("$.obstacles[0].setback.withoutOwn.value") { value(13.5) }
             jsonPath("$.obstacles[0].geometry.type") { value("LineString") }
             jsonPath("$.obstacles[0].length.value") { isNumber() }
             jsonPath("$.obstacles[0].area") { doesNotExist() }
@@ -360,6 +367,56 @@ class SiteControllersTest : SiteWebTest() {
         JsonPath.read<List<String>>(older, "$.items[*].id") shouldBe listOf(first)
     }
 
+    @Test
+    fun `a setback is 0 m or more, and the draft gives the setback of each plot and obstacle (Q103)`() {
+        val import = start("$SQUARE\n$LINE")
+        review(import, 0, "mark", """{"selection": {"places": [2]}, "mark": "obstacle", "type": "road"}""")
+
+        mvc
+            .post("/v1/site-imports/$import/shapes/2/describe") {
+                change(describedWith("""{"distance": {"value": -1, "unit": "m"}}"""), 1)
+            }.andExpect {
+                status { isUnprocessableContent() }
+                match(contract.matches())
+                jsonPath("$.errors[0].field") { value("setback.distance") }
+            }
+        review(import, 1, "shapes/2/describe", describedWith(OWN_SETBACK))
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[0].setback") { doesNotExist() }
+            jsonPath("$.shapes[1].setback.from") { value("own") }
+        }
+        review(import, 2, "shapes/2/describe", describedWith("{}"))
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[1].setback.from") { value("default") }
+            jsonPath("$.shapes[1].setback.distance.value") { value(5.0) }
+        }
+    }
+
+    @Test
+    fun `the plot setback is given to the whole site, and is 1 of the changes of an edit`() {
+        confirmedPlot()
+        val import = start(SQUARE)
+
+        review(import, 0, "plot-setback", OWN_SETBACK).andExpect {
+            header { string("ETag", "\"1\"") }
+            jsonPath("$.plotSetback.from") { value("site") }
+            jsonPath("$.changes.plotSetback.before.value") { value(5.0) }
+            jsonPath("$.changes.plotSetback.after.value") { value(20.0) }
+            jsonPath("$.changes.corrected") { value(0) }
+        }
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[0].setback.from") { value("site") }
+            jsonPath("$.shapes[0].setback.distance.value") { value(20.0) }
+        }
+        review(import, 1, "plot-setback", "{}").andExpect {
+            jsonPath("$.plotSetback.from") { value("default") }
+            jsonPath("$.changes.plotSetback") { doesNotExist() }
+        }
+    }
+
+    private fun describedWith(setback: String) =
+        """{"name": "Road", "obstacle": {"type": "road"}, "setback": $setback}"""
+
     @ParameterizedTest
     @CsvSource(
         "mark | {\"selection\": {\"places\": [3]}, \"mark\": \"plot\"} | 422 | cannot-be-that",
@@ -558,3 +615,5 @@ class SiteControllersTest : SiteWebTest() {
         }
     }
 }
+
+private const val OWN_SETBACK = """{"distance": {"value": 20, "unit": "m"}}"""

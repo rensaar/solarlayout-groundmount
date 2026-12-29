@@ -5,6 +5,7 @@ import com.rensaar.solarlayout.application.PageRequest
 import com.rensaar.solarlayout.application.StaleVersion
 import com.rensaar.solarlayout.application.StorageKey
 import com.rensaar.solarlayout.persistence.Stamp
+import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.sharedkernel.UserId
 import com.rensaar.solarlayout.site.application.SiteImportOverview
 import com.rensaar.solarlayout.site.application.SiteImportRepository
@@ -80,6 +81,9 @@ class SiteImportEntity(
     @Column(name = "obstacles_checked")
     var obstaclesChecked: Boolean = false
 
+    @Column(name = "plot_setback_m")
+    var plotSetbackMetres: Double? = null
+
     @JdbcTypeCode(SqlTypes.JSON)
     var answered: List<QuestionJson> = emptyList()
 
@@ -103,6 +107,7 @@ class SiteImportEntity(
         state = import.state
         suggestedOutlines = import.suggestedOutlines.map(SuggestedOutlineJson::of)
         obstaclesChecked = import.obstaclesChecked
+        plotSetbackMetres = import.plotSetback?.metres
         answered = import.answered.map(QuestionJson::of)
     }
 
@@ -124,6 +129,7 @@ class SiteImportEntity(
             obstaclesChecked = obstaclesChecked,
             answered = answered.map { it.toDomain() }.toSet(),
             differentLand = start.differentLand,
+            plotSetback = plotSetbackMetres?.let(::Length),
             changes = changes.map { it.toDomain() },
         )
 
@@ -207,6 +213,9 @@ class DraftShapeEntity(
     @Embedded
     var redrawn: RedrawnColumns? = null
 
+    @Column(name = "own_setback_m")
+    var ownSetbackMetres: Double? = null
+
     /** Sets what a review can change. */
     fun set(shape: DraftShape) {
         name = shape.name
@@ -216,6 +225,7 @@ class DraftShapeEntity(
         facts = FactColumns.of(shape)
         match = shape.match?.let(MatchColumns::of)
         redrawn = shape.redrawn?.let { RedrawnColumns(ShapeKind.of(it), it.toGeometry()) }
+        ownSetbackMetres = shape.ownSetback?.metres
     }
 
     fun toDomain() =
@@ -233,6 +243,7 @@ class DraftShapeEntity(
             origin = uploaded.origin,
             nameInFile = nameInFile,
             redrawn = redrawn?.let { it.geometry.toShape(it.kind) },
+            ownSetback = ownSetbackMetres?.let(::Length),
         ).withFacts(facts?.toDraftFacts() ?: DraftFacts(type = null))
 
     companion object {

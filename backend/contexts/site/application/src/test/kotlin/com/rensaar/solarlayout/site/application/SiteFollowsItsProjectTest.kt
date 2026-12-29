@@ -11,6 +11,7 @@ import com.rensaar.solarlayout.application.fakes.tickingClock
 import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.DefectKind
+import com.rensaar.solarlayout.site.domain.GivenSetback
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.ObstacleKind
 import com.rensaar.solarlayout.site.domain.PointShape
@@ -18,6 +19,7 @@ import com.rensaar.solarlayout.site.domain.Position
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.Resolution
 import com.rensaar.solarlayout.site.domain.Selection
+import com.rensaar.solarlayout.site.domain.ShapeDescription
 import com.rensaar.solarlayout.site.domain.TimeZones
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
@@ -101,7 +103,8 @@ class SiteFollowsItsProjectTest {
             operation(site.joinPoints, JoinPoints.Command(draft.ref(), Selection.Places(1))),
             operation(site.resolve, ResolveDefect.Command(draft.ref(), 1, Resolution.CloseWithStraightLine)),
             operation(site.undoRepair, UndoRepair.Command(draft.ref(), 1, DefectKind.GAP)),
-            operation(site.describe, DescribeShape.Command(draft.ref(), 1, "P2")),
+            operation(site.describe, DescribeShape.Command(draft.ref(), 1, ShapeDescription("P2"))),
+            operation(site.givePlotSetback, GivePlotSetback.Command(draft.ref(), GivenSetback(null))),
             operation(site.confirmMatch, ConfirmMatch.Command(draft.ref(), 1, plot)),
             operation(site.markAsNew, MarkAsNew.Command(draft.ref(), 1)),
             operation(site.addObstacle, AddObstacle.Command(draft.ref(), ObstacleKind.TREE, TREE)),

@@ -45,6 +45,8 @@ export interface SiteViewProps {
   sumOfPlotAreas?: number;
   /** In metres. */
   outerEdge: number;
+  /** The setback of the site for all its plots, in metres. */
+  plotSetback: number;
   revisions: SiteRevision[];
   buildable: { areas: SiteShape["geometry"][]; area: number; total: string };
   /** The largest land file, in bytes; null for a role that may not upload. */
@@ -72,6 +74,7 @@ export function SiteView({
   area,
   sumOfPlotAreas,
   outerEdge,
+  plotSetback,
   revisions,
   buildable,
   limit,
@@ -164,6 +167,7 @@ export function SiteView({
                   area={area}
                   sumOfPlotAreas={sumOfPlotAreas}
                   outerEdge={outerEdge}
+                  plotSetback={plotSetback}
                   buildable={{
                     area: buildable.area,
                     shown: layers.preview,

@@ -4,7 +4,7 @@ package com.rensaar.solarlayout.site.domain
 enum class ChangeKind { ADDED, REMOVED, CORRECTED, UNCHANGED }
 
 /** What is different about a corrected plot or obstacle. */
-enum class Correction { SHAPE, NAME, FACTS }
+enum class Correction { SHAPE, NAME, FACTS, SETBACK }
 
 /**
  * 1 plot or obstacle of the current revision, of the draft or of both. [id]

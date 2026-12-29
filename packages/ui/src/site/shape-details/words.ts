@@ -8,33 +8,68 @@ interface Panel {
 
 /** Why a line's voltage is to check. */
 export interface VoltageWords {
+  /** Not known, so the setback is for an assumed one: {voltage}. */
+  voltageAssumed: Panel;
   voltageNotKnown: Panel;
   voltageAboveTable: Panel;
 }
 
-/** The part of the app's catalog that an obstacle's facts show. */
-export interface ShapeDetailsWords {
+/** What every box for a number shows. */
+export interface FactFieldWords {
   details: {
     mixed: string;
-    name: string;
     /** What a screen reader says as a value is taken. */
     updated: string;
+    /** The steps of a number. */
+    increase: string;
+    decrease: string;
+  };
+}
+
+/** What a setback's box shows. */
+export interface SetbackWords extends FactFieldWords {
+  details: FactFieldWords["details"] & {
+    setback: {
+      of: Record<
+        "plot" | "obstacle" | "site",
+        {
+          label: string;
+          /** What applies without the one that was given: {value}. */
+          instead: string;
+        }
+      >;
+      /** The way back to it: "Use 6 m". */
+      use: string;
+    };
+  };
+}
+
+/** The part of the app's catalog that an obstacle's facts show. */
+export interface ShapeDetailsWords {
+  details: SetbackWords["details"] & {
+    name: string;
     type: string;
     chooseType: string;
     height: string;
     canopyWidth: string;
     width: string;
     optional: string;
-    /** The steps of a number. */
-    increase: string;
-    decrease: string;
     widthHelp: string;
-    voltage: string;
-    voltageHelp: string;
-    voltageEmpty: string;
+    voltage: {
+      label: string;
+      notKnown: string;
+      /** Not known, with the one that is assumed: {value}. */
+      assumed: string;
+      another: string;
+      /** The box for one that is not in the list. */
+      other: string;
+      value: { AC: string; DC: string };
+    };
     current: string;
     currents: { AC: string; DC: string };
     typeCleared: { text: string; were: Plural };
+    /** An own setback that went with the line's old voltage or current. */
+    setbackCleared: string;
     cleared: {
       voltage: string;
       voltageNotKnown: string;
@@ -42,6 +77,7 @@ export interface ShapeDetailsWords {
       height: string;
       canopyWidth: string;
       width: string;
+      setback: string;
     };
     undo: string;
   };

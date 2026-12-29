@@ -2,10 +2,12 @@ package com.rensaar.solarlayout.site.application
 
 import com.rensaar.solarlayout.application.Access
 import com.rensaar.solarlayout.application.Actor
+import com.rensaar.solarlayout.application.CommonPorts
 import com.rensaar.solarlayout.application.UseCase
 import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.site.domain.DrawnShapeProblem
 import com.rensaar.solarlayout.site.domain.ObstacleKind
+import com.rensaar.solarlayout.site.domain.SetbackRules
 import com.rensaar.solarlayout.site.domain.Shape
 import com.rensaar.solarlayout.site.domain.WayToDraw
 import com.rensaar.solarlayout.site.domain.addObstacle
@@ -105,12 +107,28 @@ class BringBackObstacle(
         }
 }
 
-/** Each obstacle type with its ways to draw, in the order to list them. It is the same for every project. */
-class ListObstacleTypes : UseCase<Unit, Map<ObstacleKind, List<WayToDraw>>>(Access.Requires(Permission.SITE_READ)) {
+/**
+ * Each obstacle type with its ways to draw, in the order to list them, and the
+ * setback rules, which know the standard voltages. It is the same for every
+ * project.
+ */
+class ListObstacleTypes(
+    private val stores: SiteStores,
+    private val ports: CommonPorts,
+) : UseCase<Unit, ListObstacleTypes.Result>(Access.Requires(Permission.SITE_READ)) {
+    data class Result(
+        val waysToDraw: Map<ObstacleKind, List<WayToDraw>>,
+        val setbacks: SetbackRules,
+    )
+
     override fun execute(
         actor: Actor,
         command: Unit,
-    ): Map<ObstacleKind, List<WayToDraw>> = ObstacleKind.entries.associateWith { it.waysToDraw }
+    ): Result =
+        Result(
+            ObstacleKind.entries.associateWith { it.waysToDraw },
+            ports.transactions.read { stores.setbackRules() },
+        )
 }
 
 /** Says why a shape, as drawn so far, cannot be used for a type; null when it can. It changes nothing. */

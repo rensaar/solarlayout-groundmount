@@ -67,12 +67,22 @@ class FakeLandFileReader : LandFileReader {
         }
 }
 
-/** A few default setbacks: enough for the rules to load, with 1 voltage for a line. */
+/** A few default setbacks: enough for the rules to load, with 132 kV assumed for an AC line. */
 val fakeSetbacks =
     DefaultSetbacks {
         (ObstacleKind.entries - ObstacleKind.TRANSMISSION_LINE + null).map { DefaultSetback(it, Length(5.0)) } +
-            DefaultSetback(ObstacleKind.TRANSMISSION_LINE, Length(17.5), Voltage(220_000.0), LineCurrent.AC)
+            listOf(
+                fakeLineSetback(11_000.0, 3.5),
+                fakeLineSetback(132_000.0, 13.5).copy(assumedWhenNotKnown = true),
+                fakeLineSetback(220_000.0, 17.5),
+                fakeLineSetback(500_000.0, 26.0).copy(lineCurrent = LineCurrent.DC),
+            )
     }
+
+private fun fakeLineSetback(
+    volts: Double,
+    metres: Double,
+) = DefaultSetback(ObstacleKind.TRANSMISSION_LINE, Length(metres), Voltage(volts), LineCurrent.AC)
 
 /** 2 words, 1 of them for a line, whose name may give a voltage. */
 val fakeWordList =

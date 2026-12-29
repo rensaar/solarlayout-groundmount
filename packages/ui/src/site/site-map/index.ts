@@ -18,6 +18,7 @@ export type {
   ShapeGeometry,
   ShapeStatus,
   ShapeUse,
+  SiteSetback,
   SiteShape,
   VoltageToCheck,
 } from "./types";

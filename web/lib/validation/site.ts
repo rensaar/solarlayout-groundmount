@@ -145,6 +145,10 @@ export const candidatesSchema = z.object({
 
 const length = z.object({ value: z.number().min(0), unit: z.literal("m") });
 
+const givenSetback = z.object({ distance: length.optional() });
+
+export const plotSetbackSchema = draftSchema.extend({ setback: givenSetback });
+
 export const describeSchema = draftSchema.extend({
   place: placeSchema,
   name: z.string().max(255),
@@ -160,6 +164,7 @@ export const describeSchema = draftSchema.extend({
       lineCurrent: z.enum(["ac", "dc"]).optional(),
     })
     .optional(),
+  setback: givenSetback.optional(),
 });
 
 /** A draft of the current revision, and the plot or obstacle to open in it or to remove. */

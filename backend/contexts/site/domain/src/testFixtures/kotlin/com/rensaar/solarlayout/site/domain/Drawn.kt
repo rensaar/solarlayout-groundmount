@@ -142,6 +142,15 @@ fun SiteImport.resolve(
     at: Instant,
 ) = resolve(place, resolution, current, Drawn.starting, at)
 
+/** Describes a shape by the default setbacks, with this [setback] when it is given. */
+fun SiteImport.describe(
+    place: Int,
+    name: String,
+    obstacle: ObstacleDescription?,
+    at: Instant,
+    setback: GivenSetback? = null,
+) = describe(place, ShapeDescription(name, obstacle, setback), SetbackRules(Setbacks.table), at)
+
 fun SiteImport.markAsNew(place: Int) = markAsNew(place, Drawn.starting, Drawn.now)
 
 /** The draft shape at [place]. */

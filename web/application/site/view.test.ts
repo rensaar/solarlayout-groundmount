@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { SiteShape } from "@solarlayout/ui/site/site-map";
-import { descriptionOf, formatLimit, revisionsShown, siteShapes } from "./view";
+import {
+  descriptionOf,
+  formatLimit,
+  revisionsShown,
+  savedChanges,
+  siteShapes,
+} from "./view";
 
 describe("site values", () => {
   it("writes the land file limit as the API's problems do, in binary megabytes", () => {
@@ -49,12 +55,48 @@ describe("a shape's description, as the API replaces it", () => {
     ).toEqual({ type: "road", width: { value: 8, unit: "m" } });
   });
 
+  it("sends a setback only with a change of it, and none at all to take it away", () => {
+    const own = {
+      ...line,
+      setback: { distance: 20, from: "own", withoutOwn: 17.5 } as const,
+    };
+
+    expect(descriptionOf(own, { voltage: 33 })).not.toHaveProperty("setback");
+    expect(descriptionOf(own, { setback: 12 }).setback).toEqual({
+      distance: { value: 12, unit: "m" },
+    });
+    expect(descriptionOf(own, { setback: undefined }).setback).toEqual({});
+  });
+
   it("clears a fact the change sets to nothing", () => {
     const { obstacle } = descriptionOf(line, { voltage: undefined });
 
     expect(obstacle?.lineVoltage).toBeUndefined();
     expect(obstacle?.width).toEqual({ value: 6, unit: "m" });
   });
+});
+
+it("sums up the saved changes, with the old and the new plot setback", () => {
+  const kind = (word: string) => ({ one: `# ${word}`, many: `# ${word}s` });
+  const words = {
+    kinds: {
+      added: kind("new"),
+      removed: kind("gone"),
+      corrected: kind("other"),
+      plotSetback: "{before} to {after}",
+    },
+    separator: ", ",
+  };
+  const metres = (value: number) => ({ value, unit: "m" as const });
+  const counts = { added: 0, removed: 2, corrected: 0, unchanged: 5 };
+
+  expect(
+    savedChanges(
+      { ...counts, plotSetback: { before: metres(6), after: metres(7.5) } },
+      words,
+    ),
+  ).toBe("2 gones, 6 m to 7.5 m");
+  expect(savedChanges(counts, words)).toBe("2 gones");
 });
 
 describe("the confirmed site", () => {
@@ -70,6 +112,12 @@ describe("the confirmed site", () => {
     ] as [number, number][][],
   };
 
+  const setback = (value: number) => ({
+    distance: { value, unit: "m" as const },
+    from: "default" as const,
+    withoutOwn: { value, unit: "m" as const },
+  });
+
   it("draws its plots and obstacles, with a line of unknown voltage to check", () => {
     const shapes = siteShapes({
       plots: [
@@ -78,6 +126,7 @@ describe("the confirmed site", () => {
           name: "P1",
           area: { value: 46_000, unit: "m2" },
           perimeter: { value: 880, unit: "m" },
+          setback: setback(6),
           geometry: square,
         },
       ],
@@ -87,6 +136,8 @@ describe("the confirmed site", () => {
           name: "TL",
           type: "transmission-line",
           voltageToCheck: "not-known",
+          assumedVoltage: { value: 132_000, unit: "V" },
+          setback: setback(13.5),
           geometry: square,
         },
         {
@@ -95,6 +146,7 @@ describe("the confirmed site", () => {
           type: "transmission-line",
           lineVoltage: { value: 220_000, unit: "V" },
           lineCurrent: "dc",
+          setback: setback(34.5),
           geometry: square,
         },
       ],
@@ -105,6 +157,10 @@ describe("the confirmed site", () => {
       ["obs_1", "obstacle", ["to-check"]],
       ["obs_2", "obstacle", undefined],
     ]);
+    expect(shapes[1]).toMatchObject({
+      assumedVoltage: 132,
+      setback: { distance: 13.5, from: "default", withoutOwn: 13.5 },
+    });
     expect(shapes[2]).toMatchObject({
       voltage: 220,
       current: "DC",

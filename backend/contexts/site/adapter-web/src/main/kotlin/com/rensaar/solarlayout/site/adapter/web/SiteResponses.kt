@@ -22,8 +22,10 @@ import com.rensaar.solarlayout.site.application.SiteOverview
 import com.rensaar.solarlayout.site.application.SiteRevisionSummary
 import com.rensaar.solarlayout.site.domain.Obstacle
 import com.rensaar.solarlayout.site.domain.Plot
+import com.rensaar.solarlayout.site.domain.SetbackRules
 import com.rensaar.solarlayout.site.domain.SiteRevision
-import com.rensaar.solarlayout.site.domain.VoltageToCheck
+import com.rensaar.solarlayout.site.domain.plotSetback
+import com.rensaar.solarlayout.site.domain.setbackOf
 import com.rensaar.solarlayout.site.adapter.web.api.LineCurrent as ApiLineCurrent
 import com.rensaar.solarlayout.site.adapter.web.api.Obstacle as ApiObstacle
 import com.rensaar.solarlayout.site.adapter.web.api.Plot as ApiPlot
@@ -69,12 +71,13 @@ internal fun GetSiteRevision.Result.toResponse(): ApiSiteRevision {
         sumOfPlotAreas =
             SiteRevisionSumOfPlotAreas(revision.sumOfPlotAreas.squareMetres, SiteRevisionSumOfPlotAreas.Unit.M2),
         plotsShareLand = revision.plotsShareLand,
+        plotSetback = revision.plotSetback(setbacks).toResponse(),
         perimeter = summary.perimeter,
         centroid = summary.centroid,
         timeZone = summary.timeZone,
         source = summary.source,
-        plots = revision.plots.map { it.toResponse() },
-        obstacles = revision.obstacles.map { it.toResponse(revision, voltagesToCheck[it.id]) },
+        plots = revision.plots.map { it.toResponse(revision, setbacks) },
+        obstacles = revision.obstacles.map { it.toResponse(this) },
     )
 }
 
@@ -87,29 +90,35 @@ internal fun GetBuildableAreaPreview.Result.toResponse(query: GetBuildableAreaPr
         linesToCheck = linesToCheck.map { it.toString() },
     )
 
-private fun Plot.toResponse() =
-    ApiPlot(
-        id = id.toString(),
-        name = name,
-        area = PlotArea(area.squareMetres, PlotArea.Unit.M2),
-        perimeter = PlotPerimeter(perimeter.metres, PlotPerimeter.Unit.M),
-        geometry = shape.toGeometry(),
-    )
-
-private fun Obstacle.toResponse(
+private fun Plot.toResponse(
     revision: SiteRevision,
-    voltageToCheck: VoltageToCheck?,
-) = ApiObstacle(
+    setbacks: SetbackRules,
+) = ApiPlot(
     id = id.toString(),
     name = name,
-    type = facts.type.toResponse(),
-    height = facts.height?.let { ObstacleHeight(it.metres, ObstacleHeight.Unit.M) },
-    voltageToCheck = voltageToCheck?.toResponse(),
+    area = PlotArea(area.squareMetres, PlotArea.Unit.M2),
+    perimeter = PlotPerimeter(perimeter.metres, PlotPerimeter.Unit.M),
+    setback = revision.setbackOf(this, setbacks).toResponse(),
     geometry = shape.toGeometry(),
-    lineVoltage = facts.type.lineVoltage?.toResponse(),
-    lineCurrent = facts.type.lineCurrent?.let { ApiLineCurrent.valueOf(it.name) },
-    width = facts.width?.let { ObstacleWidth(it.metres, ObstacleWidth.Unit.M) },
-    canopyWidth = facts.canopyWidth?.let { ObstacleCanopyWidth(it.metres, ObstacleCanopyWidth.Unit.M) },
-    area = revision.areaOf(this)?.let { ObstacleArea(it.squareMetres, ObstacleArea.Unit.M2) },
-    length = revision.lengthOf(this)?.let { ObstacleLength(it.metres, ObstacleLength.Unit.M) },
 )
+
+private fun Obstacle.toResponse(read: GetSiteRevision.Result) =
+    ApiObstacle(
+        id = id.toString(),
+        name = name,
+        type = facts.type.toResponse(),
+        height = facts.height?.let { ObstacleHeight(it.metres, ObstacleHeight.Unit.M) },
+        voltageToCheck = read.voltagesToCheck[id]?.toResponse(),
+        assumedVoltage =
+            read.setbacks.lines
+                .assumedVoltage(facts.type)
+                ?.toAssumed(),
+        setback = read.setbacks.setbackOf(this).toResponse(),
+        geometry = shape.toGeometry(),
+        lineVoltage = facts.type.lineVoltage?.toResponse(),
+        lineCurrent = facts.type.lineCurrent?.let { ApiLineCurrent.valueOf(it.name) },
+        width = facts.width?.let { ObstacleWidth(it.metres, ObstacleWidth.Unit.M) },
+        canopyWidth = facts.canopyWidth?.let { ObstacleCanopyWidth(it.metres, ObstacleCanopyWidth.Unit.M) },
+        area = read.revision.areaOf(this)?.let { ObstacleArea(it.squareMetres, ObstacleArea.Unit.M2) },
+        length = read.revision.lengthOf(this)?.let { ObstacleLength(it.metres, ObstacleLength.Unit.M) },
+    )

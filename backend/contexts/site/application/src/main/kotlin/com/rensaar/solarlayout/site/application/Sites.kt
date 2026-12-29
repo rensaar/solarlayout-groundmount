@@ -168,10 +168,11 @@ class GetSiteRevision(
         val number: Int,
     )
 
-    /** The revision, and the lines whose voltage to check, with the reason. */
+    /** The revision, the lines whose voltage to check, with the reason, and the rules that give each setback. */
     data class Result(
         val revision: SiteRevision,
         val voltagesToCheck: Map<ObstacleId, VoltageToCheck>,
+        val setbacks: SetbackRules,
     )
 
     override fun run(
@@ -180,13 +181,14 @@ class GetSiteRevision(
     ): Result =
         ports.transactions.read {
             val revision = stores.revisions.find(command.siteId, command.number) ?: throw notFound(command)
-            Result(revision, revision.voltagesToCheck(stores.setbackRules()))
+            val setbacks = stores.setbackRules()
+            Result(revision, revision.voltagesToCheck(setbacks), setbacks)
         }
 
     private fun notFound(query: Query) = NotFound("revision ${query.number} of site ${query.siteId}")
 }
 
-/** The land left to build on in 1 revision, with the default setbacks as they are now. */
+/** The land left to build on in 1 revision, with the site's setbacks as they are now. */
 class GetBuildableAreaPreview(
     gate: ProjectGate,
     private val stores: SiteStores,

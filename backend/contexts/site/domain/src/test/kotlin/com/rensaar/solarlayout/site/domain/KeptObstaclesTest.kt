@@ -97,6 +97,17 @@ class KeptObstaclesTest {
     }
 
     @Test
+    fun `an obstacle within its own setback of the new land is kept, however far that is (A127)`() {
+        val hut = byHand("Hut", rectangle(200, 0, 10, 10), ObstacleKind.BUILDING)
+        val far = hut.copy(name = "Far", ownSetback = Length(120.0))
+
+        val draft = newFile(site(hut, far), rectangle(0, 0, 100, 101))
+
+        draft.kept shouldContainExactly listOf("Far")
+        draft.obstacles().single().ownSetback shouldBe Length(120.0)
+    }
+
+    @Test
     fun `without a plot none is kept or dropped yet`() {
         val draft = draft(rectangle(500, 0, 100, 100), current = site(tree))
 

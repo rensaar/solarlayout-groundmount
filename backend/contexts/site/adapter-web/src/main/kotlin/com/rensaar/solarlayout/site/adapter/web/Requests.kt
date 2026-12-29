@@ -7,6 +7,7 @@ import com.rensaar.solarlayout.sharedkernel.ViolationCode
 import com.rensaar.solarlayout.sharedkernel.Voltage
 import com.rensaar.solarlayout.site.adapter.web.api.ResolveDefect
 import com.rensaar.solarlayout.site.application.DraftRef
+import com.rensaar.solarlayout.site.domain.GivenSetback
 import com.rensaar.solarlayout.site.domain.LandId
 import com.rensaar.solarlayout.site.domain.LineCurrent
 import com.rensaar.solarlayout.site.domain.ObstacleDescription
@@ -16,6 +17,7 @@ import com.rensaar.solarlayout.site.domain.PlotId
 import com.rensaar.solarlayout.site.domain.Resolution
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.web.ETags
+import com.rensaar.solarlayout.site.adapter.web.api.GivenSetback as ApiGivenSetback
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescription as ApiObstacleDescription
 
 // What the requests of contracts/site.yaml ask for, as the use cases take it.
@@ -45,5 +47,7 @@ internal fun ApiObstacleDescription.toDescription() =
         width = width?.let { Length(it.value) },
         canopyWidth = canopyWidth?.let { Length(it.value) },
     )
+
+internal fun ApiGivenSetback.toGiven() = GivenSetback(distance?.let { Length(it.value) })
 
 internal fun invalid(field: String) = InvalidInput(listOf(Violation(field, ViolationCode.INVALID)))

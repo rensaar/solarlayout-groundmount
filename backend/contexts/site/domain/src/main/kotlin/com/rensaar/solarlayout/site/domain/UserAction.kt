@@ -21,6 +21,7 @@ enum class UserAction(
     REDRAW_OBSTACLE,
     REMOVE_OBSTACLE,
     BRING_BACK_OBSTACLE,
+    GIVE_PLOT_SETBACK,
 }
 
 internal fun SiteImport.refuseClosed() {

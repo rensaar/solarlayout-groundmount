@@ -21,11 +21,12 @@ class SetbackRulesTest {
         // Not in the table: the next higher voltage of the same kind.
         "100,  AC, 11.0,",
         "320,  DC, 26.0,",
-        // Above the highest of its kind, or not known: the largest AC setback.
+        // Above the highest of its kind: the largest AC setback (A22).
         "1500, AC, 44.5, ABOVE_TABLE",
         "1000, DC, 44.5, ABOVE_TABLE",
-        ",     AC, 44.5, NOT_KNOWN",
-        ",     DC, 44.5, NOT_KNOWN",
+        // Not known: that of 132 kV for AC (Q105), and the largest for DC (A128).
+        ",     AC, 13.5, NOT_KNOWN",
+        ",     DC, 34.5, NOT_KNOWN",
     )
     fun `a line's setback comes from its voltage and its kind of current`(
         kilovolts: Double?,
@@ -36,14 +37,25 @@ class SetbackRulesTest {
         val type = ObstacleType.of(TRANSMISSION_LINE, kilovolts?.let { Voltage(it * 1_000) }, current)
 
         rules.defaultFor(type) shouldBe Length(metres)
-        rules.voltageToCheck(type) shouldBe toCheck
+        rules.lines.voltageToCheck(type) shouldBe toCheck
+    }
+
+    @Test
+    fun `the standard voltages are those of each kind of current, and only AC has an assumed one`() {
+        rules.lines.standardVoltages(AC).map { it.volts / 1_000 } shouldBe
+            listOf(11.0, 33.0, 66.0, 110.0, 132.0, 220.0, 400.0, 765.0, 1_200.0)
+        rules.lines.standardVoltages(DC).map { it.volts / 1_000 } shouldBe listOf(500.0, 800.0)
+
+        rules.lines.assumedVoltage(AC) shouldBe Voltage(132_000.0)
+        rules.lines.assumedVoltage(DC) shouldBe null
+        rules.lines.assumedVoltage(ObstacleType.of(TRANSMISSION_LINE, Voltage(33_000.0))) shouldBe null
     }
 
     @Test
     fun `any other obstacle's setback comes from its kind, and is not flagged`() {
         rules.defaultFor(ObstacleType.of(ObstacleKind.CANAL)) shouldBe Length(10.0)
-        rules.voltageToCheck(ObstacleType.of(ObstacleKind.CANAL)) shouldBe null
-        rules.defaultForPlotBoundary() shouldBe Length(5.0)
+        rules.lines.voltageToCheck(ObstacleType.of(ObstacleKind.CANAL)) shouldBe null
+        rules.plotSetback(given = null).distance shouldBe Length(6.0)
     }
 
     @Test
@@ -62,12 +74,13 @@ class SetbackRulesTest {
     }
 
     @Test
-    fun `a table must have a distance for each kind, for the boundary and for an AC line`() {
+    fun `a table must have a distance for each kind, for the boundary and for both kinds of line`() {
         val withoutRoad = Setbacks.table.filterNot { it.appliesTo == ROAD }
         val withoutBoundary = Setbacks.table.filterNot { it.appliesTo == null }
         val withoutAc = Setbacks.table.filterNot { it.lineCurrent == AC }
+        val withoutDc = Setbacks.table.filterNot { it.lineCurrent == DC }
 
-        for (table in listOf(withoutRoad, withoutBoundary, withoutAc)) {
+        for (table in listOf(withoutRoad, withoutBoundary, withoutAc, withoutDc)) {
             shouldThrow<IllegalArgumentException> { SetbackRules(table) }
         }
     }

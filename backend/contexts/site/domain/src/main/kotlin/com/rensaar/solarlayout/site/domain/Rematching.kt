@@ -73,7 +73,7 @@ internal class Rematching(
                 match != null -> shape.matchedAs(match, current)
                 other == null -> shape
                 areNested(shape, other, matching.plane) -> shape.leftOut()
-                else -> shape.copy(match = null, name = shape.nameInFile ?: shape.name)
+                else -> shape.copy(match = null, name = shape.nameInFile ?: shape.name, ownSetback = null)
             }
         }
     }

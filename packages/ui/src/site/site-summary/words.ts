@@ -18,6 +18,11 @@ export interface SiteRecordWords {
       width: string;
       voltage: string;
       notKnown: string;
+      /** Not known, with the one that is assumed: {value}. */
+      assumed: string;
+      setback: string;
+      /** For a plot with its own: what the site has, {value}. */
+      setbackOfSite: string;
       current: string;
     };
   };
@@ -45,6 +50,7 @@ export interface SiteSummaryWords extends SiteRecordWords {
     section: { site: string; plots: string; obstacles: string };
     area: { text: string; note: string };
     outerEdge: string;
+    plotSetback: string;
     plots: string;
     obstacles: string;
     preview: { title: string; switch: string; body: string };

@@ -17,6 +17,7 @@ import com.rensaar.solarlayout.site.application.SiteRevisionSummary
 import com.rensaar.solarlayout.site.domain.AreaShape
 import com.rensaar.solarlayout.site.domain.DefectKind
 import com.rensaar.solarlayout.site.domain.Drawn
+import com.rensaar.solarlayout.site.domain.GivenSetback
 import com.rensaar.solarlayout.site.domain.ImportState
 import com.rensaar.solarlayout.site.domain.LineCurrent
 import com.rensaar.solarlayout.site.domain.Mark
@@ -53,6 +54,8 @@ import com.rensaar.solarlayout.site.domain.addObstacle
 import com.rensaar.solarlayout.site.domain.canRedo
 import com.rensaar.solarlayout.site.domain.checkObstacles
 import com.rensaar.solarlayout.site.domain.confirm
+import com.rensaar.solarlayout.site.domain.describe
+import com.rensaar.solarlayout.site.domain.givePlotSetback
 import com.rensaar.solarlayout.site.domain.redo
 import com.rensaar.solarlayout.site.domain.redrawObstacle
 import com.rensaar.solarlayout.site.domain.removeObstacle
@@ -190,14 +193,17 @@ class SitePersistenceTest {
         val tower = UploadedShape("T", emptyList(), Drawn.point(910, 10))
         val uploaded = parts.map { UploadedShape(null, listOf("North"), it) } + tower
         val draft = draft(tenant, site.site.projectId, uploaded, site.revision)
-        val tree = ObstacleDescription(ObstacleKind.TREE, height = Length(25.0))
+        val tree = ObstacleDescription(ObstacleKind.TREE, height = Length(25.0), canopyWidth = Length(6.0))
         val reviewed =
             draft
                 .undoRepair(OPEN, DefectKind.GAP, site.revision, now())
                 .acceptOutlines(setOf(1), ObstacleWords(ObstacleWordList.words), Drawn.names, site.revision, now())
                 .mark(Selection.Places(OPEN, TOWER), Mark.OBSTACLE, Drawn.names, now())
                 .resolve(OPEN, Resolution.CloseWithStraightLine, site.revision, Drawn.starting, now())
-                .describe(TOWER, "Tree", tree, now())
+                .describe(TOWER, "Tree", tree, now(), GivenSetback(Length(3.0)))
+                .describe(TOWER, "Tree", tree, now(), GivenSetback(null))
+                .givePlotSetback(GivenSetback(Length(8.0)), now())
+                .givePlotSetback(GivenSetback(null), now())
                 .checkObstacles(now())
                 .confirmMatch(JOINED, site.revision.plots[0].id, site.revision, Drawn.starting, now())
         inTenant(tenant) { sites.add(site, user) }
@@ -238,7 +244,11 @@ class SitePersistenceTest {
         val withTree = add(edit, ObstacleKind.TREE, Drawn.point(5, 5))
         val withRoad = add(withTree, ObstacleKind.ROAD, Drawn.line(0 to 0, 9 to 9))
         val withPond = add(withRoad, ObstacleKind.WATER_BODY, area)
-        val drawn = withPond.redrawObstacle(withTree.shapes.size, area, now()).removeObstacle(LINE_OF_SITE, now())
+        val drawn =
+            withPond
+                .redrawObstacle(withTree.shapes.size, area, now())
+                .removeObstacle(LINE_OF_SITE, now())
+                .givePlotSetback(GivenSetback(Length(8.0)), now())
         inTenant(tenant) { sites.add(site, user) }
         inTenant(tenant) { imports.add(edit, null, user) }
 
@@ -254,6 +264,7 @@ class SitePersistenceTest {
 
         val second = site.site.revise(found.confirm(1, now()).land, ids, Drawn.timeZones, now())
         inTenant(tenant) { sites.revise(second, user) }
+        second.revision.plotSetback shouldBe Length(8.0)
         read(tenant) { revisions.find(site.site.id, 2) } shouldBe second.revision
         second.revision.obstacles
             .map { it.origin }
@@ -601,7 +612,7 @@ class SitePersistenceTest {
         return draft(tenant, ProjectId.next(ids), shapes)
             .mark(Selection.Places(1, BOUNDARY), Mark.PLOT, Drawn.names, now())
             .mark(Selection.Places(LINE), Mark.OBSTACLE, Drawn.names, now())
-            .describe(LINE, "TL", line, now())
+            .describe(LINE, "TL", line, now(), GivenSetback(Length(30.0)))
     }
 
     private fun edit(

@@ -3,10 +3,7 @@ import { Button } from "@rensaar/ui";
 import { expect, fn, mocked, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { fill } from "../../../src/lib/words";
-import {
-  ObstacleFacts,
-  type ShapeFacts,
-} from "../../../src/site/shape-details";
+import { ObstacleFacts } from "../../../src/site/shape-details";
 import type { SiteShape } from "../../../src/site/site-map";
 import { words } from "../../words";
 import {
@@ -36,7 +33,7 @@ function Example({
   onChange,
   ...props
 }: ComponentProps<typeof ObstacleFacts>) {
-  const [facts, setFacts] = useState<ShapeFacts>({});
+  const [facts, setFacts] = useState<Partial<SiteShape>>({});
   const [first, ...rest] = shapes;
   return (
     <div className="grid w-canvas-inspector-width max-w-full gap-4 rounded-lg border p-4">
@@ -47,7 +44,7 @@ function Example({
           ...rest.map((shape) => ({ ...shape, ...facts })),
         ]}
         onChange={(next) => {
-          setFacts({ ...facts, ...next });
+          setFacts({ ...facts, ...next, setback: first.setback });
           return onChange(next);
         }}
       />
@@ -79,7 +76,7 @@ export const ChangingTheType = meta.story({
       { obstacleType: "canal" },
     ]);
     await expect(
-      c.queryByRole("textbox", { name: details.voltage }),
+      c.queryByRole("combobox", { name: details.voltage.label }),
     ).not.toBeInTheDocument();
     const cleared = fill(details.cleared.voltage, { value: "132" });
     await expect(
@@ -92,9 +89,10 @@ export const ChangingTheType = meta.story({
 
     await userEvent.click(c.getByRole("button", { name: details.undo }));
     await expect(type).toHaveValue("transmission-line");
-    await expect(c.getByRole("textbox", { name: details.voltage })).toHaveValue(
-      "132",
-    );
+    // 132 kV is a standard voltage for AC only.
+    await expect(
+      c.getByRole("textbox", { name: details.voltage.other }),
+    ).toHaveValue("132");
     await expect(
       c.getByRole("radio", { name: details.currents.DC }),
     ).toBeChecked();
@@ -134,16 +132,33 @@ export const TypeUndoneByThePage = meta.story({
   },
 });
 
-/**
- * A value is taken a moment after the typing stops, once, and an empty box
- * says that the voltage is not known.
- */
-export const TakenAsTyped = meta.story({
-  args: { shapes: [POWER_LINE] },
+/** A voltage is chosen from the standard ones of the line's current. 132 kV and "not known" are 2 answers. */
+export const ChoosingAVoltage = meta.story({
   play: async ({ args, canvasElement }) => {
     const c = within(canvasElement);
-    const voltage = c.getByRole("textbox", { name: details.voltage });
-    await userEvent.type(voltage, "22");
+    const voltage = c.getByRole("combobox", { name: details.voltage.label });
+    await userEvent.selectOptions(voltage, "132");
+    await expect(args.onChange).toHaveBeenLastCalledWith({ voltage: 132 });
+    await userEvent.selectOptions(
+      voltage,
+      fill(details.voltage.assumed, { value: "132 kV" }),
+    );
+    await expect(args.onChange).toHaveBeenLastCalledWith({
+      voltage: undefined,
+    });
+  },
+});
+
+/** A voltage that is not in the list is typed. It is taken a moment after the typing stops, once. */
+export const TakenAsTyped = meta.story({
+  play: async ({ args, canvasElement }) => {
+    const c = within(canvasElement);
+    await userEvent.selectOptions(
+      c.getByRole("combobox", { name: details.voltage.label }),
+      details.voltage.another,
+    );
+    const voltage = c.getByRole("textbox", { name: details.voltage.other });
+    await userEvent.type(voltage, "15");
     await userEvent.type(voltage, "0");
     await expect(args.onChange).not.toHaveBeenCalled();
     await waitFor(() => expect(args.onChange).toHaveBeenCalled(), {
@@ -153,14 +168,79 @@ export const TakenAsTyped = meta.story({
     await expect(voltage).toHaveFocus();
     await userEvent.tab();
     await expect(mocked(args.onChange).mock.calls).toStrictEqual([
-      [{ voltage: 220 }],
+      [{ voltage: 150 }],
     ]);
+  },
+});
 
-    await userEvent.clear(voltage);
-    await userEvent.tab();
+/** Stands for the undo in the top bar of the page. */
+const UNDO_ALL = "Undo all";
+
+const OWN = { distance: 20, from: "own", withoutOwn: 13.5 } as const;
+
+/**
+ * The API takes a line's own setback away with another voltage. A note says
+ * so, and its Undo gives back both. A voltage that keeps it has no note.
+ */
+export const SetbackGoesWithTheVoltage = meta.story({
+  args: { shapes: [{ ...POWER_LINE, setback: OWN }] },
+  render: function Api({ shapes: [first], ...args }) {
+    const [line, setLine] = useState(first);
+    return (
+      <>
+        <ObstacleFacts
+          {...args}
+          shapes={[line]}
+          onChange={(facts) => {
+            const { setback, ...others } = facts;
+            setLine({
+              ...line,
+              ...others,
+              setback:
+                setback !== undefined
+                  ? { ...OWN, distance: setback }
+                  : facts.voltage === 132
+                    ? line.setback
+                    : { distance: 17.5, from: "default", withoutOwn: 17.5 },
+            });
+            return args.onChange(facts);
+          }}
+        />
+        <Button onClick={() => setLine(POWER_LINE)}>{UNDO_ALL}</Button>
+      </>
+    );
+  },
+  play: async ({ args, canvasElement }) => {
+    const c = within(canvasElement);
+    const voltage = c.getByRole("combobox", { name: details.voltage.label });
+    const undo = () => c.queryByRole("button", { name: details.undo });
+    await userEvent.selectOptions(voltage, "132");
+    await expect(undo()).not.toBeInTheDocument();
+    await userEvent.selectOptions(voltage, "220");
+    await expect(
+      c.getByText(fill(details.setbackCleared, { value: "20" })),
+    ).toBeVisible();
+    await userEvent.click(c.getByRole("button", { name: details.undo }));
     await expect(args.onChange).toHaveBeenLastCalledWith({
-      voltage: undefined,
+      voltage: 132,
+      current: "AC",
+      setback: 20,
     });
+    await expect(undo()).not.toBeInTheDocument();
+  },
+});
+
+/** The undo of the page takes the setback away with no other voltage, so no note says so. */
+export const UndoneOnThePage = SetbackGoesWithTheVoltage.extend({
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const voltage = c.getByRole("combobox", { name: details.voltage.label });
+    await userEvent.selectOptions(voltage, "132");
+    await userEvent.click(c.getByRole("button", { name: UNDO_ALL }));
+    await expect(voltage).toHaveValue("not-known");
+    await expect(
+      c.queryByText(fill(details.setbackCleared, { value: "20" })),
+    ).not.toBeInTheDocument();
   },
 });
 

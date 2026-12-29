@@ -32,3 +32,9 @@ export function formatLength(metres: number): string {
     ? `${whole.format(metres)} m`
     : `${hundredths.format(metres / 1_000)} km`;
 }
+
+const exact = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
+
+/** A setback as it was given, not rounded to whole metres: "6 m", "13.5 m". */
+export const formatSetback = (metres: number): string =>
+  `${exact.format(metres)} m`;

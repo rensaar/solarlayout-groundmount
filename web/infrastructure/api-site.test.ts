@@ -195,7 +195,7 @@ describe("apiSite", () => {
       }),
     });
 
-    await expect(site.describe(draft, 3, "Tree")).resolves.toEqual({
+    await expect(site.describe(draft, 3, { name: "Tree" })).resolves.toEqual({
       ok: false,
       reason: "refused",
       problem: "not-positive",

@@ -92,6 +92,8 @@ data class DraftShape(
     val redrawn: Shape? = null,
     /** Its name in the file, which it takes again when it is new after all (A114). */
     val nameInFile: String? = null,
+    /** The setback that the user gave it as a plot or an obstacle. Without one, the default applies (Q103). */
+    val ownSetback: Length? = null,
 ) {
     /** The shape as it is drawn now, without a repair. */
     val drawn: Shape get() = redrawn ?: uploaded
@@ -177,10 +179,17 @@ data class DraftShape(
 
     /**
      * The shape marked as [mark]. A line is checked as a boundary when it
-     * becomes a plot, and otherwise stays as uploaded.
+     * becomes a plot, and otherwise stays as uploaded. The setback of a plot
+     * is none for an obstacle, nor the other way round.
      */
     internal fun markedAs(mark: Mark): DraftShape {
-        val marked = copy(mark = mark)
+        val isOther =
+            when (mark) {
+                Mark.PLOT -> this.mark != Mark.PLOT && type != null
+                Mark.OBSTACLE -> this.mark == Mark.PLOT
+                Mark.LEFT_OUT -> false
+            }
+        val marked = copy(mark = mark, ownSetback = ownSetback.takeUnless { isOther })
         return when {
             drawn !is LineShape || mark == this.mark -> marked
             mark == Mark.PLOT -> marked.checked(check())
@@ -281,6 +290,39 @@ data class DraftShape(
     }
 }
 
+/** Whether it has a setback: it is a plot, or an obstacle with a type. */
+internal val DraftShape.hasSetback get() = mark == Mark.PLOT || (mark == Mark.OBSTACLE && type != null)
+
+/** What the user says of a shape: its name, the facts of an obstacle, and a setback of its own when they give 1. */
+data class ShapeDescription(
+    val name: String,
+    val obstacle: ObstacleDescription? = null,
+    val setback: GivenSetback? = null,
+)
+
+/**
+ * The shape as the user described it in the [description]. Another type, voltage or current takes
+ * away its own setback, by the [rules] (Q106, A125). A setback given with them
+ * applies after that.
+ */
+internal fun DraftShape.described(
+    description: ShapeDescription,
+    rules: SetbackRules,
+): DraftShape {
+    val described = described(description.name, description.obstacle)
+    val kept = if (rules.isSameFor(type, described.type)) described else described.copy(ownSetback = null)
+    return description.setback?.let(kept::given) ?: kept
+}
+
+/** The shape with this [setback] of its own (A124). Only a plot or an obstacle with a type takes one. */
+private fun DraftShape.given(setback: GivenSetback): DraftShape {
+    if (setback.distance != null && !hasSetback) {
+        Violations().apply { add("setback", ViolationCode.INVALID) }.throwIfAny()
+    }
+    refuseBelowLowest(setback.distance, "setback.distance")
+    return copy(ownSetback = setback.distance)
+}
+
 /** Why it may not be marked as [mark] and, for an obstacle, be of this [kind], or null when it may (A71, A102). */
 internal fun DraftShape.cannotBe(
     mark: Mark,
@@ -292,10 +334,10 @@ fun DraftShape.withFacts(facts: DraftFacts) =
 
 /**
  * The shape as an obstacle of this [kind], or as it is without 1. A new type
- * starts with its own facts (A99).
+ * starts with its own facts and the default setback (A99, A125).
  */
 internal fun DraftShape.ofKind(kind: ObstacleKind?): DraftShape =
-    if (kind == null || kind == type?.kind) this else withFacts(kind.startsAs(drawn.form))
+    if (kind == null || kind == type?.kind) this else withFacts(kind.startsAs(drawn.form)).copy(ownSetback = null)
 
 /** The obstacle drawn again as [shape]. The facts that it no longer takes are cleared, and new ones start (A99). */
 internal fun DraftShape.redrawnAs(shape: Shape): DraftShape {

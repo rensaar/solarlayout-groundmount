@@ -56,9 +56,22 @@ internal class Land(
         return enclosed.area <= JOIN * enclosed.exteriorRing.length / 2
     }
 
-    /** The land at least [distance] inside the outer edge and the holes. It is never land between plots. */
-    fun insideSetback(distance: Length): Geometry =
-        OverlayNGRobust.overlay(joined.grown(-distance.metres), together, OverlayNG.INTERSECTION)
+    /**
+     * The land outside the setback of each plot, which are the [distances] in
+     * the order of the plots. A setback is kept from the plot's part of the
+     * outer edge and from its holes, whoever's land lies there (A129, A132).
+     * It is never land between plots.
+     *
+     * The least setback applies to the whole edge, so it is cut in 1 step. Only
+     * a plot with a larger one is cut again ([OuterEdge]).
+     */
+    fun insideSetbacks(distances: List<Length>): Geometry {
+        val least = distances.min()
+        val larger = plots.zip(distances).filter { (_, distance) -> distance > least }
+        val inside = joined.grown(-least.metres)
+        val left = if (larger.isEmpty()) inside else inside.without(OuterEdge(joined, together).setbacksOf(larger))
+        return areas(left, together, OverlayNG.INTERSECTION)
+    }
 
     /**
      * The plots with the gaps of up to 1 m between them filled: its outline
@@ -75,15 +88,22 @@ internal class Land(
 
     private fun isBetweenPlots(gap: Polygon) = plots.count { it.isWithinDistance(gap, TOUCH) } > 1
 
-    private companion object {
+    internal companion object {
         /** Plots up to this far apart count as joined, in metres. */
-        const val JOIN = 1.0
+        private const val JOIN = 1.0
 
         /** Edges this close touch, in metres: far above rounding, far below the land data. */
         const val TOUCH = 0.001
 
+        /**
+         * How far from the edge of its plot [joined] can lie, in metres. Widening
+         * and narrowing each leave out a nearly straight corner, which JTS lets
+         * be a hundredth of the distance. That makes 1 cm, and [TOUCH] on top.
+         */
+        const val MOVED = JOIN * BufferParameters.DEFAULT_SIMPLIFY_FACTOR + TOUCH
+
         /** How much wider a slot is cut to measure the edge, in metres: above rounding, and too little to change it. */
-        const val OVERLAP = 0.00001
+        private const val OVERLAP = 0.00001
 
         /** Corners stay sharp, so that widening and narrowing again gives the same outline. */
         val MITRED =
@@ -99,10 +119,27 @@ internal class Land(
 internal fun union(polygons: Collection<Geometry>): Geometry = OverlayNGRobust.union(polygons, LocalPlane.GEOMETRY)
 
 /** What is left of this shape outside [other]. */
-internal fun Geometry.without(other: Geometry): Geometry = OverlayNGRobust.overlay(this, other, OverlayNG.DIFFERENCE)
+internal fun Geometry.without(other: Geometry): Geometry = areas(this, other, OverlayNG.DIFFERENCE)
 
-/** Round corners, drawn finely enough to be within 2 mm of a true arc at 5 m. */
-private val ROUND = BufferParameters(ARC_SEGMENTS)
+/**
+ * What 2 areas make. JTS adds a line where they only touch, or are too thin to
+ * be an area. It is no land, and JTS refuses such a mix in the next step.
+ */
+private fun areas(
+    one: Geometry,
+    other: Geometry,
+    operation: Int,
+): Geometry {
+    val made = OverlayNGRobust.overlay(one, other, operation)
+    return LocalPlane.GEOMETRY.createMultiPolygon(polygonsIn(made).toTypedArray())
+}
+
+/**
+ * Round corners, drawn finely enough to be within 2 mm of a true arc at 5 m. The
+ * shape is not simplified first: JTS would do so by a hundredth of the distance,
+ * and then widens a line that ends in a small hook on 1 side only.
+ */
+private val ROUND = BufferParameters(ARC_SEGMENTS).apply { simplifyFactor = 0.0 }
 private const val ARC_SEGMENTS = 32
 
 /** This shape widened by [metres] on each side, or narrowed when negative. */
