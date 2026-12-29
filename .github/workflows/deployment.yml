@@ -101,6 +101,8 @@ jobs:
       APP_URL: https://groundmount.${{ inputs.environment != 'Production' && 'staging.' || '' }}solarlayout.app
       API_URL: https://groundmount-api${{ inputs.environment != 'Production' && '-staging' || '' }}.solarlayout.app
       VERCEL_CLI: vercel@69.10.0
+      # 1 Vercel project: staging is a custom environment in it.
+      VERCEL_ENVIRONMENT: ${{ inputs.environment == 'Production' && 'production' || 'staging' }}
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
     steps:
@@ -124,16 +126,16 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          npx --yes "$VERCEL_CLI" pull --yes --environment=production --token "$VERCEL_TOKEN"
-          settings=$(npx --yes "$VERCEL_CLI" env ls production --token "$VERCEL_TOKEN" 2>&1)
+          npx --yes "$VERCEL_CLI" pull --yes --environment "$VERCEL_ENVIRONMENT" --token "$VERCEL_TOKEN"
+          settings=$(npx --yes "$VERCEL_CLI" env ls --environment "$VERCEL_ENVIRONMENT" --token "$VERCEL_TOKEN" 2>&1)
           for name in API_BASE_URL NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY CLERK_SECRET_KEY NEXT_PUBLIC_ESRI_API_KEY; do
             if ! grep -qw "$name" <<< "$settings"; then
-              echo "::error::$name is not set in the Vercel project."
+              echo "::error::$name is not set for $VERCEL_ENVIRONMENT in the Vercel project."
               exit 1
             fi
           done
       - name: Build the web app
-        run: npx --yes "$VERCEL_CLI" build --target=production
+        run: npx --yes "$VERCEL_CLI" build --environment "$VERCEL_ENVIRONMENT"
 
       - name: Sign in to AWS
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
@@ -240,8 +242,16 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          url=$(npx --yes "$VERCEL_CLI" deploy --prebuilt --target=production --token "$VERCEL_TOKEN")
+          url=$(npx --yes "$VERCEL_CLI" deploy --prebuilt --environment "$VERCEL_ENVIRONMENT" --token "$VERCEL_TOKEN")
           echo "url=$url" >> "$GITHUB_OUTPUT"
+          # Without this, an old version at the address would pass the last check.
+          for _ in $(seq 1 6); do
+            addresses=$(npx --yes "$VERCEL_CLI" inspect "$url" --json --token "$VERCEL_TOKEN" | jq -r '.aliases[]?' || true)
+            if grep -qxF "${APP_URL#https://}" <<< "$addresses"; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::$url did not get the address $APP_URL. It has: ${addresses:-none}."
+          exit 1
 
       - name: Check that both answer
         run: scripts/check-deployment.sh "$APP_URL" "$API_URL" "$GITHUB_SHA"

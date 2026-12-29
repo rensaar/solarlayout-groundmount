@@ -548,8 +548,8 @@ workflow** on `main`, with the environment `Staging` or `Production`.
 
 Its summary names the commit. A failure in steps 1 or 2 changes nothing that
 runs. When the migration fails, the old API and web app keep running. When the
-last check fails, the new version is already live: deploy a commit that works,
-or in Vercel choose **Instant Rollback** for the web app.
+last check fails, the new version is already live: deploy a commit that works.
+For Production's web app, Vercel also has **Instant Rollback**.
 
 **Production** takes the image that ran on staging, and does not build it.
 After a deployment to staging that passes, the image gets the tag
@@ -558,17 +558,18 @@ So when `main` has moved on, deploy to `Staging` again first.
 
 ### What a deployment needs
 
-A person sets these once for each environment.
+A person sets these once. Both environments use 1 Vercel project: Staging is
+its custom environment `staging`, and Production its own `Production`.
 
-| Where                                        | What                                                                                                                             |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| GitHub, Settings, Environments               | `Staging` and `Production`, with deployment from `main` only                                                                     |
-| The GitHub environment, variables            | `AWS_ACCOUNT_ID`, `API_COUNT` (how many API tasks run), `VERCEL_ORG_ID` (the team's ID), `VERCEL_PROJECT_ID`                     |
-| The GitHub environment, secrets              | `VERCEL_TOKEN`, and `NPM_TOKEN` with `read:packages` only                                                                        |
-| Vercel                                       | 1 project for each environment, with the root directory `web` and Node.js 26. [`web/vercel.json`](web/vercel.json) sets the rest |
-| The Vercel project, variables for Production | `API_BASE_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_ESRI_API_KEY`                              |
-| The Vercel project, domains                  | The web app's address ([ADR 056](docs/adr/056-1-aws-account-1-database-server-web-on-vercel.md))                                 |
-| AWS                                          | What the scripts in `infra/aws/` make                                                                                            |
+| Where                              | What                                                                                                                                                                                    |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub, Settings, Environments     | `Staging` and `Production`, with deployment from `main` only                                                                                                                            |
+| Each GitHub environment, variables | `AWS_ACCOUNT_ID`, `API_COUNT` (how many API tasks run), `VERCEL_ORG_ID` (the team's ID), `VERCEL_PROJECT_ID`. The 2 for Vercel are the same in both                                     |
+| Each GitHub environment, secrets   | `VERCEL_TOKEN`, and `NPM_TOKEN` with `read:packages` only                                                                                                                               |
+| Vercel                             | The project `solarlayout-groundmount`, with the root directory `web` and Node.js 26. [`web/vercel.json`](web/vercel.json) sets the rest                                                 |
+| Each Vercel environment, variables | `API_BASE_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_ESRI_API_KEY`, each with its own value                                                            |
+| Each Vercel environment, domain    | The web app's address for it ([ADR 056](docs/adr/056-1-aws-account-1-database-server-web-on-vercel.md)). A deployment gets the address of its environment only, and the job checks that |
+| AWS                                | What the scripts in `infra/aws/` make                                                                                                                                                   |
 
 The job signs in to AWS through GitHub's identity provider, so no AWS key is
 stored. It takes the newest definition of each task on AWS and changes only the
