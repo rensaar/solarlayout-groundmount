@@ -41,6 +41,8 @@ export interface EditSiteWords {
     removed: string;
     /** For an obstacle that has no size: "10 m high". */
     height: string;
+    /** In place of a height that nobody gave. */
+    heightNotGiven: string;
     /** The button's name beside an obstacle: "Remove Pond". */
     removeOne: string;
     bringBack: string;

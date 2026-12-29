@@ -13,6 +13,7 @@ const record: SiteRecordWords["site"]["record"] = {
   type: "type",
   length: "length",
   height: "height",
+  heightNotGiven: "nobody said",
   canopyWidth: "canopy width",
   width: "width",
   voltage: "voltage",
@@ -20,6 +21,7 @@ const record: SiteRecordWords["site"]["record"] = {
   assumed: "taken as {value}",
   setback: "setback",
   setbackOfSite: "elsewhere {value}",
+  eachSide: { line: "both sides", width: "both edges" },
   current: "current",
 };
 const words: SiteRecordWords = {
@@ -55,7 +57,10 @@ const obstacle = (more: Partial<SiteShape>): SiteShape => ({
 });
 const facts = (shape: SiteShape) =>
   Object.fromEntries(
-    recordOf(shape, words).map(({ term, values }) => [term, values]),
+    recordOf(shape, words).map(({ term, values, note }) => [
+      term,
+      note === undefined ? values : [...values, note],
+    ]),
   );
 
 describe("the record of an obstacle", () => {
@@ -81,6 +86,24 @@ describe("the record of an obstacle", () => {
     expect(facts(line)).toMatchObject({
       [record.voltage]: ["taken as 132 kV"],
     });
+  });
+
+  it("says that a height was not given only when the API says so", () => {
+    const building = (heightGiven: boolean) =>
+      facts(obstacle({ height: 0, heightGiven }))[record.height];
+
+    expect(building(false)).toEqual(["0 m", record.heightNotGiven]);
+    expect(building(true)).toEqual(["0 m"]);
+  });
+
+  it("says that the setback of a line is on both sides", () => {
+    const setback = { distance: 5, from: "default", withoutOwn: 5 } as const;
+
+    expect(facts(obstacle({ setback, length: 90 }))[record.setback]).toEqual([
+      "5 m",
+      record.eachSide.line,
+    ]);
+    expect(facts(obstacle({ setback }))[record.setback]).toEqual(["5 m"]);
   });
 
   it("has only the facts and the size it was given", () => {

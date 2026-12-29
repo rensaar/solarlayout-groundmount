@@ -133,6 +133,7 @@ export const PUMP_HOUSE: SiteShape = {
   factsTaken: FACTS,
   obstacleType: "building",
   height: 0,
+  heightGiven: false,
   geometry: area([
     [185, 85],
     [243, 85],

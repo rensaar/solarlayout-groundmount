@@ -108,6 +108,7 @@ private fun Obstacle.toResponse(read: GetSiteRevision.Result) =
         name = name,
         type = facts.type.toResponse(),
         height = facts.height?.let { ObstacleHeight(it.metres, ObstacleHeight.Unit.M) },
+        heightGiven = facts.isHeightGiven,
         voltageToCheck = read.voltagesToCheck[id]?.toResponse(),
         assumedVoltage =
             read.setbacks.lines

@@ -199,6 +199,7 @@ export function siteShapes(
     area: obstacle.area?.value,
     length: obstacle.length?.value,
     ...obstacleFacts(obstacle),
+    heightGiven: obstacle.heightGiven,
     voltageToCheck: obstacle.voltageToCheck,
     assumedVoltage:
       obstacle.assumedVoltage && kilovolts(obstacle.assumedVoltage),

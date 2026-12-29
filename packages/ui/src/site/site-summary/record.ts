@@ -1,5 +1,6 @@
 import { formatCount } from "../../lib/count";
 import { fill } from "../../lib/words";
+import { sidesOf } from "../shape-details/obstacle-facts";
 import type { SiteShape } from "../site-map";
 import { formatArea, formatLength, formatSetback } from "../size";
 import type { SiteRecordWords } from "./words";
@@ -9,6 +10,8 @@ export interface Fact {
   term: string;
   values: readonly string[];
   numeric?: boolean;
+  /** What the value leaves open, below it. */
+  note?: string;
 }
 
 const metres = (n: number | undefined) =>
@@ -27,8 +30,10 @@ export function recordOf(shape: SiteShape, words: SiteRecordWords): Fact[] {
     values: shape.area === undefined ? [] : [formatArea(shape.area)],
     numeric: true,
   };
-  // A plot that differs from the site says what the site has.
+  // A plot that differs from the site says what the site has, and an obstacle
+  // drawn as a line that its setback is on both sides.
   const { setback } = shape;
+  const sides = sidesOf(shape);
   const kept = {
     term: record.setback,
     values: setback
@@ -43,6 +48,7 @@ export function recordOf(shape: SiteShape, words: SiteRecordWords): Fact[] {
             : []),
         ]
       : [],
+    note: sides && record.eachSide[sides],
     numeric: true,
   };
   const facts: Fact[] =
@@ -83,7 +89,13 @@ export function recordOf(shape: SiteShape, words: SiteRecordWords): Fact[] {
             numeric: true,
           },
           kept,
-          { term: record.height, values: metres(shape.height), numeric: true },
+          {
+            term: record.height,
+            values: metres(shape.height),
+            note:
+              shape.heightGiven === false ? record.heightNotGiven : undefined,
+            numeric: true,
+          },
           {
             term: record.canopyWidth,
             values: metres(shape.canopyWidth),

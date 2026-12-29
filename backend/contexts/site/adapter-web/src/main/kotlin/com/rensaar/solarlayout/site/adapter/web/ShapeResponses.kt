@@ -75,6 +75,7 @@ internal fun DraftShape.toResponse(facts: ShapeFacts) =
             measuredPerimeter?.let { DraftShapeMeasuredPerimeter(it.metres, DraftShapeMeasuredPerimeter.Unit.M) },
         measuredLength = measuredLength?.let { DraftShapeMeasuredLength(it.metres, DraftShapeMeasuredLength.Unit.M) },
         obstacle = if (place in facts.origins) obstacleFacts() else null,
+        heightGiven = isHeightGiven.takeIf { place in facts.origins },
         match = match?.toResponse(facts.overlaps[place], facts.distances[place]),
     )
 

@@ -15,7 +15,7 @@ export const rowOf = (id: string) => `[data-row="${CSS.escape(id)}"]`;
 export interface SiteItemWords {
   edit: Pick<
     EditSiteWords["edit"],
-    "bringBack" | "bringBackOne" | "removeOne" | "height"
+    "bringBack" | "bringBackOne" | "removeOne" | "height" | "heightNotGiven"
   >;
   shape: Pick<EditSiteWords["shape"], "type">;
 }
@@ -25,7 +25,9 @@ const sizeOf = (shape: SiteShape, { edit }: SiteItemWords) =>
   sizeGiven(shape) ??
   (shape.height === undefined
     ? undefined
-    : fill(edit.height, { value: String(shape.height) }));
+    : shape.heightGiven === false
+      ? edit.heightNotGiven
+      : fill(edit.height, { value: String(shape.height) }));
 
 /** What a row says at its end: "Water body · 0.4 ha". */
 export const typeAndSize = (
