@@ -146,7 +146,7 @@ const MATCH = {
 };
 
 /** Everything is closed, so the person sees the counts first. */
-export const Card = meta.story({ tags: ["in-dark", "!test"] });
+export const Card = meta.story({ tags: ["!test"] });
 
 /** A corrected plot says both areas, and which shape it is matched with. */
 export const Matched = meta.story({

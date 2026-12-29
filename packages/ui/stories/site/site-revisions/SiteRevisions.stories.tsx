@@ -54,7 +54,6 @@ const meta = preview.meta({
 
 /** The newest is first and current. Only a revision that came from a file offers one. */
 export const Revisions = meta.story({
-  tags: ["in-dark"],
   play: async ({ args, canvasElement }) => {
     const c = within(canvasElement);
     const rows = c.getAllByRole("listitem");

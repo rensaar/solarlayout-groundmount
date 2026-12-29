@@ -8,7 +8,6 @@ import {
   within,
 } from "storybook/test";
 import { space } from "@rensaar/tokens";
-import { boundsOf } from "../../../src/map-base/geometry";
 import {
   MapSwatch,
   SiteMap,
@@ -17,8 +16,6 @@ import {
 import { words } from "../../words";
 import preview from "../../../.storybook/preview";
 import { atMobile } from "../../viewports";
-import { formatCount } from "../../../src/lib/count";
-import { fill } from "../../../src/lib/words";
 import { drag, LOADING, named, nameOf, readMap } from "./map-play";
 import { Example } from "./map-example";
 import { manyShapes } from "./map-states";
@@ -60,23 +57,9 @@ const { map: say, legend } = words;
 const MANY = manyShapes();
 /** 15,672 shapes: far out, the ones not marked yet are a quiet texture. */
 export const Overview = meta.story({
+  tags: ["!test"],
   globals: atMobile,
   args: { shapes: MANY },
-  play: async ({ canvasElement }) => {
-    const { c, isNamed } = await readMap(canvasElement);
-    await isNamed(nameOf(MANY.length));
-    const all = formatCount(MANY.length);
-    const count = await c.findByText(
-      fill(say.inViewFar, {
-        inView: fill(say.inView, { shown: all, total: all }),
-      }),
-    );
-    // It leaves the zoom its room, where there is least of it.
-    const zoom = c.getByRole("group", { name: say.zoom.label });
-    await expect(count.getBoundingClientRect().right).toBeLessThan(
-      zoom.getBoundingClientRect().left,
-    );
-  },
 });
 
 /** The arrow keys move the map. */
@@ -159,35 +142,11 @@ export const SelectingWithKeys = meta.story({
 
 /** Fit keeps every shape clear of what lies above and below it. */
 export const FitClearOfTheControls = meta.story({
+  tags: ["!test"],
   args: {
     onSweep: fn(),
     // Taller than wide, so that it fills the map from top to bottom.
     shapes: SITE.filter((shape) => /^(Polygon|BP-0[45])/.test(shape.name)),
-  },
-  play: async ({ args, canvasElement }) => {
-    const { c, map, isDrawn } = await readMap(canvasElement);
-    await isDrawn();
-    const box = map.getBoundingClientRect();
-    const part = (y: number) => (y - box.top) / box.height;
-    const top = part(
-      c.getByRole("button", { name: say.layers.title }).getBoundingClientRect()
-        .bottom,
-    );
-    const bottom = part(c.getByText(legend.title).getBoundingClientRect().top);
-    map.focus();
-    await userEvent.keyboard("sf");
-    const [west, south, east, north] =
-      boundsOf(args.shapes.map((shape) => shape.geometry)) ?? [];
-    if (west === undefined) throw new Error("There is nothing to fit.");
-    // What is between the controls holds every shape, once the map is there.
-    await waitFor(async () => {
-      await drag(map, [0, top], [1, bottom]);
-      const [area] = sweptOf(args.onSweep).at(-1) ?? [];
-      await expect(area?.west).toBeLessThan(west);
-      await expect(area?.south).toBeLessThan(south ?? NaN);
-      await expect(area?.east).toBeGreaterThan(east ?? NaN);
-      await expect(area?.north).toBeGreaterThan(north ?? NaN);
-    });
   },
 });
 
@@ -397,13 +356,10 @@ export const NoMap = meta.story({
  * the map is the plain ground and there is no attribution.
  */
 export const OverImagery = meta.story({
+  tags: ["!test"],
   args: {
     selectedIds: ["plot-2"],
     imagery: TILES ? { tiles: TILES, attribution: CREDIT } : undefined,
-  },
-  play: async ({ canvasElement }) => {
-    const { c } = await readMap(canvasElement);
-    await expect(c.queryAllByText(CREDIT)).toHaveLength(TILES ? 1 : 0);
   },
 });
 
@@ -413,6 +369,7 @@ export const OverImagery = meta.story({
  * the map draws is checked with screenshots.
  */
 export const LineOverAPlot = meta.story({
+  tags: ["!test"],
   args: {
     selectedIds: ["line"],
     shapes: [

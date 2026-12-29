@@ -29,8 +29,8 @@ Give it a folder under its context, such as `packages/ui/src/site/site-map/`, wi
 
 Write a story for each state in `packages/ui/stories/`, with made-up data and the words from the catalog (`stories/words.ts`).
 
-- Each story runs as a test: it draws without an error and axe passes. Add a `play` function only for a behaviour that can break.
-- Tag a story that is only for looking at with `!test`, and the 1 that shows the most of a component with `in-dark`, which runs it in the dark theme too.
+- A story runs as a test, with axe, when its `play` function checks a behaviour that can break, or when it shows a whole screen. Tag any other story `!test`: it stays in Storybook.
+- `in-dark` runs a story in the dark theme too. 4 stories have it, and together they show most colours. Add it only for colours that none of them shows.
 - Test a calculation in a `*.test.ts` file beside the code.
 - Find text by its catalog key, never by its sentence. See each test fail once.
 

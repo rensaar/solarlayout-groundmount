@@ -38,9 +38,11 @@ package from source: nothing is built or published.
 
 - Each state has a story in `stories/`, with made-up data and the catalog's
   words (`stories/words.ts`). Never use a customer's file or name.
-- Each story runs as a test with axe, in light. Tag a show-only story `!test`,
-  and the 1 that shows the most of a component `in-dark`. Add no copy of a
-  story for another width or theme.
+- A story runs as a test, with axe, when it checks a behaviour in its `play`,
+  or shows a whole screen. Tag any other story `!test`: it stays in Storybook.
+  4 stories also run in dark (`in-dark`): the map, Edit site, the import and
+  the site's summary. Add a fifth only for colours that none of them shows. Add
+  no copy of a story for another width or theme.
 - Test each behaviour once, where it can be seen: a calculation in a
   `*.test.ts` file beside the code, an interaction in a story's `play`. Never
   check a class name or pin a sentence. See a new test fail before you trust

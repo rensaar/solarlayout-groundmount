@@ -65,7 +65,6 @@ const meta = preview.meta({
 
 /** A change of type clears what no longer applies, says so, and can be undone. */
 export const ChangingTheType = meta.story({
-  tags: ["in-dark"],
   args: {
     shapes: [
       { ...POWER_LINE, voltage: 132, current: "DC", voltageToCheck: undefined },

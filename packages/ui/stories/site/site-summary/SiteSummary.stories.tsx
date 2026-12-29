@@ -86,7 +86,7 @@ export const Site = meta.story({
 
 /** A plot's record takes the lists' place, with its holes and its overlaps. */
 export const PlotSelected = meta.story({
-  tags: ["in-dark"],
+  tags: ["!test", "in-dark"],
   args: { selectedIds: [PLOT_2.id] },
 });
 

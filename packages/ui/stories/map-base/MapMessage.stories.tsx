@@ -35,7 +35,7 @@ const meta = preview.meta({
   render: (args) => <Example {...args} />,
 });
 
-export const NextStep = meta.story({ tags: ["in-dark"] });
+export const NextStep = meta.story({ tags: ["!test"] });
 
 /** With the cross on a phone it is where thumbs are, and the button that places keeps its spot. */
 export const OnAPhone = meta.story({
@@ -56,7 +56,6 @@ export const OnAPhone = meta.story({
 
 /** The drawing cannot be finished, only put right. */
 export const Problem = meta.story({
-  tags: ["in-dark"],
   args: {
     text: area.crossesItself,
     problem: true,
@@ -73,6 +72,7 @@ export const Problem = meta.story({
 
 /** Nothing is in progress, so it can be closed. */
 export const Done = meta.story({
+  tags: ["!test"],
   args: {
     text: fill(draw.added, { name: "Tree 1" }),
     actions: [
