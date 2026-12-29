@@ -99,7 +99,7 @@ settings.
 | `make dev`                     | Starts the database and waits until it is healthy, then runs the backend and the web app side by side                                                                                                         | Daily work                              |
 | `make verify`                  | Prettier, the [guardrails](#guardrails), backend `check` (ktlint, detekt, tests), the API client, the product components (lint, types, unit and story tests), web lint, types, unit tests, Playwright and axe | Before a merge ([When](#git-hooks))     |
 | `make test`                    | Backend tests, and the unit tests of the product components and the web app, without a browser                                                                                                                | While working on logic                  |
-| `make image`                   | Builds the backend's container image ([Container image](#container-image))                                                                                                                                    | To try the image, or before changing it |
+| `make image`                   | `make jar`, then `make container`: the backend's container image ([Container image](#container-image))                                                                                                        | To try the image, or before changing it |
 | `make storybook`               | The product components on <http://localhost:6007>, with made-up data ([Product components](#product-components))                                                                                              | While building or reviewing a component |
 | `make db-reset`                | Deletes the local database volume and starts an empty database                                                                                                                                                | To start again from nothing             |
 | `make dev-agent`               | `make dev` on the agent profile's ports and database ([Local profiles](#local-profiles))                                                                                                                      | For Claude Code only                    |
@@ -550,12 +550,13 @@ workflow**, with the environment and the branch: any branch for `Staging`, and
 [`deployment.yml`](.github/workflows/deployment.yml) then, in this order:
 
 1. checks that its settings exist and that the branch has no migration that
-   `main` does not have, and runs `make verify`;
-2. builds the web app, then builds, scans and stores the image;
-3. migrates the database, then deploys the API and the web app;
-4. checks that both answer, with `scripts/check-deployment.sh`.
+   `main` does not have, and asks AWS whether this commit has an image;
+2. runs `make verify`, and builds the jar when there is no image;
+3. builds the web app, then builds, scans and stores the image;
+4. migrates the database, then deploys the API and the web app;
+5. checks that both answer, with `scripts/check-deployment.sh`.
 
-Its summary names the branch and the commit. A failure in steps 1 or 2 changes nothing that
+Its summary names the branch and the commit. A failure in steps 1 to 3 changes nothing that
 runs. When the migration fails, the old API and web app keep running. When the
 last check fails, the new version is already live: deploy a commit that works.
 For Production's web app, Vercel also has **Instant Rollback**.
@@ -564,6 +565,13 @@ For Production's web app, Vercel also has **Instant Rollback**.
 After a deployment to staging that passes, the image gets the tag
 `staging-<commit>`. The job stops when the commit to deploy has no such image.
 So when `main` has moved on, deploy to `Staging` again first.
+
+**The same files are not checked twice**
+([ADR 061](docs/adr/061-the-deployment-job-does-not-repeat-work.md)). When
+`make verify` has passed on GitHub for exactly these files, with the same
+versions of Java, Node.js and GitHub's machine, the job skips it. The summary
+then links to the run that passed. To run each check again and use no cache,
+tick **Use no cache, and run each check again** when you start the job.
 
 **A branch with a new migration** does not go to staging: merge the migration
 into `main` first. A branch that is older than ADR 059 has the older job, which
