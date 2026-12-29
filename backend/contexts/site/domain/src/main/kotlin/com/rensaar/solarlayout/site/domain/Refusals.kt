@@ -6,7 +6,15 @@ data class Problem(
     val place: Int? = null,
 )
 
-enum class ProblemKind { OPEN_DEFECT, NO_TYPE, NO_PLOT, OUT_OF_DATE }
+enum class ProblemKind {
+    OPEN_DEFECT,
+
+    /** The plot shares land with another one, which the user has to solve (Q112). */
+    PLOTS_OVERLAP,
+    NO_TYPE,
+    NO_PLOT,
+    OUT_OF_DATE,
+}
 
 /** A draft that is not ready, with each [problems] at once. */
 class ConfirmationRefused(
@@ -55,6 +63,12 @@ enum class Refusal {
 
     /** A shape drawn by hand is not valid (A87). */
     SHAPE_NOT_USABLE,
+
+    /** The 2 shapes are not plots that overlap. */
+    PLOTS_DO_NOT_OVERLAP,
+
+    /** The other plot would fall into 2 pieces (A138). */
+    CANNOT_KEEP_SHARED_LAND,
 
     /** The user has made no change, or has undone each of them (Q78). */
     NOTHING_TO_UNDO,

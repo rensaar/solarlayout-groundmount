@@ -29,7 +29,7 @@ data class Piece(
 
 /** Each plot that the draft splits, with all its pieces. */
 fun SiteImport.splitPlots(current: SiteRevision): List<SplitPlot> {
-    val matched = shapes.mapNotNull { shape -> (shape.landId as? PlotId)?.let { it to shape } }.toMap()
+    val matched = shapes.mapNotNull { shape -> (shape.landId as? PlotId)?.let { it to shape.withSharedLand } }.toMap()
     if (matched.isEmpty()) return emptyList()
     return Matching(current)
         .pieces(matched, unmatchedAreas())

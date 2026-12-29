@@ -1,28 +1,62 @@
 package com.rensaar.solarlayout.site.domain
 
 import org.locationtech.jts.geom.Geometry
+import org.locationtech.jts.geom.Polygon
+import org.locationtech.jts.index.strtree.STRtree
 import org.locationtech.jts.operation.overlayng.OverlayNG
 import org.locationtech.jts.operation.overlayng.OverlayNGRobust
 
-/** Land that 2 plots of a draft share, by the [places] of their shapes. It is shown, and stops nothing. */
+/** What happened to the land that 2 plots of a draft share (Q112, Q113). */
+enum class OverlapState {
+    /** It stops the confirmation until the user joins the plots, says which one keeps the land, or leaves 1 out. */
+    TO_SOLVE,
+
+    /** The import gave a strip to 1 of the plots, or did again what the current revision has (A144). */
+    FIXED,
+
+    /** The user said which plot keeps the land. */
+    ANSWERED,
+}
+
+/**
+ * Land that 2 plots of a draft share, by the [places] of their shapes, the
+ * smaller first. The [land] has 1 area for each place where they overlap.
+ */
 data class Overlap(
     val places: List<Int>,
+    val state: OverlapState,
+    val land: List<AreaShape>,
     val area: Area,
+    /** The plot that keeps the land; null while it is to be solved. */
+    val keptBy: Int?,
+    /** Those of the 2 that can keep it, because the other one then stays in 1 piece or has no land left (A138). */
+    val canKeep: List<Int>,
 )
 
-/** Each pair of plots in the draft that share land. */
-fun SiteImport.overlaps(): List<Overlap> {
-    val plots =
-        shapes.filter { it.mark == Mark.PLOT }.mapNotNull { draft ->
-            draft.plotShape?.let { draft.place to it }
-        }
-    if (plots.size < 2) return emptyList()
-    val plane = LocalPlane.centredOn(plots.map { (_, shape) -> shape })
-    val drawn = plots.map { (place, shape) -> place to plane.polygonOf(shape) }
-    return drawn.flatMapIndexed { i, (place, plot) ->
-        drawn.drop(i + 1).mapNotNull { (other, otherPlot) ->
-            sharedLand(plot, otherPlot)?.let { Overlap(listOf(place, other), it) }
-        }
+/** The user's answer for 2 plots: the 1 at place [keeper] keeps the land that it shares with the [other]. */
+data class SharedLandAnswer(
+    val keeper: Int,
+    val other: Int,
+) {
+    internal val places get() = setOf(keeper, other)
+}
+
+/**
+ * The pairs of these areas whose extents share more than an error of drawing,
+ * by their index, in order. An index finds them, so it grows as n log n with
+ * the areas and with the pairs that lie near each other.
+ */
+internal fun List<Polygon>.pairsNearby(): List<Pair<Int, Int>> {
+    val index = STRtree()
+    forEachIndexed { i, polygon -> index.insert(polygon.envelopeInternal, i) }
+    return flatMapIndexed { i, polygon ->
+        val extent = polygon.envelopeInternal
+        index
+            .query(extent)
+            .map { it as Int }
+            .filter { it > i && extent.intersection(this[it].envelopeInternal).area > DRAWING_ERROR }
+            .sorted()
+            .map { i to it }
     }
 }
 
@@ -53,4 +87,4 @@ private fun intersectionOf(
 }
 
 /** In square metres. */
-private const val DRAWING_ERROR = 1.0
+internal const val DRAWING_ERROR = 1.0

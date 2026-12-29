@@ -515,13 +515,14 @@ class ImportAgainTest {
         for (file in listOf("Solapur.kmz", "Budharmora.kmz", "KORETI.kml", "Salgar.kmz")) {
             val shapes = SampleFiles.areas(file).toTypedArray()
             val everything = Selection.Places(shapes.indices.map { it + 1 }.toSet())
-            val land = draft(*shapes).mark(everything, Mark.PLOT, names, now).confirm(null, now).land
-            val current = Drawn.newSite(land).revision
+            val marked = draft(*shapes).mark(everything, Mark.PLOT, names, now)
+            // A site from before plots had to be free of overlaps (A141): in 2 of the files, areas lie inside others.
+            val current = Drawn.newSite(Drawn.land(*marked.shapes.mapNotNull { it.plotShape }.toTypedArray())).revision
 
             val again = draft(*shapes, current = current)
 
             again.leftOut.shouldBeEmpty()
-            again.changesAgainst(current).map { it.kind }.toSet() shouldContainExactly setOf(UNCHANGED)
+            again.changesAgainst(current).map { it.kind }.toSet() shouldBe setOf(UNCHANGED)
         }
     }
 

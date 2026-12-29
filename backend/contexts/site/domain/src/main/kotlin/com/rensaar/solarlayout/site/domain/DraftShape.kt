@@ -94,6 +94,8 @@ data class DraftShape(
     val nameInFile: String? = null,
     /** The setback that the user gave it as a plot or an obstacle. Without one, the default applies (Q103). */
     val ownSetback: Length? = null,
+    /** What a plot has left when it lost land to a plot that it overlaps. Only a [ReviewedImport] knows. */
+    val keptLand: AreaShape? = null,
 ) {
     /** The shape as it is drawn now, without a repair. */
     val drawn: Shape get() = redrawn ?: uploaded
@@ -118,8 +120,11 @@ data class DraftShape(
                 is PointShape -> null
             }
 
-    /** The area this shape stands for, when it can be a plot as it is: closed, and without an open defect. */
-    internal val plotShape: AreaShape? get() = (repaired ?: drawnArea)?.takeUnless { hasOpenDefect }
+    /**
+     * The area this shape stands for, when it can be a plot as it is: closed,
+     * and without an open defect. A plot stands for the land that it keeps.
+     */
+    internal val plotShape: AreaShape? get() = keptLand ?: (repaired ?: drawnArea)?.takeUnless { hasOpenDefect }
 
     /** The parts to choose from when the boundary crosses itself, largest first. */
     val parts: List<Part>
@@ -289,6 +294,9 @@ data class DraftShape(
         const val NAME_MAX = 120
     }
 }
+
+/** The shape as the file draws it, with the land that it shares with other plots. Matching compares this (A143). */
+internal val DraftShape.withSharedLand get() = if (keptLand == null) this else copy(keptLand = null)
 
 /** Whether it has a setback: it is a plot, or an obstacle with a type. */
 internal val DraftShape.hasSetback get() = mark == Mark.PLOT || (mark == Mark.OBSTACLE && type != null)

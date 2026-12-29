@@ -43,13 +43,19 @@ internal class Matching(
         )
     }
 
+    /** Whether the [draft] has its corners where the plot or obstacle with this [id] has them. */
+    fun isSameShape(
+        id: LandId,
+        draft: DraftShape,
+    ) = isIdentical(id, onPlane(draft))
+
     /** What is different about the plot or obstacle with this [id] when [draft] replaces it. */
     fun corrections(
         id: LandId,
         draft: DraftShape,
     ): Set<Correction> =
         setOfNotNull(
-            Correction.SHAPE.takeUnless { isIdentical(id, onPlane(draft)) },
+            Correction.SHAPE.takeUnless { isSameShape(id, draft) },
             Correction.NAME.takeIf { draft.name != current.nameOf(id) },
             Correction.FACTS.takeIf { id is ObstacleId && draft.facts != current.obstacle(id).facts },
             Correction.SETBACK.takeIf { draft.ownSetback != current.ownSetbackOf(id) },
@@ -102,21 +108,37 @@ internal class Matching(
         return matches
     }
 
-    /** The match of each candidate that is identical to 1 of the [lands], by its place. It joins the [plots] (A120). */
+    /**
+     * The match of each candidate that is identical to 1 of the [lands], by its
+     * place. It joins the [plots] (A120). A plot that lost land to another one
+     * is identical with that land ([LandBefore]).
+     */
     private fun identical(
         lands: List<LandId>,
         candidates: Candidates,
         plots: TakenPlots,
     ): MutableMap<Int, Match> {
         val matches = mutableMapOf<Int, Match>()
-        for (id in lands) {
-            candidates
-                .near(id, SamePlaces.METRES)
-                .firstOrNull { it.place !in matches && it.mayBe(id.mark) && isIdentical(id, it) }
-                ?.let {
-                    matches[it.place] = Match(id)
-                    if (id is PlotId) plots.add(it)
-                }
+        val before = LandBefore(current, plane)
+
+        fun take(
+            ids: List<LandId>,
+            find: (LandId, List<Candidate>) -> Candidate?,
+        ) = ids.filter { id ->
+            val near = candidates.near(id, SamePlaces.METRES).filter { it.place !in matches && it.mayBe(id.mark) }
+            val same = find(id, near) ?: return@filter true
+            matches[same.place] = Match(id)
+            if (id is PlotId) plots.add(same)
+            false
+        }
+
+        val others = take(lands) { id, near -> near.firstOrNull { isIdentical(id, it) } }
+        // An outline around the plot and more land is larger than the plot itself.
+        take(others.filterIsInstance<PlotId>()) { id, near ->
+            near.filter { it.polygon?.let { drawn -> before.isPlot(id as PlotId, drawn) } == true }.minByOrNull {
+                it.polygon?.area
+                    ?: 0.0
+            }
         }
         return matches
     }

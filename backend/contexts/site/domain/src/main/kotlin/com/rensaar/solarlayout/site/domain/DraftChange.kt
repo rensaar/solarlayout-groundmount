@@ -113,13 +113,14 @@ data class DraftChange(
     val answered: BeforeAndAfter<Set<Question>>?,
     val isUndone: Boolean = false,
     val plotSetback: BeforeAndAfter<Length?>? = null,
+    val sharedLandAnswers: BeforeAndAfter<List<SharedLandAnswer>>? = null,
 ) {
     internal val isEmpty get() = added.isEmpty() && touched.all { it.isEmpty() }
 
     private val touched get() =
         listOf(
             shapes,
-            listOfNotNull(suggestedOutlines, obstaclesChecked, answered, plotSetback),
+            listOfNotNull(suggestedOutlines, obstaclesChecked, answered, plotSetback, sharedLandAnswers),
         )
 
     internal companion object {
@@ -136,6 +137,7 @@ data class DraftChange(
             obstaclesChecked = BeforeAndAfter.of(before.obstaclesChecked, after.obstaclesChecked),
             answered = BeforeAndAfter.of(before.answered, after.answered),
             plotSetback = BeforeAndAfter.of(before.plotSetback, after.plotSetback),
+            sharedLandAnswers = BeforeAndAfter.of(before.sharedLandAnswers, after.sharedLandAnswers),
         )
     }
 }
@@ -162,6 +164,7 @@ fun SiteImport.undo(at: Instant): SiteImport {
         obstaclesChecked = change.obstaclesChecked?.reversed().afterOr(obstaclesChecked),
         answered = change.answered?.reversed().afterOr(answered),
         plotSetback = change.plotSetback?.reversed().afterOr(plotSetback),
+        sharedLandAnswers = change.sharedLandAnswers?.reversed().afterOr(sharedLandAnswers),
         changes = changes.withUndone(last, true),
         updatedAt = at,
     )
@@ -179,6 +182,7 @@ fun SiteImport.redo(at: Instant): SiteImport {
         obstaclesChecked = change.obstaclesChecked.afterOr(obstaclesChecked),
         answered = change.answered.afterOr(answered),
         plotSetback = change.plotSetback.afterOr(plotSetback),
+        sharedLandAnswers = change.sharedLandAnswers.afterOr(sharedLandAnswers),
         changes = changes.withUndone(next, false),
         updatedAt = at,
     )

@@ -95,6 +95,22 @@ class GrowthTest {
         } shouldBeLessThan MOST
     }
 
+    @Test
+    fun `solving where plots overlap grows with their number`() {
+        growthOf { size ->
+            // Each plot reaches 0.5 m into the next one in its row.
+            val plots = List(size) { rectangle(it % ROW * FIELD, it / ROW * FIELD, FIELD + 0.5, 80) }
+            val draft =
+                Drawn
+                    .draft(
+                        *plots.toTypedArray(),
+                    ).mark(Selection.Places((1..size).toSet()), Mark.PLOT, names, now)
+            val review = { draft.reviewed() }
+            review().overlaps.size shouldBe size - size / ROW
+            review
+        } shouldBeLessThan MOST
+    }
+
     /** A plot of 1,000 m by 1,000 m with this many [corners] along its south edge. */
     private fun plotOf(corners: Int): AreaShape {
         val south = List(corners) { point(it * WIDTH.toDouble() / corners, it % 2).position }

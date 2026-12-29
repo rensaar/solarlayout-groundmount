@@ -420,15 +420,4 @@ class SiteImportTest {
             shouldThrow<ImportClosed> { closed.discard(now) }
         }
     }
-
-    @Test
-    fun `overlapping plots are shown, and do not stop the confirmation`() {
-        val draft = draft(field, rectangle(90, 0, 100, 100), rectangle(190, 0, 50, 50))
-        val marked = draft.mark(Selection.Places(1, 2, 3), Mark.PLOT, names, now)
-
-        val overlap = marked.overlaps().single()
-        overlap.places shouldContainExactly listOf(1, 2)
-        overlap.area.squareMetres shouldBe (1_000.0 plusOrMinus 1.0)
-        marked.confirm(null, now).land.plots shouldHaveSize 3
-    }
 }

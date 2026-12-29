@@ -60,34 +60,42 @@ data class ImportProgress(
  * names and facts, so it has none (Q36). The [suggestions] say what still
  * waits for the user.
  */
-fun SiteImport.progress(
+fun ReviewedImport.progress(
     currentRevision: Int?,
     suggestions: SiteSuggestions,
 ): ImportProgress? {
-    if (source.editedFrom != null) return null
-    val plotsToFix = shapes.filter { it.mark == Mark.PLOT && it.hasOpenDefect }.map { PlotToFix(it.place, it.name) }
+    if (import.source.editedFrom != null) return null
+    val plotsToFix =
+        import.shapes.filter { it.mark == Mark.PLOT && it.hasOpenDefect }.map {
+            PlotToFix(
+                it.place,
+                it.name,
+            )
+        }
     return ImportProgress(
-        obstaclesSuggested = suggestions.obstaclesWaitIn(this),
-        areasToFix = areasToFix,
+        obstaclesSuggested = suggestions.obstaclesWaitIn(import),
+        areasToFix = import.areasToFix,
         plotsToFix = plotsToFix,
         boundaryDone = boundaryProblems.isEmpty(),
-        obstaclesChecked = obstaclesChecked,
-        questionsOpen = openQuestions.toList(),
-        questionsAnswered = answered.size,
+        obstaclesChecked = import.obstaclesChecked,
+        questionsOpen = import.openQuestions.toList(),
+        questionsAnswered = import.answered.size,
         readyToConfirm = blockers(currentRevision).isEmpty(),
     )
 }
 
 /**
- * Why the land of the site is not known yet: there is no plot, or an area or a
- * plot is to be fixed. The boundary is done when there is no such reason, and
+ * Why the land of the site is not known yet: there is no plot, an area or a
+ * plot is to be fixed, or 2 plots overlap. The boundary is done when there is no such reason, and
  * each of them stops the confirmation (Q101).
  */
-internal val SiteImport.boundaryProblems: List<Problem>
+internal val ReviewedImport.boundaryProblems: List<Problem>
     get() {
-        val plots = shapes.filter { it.mark == Mark.PLOT }
-        val toFix = plots.filter { it.hasOpenDefect }.map { it.place } + areasToFix.map { it.place }
-        val problems = toFix.map { Problem(ProblemKind.OPEN_DEFECT, it) }
+        val plots = import.shapes.filter { it.mark == Mark.PLOT }
+        val toFix = plots.filter { it.hasOpenDefect }.map { it.place } + import.areasToFix.map { it.place }
+        val toSolve = overlaps.filter { it.state == OverlapState.TO_SOLVE }.flatMap { it.places }.distinct()
+        val problems =
+            toFix.map { Problem(ProblemKind.OPEN_DEFECT, it) } + toSolve.map { Problem(ProblemKind.PLOTS_OVERLAP, it) }
         return if (plots.isEmpty()) problems + Problem(ProblemKind.NO_PLOT) else problems
     }
 

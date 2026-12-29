@@ -78,7 +78,7 @@ internal class MatchOverlaps(
         draft: DraftShape,
     ): Double? {
         val land = landOf(id) ?: return null
-        return areaOf(id, Candidate(draft, plane), land)?.let { shareOf(land, it) }
+        return areaOf(id, Candidate(draft.withSharedLand, plane), land)?.let { shareOf(land, it) }
     }
 
     /** Null unless the obstacle with this [id] is a line or a point. */
