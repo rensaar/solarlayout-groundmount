@@ -98,12 +98,13 @@ internal class Matching(
         held: List<DraftShape> = emptyList(),
     ): Map<Int, Match> {
         val free = shapes.map(::onPlane).filter { it.isOnPlane }
-        val plots = TakenPlots(held.map(::onPlane))
+        val plots = TakenPlots()
+        for (plot in held) (plot.landId as? PlotId)?.let { plots.add(onPlane(plot), it) }
         val candidates = candidatesOf(free)
         val matches = identical.takeFor(lands, candidates, plots)
         val pieces =
             if (loose.isEmpty()) candidates else candidatesOf(free + loose.map(::onPlane).filter { it.isOnPlane })
-        LikeliestShapes(current, plane, matches, plots).takeFor(lands, candidates, pieces, shapes.places)
+        LikeliestShapes(current, plane, matches, plots, candidates).takeFor(lands, pieces, shapes.places)
         return matches
     }
 

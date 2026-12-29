@@ -31,14 +31,16 @@ internal class IdenticalShapes(
                 val same = find(id, near) ?: continue
                 matches[same.place] = Match(id)
                 taken += id
-                if (id is PlotId) plots.add(same)
+                if (id is PlotId) plots.add(same, id)
                 same.polygon?.let { found[id] = it }
             }
         }
 
         val before = LandBefore(current, plane)
         take { id, near -> near.firstOrNull { isSame(id, it) } }
-        take { id, near -> if (id is PlotId) near.smallest { before.isPlot(id, it) } else null }
+        take { id, near ->
+            if (id is PlotId) near.smallest { before.isPlot(id, it) && !near.haveLikelier(id, it) } else null
+        }
         take { id, near ->
             val drawn = near.mapNotNull { it.polygon }
             if (id is PlotId) near.smallest { before.isSmallRest(id, it, drawn, found) } else null
@@ -57,6 +59,16 @@ internal class IdenticalShapes(
         if (!shape.positions.all { reach.contains(plane.pointOf(it)) }) return false
         val drawn = if (id is PlotId) candidate.area else candidate.draft.shape
         return drawn != null && samePlaces.areSame(shape, drawn)
+    }
+
+    /** Whether 1 of these is more like the plot with this [id] than the land [drawn] is. */
+    private fun List<Candidate>.haveLikelier(
+        id: PlotId,
+        drawn: Polygon,
+    ): Boolean {
+        val plot = plane.polygonOf(current.plot(id).shape)
+        val alike = likeness(plot, drawn)
+        return mapNotNull { it.polygon }.any { it !== drawn && likeness(plot, it) > alike }
     }
 
     /** The smallest area that [isPlot]: an outline around the plot and more land is larger than the plot itself. */

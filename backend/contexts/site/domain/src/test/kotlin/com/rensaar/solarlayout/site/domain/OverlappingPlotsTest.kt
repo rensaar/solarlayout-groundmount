@@ -365,11 +365,72 @@ class OverlappingPlotsTest {
     }
 
     @Test
-    fun `an inner plot that moved is never shown as unchanged`() {
-        val site = saved(plots(field, rectangle(1, 1, 80, 98)).keep(2, 1))
-        val again = draft(field, rectangle(2, 1, 80, 98), current = site)
+    fun `a corrected file keeps both plots, also when the inner one has the land (Q24, A120)`() {
+        // In the middle, along 1 edge of the outer plot, and in its corner.
+        val places =
+            listOf<
+                (
+                    Int,
+                    Int,
+                ) -> AreaShape,
+            >(
+                { w, x -> rectangle(1 + x, 1, w, 98) },
+                { w, x -> rectangle(x, 0, w, 100) },
+                { w, x -> rectangle(x, 0, w, 60) },
+            )
+        for (width in listOf(20, 50, 80)) {
+            for (innerAt in places) {
+                val inner = innerAt(width, 0)
+                val site = saved(plots(field, inner).keep(2, 1))
 
-        again.reviewed(site).changesAgainst(site).count { it.kind == ChangeKind.UNCHANGED } shouldBe 0
+                val grown = draft(rectangle(0, 0, 105, 100), inner, current = site)
+                grown.reviewed(site).changesAgainst(site).map { it.kind to it.place } shouldContainExactly
+                    listOf(ChangeKind.CORRECTED to 1, ChangeKind.UNCHANGED to 2)
+
+                // The outer plot has the rest of the land, so it changes too.
+                val moved = draft(field, innerAt(width, 3), current = site)
+                moved.reviewed(site).changesAgainst(site).map { it.kind to it.place } shouldContainExactly
+                    listOf(ChangeKind.CORRECTED to 1, ChangeKind.CORRECTED to 2)
+            }
+        }
+    }
+
+    @Test
+    fun `an outer plot with 2 plots inside it keeps its ID when it changes`() {
+        val inner = listOf(rectangle(5, 5, 40, 90), rectangle(55, 5, 40, 90))
+        val site = saved(plots(field, *inner.toTypedArray()).keep(2, 1).keep(3, 1))
+
+        val again = draft(rectangle(0, 0, 105, 100), *inner.toTypedArray(), current = site)
+
+        again.reviewed(site).changesAgainst(site).map { it.kind to it.place } shouldContainExactly
+            listOf(ChangeKind.CORRECTED to 1, ChangeKind.UNCHANGED to 2, ChangeKind.UNCHANGED to 3)
+    }
+
+    @Test
+    fun `the outline of many plots is not the 1 that the file leaves out`() {
+        val parcels = List(4) { rectangle(it * 60, 0, 50, 100) }
+        val site = savedBefore(*parcels.toTypedArray())
+
+        val again = draft(rectangle(0, 0, 230, 100), *parcels.take(3).toTypedArray(), current = site)
+
+        again.shapes.take(4).map { it.match?.id } shouldContainExactly listOf(null) + site.plots.take(3).map { it.id }
+    }
+
+    @Test
+    fun `the outline of plots that changed is still none of them`() {
+        val parcels = List(4) { rectangle(it * 50, 0, 50, 100) }
+        for (count in 2..4) {
+            val site = savedBefore(*parcels.take(count).toTypedArray())
+            val changed = List(count) { rectangle(it * 50, 0, 49, 90) }
+
+            val again = draft(rectangle(0, 0, count * 50, 100), *changed.toTypedArray(), current = site)
+
+            again[1].match shouldBe null
+            again.shapes
+                .drop(1)
+                .take(count)
+                .map { it.match?.id } shouldContainExactly site.plots.map { it.id }
+        }
     }
 
     @Test

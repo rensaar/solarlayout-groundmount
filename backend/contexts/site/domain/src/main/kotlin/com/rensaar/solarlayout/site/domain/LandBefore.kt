@@ -52,7 +52,7 @@ internal class LandBefore(
             plot.area + largestIn(drawn) >= drawn.area - DRAWING_ERROR &&
             plot.isPartOf(drawn) &&
             otherHasRest(plot, drawn, found) &&
-            !others.filter { it.area < drawn.area - DRAWING_ERROR }.draw(plot)
+            !others.filter { it.area < drawn.area - DRAWING_ERROR }.coverHalfOf(plot)
     }
 
     private fun Polygon.isPartOf(drawn: Polygon) = drawn.area > area + DRAWING_ERROR && isIn(drawn)
@@ -90,10 +90,6 @@ internal class LandBefore(
         largest.getOrPut(drawn) {
             near(drawn).maxOfOrNull { minOf(it.land.area, it.extentIn(drawn)) } ?: 0.0
         }
-
-    /** Whether these areas together cover half of the [plot]. */
-    private fun List<Polygon>.draw(plot: Polygon) =
-        Overlay.OnGrid.union(map { Overlay.OnGrid.shared(plot, it) }).area >= plot.area * HALF
 
     private companion object {
         const val HALF = 0.5

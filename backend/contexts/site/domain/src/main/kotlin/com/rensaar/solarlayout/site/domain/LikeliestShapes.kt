@@ -2,7 +2,6 @@ package com.rensaar.solarlayout.site.domain
 
 import org.locationtech.jts.geom.Geometry
 import org.locationtech.jts.geom.Polygon
-import org.locationtech.jts.operation.overlayng.OverlayNGRobust
 
 /**
  * Takes the likeliest shape for each plot and obstacle of the [current]
@@ -20,8 +19,10 @@ internal class LikeliestShapes(
     private val plane: LocalPlane,
     private val matches: MutableMap<Int, Match>,
     private val plots: TakenPlots,
+    private val shapes: Candidates,
 ) {
     private val lands = mutableMapOf<LandId, Polygon>()
+    private val inside = PlotsInside(current, plane)
     private val held = matches.values.map { it.id }.toMutableSet()
 
     /**
@@ -32,7 +33,6 @@ internal class LikeliestShapes(
      */
     fun takeFor(
         ids: List<LandId>,
-        shapes: Candidates,
         pieces: Candidates,
         changed: Set<Int>,
     ) {
@@ -66,25 +66,29 @@ internal class LikeliestShapes(
             if (piece.id in seen || !isFree(piece)) continue
             seen += piece.id
             val free = found.getValue(piece.id).filter(::isFree).mapNotNull { it.shared }
-            if (coverHalf(landOf(piece.id), free)) take(piece)
+            if (free.areHalfOf(landOf(piece.id))) take(piece)
         }
     }
 
-    private fun coverHalf(
-        land: Polygon,
-        pieces: List<Geometry>,
-    ): Boolean {
-        val half = land.area * ENOUGH
-        return pieces.sumOf { it.area } >= half && OverlayNGRobust.union(pieces).area >= half
-    }
-
     private fun isFree(match: PossibleMatch) =
-        match.id !in held && match.candidate.place !in matches && (match.id !is PlotId || !plots.nest(match.candidate))
+        match.id !in held && match.candidate.place !in matches &&
+            (match.id !is PlotId || isFreeLand(match.id, match.candidate))
+
+    /** No taken plot is the same land, unless the site has both plots, 1 inside the other (A113, A120). */
+    private fun isFreeLand(
+        id: PlotId,
+        candidate: Candidate,
+    ): Boolean {
+        val drawn = candidate.polygon ?: return true
+        return inside.canBeBoth(id, drawn, plots.nestedWith(candidate)) { outer ->
+            shapes.near(outer, 0.0).filter { it.place !in matches && it !== candidate }.mapNotNull { it.polygon }
+        }
+    }
 
     private fun take(match: PossibleMatch) {
         held += match.id
         matches[match.candidate.place] = Match(match.id)
-        if (match.id is PlotId) plots.add(match.candidate)
+        if (match.id is PlotId) plots.add(match.candidate, match.id)
     }
 
     /** An obstacle takes a shape of its own form: an area by the land they share, a line or a point by its distance. */

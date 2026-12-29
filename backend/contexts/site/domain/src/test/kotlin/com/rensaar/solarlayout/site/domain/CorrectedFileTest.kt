@@ -117,14 +117,16 @@ class CorrectedFileTest {
     }
 
     @Test
-    fun `a plot inside another stays when both are the same, and is not taken twice when it changed (A120)`() {
+    fun `a plot inside another stays, also when 1 of them changed (A120)`() {
         val (outer, inner) = rectangle(0, 0, 200, 200) to rectangle(50, 50, 50, 50)
         val current = site(outer, inner)
 
         draft(outer, inner, current = current).changes(current) shouldContainExactly
             listOf(UNCHANGED to 1, UNCHANGED to 2)
         draft(outer, rectangle(50, 50, 50, 45), current = current).changes(current) shouldContainExactly
-            listOf(UNCHANGED to 1, REMOVED to null)
+            listOf(UNCHANGED to 1, CORRECTED to 2)
+        draft(rectangle(-5, 0, 205, 200), inner, current = current).changes(current) shouldContainExactly
+            listOf(CORRECTED to 1, UNCHANGED to 2)
     }
 
     @Test
