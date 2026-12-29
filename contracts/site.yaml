@@ -1361,7 +1361,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "422":
           description: >-
-            The request breaks a rule (validation-failed), or the points lie in fewer than 3 places (too-few-points).
+            The request breaks a rule (validation-failed), the points lie in fewer than 3 places (too-few-points), or the plots would have more land together than the area limit (too-much-land).
           content:
             application/problem+json:
               schema:
