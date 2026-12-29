@@ -61,7 +61,7 @@ sets each one up.
    make storybook
    ```
 
-5. Run every check, as the pre-push hook does:
+5. Run every check, as a pull request with code needs before it is merged:
 
    ```bash
    make verify

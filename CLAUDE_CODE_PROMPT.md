@@ -156,8 +156,8 @@ land.
   `.npmrc` with the `@rensaar` registry only; `.editorconfig`;
   `.gitignore`; `.env.example`; `compose.yaml` with `postgis/postgis`
   (pinned tag, named volume, health check, port from `.env`).
-- **Hooks:** pre-commit formats and lints staged files; pre-push runs
-  `make verify`.
+- **Hooks:** pre-commit formats and lints staged files. `make verify`
+  runs before a merge ([ADR 058](docs/adr/058-checks-run-when-they-are-needed.md)).
 - **Backend:** Gradle wrapper, `settings.gradle.kts`, version catalog,
   `build-logic` convention plugins (Kotlin, test setup, ktlint, detekt),
   and a `bootstrap` Spring Boot application that starts, connects to the

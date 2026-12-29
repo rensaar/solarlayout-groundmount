@@ -31,7 +31,7 @@ dev: db-up db-create ## Start the database, then the backend and the web app tog
 dev-agent: ## The same, on the agent profile's ports and database, for Claude Code
 	@$(MAKE) --no-print-directory dev PROFILE=agent
 
-verify: ## Every check: formatting, guardrails, lint, types, all tests (runs on git push)
+verify: ## Every check: formatting, guardrails, lint, types, all tests (before a merge)
 	pnpm format:check
 	pnpm lint:contracts
 	pnpm lint:voice

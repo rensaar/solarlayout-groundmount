@@ -205,7 +205,12 @@ lists the names with empty values. The `NPM_TOKEN` lives in `~/.npmrc` only.
 ## Git
 
 - 1 branch per phase or piece of work; small conventional commits.
-- Merge to `main` only when `make verify` passes. Never bypass the hooks
-  (`--no-verify`).
+- **Checks** ([ADR 058](docs/adr/058-checks-run-when-they-are-needed.md)):
+  while building, run only the checks for the part you change. Before a pull
+  request with code is merged, run `make verify` once, on its final commit,
+  with `main` merged in, and write the commit and the result in the pull
+  request; if it changes after that, run it again. For documents only, check
+  Prettier and the links instead.
+- Never bypass the pre-commit hook (`--no-verify`).
 - Ask before pushing, adding a remote, or changing any GitHub, Clerk or AWS
   setting.
