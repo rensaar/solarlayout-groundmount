@@ -28,7 +28,7 @@ Chosen option: "skip `make verify` for exactly the same files, keep Gradle's res
 
 - **The same files are checked once.** After `make verify` ran in full and passed, the job leaves a mark. Its name holds the Git tree and the versions of Java, Node.js and GitHub's machine. When the mark is there, the job skips `make verify`, and its summary links to the run that passed.
 - **The checks of the migrations run each time,** because they compare with `main`, which changes.
-- **Gradle has 2 caches.** The libraries are large, and their key comes from the build files. The results of the tasks are small, and each commit saves its own. Gradle takes a result only when all inputs of the task are the same.
+- **Gradle has 2 caches.** The libraries are large, and their key comes from the build files. The results of the tasks are small, and each commit saves its own, also when a later check fails. Gradle takes a result only when all inputs of the task are the same.
 - **3 jobs.** The first one checks the settings and asks AWS whether the image exists. It runs no package's code. The second one checks the code and builds the jar, with no way into AWS. The third one puts the jar in the image and deploys. It runs no Gradle and saves nothing in a cache.
 - **A tick box, `no_cache`,** starts a run that reads no cache.
 

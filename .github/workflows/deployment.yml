@@ -185,9 +185,10 @@ jobs:
             ~/.gradle/caches/[0-9]*
             ~/.gradle/wrapper
           key: gradle-libraries-${{ hashFiles('backend/**/*.gradle.kts', 'backend/gradle/libs.versions.toml', 'backend/gradle/wrapper/gradle-wrapper.properties') }}
-      - name: Keep Gradle's results
+      - name: Read Gradle's results
+        id: results
         if: ${{ !inputs.no_cache && (steps.todo.outputs.verify || steps.todo.outputs.jar) }}
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches/build-cache-1
@@ -224,6 +225,17 @@ jobs:
           compression-level: 0 # a jar is compressed already
           retention-days: 1
           overwrite: true # when the whole run is started again
+
+      # Also when a check failed: Gradle keeps the results of the tasks that
+      # passed only, so the next run does not start from zero.
+      - name: Keep Gradle's results
+        if: ${{ !cancelled() && steps.results.outcome == 'success' && steps.results.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/build-cache-1
+            ~/.gradle/caches/journal-1
+          key: gradle-results-${{ github.sha }}
 
       - name: Write down that the checks passed
         if: ${{ steps.todo.outputs.verify }}
