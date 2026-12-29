@@ -15,9 +15,7 @@ import com.rensaar.solarlayout.site.domain.ObstacleKind
 import com.rensaar.solarlayout.site.domain.PlotId
 import com.rensaar.solarlayout.site.domain.Resolution
 import com.rensaar.solarlayout.site.domain.SiteImportId
-import com.rensaar.solarlayout.web.Cursors
 import com.rensaar.solarlayout.web.ETags
-import java.util.UUID
 import com.rensaar.solarlayout.site.adapter.web.api.ObstacleDescription as ApiObstacleDescription
 
 // What the requests of contracts/site.yaml ask for, as the use cases take it.
@@ -47,18 +45,5 @@ internal fun ApiObstacleDescription.toDescription() =
         width = width?.let { Length(it.value) },
         canopyWidth = canopyWidth?.let { Length(it.value) },
     )
-
-/**
- * The cursor of a list in number order: the last number of the page before,
- * in the form of the other cursors.
- */
-internal fun cursorOf(number: Int) = Cursors.of(UUID(0, number.toLong()))
-
-/** The number in [cursor]. Fails as invalid input for a cursor the API did not issue. */
-internal fun numberIn(cursor: String): Int {
-    val id = Cursors.idIn(cursor)
-    val isNumber = id.mostSignificantBits == 0L && id.leastSignificantBits in 1..Int.MAX_VALUE
-    return if (isNumber) id.leastSignificantBits.toInt() else throw invalid("cursor")
-}
 
 internal fun invalid(field: String) = InvalidInput(listOf(Violation(field, ViolationCode.INVALID)))

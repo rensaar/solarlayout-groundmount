@@ -4,7 +4,6 @@ import com.rensaar.solarlayout.application.Actor
 import com.rensaar.solarlayout.application.CommonPorts
 import com.rensaar.solarlayout.application.NotFound
 import com.rensaar.solarlayout.site.domain.AreaShape
-import com.rensaar.solarlayout.site.domain.OutlineMatch
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
@@ -13,7 +12,6 @@ import com.rensaar.solarlayout.site.domain.acceptOutlines
 import com.rensaar.solarlayout.site.domain.isAccepted
 import com.rensaar.solarlayout.site.domain.isWaiting
 import com.rensaar.solarlayout.site.domain.nameOf
-import com.rensaar.solarlayout.site.domain.outlineMatches
 import com.rensaar.solarlayout.site.domain.placeOf
 import com.rensaar.solarlayout.site.domain.selected
 import com.rensaar.solarlayout.site.domain.shapeOf
@@ -33,9 +31,8 @@ class ListSuggestedOutlines(
     /**
      * The [outline] with its [number], from 1 for the largest, and what the
      * draft makes of it: its [name], its [place] among the shapes, the
-     * [shape] to draw, whether it [isAccepted] as a plot or still
-     * [isWaiting] for the user, and the plot of the current revision that it
-     * [match]es, if any.
+     * [shape] to draw, and whether it [isAccepted] as a plot or still
+     * [isWaiting] for the user.
      */
     data class Item(
         val number: Int,
@@ -45,30 +42,21 @@ class ListSuggestedOutlines(
         val shape: AreaShape,
         val isAccepted: Boolean,
         val isWaiting: Boolean,
-        val match: OutlineMatch?,
     )
 
     override fun run(
         actor: Actor,
         command: SiteImportId,
     ): Result {
-        val (import, startedFrom) =
-            ports.transactions.read {
-                val import = stores.imports.find(command) ?: throw NotFound("site import $command")
-                import to stores.startOf(import)
-            }
-        val matches = startedFrom?.let(import::outlineMatches).orEmpty()
-        val items =
-            import.suggestedOutlines.mapIndexed { index, outline ->
-                import.item(index + 1, outline, matches[outline])
-            }
+        val import =
+            ports.transactions.read { stores.imports.find(command) } ?: throw NotFound("site import $command")
+        val items = import.suggestedOutlines.mapIndexed { index, outline -> import.item(index + 1, outline) }
         return Result(import.version, items)
     }
 
     private fun SiteImport.item(
         number: Int,
         outline: SuggestedOutline,
-        match: OutlineMatch?,
     ) = Item(
         number,
         outline,
@@ -77,7 +65,6 @@ class ListSuggestedOutlines(
         shapeOf(outline),
         isAccepted(outline),
         isWaiting(outline),
-        match,
     )
 }
 

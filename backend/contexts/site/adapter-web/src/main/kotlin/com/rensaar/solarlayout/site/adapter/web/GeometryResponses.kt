@@ -18,7 +18,11 @@ internal fun DraftShape.toGeometryResponse() = ShapeGeometry(place, uploaded.toG
 
 /** The shapes with their facts, and the geometry that the import made of them. */
 internal fun GetDraftFacts.Result.toResponse() =
-    DraftFacts(import.version, shapes.map { it.toResponse(facts) }, shapes.mapNotNull { it.madeGeometry() })
+    DraftFacts(
+        import.version,
+        import.shapes.map { it.toResponse(facts) },
+        import.shapes.mapNotNull { it.madeGeometry() },
+    )
 
 /** What a change made different, with the geometry that these shapes have now. */
 internal fun ChangedFacts.toResponse() =

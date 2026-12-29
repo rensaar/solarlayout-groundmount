@@ -167,9 +167,11 @@ class SiteSuggestionTest {
         plots.suggested() shouldContainExactly listOf(2 to ObstacleKind.WATER_BODY)
     }
 
+    private fun SiteImport.plotsWait() = suggestions.suggestFor(this).outlines.any(::isWaiting)
+
     @Test
     fun `a suggestion waits until the user answers it, and again once that is undone`() {
-        fun SiteImport.waiting() = progress(null, suggestions)?.let { it.plotsSuggested to it.obstaclesSuggested }
+        fun SiteImport.waiting() = progress(null, suggestions)?.let { plotsWait() to it.obstaclesSuggested }
         val draft = draft(land, "Pond" to rectangle(100, 100, 20, 20))
         val plots = draft.acceptPlots()
 
@@ -185,13 +187,12 @@ class SiteSuggestionTest {
 
     @Test
     fun `an outline joined from pieces waits until it is accepted or left out`() {
-        fun SiteImport.waits() = progress(null, suggestions)?.plotsSuggested
         val pieces = arrayOf("A" to rectangle(0, 0, 100, 100), "B" to rectangle(100, 0, 100, 100))
         val draft = draft(*pieces, "C" to rectangle(500, 0, 100, 100))
 
-        draft.acceptOutlines(setOf(1, 2), words, names, null, now).waits() shouldBe false
-        draft.acceptOutlines(setOf(2), words, names, null, now).waits() shouldBe false
-        draft.mark(3, Mark.PLOT).waits() shouldBe true
+        draft.acceptOutlines(setOf(1, 2), words, names, null, now).plotsWait() shouldBe false
+        draft.acceptOutlines(setOf(2), words, names, null, now).plotsWait() shouldBe false
+        draft.mark(3, Mark.PLOT).plotsWait() shouldBe true
     }
 
     private val walked =

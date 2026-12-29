@@ -88,7 +88,7 @@ data class SiteImport(
     val differentLand: Boolean? = null,
 ) {
     /** The file's shapes that a confirmation leaves out. What a used plot was joined from is not. */
-    val leftOut: List<DraftShape>
+    internal val leftOut: List<DraftShape>
         get() {
             val joined = shapes.filter { it.isUsed }.flatMap { it.joinedFrom }.toSet()
             return ownShapes.filter { !it.isUsed && it.joinedFrom.isEmpty() && it.place !in joined }
@@ -96,12 +96,6 @@ data class SiteImport(
 
     /** The file's shapes that nobody has marked, which are left out too. */
     internal val unmarked get() = leftOut.filter { it.mark == null }
-
-    /** For each plot of a draft from a file, the shapes inside it that nobody has marked (Q71). */
-    internal val allInside: List<ShapesInside> by lazy {
-        val plots = if (source.editedFrom == null) shapes.filter { it.mark == Mark.PLOT } else emptyList()
-        shapesInside(plots, unmarked)
-    }
 
     /** The areas that the user has to fix or leave out, worked out at most once. */
     internal val areasToFix: List<AreaToFix> by lazy { findAreasToFix() }
@@ -121,9 +115,6 @@ data class SiteImport(
     internal val outlineBoundaries: Map<SuggestedOutline, Lazy<AreaShape>> by lazy {
         suggestedOutlines.associateWith { lazy { boundaryDrawnFor(it) } }
     }
-
-    /** What the user should know is inside each plot. 1 point alone is not (A52). */
-    val shapesInside: List<ShapesInside> by lazy { allInside.filterNot { it.isOnlyAPoint } }
 
     /**
      * Marks each selected shape as [mark]. Shapes that cannot be it, such as
@@ -245,15 +236,9 @@ data class SiteImport(
             shapes.with(starting.asNew(listOf(shape), shapes))
         }
 
-    /** What confirming would do to each plot and obstacle. */
-    fun changesAgainst(current: SiteRevision): List<Change> {
-        val matching = Matching(current)
-        val byLand = shapes.filter { it.landId != null }.associateBy { it.landId }
-        val known =
-            current.landIds.map { id ->
-                val shape = byLand[id] ?: return@map Change(ChangeKind.REMOVED, id.mark, current.nameOf(id), id)
-                matching.changeOf(id, shape)
-            }
+    /** What confirming would do to each plot and obstacle. Without a [current] revision, each one is added. */
+    fun changesAgainst(current: SiteRevision?): List<Change> {
+        val known = current?.let(::changesOfLand).orEmpty()
         val added = shapes.filter { it.isUsed && it.landId == null }
         return known + added.map { Change(ChangeKind.ADDED, checkNotNull(it.mark), it.name, place = it.place) }
     }
@@ -285,6 +270,16 @@ data class SiteImport(
     companion object {
         /** The fewest points that make a plot. They must lie in different places too (Q29). */
         const val FEWEST_POINTS_TO_JOIN = 3
+    }
+}
+
+/** What confirming would do to each plot and obstacle of the [current] revision. */
+private fun SiteImport.changesOfLand(current: SiteRevision): List<Change> {
+    val matching = Matching(current)
+    val byLand = shapes.filter { it.landId != null }.associateBy { it.landId }
+    return current.landIds.map { id ->
+        val shape = byLand[id] ?: return@map Change(ChangeKind.REMOVED, id.mark, current.nameOf(id), id)
+        matching.changeOf(id, shape)
     }
 }
 

@@ -96,12 +96,11 @@ class SuggestedOutlinesTest {
     }
 
     @Test
-    fun `an outline that others cover together is no part of the boundary, and is inside it (Q73)`() {
+    fun `an outline that others cover together is no part of the boundary (Q73)`() {
         val draft = draft(rectangle(0, 0, 200, 200), rectangle(200, 0, 200, 200), rectangle(150, 50, 100, 100), pond)
 
         draft.places() shouldContainExactly listOf(listOf(1, 2))
         val accepted = draft.accept(1)
-        accepted.shapesInside.single().places shouldContainExactly setOf(3, 4)
         // The separate pieces stay available by hand.
         accepted.mark(3, Mark.PLOT)[3].mark shouldBe Mark.PLOT
     }
@@ -310,26 +309,22 @@ class SuggestedOutlinesTest {
     }
 
     @Test
-    fun `real files suggest their outer boundaries, with the areas inside each`() {
-        val inside =
+    fun `real files suggest their outer boundaries`() {
+        val hectares =
             listOf("Solapur.kmz", "Salgar.kmz", "Budharmora.kmz", "Bellary.kmz").associateWith { file ->
-                val draft = draft(*SampleFiles.areas(file).toTypedArray())
-                val accepted = draft.accept(*IntArray(draft.suggestedOutlines.size) { it + 1 })
-                draft.suggestedOutlines.map { outline ->
-                    val plot = accepted.placeOf(outline)
-                    val areas = accepted.shapesInside.firstOrNull { it.place == plot }?.areas ?: 0
-                    (outline.area.squareMetres / 10_000).roundToInt() to areas
-                }
+                draft(*SampleFiles.areas(file).toTypedArray())
+                    .suggestedOutlines
+                    .map { (it.area.squareMetres / 10_000).roundToInt() }
             }
 
-        inside shouldBe
+        hectares shouldBe
             mapOf(
-                "Solapur.kmz" to listOf(149 to 2, 72 to 5, 38 to 1, 35 to 6, 30 to 1, 21 to 2),
+                "Solapur.kmz" to listOf(149, 72, 38, 35, 30, 21),
                 // Its 4 villages, with the 2 patches drawn across them inside.
-                "Salgar.kmz" to listOf(6730 to 2134),
-                "Budharmora.kmz" to listOf(24 to 0),
-                // The last is Bellary PS. The lines and points inside are not read here.
-                "Bellary.kmz" to listOf(261 to 0, 138 to 0, 38 to 0),
+                "Salgar.kmz" to listOf(6730),
+                "Budharmora.kmz" to listOf(24),
+                // The last is Bellary PS.
+                "Bellary.kmz" to listOf(261, 138, 38),
             )
     }
 
@@ -372,34 +367,10 @@ class SuggestedOutlinesTest {
         }
     }
 
-    private fun SiteImport.matches() = outlineMatches(siteOf1).mapKeys { it.key.places }
-
     @Test
-    fun `an outline says which plot it is and whether it changed, and new land says nothing`() {
-        fun matchesOf(shape: Shape) = draft(shape, rectangle(1000, 0, 50, 50), current = siteOf1).matches()
-
-        matchesOf(rectangle(0, 0, 200, 100)) shouldBe
-            mapOf(listOf(1) to OutlineMatch(plot.id, "Plot 1", isPiece = false, shapeChanged = false))
-        matchesOf(rectangle(0, 0, 200, 90)) shouldBe
-            mapOf(listOf(1) to OutlineMatch(plot.id, "Plot 1", isPiece = false, shapeChanged = true))
-    }
-
-    @Test
-    fun `each outline that a split plot is drawn as is a piece of it`() {
-        val draft = draft(rectangle(0, 0, 90, 100), rectangle(110, 0, 90, 100), current = siteOf1)
-        val piece = OutlineMatch(plot.id, "Plot 1", isPiece = true, shapeChanged = true)
-
-        draft.matches() shouldBe mapOf(listOf(1) to piece, listOf(2) to piece)
-        // Also once it is marked, so that the user can look back.
-        draft.accept(1, 2, current = siteOf1).matches() shouldBe mapOf(listOf(1) to piece, listOf(2) to piece)
-    }
-
-    @Test
-    fun `a joined outline says the match that it gets when it is accepted`() {
+    fun `a joined outline gets its match when it is accepted`() {
         val draft = draft(rectangle(0, 0, 120, 100), rectangle(120, 0, 100, 100), current = siteOf1)
 
-        draft.matches() shouldBe
-            mapOf(listOf(1, 2) to OutlineMatch(plot.id, "Plot 1", isPiece = false, shapeChanged = true))
         draft.accept(1, current = siteOf1)[3].match shouldBe Match(plot.id)
     }
 }

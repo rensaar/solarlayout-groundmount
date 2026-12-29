@@ -3,13 +3,10 @@ import type { DraftShape, ImportProgress } from "@/domain/site";
 import { boundaryView, currentStep, stepsOf } from "./wizard";
 
 const progress = (facts: Partial<ImportProgress> = {}): ImportProgress => ({
-  plotsSuggested: false,
   obstaclesSuggested: false,
   areasToFix: [],
-  plotsAccepted: 0,
   plotsToFix: [],
   boundaryDone: false,
-  obstaclesWithoutType: 0,
   obstaclesChecked: false,
   questionsOpen: [],
   questionsAnswered: 0,
@@ -24,7 +21,6 @@ const shape = (place: number, facts: Partial<DraftShape> = {}): DraftShape => ({
   joinedFrom: [],
   defects: [],
   marks: ["plot", "obstacle", "left-out"],
-  marksOff: [],
   joinable: false,
   factsTaken: [],
   blockers: [],

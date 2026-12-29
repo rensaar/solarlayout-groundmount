@@ -279,19 +279,10 @@ interface SiteImportRows : JpaRepository<SiteImportEntity, UUID> {
     fun findFirstBySourceFileSha256OrderByIdDesc(sha256: String): SiteImportEntity?
 }
 
-interface DraftShapeRows : JpaRepository<DraftShapeEntity, DraftShapeKey> {
-    fun findByImportIdAndPlaceGreaterThanOrderByPlace(
-        importId: UUID,
-        place: Int,
-        limit: Limit,
-    ): List<DraftShapeEntity>
-}
-
 /** Site imports and their shapes in Postgres. */
 @Repository
 class JpaSiteImportRepository(
     private val rows: SiteImportRows,
-    private val shapeRows: DraftShapeRows,
 ) : SiteImportRepository {
     override fun find(id: SiteImportId) = rows.findById(id.uuid).orElse(null)?.toDomain()
 
@@ -315,15 +306,6 @@ class JpaSiteImportRepository(
 
     override fun inProgress(projectId: ProjectId) =
         rows.findByStartProjectIdAndState(projectId.uuid, ImportState.DRAFT)?.let { SiteImportId(it.id) }
-
-    override fun shapes(
-        id: SiteImportId,
-        after: Int?,
-        limit: Int,
-    ): Page<DraftShape> {
-        val found = shapeRows.findByImportIdAndPlaceGreaterThanOrderByPlace(id.uuid, after ?: 0, Limit.of(limit + 1))
-        return Page.of(found.map { it.toDomain() }, limit)
-    }
 
     override fun add(
         import: SiteImport,

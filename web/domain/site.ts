@@ -66,7 +66,6 @@ export type BlockerKind = "open-defect" | "no-type" | "no-plot" | "out-of-date";
 /** What is good to know before confirming. It never stops it. */
 export type NoticeKind =
   | "unmarked"
-  | "inside-plot"
   | "split-plot"
   | "beside-plot"
   | "line-to-check"
@@ -92,12 +91,6 @@ export interface Defect {
   loopLimit?: Area;
   /** Where a boundary is open or crosses itself, as a point. */
   location?: Geometry;
-}
-
-/** A defect, with the place of the shape it is in. */
-export interface ShapeDefect extends Defect {
-  place: number;
-  name?: string;
 }
 
 export interface OriginalFile {
@@ -144,37 +137,6 @@ export interface MatchCandidate {
   distance?: Length;
 }
 
-/** Why a shape cannot be chosen as a plot or obstacle: the API's cause (A38). */
-export type NotCandidateCause =
-  | "kind"
-  | "point-not-plot"
-  | "joined-not-obstacle"
-  | "no-overlap"
-  | "too-far"
-  | "only-left-out";
-
-/** A mark a shape cannot take, with why: a cause a match would give too. */
-export interface MarkOff {
-  mark: Exclude<Mark, "left-out">;
-  cause: Extract<
-    NotCandidateCause,
-    "point-not-plot" | "joined-not-obstacle" | "only-left-out"
-  >;
-}
-
-/** A shape that cannot be a plot or obstacle, with why; too-far carries the limit. */
-export interface NotCandidate {
-  place: number;
-  cause: NotCandidateCause;
-  limit?: Length;
-}
-
-/** Every shape of the draft, for choosing a plot or obstacle: the candidates, and the others with why not. */
-export interface MatchCandidates {
-  candidates: MatchCandidate[];
-  notCandidates: NotCandidate[];
-}
-
 /** What confirming an import does to 1 plot or obstacle of the revision it started from, or 1 that it adds. */
 export interface SiteChange {
   kind: "added" | "removed" | "corrected" | "unchanged";
@@ -201,17 +163,13 @@ export interface Part {
 
 /** What is done and what is left in a draft from a file. The backend counts it. */
 export interface ImportProgress {
-  /** Whether a suggested plot still waits for the user. */
-  plotsSuggested: boolean;
   /** Whether a suggested obstacle still waits for the user. */
   obstaclesSuggested: boolean;
   /** Areas that may be a boundary once the user resolves their defect, the largest first. */
   areasToFix: { place: number; name?: string }[];
-  plotsAccepted: number;
   /** The plots with an open defect, in the file's order. They are not questions. */
   plotsToFix: { place: number; name?: string }[];
   boundaryDone: boolean;
-  obstaclesWithoutType: number;
   /** Whether the user said that the obstacles are complete, for the plots as they are now. */
   obstaclesChecked: boolean;
   /** The places of the obstacles that they are about. */
@@ -230,48 +188,23 @@ export interface SiteImport {
   differentLand?: boolean;
   state: ImportState;
   source: Source;
-  shapes: {
-    points: number;
-    lines: number;
-    areas: number;
-    joinedPlots: number;
-  };
-  marked: { plots: number; obstacles: number; leftOut: number };
   changes?: {
     added: number;
     removed: number;
     corrected: number;
     unchanged: number;
   };
-  defects: ShapeDefect[];
   notShown: {
     kind: "image-overlay" | "model" | "track" | "link";
     name?: string;
   }[];
   overlaps: { places: number[]; area: Area }[];
-  /** Each plot that the draft splits, with its pieces, the largest first. */
-  splitPlots: {
-    id: string;
-    name: string;
-    pieces: {
-      place: number;
-      name?: string;
-      area: Area;
-      /** The part of the plot's land that it covers, from 0 to 1. */
-      share: number;
-      /** Whether it is the shape that the plot is matched with. */
-      matched: boolean;
-      mark?: "plot" | "obstacle" | "left-out";
-    }[];
-  }[];
   /** Absent for a draft from the current revision, which has no steps. */
   progress?: ImportProgress;
   /** The plots' total area. Absent while there is no plot, or while a plot has an open defect. */
   areaOfPlots?: Area;
   canUndo: boolean;
   canRedo: boolean;
-  /** Each plot that holds shapes without a mark. */
-  shapesInside: ShapesInside[];
   /** How many obstacles added by hand are left out, as they are not on the new land. Absent while there is no plot, and in a draft without a file. */
   droppedObstacles?: number;
   /** How many outlines the import suggests as plots, accepted or not. */
@@ -282,8 +215,6 @@ export interface SiteImport {
   fewestPointsToJoin: number;
   /** Only on the answer to a change of a draft from the current revision. */
   changed?: ChangedFacts;
-  /** The number of the site's next revision, which confirming makes. Only a draft has it. */
-  nextRevision?: number;
   readiness: Readiness;
   version: number;
   createdAt: string;
@@ -338,8 +269,6 @@ export interface DraftShape {
   defects: Defect[];
   /** The marks it can take, from the backend (Q56). */
   marks: Mark[];
-  /** The marks it cannot take, each with why, from the backend (Q56). */
-  marksOff: MarkOff[];
   /** The notices of the import's readiness about it, such as joined-plot. */
   notices: NoticeKind[];
 }
@@ -394,7 +323,11 @@ export type Selection =
 
 /** Shapes of a selection that could not take the mark, for 1 cause. */
 export interface PassedOver {
-  cause: MarkOff["cause"] | "not-that-type";
+  cause:
+    | "point-not-plot"
+    | "joined-not-obstacle"
+    | "only-left-out"
+    | "not-that-type";
   count: number;
 }
 
@@ -471,15 +404,6 @@ export type DrawnShapeProblem =
   | "crosses-itself"
   /** Only the line that closes the area crosses another: the next corner can put it right. */
   | "closing-line-crosses";
-
-/** How many shapes inside 1 plot have no mark yet. */
-export interface ShapesInside {
-  place: number;
-  name?: string;
-  points: number;
-  lines: number;
-  areas: number;
-}
 
 export interface Plot {
   id: string;

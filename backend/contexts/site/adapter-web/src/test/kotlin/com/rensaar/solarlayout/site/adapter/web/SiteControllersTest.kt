@@ -25,7 +25,7 @@ import org.springframework.test.web.servlet.post
 /** The site endpoints: each exchange matches the contract, and each failure becomes its problem. */
 class SiteControllersTest : SiteWebTest() {
     @Test
-    fun `an uploaded file becomes a draft with its address, ETag, counts and source`() {
+    fun `an uploaded file becomes a draft with its address, ETag and source`() {
         val key = upload("$SQUARE\n$LINE\npoint p 75,25")
         val body =
             """{"file": {"key": "$key", "fileName": "land.kml", "surveyDate": "2026-11-30",
@@ -36,10 +36,6 @@ class SiteControllersTest : SiteWebTest() {
             match(contract.matches())
             header { string("ETag", "\"0\"") }
             header { string("Location", startsWith("/v1/site-imports/simp_")) }
-            jsonPath("$.shapes.points") { value(1) }
-            jsonPath("$.shapes.lines") { value(1) }
-            jsonPath("$.shapes.areas") { value(1) }
-            jsonPath("$.marked.leftOut") { value(3) }
             jsonPath("$.source.accuracy.value") { value(0.5) }
             jsonPath("$.source.file.type") { value("kml") }
             jsonPath("$.source.file.key") { doesNotExist() }
@@ -51,16 +47,15 @@ class SiteControllersTest : SiteWebTest() {
     fun `a review ends in a site, whose revision gives its land`() {
         val import = start("$SQUARE\n$LINE")
         review(import, 0, "mark", """{"selection": {"places": [1]}, "mark": "plot"}""")
-        review(import, 1, "mark", """{"selection": {"nameStart": "l"}, "mark": "obstacle"}""").andExpect {
+        review(import, 1, "mark", """{"selection": {"places": [2]}, "mark": "obstacle"}""").andExpect {
             header { string("ETag", "\"2\"") }
-            jsonPath("$.import.marked.plots") { value(1) }
         }
-        read("/v1/site-imports/$import/shapes").andExpect {
-            jsonPath("$.items[0].blockers") { value(empty<String>()) }
-            jsonPath("$.items[0].measuredPerimeter.value") { isNumber() }
-            jsonPath("$.items[1].blockers") { value(contains("no-type")) }
-            jsonPath("$.items[1].measuredLength.value") { isNumber() }
-            jsonPath("$.items[1].factsTaken[?(@.type == 'road')].facts[*]") { value(contains("width")) }
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[0].blockers") { value(empty<String>()) }
+            jsonPath("$.shapes[0].measuredPerimeter.value") { isNumber() }
+            jsonPath("$.shapes[1].blockers") { value(contains("no-type")) }
+            jsonPath("$.shapes[1].measuredLength.value") { isNumber() }
+            jsonPath("$.shapes[1].factsTaken[?(@.type == 'road')].facts[*]") { value(contains("width")) }
         }
         val facts = """{"name": "Line", "obstacle": {"type": "transmission-line"}}"""
         review(import, 2, "shapes/2/describe", facts).andExpect { jsonPath("$.linesToCheck") { value(contains(2)) } }
@@ -101,17 +96,15 @@ class SiteControllersTest : SiteWebTest() {
             jsonPath("$.changes.added") { value(1) }
             jsonPath("$.differentLand") { value(false) }
         }
-        read("/v1/site-imports/$import/shapes").andExpect {
-            jsonPath("$.items[0].match.id") { value(plot) }
-            jsonPath("$.items[0].match.overlap") { value(closeTo(0.9, 0.001)) }
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[0].match.id") { value(plot) }
+            jsonPath("$.shapes[0].match.overlap") { value(closeTo(0.9, 0.001)) }
         }
         // The other area lies apart from the plot, so only the corrected 1 may be it.
         read("/v1/site-imports/$import/match-candidates/$plot").andExpect {
             jsonPath("$.id") { value(plot) }
             jsonPath("$.items[*].place") { value(contains(1)) }
             jsonPath("$.items[0].overlap") { value(closeTo(0.9, 0.001)) }
-            jsonPath("$.notCandidates[0].place") { value(2) }
-            jsonPath("$.notCandidates[0].cause") { value("no-overlap") }
         }
         review(import, 0, "shapes/2/confirm-match", """{"id": "$plot"}""")
         review(import, 1, "shapes/1/confirm-match", """{"id": "$plot"}""")
@@ -124,9 +117,6 @@ class SiteControllersTest : SiteWebTest() {
             jsonPath("$.items[0].corrected[*]") { value(contains("shape")) }
             jsonPath("$.items[1].kind") { value("added") }
             jsonPath("$.items[1].place") { value(2) }
-        }
-        read("/v1/site-imports/$import/facts").andExpect {
-            jsonPath("$.shapes[0].match.id") { value(plot) }
         }
     }
 
@@ -143,12 +133,12 @@ class SiteControllersTest : SiteWebTest() {
         // About 2.2 m north of the road.
         val import = start("$SQUARE\nline l 75,25.00502 75.01,25.00502")
 
-        read("/v1/site-imports/$import/shapes").andExpect {
-            jsonPath("$.items[1].match.id") { value(line) }
-            jsonPath("$.items[1].match.distance.value") { value(closeTo(2.2, 0.05)) }
-            jsonPath("$.items[1].match.overlap") { doesNotExist() }
-            jsonPath("$.items[0].match.overlap") { value(closeTo(1.0, 0.001)) }
-            jsonPath("$.items[0].match.distance") { doesNotExist() }
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[1].match.id") { value(line) }
+            jsonPath("$.shapes[1].match.distance.value") { value(closeTo(2.2, 0.05)) }
+            jsonPath("$.shapes[1].match.overlap") { doesNotExist() }
+            jsonPath("$.shapes[0].match.overlap") { value(closeTo(1.0, 0.001)) }
+            jsonPath("$.shapes[0].match.distance") { doesNotExist() }
         }
         read("/v1/site-imports/$import/facts").andExpect {
             jsonPath("$.shapes[1].match.distance.value") { value(closeTo(2.2, 0.05)) }
@@ -159,8 +149,6 @@ class SiteControllersTest : SiteWebTest() {
             jsonPath("$.items[*].place") { value(contains(2)) }
             jsonPath("$.items[0].distance.unit") { value("m") }
             jsonPath("$.items[0].overlap") { doesNotExist() }
-            jsonPath("$.notCandidates[0].place") { value(1) }
-            jsonPath("$.notCandidates[0].cause") { value("kind") }
         }
     }
 
@@ -180,25 +168,6 @@ class SiteControllersTest : SiteWebTest() {
     }
 
     @Test
-    fun `a split plot names its pieces, and the list of outlines says which plot each is a piece of`() {
-        val plot = confirmedPlot()
-        val import = start(SPLIT_SQUARE)
-
-        read("/v1/site-imports/$import").andExpect {
-            jsonPath("$.splitPlots[0].id") { value(plot) }
-            jsonPath("$.splitPlots[0].pieces[*].place") { value(contains(1, 2)) }
-            jsonPath("$.splitPlots[0].pieces[*].matched") { value(contains(true, false)) }
-        }
-        read("/v1/site-imports/$import/suggested-outlines").andExpect {
-            jsonPath("$.items[*].match.id") { value(contains(plot, plot)) }
-            jsonPath("$.items[*].match.piece") { value(contains(true, true)) }
-        }
-        review(import, 0, "mark", """{"selection": {"places": [2]}, "mark": "plot"}""").andExpect {
-            jsonPath("$.import.splitPlots[0].pieces[1].mark") { value("plot") }
-        }
-    }
-
-    @Test
     fun `a match that is refused makes the shape new, and only a match of the revision is accepted`() {
         confirmedPlot()
         val import = start(CORRECTED_SQUARE)
@@ -208,9 +177,8 @@ class SiteControllersTest : SiteWebTest() {
             jsonPath("$.changes.added") { value(1) }
             jsonPath("$.readiness.notices[?(@.kind == 'removed')].count") { value(contains(1)) }
         }
-        read("/v1/site-imports/$import/changes?kind=removed").andExpect {
-            jsonPath("$.items.length()") { value(1) }
-            jsonPath("$.items[0].kind") { value("removed") }
+        read("/v1/site-imports/$import/changes").andExpect {
+            jsonPath("$.items[*].kind") { value(contains("removed", "added")) }
         }
         val unknown = """{"id": "${ObstacleId.next(ids)}"}"""
         mvc.post("/v1/site-imports/$import/shapes/1/confirm-match") { change(unknown, 1) }.andExpect {
@@ -315,12 +283,12 @@ class SiteControllersTest : SiteWebTest() {
     }
 
     @Test
-    fun `an other defect gives its reason, on the summary and with the facts, and leaves only leaving out (Q56)`() {
+    fun `an other defect gives its reason, and leaves only leaving out (Q56)`() {
         val import = start(FLAT)
 
-        read("/v1/site-imports/$import/shapes").andExpect {
-            jsonPath("$.items[0].marks") { value(contains("left-out")) }
-            jsonPath("$.items[0].notices") { value(contains("unmarked")) }
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[0].marks") { value(contains("left-out")) }
+            jsonPath("$.shapes[0].notices") { value(contains("unmarked")) }
         }
         mvc
             .post("/v1/site-imports/$import/mark") { change("""{"selection": {"places": [1]}, "mark": "plot"}""", 0) }
@@ -329,10 +297,6 @@ class SiteControllersTest : SiteWebTest() {
                 match(contract.matches())
             }
 
-        read("/v1/site-imports/$import").andExpect {
-            jsonPath("$.defects[0].kind") { value("other") }
-            jsonPath("$.defects[0].reason") { value("too-few-corners") }
-        }
         read("/v1/site-imports/$import/facts").andExpect {
             jsonPath("$.shapes[0].defects[0].reason") { value("too-few-corners") }
         }
@@ -342,35 +306,33 @@ class SiteControllersTest : SiteWebTest() {
     fun `an open defect is resolved, and the repair undone`() {
         val import = start("$OPEN_SQUARE\n$BOW_TIE")
 
-        review(import, 0, "shapes/1/resolve", """{"closeWithStraightLine": true}""").andExpect {
-            jsonPath("$.defects[?(@.place == 1)].state") { value(contains("resolved")) }
-        }
-        review(import, 1, "shapes/2/resolve", """{"keepPart": 0}""").andExpect {
-            jsonPath("$.defects[?(@.place == 2)].state") { value(contains("resolved")) }
-        }
-        review(import, 2, "shapes/1/undo-repair", """{"defect": "gap"}""").andExpect {
-            jsonPath("$.defects[?(@.place == 1)].state") { value(contains("open")) }
-        }
+        fun stateIn(place: Int): String =
+            JsonPath.read(body(read("/v1/site-imports/$import/facts")), "$.shapes[${place - 1}].defects[0].state")
+
+        review(import, 0, "shapes/1/resolve", """{"closeWithStraightLine": true}""")
+        stateIn(1) shouldBe "resolved"
+        review(import, 1, "shapes/2/resolve", """{"keepPart": 0}""")
+        stateIn(2) shouldBe "resolved"
+        review(import, 2, "shapes/1/undo-repair", """{"defect": "gap"}""")
+        stateIn(1) shouldBe "open"
     }
 
     @Test
     fun `points become a plot with a default name`() {
         val import = start("$LINE\npoint p1 75,25\npoint p2 75.01,25\npoint p3 75.01,25.01")
 
-        review(import, 0, "join-points", """{"selection": {"nameStart": "p"}}""").andExpect {
-            jsonPath("$.shapes.joinedPlots") { value(1) }
-            jsonPath("$.shapes.areas") { value(0) }
+        review(import, 0, "join-points", """{"selection": {"places": [2, 3, 4]}}""").andExpect {
             jsonPath("$.fewestPointsToJoin") { value(3) }
         }
-        read("/v1/site-imports/$import/shapes").andExpect {
-            jsonPath("$.items[4].name") { value(names.nameOf(Mark.PLOT, null, 1)) }
-            jsonPath("$.items[4].joinedFrom") { value(contains(2, 3, 4)) }
-            jsonPath("$.items[4].closingLength.value") { value(closeTo(1500.0, 10.0)) }
-            jsonPath("$.items[0].closingLength") { doesNotExist() }
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[4].name") { value(names.nameOf(Mark.PLOT, null, 1)) }
+            jsonPath("$.shapes[4].joinedFrom") { value(contains(2, 3, 4)) }
+            jsonPath("$.shapes[4].closingLength.value") { value(closeTo(1500.0, 10.0)) }
+            jsonPath("$.shapes[0].closingLength") { doesNotExist() }
             // Joined points make plots only, and a point is no plot.
-            jsonPath("$.items[4].marks") { value(contains("plot", "left-out")) }
-            jsonPath("$.items[1].marks") { value(contains("obstacle", "left-out")) }
-            jsonPath("$.items[*].joinable") { value(contains(false, true, true, true, false)) }
+            jsonPath("$.shapes[4].marks") { value(contains("plot", "left-out")) }
+            jsonPath("$.shapes[1].marks") { value(contains("obstacle", "left-out")) }
+            jsonPath("$.shapes[*].joinable") { value(contains(false, true, true, true, false)) }
         }
     }
 
@@ -378,26 +340,22 @@ class SiteControllersTest : SiteWebTest() {
     fun `a file of only points is joined into a plot, which is a notice until the user accepts it (Q29, Q47)`() {
         val import = start("point p1 75,25\npoint p2 75.01,25\npoint p3 75.01,25.01")
 
-        read("/v1/site-imports/$import/shapes").andExpect {
-            jsonPath("$.items[3].joinedFrom") { value(contains(1, 2, 3)) }
-            jsonPath("$.items[3].notices") { value(contains("joined-plot")) }
-            jsonPath("$.items[0].notices") { value(contains("unmarked")) }
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[3].joinedFrom") { value(contains(1, 2, 3)) }
+            jsonPath("$.shapes[3].notices") { value(contains("joined-plot")) }
+            jsonPath("$.shapes[0].notices") { value(empty<String>()) }
         }
     }
 
     @Test
-    fun `shapes page in the file's order, and imports newest first`() {
+    fun `imports page newest first`() {
         val first = start("$SQUARE\n$LINE\npoint p 75,25")
         review(first, 0, "discard")
         val second = start(SQUARE)
 
-        val shapes = body(read("/v1/site-imports/$first/shapes?limit=2"))
-        val rest = body(read(JsonPath.read(shapes, "$.next")))
         val newest = body(read("/v1/projects/$project/site-imports?limit=1"))
         val older = body(read(JsonPath.read(newest, "$.next")))
 
-        JsonPath.read<List<Int>>(shapes, "$.items[*].place") shouldBe listOf(1, 2)
-        JsonPath.read<List<Int>>(rest, "$.items[*].place") shouldBe listOf(3)
         JsonPath.read<List<String>>(newest, "$.items[*].id") shouldBe listOf(second)
         JsonPath.read<List<String>>(older, "$.items[*].id") shouldBe listOf(first)
     }
@@ -437,12 +395,9 @@ class SiteControllersTest : SiteWebTest() {
             jsonPath("$.import.readiness.blockers[*].kind") { value(contains("open-defect", "no-type")) }
             jsonPath("$.import.readiness.blockers[*].count") { value(contains(1, 1)) }
         }
-        // The shapes behind a blocker come from the list and the map, filtered by its kind.
-        read("/v1/site-imports/$import/shapes?blocker=no-type").andExpect {
-            jsonPath("$.items[*].place") { value(contains(2)) }
-        }
-        read("/v1/site-imports/$import/facts?blocker=open-defect").andExpect {
-            jsonPath("$.shapes[*].place") { value(contains(1)) }
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[0].blockers") { value(contains("open-defect")) }
+            jsonPath("$.shapes[1].blockers") { value(contains("no-type")) }
         }
 
         mvc.post("/v1/site-imports/$import/confirm") { change(null, 2) }.andExpect {
@@ -482,7 +437,7 @@ class SiteControllersTest : SiteWebTest() {
     @ValueSource(
         strings = [
             """{}""",
-            """{"places": [1], "nameStart": "a"}""",
+            """{"places": [1], "folder": ["A"]}""",
             """{"places": [9]}""",
             """{"mapArea": {"west": 75, "south": 26, "east": 76, "north": 25}}""",
         ],
@@ -522,7 +477,7 @@ class SiteControllersTest : SiteWebTest() {
     }
 
     @Test
-    fun `a resolution is exactly 1, and a cursor is 1 that the list gave`() {
+    fun `a resolution is exactly 1`() {
         val import = start(OPEN_SQUARE)
 
         mvc
@@ -531,13 +486,6 @@ class SiteControllersTest : SiteWebTest() {
             }.andExpect {
                 status { isUnprocessableContent() }
                 match(contract.responseMatches())
-            }
-        mvc
-            .get("/v1/site-imports/$import/shapes?cursor=AZr0AAAAcACAAAAAAAAAAA") { with(signedIn(reader)) }
-            .andExpect {
-                status { isUnprocessableContent() }
-                match(contract.matches())
-                jsonPath("$.errors[0].field") { value("cursor") }
             }
     }
 

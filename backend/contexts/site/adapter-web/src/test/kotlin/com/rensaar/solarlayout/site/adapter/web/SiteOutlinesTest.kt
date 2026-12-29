@@ -13,7 +13,7 @@ import org.springframework.test.web.servlet.post
 /** The endpoints for suggested outlines, for the shapes inside a plot and for those in a map area. */
 class SiteOutlinesTest : SiteWebTest() {
     @Test
-    fun `an accepted outline is a plot, with the shapes inside it counted until the rest is left out`() {
+    fun `an accepted outline is a plot, and what nobody has marked is counted, also inside it (Q102)`() {
         val import = start("$SQUARE\n$POND\n$LINE")
         read("/v1/site-imports/$import").andExpect { jsonPath("$.suggestedOutlines") { value(1) } }
         read("/v1/site-imports/$import/suggested-outlines").andExpect {
@@ -25,19 +25,11 @@ class SiteOutlinesTest : SiteWebTest() {
         }
 
         review(import, 0, "accept-outlines", """{"numbers": [1]}""").andExpect {
-            jsonPath("$.marked.plots") { value(1) }
-            jsonPath("$.shapesInside[0].place") { value(1) }
-            jsonPath("$.shapesInside[0].areas") { value(1) }
-            jsonPath("$.shapesInside[0].lines") { value(1) }
+            jsonPath("$.readiness.notices[?(@.kind == 'unmarked')].count") { value(contains(2)) }
         }
-        read("/v1/site-imports/$import/shapes?insidePlot=1&limit=1").andExpect {
-            jsonPath("$.items[*].place") { value(contains(2)) }
-            jsonPath("$.next") { value(containsString("insidePlot=1")) }
-        }
-        read("/v1/site-imports/$import/facts?insidePlot=1").andExpect {
-            jsonPath("$.shapes[*].place") { value(contains(2, 3)) }
-            // The import gives them for each plot, so no shape repeats it.
-            jsonPath("$.shapes[*].notices[*]") { value(empty<String>()) }
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[0].mark") { value("plot") }
+            jsonPath("$.shapes[*].notices[*]") { value(contains("unmarked", "unmarked")) }
         }
     }
 
@@ -50,7 +42,6 @@ class SiteOutlinesTest : SiteWebTest() {
         }
 
         review(import, 0, "accept-outlines", """{"numbers": [1]}""").andExpect {
-            jsonPath("$.progress.plotsSuggested") { value(false) }
             jsonPath("$.progress.obstaclesSuggested") { value(true) }
         }
         read("/v1/site-imports/$import/suggestion").andExpect {
@@ -61,7 +52,6 @@ class SiteOutlinesTest : SiteWebTest() {
             jsonPath("$.obstacles[0].geometry.type") { value("LineString") }
         }
         review(import, 1, "accept-obstacles", """{"places": [2]}""").andExpect {
-            jsonPath("$.marked.obstacles") { value(1) }
             jsonPath("$.progress.obstaclesSuggested") { value(false) }
             jsonPath("$.progress.obstaclesChecked") { value(true) }
         }
@@ -75,9 +65,7 @@ class SiteOutlinesTest : SiteWebTest() {
             jsonPath("$.items[0].place") { doesNotExist() }
         }
 
-        review(import, 0, "accept-outlines", """{"numbers": [1]}""").andExpect {
-            jsonPath("$.shapes.joinedPlots") { value(1) }
-        }
+        review(import, 0, "accept-outlines", """{"numbers": [1]}""")
 
         read("/v1/site-imports/$import/suggested-outlines").andExpect {
             jsonPath("$.items[0].place") { value(4) }
@@ -86,9 +74,9 @@ class SiteOutlinesTest : SiteWebTest() {
             jsonPath("$.items[0].accepted") { value(true) }
         }
         // Its lines meet, so no gap was closed for it.
-        read("/v1/site-imports/$import/shapes").andExpect {
-            jsonPath("$.items[3].joinedFrom") { value(contains(1, 2)) }
-            jsonPath("$.items[3].closingLength") { doesNotExist() }
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[3].joinedFrom") { value(contains(1, 2)) }
+            jsonPath("$.shapes[3].closingLength") { doesNotExist() }
         }
         // The plot made of them is drawn from the facts: what was uploaded never changes.
         read("/v1/site-imports/$import/geometry").andExpect {
@@ -106,7 +94,6 @@ class SiteOutlinesTest : SiteWebTest() {
         read("/v1/site-imports/$import").andExpect {
             jsonPath("$.canUndo") { value(false) }
             jsonPath("$.areaOfPlots") { doesNotExist() }
-            jsonPath("$.progress.plotsAccepted") { value(0) }
         }
         review(import, 0, "accept-outlines", """{"numbers": [1]}""")
         review(import, 1, "check-obstacles").andExpect {
@@ -161,8 +148,9 @@ class SiteOutlinesTest : SiteWebTest() {
             jsonPath("$.places") { value(contains(1, 3)) }
         }
         val shown = selection.replace("}}", """, "leftOut": false}}""")
-        review(import, 2, "mark", """{"selection": $shown, "mark": "obstacle"}""").andExpect {
-            jsonPath("$.import.marked.obstacles") { value(2) }
+        review(import, 2, "mark", """{"selection": $shown, "mark": "obstacle"}""")
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[?(@.mark == 'obstacle')].place") { value(contains(1, 3)) }
         }
 
         val upsideDown = "west=74.99&south=25.02&east=75.02&north=24.99"

@@ -12,7 +12,7 @@ data class ReviewedImport(
     val droppedObstacles: Set<LandId>?,
 ) {
     /** What the confirmation does against the [current] revision, with the obstacles that it drops marked as such. */
-    fun changesAgainst(current: SiteRevision): List<Change> =
+    fun changesAgainst(current: SiteRevision?): List<Change> =
         import.changesAgainst(current).map { it.copy(isDropped = it.id in droppedObstacles.orEmpty()) }
 }
 

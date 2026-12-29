@@ -1,7 +1,6 @@
 package com.rensaar.solarlayout.site.domain
 
 import com.rensaar.solarlayout.sharedkernel.Length
-import org.locationtech.jts.geom.Envelope
 import org.locationtech.jts.geom.Geometry
 import org.locationtech.jts.geom.Polygon
 
@@ -11,62 +10,14 @@ import org.locationtech.jts.geom.Polygon
  * a point. Exactly 1 is known.
  */
 data class MatchCandidate(
-    override val place: Int,
+    val place: Int,
     val overlap: Double? = null,
     val distance: Length? = null,
-) : MatchChoice {
+) {
     init {
         require((overlap == null) != (distance == null)) { "A candidate has an overlap or a distance, not both." }
     }
 }
-
-/** Why a draft shape cannot be chosen as a plot or obstacle (A38). */
-enum class NotCandidateCause {
-    /**
-     * An obstacle drawn as a line or a point takes only a shape of the same
-     * kind, and 1 drawn as an area only an area (Q39).
-     */
-    KIND,
-
-    /** A point is not a plot (A27). */
-    POINT_NOT_PLOT,
-
-    /** Joined points make plots only (Q29). */
-    JOINED_NOT_OBSTACLE,
-
-    /** It shares no land with the plot or obstacle (Q24, Q39). */
-    NO_OVERLAP,
-
-    /** It lies further than the [NotCandidate.limit] from the line or point (Q39). */
-    TOO_FAR,
-
-    /** It can only be left out (Q56). */
-    ONLY_LEFT_OUT,
-
-    /** It can be an obstacle, but not of the type asked for, such as a point as a road (A71, A102). */
-    NOT_THAT_TYPE,
-}
-
-/**
- * A draft shape that cannot be chosen as a plot or obstacle, with why, and
- * for [NotCandidateCause.TOO_FAR] the limit (A38).
- */
-data class NotCandidate(
-    override val place: Int,
-    val cause: NotCandidateCause,
-    val limit: Length? = null,
-) : MatchChoice
-
-/** 1 shape of the draft, for choosing a plot or obstacle: a [MatchCandidate] or a [NotCandidate]. */
-sealed interface MatchChoice {
-    val place: Int
-}
-
-/** Every shape of the draft, for choosing a plot or obstacle: the [candidates], and the others with why not (A38). */
-data class MatchCandidates(
-    val candidates: List<MatchCandidate>,
-    val notCandidates: List<NotCandidate>,
-)
 
 /**
  * How much of its plot or obstacle of the [current] revision each matched
@@ -100,14 +51,14 @@ private fun <T> List<DraftShape>.measured(
 
 /**
  * The shapes of the draft that the user can choose as the plot or obstacle
- * with this [id] of the [current] revision (Q24, Q39), and why each other
- * shape cannot be chosen (A38). Null when the revision has no such plot or
- * obstacle.
+ * with this [id] of the [current] revision (Q24, Q39, A38): the largest
+ * overlap first for an area, the nearest first for a line or a point. Null
+ * when the revision has no such plot or obstacle.
  */
 fun SiteImport.matchCandidates(
     id: LandId,
     current: SiteRevision,
-): MatchCandidates? = if (id in current.landIds) MatchOverlaps(current).choices(id, ownShapes) else null
+): List<MatchCandidate>? = if (id in current.landIds) MatchOverlaps(current).candidates(id, ownShapes) else null
 
 /**
  * How alike a draft shape and a plot or obstacle of the [current] revision
@@ -127,7 +78,7 @@ internal class MatchOverlaps(
         draft: DraftShape,
     ): Double? {
         val land = landOf(id) ?: return null
-        return areaOf(id, draft, land)?.let { shareOf(land, it) }
+        return areaOf(id, Candidate(draft, plane), land)?.let { shareOf(land, it) }
     }
 
     /** Null unless the obstacle with this [id] is a line or a point. */
@@ -137,92 +88,58 @@ internal class MatchOverlaps(
     ): Length? =
         current
             .shapeOf(id)
-            .takeIf { it !is AreaShape && isOnPlane(draft) }
+            .takeIf { it !is AreaShape && Candidate(draft, plane).isOnPlane }
             ?.let { Length(plane.apart(it, draft.drawn)) }
 
-    /**
-     * Every shape of the draft, for [id], in 1 pass: the candidates, the
-     * largest overlap first for an area, the nearest first for a line or a
-     * point; and the others with why not, in the file's order, from the same
-     * checks in turn (A38, Q56).
-     */
-    fun choices(
+    /** The [shapes] that can be the plot or obstacle with this [id], in the order to choose from (A38, Q56). */
+    fun candidates(
         id: LandId,
         shapes: List<DraftShape>,
-    ): MatchCandidates {
-        val shape = current.shapeOf(id)
-        val land = landOf(id)
-
-        fun choiceOf(draft: DraftShape): MatchChoice {
-            fun not(cause: NotCandidateCause) = notCandidate(draft.place, cause)
-            draft.cannotBe(id.mark)?.let { return not(it) }
-            return when {
-                shape is AreaShape && id !is PlotId && draft.drawn !is AreaShape -> not(NotCandidateCause.KIND)
-                shape is AreaShape -> land?.let { areaCandidate(id, draft, it) } ?: not(NotCandidateCause.NO_OVERLAP)
-                draft.drawn::class != shape::class -> not(NotCandidateCause.KIND)
-                else -> nearCandidate(id, draft) ?: not(NotCandidateCause.TOO_FAR)
-            }
+    ): List<MatchCandidate> {
+        val able = shapes.filter { it.cannotBe(id.mark) == null }.map { Candidate(it, plane) }
+        return if (current.shapeOf(id) is AreaShape) {
+            val sharing = landOf(id)?.let { land -> able.mapNotNull { sharing(id, it, land) } }
+            sharing.orEmpty().sortedByDescending { it.overlap }
+        } else {
+            able.mapNotNull { near(id, it) }.sortedBy { it.distance?.metres }
         }
-        val all = shapes.map(::choiceOf)
-        val candidates = all.filterIsInstance<MatchCandidate>()
-        return MatchCandidates(
-            if (land !=
-                null
-            ) {
-                candidates.sortedByDescending { it.overlap }
-            } else {
-                candidates.sortedBy { it.distance?.metres }
-            },
-            all.filterIsInstance<NotCandidate>(),
-        )
     }
 
-    private fun areaCandidate(
+    private fun sharing(
         id: LandId,
-        draft: DraftShape,
+        candidate: Candidate,
         land: Polygon,
-    ) = areaOf(id, draft, land)
+    ) = areaOf(id, candidate, land)
         ?.let { sharedLand(land, it) }
-        ?.let { MatchCandidate(draft.place, overlap = fraction(land, it.squareMetres)) }
+        ?.let { MatchCandidate(candidate.place, overlap = fraction(land, it.squareMetres)) }
 
-    private fun nearCandidate(
+    private fun near(
         id: LandId,
-        draft: DraftShape,
+        candidate: Candidate,
     ): MatchCandidate? {
         val shape = current.shapeOf(id)
-        if (draft.drawn::class != shape::class || !isOnPlane(draft)) return null
+        val drawn = candidate.draft.drawn
+        if (drawn::class != shape::class || !candidate.isOnPlane) return null
         return plane
-            .apart(shape, draft.drawn)
+            .apart(shape, drawn)
             .takeIf { it <= Matching.NEAR }
-            ?.let { MatchCandidate(draft.place, distance = Length(it)) }
+            ?.let { MatchCandidate(candidate.place, distance = Length(it)) }
     }
 
     private fun landOf(id: LandId): Polygon? =
         (current.shapeOf(id) as? AreaShape)?.let(plane::polygonOf)?.takeIf { it.area > 0 }
 
-    /** The [draft] shape as an area that may share [land], or null. Shapes that lie elsewhere are passed over. */
+    /** The [candidate] as an area that may share [land], or null. Shapes that lie elsewhere are passed over. */
     private fun areaOf(
         id: LandId,
-        draft: DraftShape,
+        candidate: Candidate,
         land: Polygon,
     ): Polygon? {
-        val comparable = id is PlotId || draft.drawn is AreaShape
-        if (!comparable || !extentOf(draft).intersects(land.envelopeInternal)) return null
-        return draft.markedAs(Mark.PLOT).plotShape?.let(plane::polygonOf)
+        val comparable = id is PlotId || candidate.draft.drawn is AreaShape
+        if (!comparable || !candidate.extent.intersects(land.envelopeInternal)) return null
+        return candidate.polygon
     }
-
-    private fun extentOf(draft: DraftShape) =
-        Envelope().apply { draft.shape.positions.forEach { expandToInclude(plane.pointOf(it)) } }
-
-    /** False for a shape a quarter of the earth away, which has no place on the plane. */
-    private fun isOnPlane(draft: DraftShape) = extentOf(draft).diameter.isFinite()
 }
-
-/** A shape that is not a candidate; too-far comes with its limit (Q39). */
-private fun notCandidate(
-    place: Int,
-    cause: NotCandidateCause,
-) = NotCandidate(place, cause, Length(Matching.NEAR).takeIf { cause == NotCandidateCause.TOO_FAR })
 
 /** How much of the [land] this [other] area covers, from 0 to 1. */
 internal fun shareOf(

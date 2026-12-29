@@ -59,7 +59,6 @@ const feature = (
     joinedFrom: [],
     defects: [],
     marks: ["plot", "obstacle", "left-out"],
-    marksOff: [],
     joinable: false,
     factsTaken: [],
     blockers: [],

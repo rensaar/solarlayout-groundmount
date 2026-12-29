@@ -254,7 +254,7 @@ export interface CurrentLand {
 export interface ReviewNow {
   import: SiteImport;
   facts: DraftFacts;
-  /** What confirming does to each plot and obstacle, for the map's Changes view. Empty unless it `comparesWithSite`. */
+  /** What confirming does to each plot and obstacle, as groups and for the map's Changes view. Empty unless the draft `hasSteps`. */
   changes: SiteChange[];
   /** The outlines that may be the site's boundary, largest first. */
   outlines: SuggestedOutline[];

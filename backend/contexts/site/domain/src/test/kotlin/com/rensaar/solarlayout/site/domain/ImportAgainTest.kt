@@ -13,12 +13,6 @@ import com.rensaar.solarlayout.site.domain.Drawn.now
 import com.rensaar.solarlayout.site.domain.Drawn.path
 import com.rensaar.solarlayout.site.domain.Drawn.point
 import com.rensaar.solarlayout.site.domain.Drawn.rectangle
-import com.rensaar.solarlayout.site.domain.NotCandidateCause.JOINED_NOT_OBSTACLE
-import com.rensaar.solarlayout.site.domain.NotCandidateCause.KIND
-import com.rensaar.solarlayout.site.domain.NotCandidateCause.NO_OVERLAP
-import com.rensaar.solarlayout.site.domain.NotCandidateCause.ONLY_LEFT_OUT
-import com.rensaar.solarlayout.site.domain.NotCandidateCause.POINT_NOT_PLOT
-import com.rensaar.solarlayout.site.domain.NotCandidateCause.TOO_FAR
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -159,22 +153,15 @@ class ImportAgainTest {
             )
 
         val overlaps = draft.shapes.matchOverlaps(current)
-        val choices = draft.matchCandidates(plot.id, current).shouldNotBeNull()
-        val candidates = choices.candidates
+        val candidates = draft.matchCandidates(plot.id, current).shouldNotBeNull()
 
         overlaps.keys shouldBe setOf(2)
         overlaps.getValue(2) shouldBe (0.55 plusOrMinus 1e-6)
         // The point lies on the plot, but cannot be it.
         candidates.map { it.place } shouldContainExactly listOf(2, 1)
         candidates.map { it.overlap }.last() shouldBe (0.4 plusOrMinus 1e-6)
-        // Each other shape says why it cannot be the plot (A38).
-        choices.notCandidates shouldContainExactly
-            listOf(NotCandidate(3, POINT_NOT_PLOT), NotCandidate(4, NO_OVERLAP))
         // No shape is a line, as the road is, and a revision without the plot or obstacle has no candidates for it.
-        val forRoad = draft.matchCandidates(road.id, current).shouldNotBeNull()
-        forRoad.candidates.shouldBeEmpty()
-        forRoad.notCandidates.map { it.cause }.toSet() shouldBe setOf(KIND)
-        forRoad.notCandidates.map { it.place } shouldContainExactly listOf(1, 2, 3, 4)
+        draft.matchCandidates(road.id, current).shouldNotBeNull().shouldBeEmpty()
         draft.matchCandidates(revision(field).plots.single().id, current).shouldBeNull()
     }
 
@@ -200,8 +187,7 @@ class ImportAgainTest {
             draft(far, line(53 to -50, 53 to 150), turnsAway, point(307, 300), field, current = current)
 
         val distances = draft.shapes.matchDistances(current)
-        val choices = draft.matchCandidates(road.id, current).shouldNotBeNull()
-        val candidates = choices.candidates
+        val candidates = draft.matchCandidates(road.id, current).shouldNotBeNull()
 
         distances.keys shouldBe setOf(2, 4)
         distances.getValue(2).metres shouldBe (3.0 plusOrMinus 1e-3)
@@ -212,13 +198,9 @@ class ImportAgainTest {
         candidates[0].distance shouldBe distances.getValue(2)
         candidates[1].distance.shouldNotBeNull().metres shouldBe (9.0 plusOrMinus 1e-3)
         candidates.map { it.overlap } shouldContainExactly listOf(null, null)
-        // The line that turns away comes with the limit it lies beyond; the point and the area are another kind.
-        choices.notCandidates shouldContainExactly
-            listOf(NotCandidate(3, TOO_FAR, Length(10.0)), NotCandidate(4, KIND), NotCandidate(5, KIND))
         draft
             .matchCandidates(wellInSite.id, current)
             .shouldNotBeNull()
-            .candidates
             .map { it.place } shouldContainExactly
             listOf(4)
     }
@@ -232,8 +214,7 @@ class ImportAgainTest {
 
         draft[1].match.shouldBeNull()
         draft.readiness(1, current, rules).notices shouldContain Notice(NoticeKind.REMOVED)
-        draft.matchCandidates(plot.id, current).shouldNotBeNull().notCandidates shouldContainExactly
-            listOf(NotCandidate(1, ONLY_LEFT_OUT))
+        draft.matchCandidates(plot.id, current).shouldNotBeNull().shouldBeEmpty()
     }
 
     @Test
@@ -243,10 +224,7 @@ class ImportAgainTest {
 
         val draft = draft(point(30, 30), point(70, 30), point(70, 70), point(30, 70), current = current)
 
-        val choices = draft.matchCandidates(current.obstacles.single().id, current).shouldNotBeNull()
-        choices.candidates.shouldBeEmpty()
-        choices.notCandidates shouldContainExactly
-            (1..4).map { NotCandidate(it, KIND) } + NotCandidate(5, JOINED_NOT_OBSTACLE)
+        draft.matchCandidates(current.obstacles.single().id, current).shouldNotBeNull().shouldBeEmpty()
     }
 
     @Test

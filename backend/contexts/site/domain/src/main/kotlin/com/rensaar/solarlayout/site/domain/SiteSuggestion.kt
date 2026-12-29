@@ -26,9 +26,6 @@ class SiteSuggestions(
 ) {
     fun suggestFor(import: SiteImport) = SiteSuggestion(landOf(import), obstaclesOf(import))
 
-    /** Whether a suggested plot still waits for the user, who neither accepted it nor left it out. */
-    internal fun plotsWaitIn(import: SiteImport) = landOf(import).any(import::isWaiting)
-
     /** Whether a suggested obstacle still waits for the user, who has not checked the obstacles. */
     internal fun obstaclesWaitIn(import: SiteImport) = !import.obstaclesChecked && obstaclesOf(import).isNotEmpty()
 

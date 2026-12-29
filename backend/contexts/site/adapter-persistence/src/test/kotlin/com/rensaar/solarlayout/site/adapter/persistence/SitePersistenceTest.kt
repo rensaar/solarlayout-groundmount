@@ -169,7 +169,7 @@ class SitePersistenceTest {
 
         val changed =
             draft
-                .joinPoints(Selection.NameStart("P"), Drawn.names, null, now())
+                .joinPoints(Selection.Places(6, 7, 8), Drawn.names, null, now())
                 .undoRepair(GAP, DefectKind.GAP, null, now())
                 .describe(LINE, "Renamed", ObstacleDescription(ObstacleKind.ROAD, width = Length(7.0)), now())
         val stored = inTenant(tenant) { imports.replace(changed, user) }
@@ -323,10 +323,6 @@ class SitePersistenceTest {
             tenant,
         ) { imports.page(project, null, PageRequest(newest[1].uuid, 2)) }.items.map { it.id } shouldContainExactly
             newest.drop(2)
-
-        val shapes = read(tenant) { imports.shapes(drafts[0].id, after = 1, limit = 1) }
-        shapes.items shouldContainExactly listOf(drafts[0].shapes[1])
-        shapes.hasMore shouldBe true
     }
 
     @Test
@@ -506,7 +502,6 @@ class SitePersistenceTest {
         read(b) { imports.find(draft.id) }.shouldBeNull()
         read(b) { imports.overview(draft.id) }.shouldBeNull()
         read(b) { imports.inProgress(project) }.shouldBeNull()
-        read(b) { imports.shapes(draft.id, null, 10) }.items.shouldBeEmpty()
         read(b) { imports.page(project, null, PageRequest(null, 10)) }.items.shouldBeEmpty()
         read(b) { sites.find(site.site.id) }.shouldBeNull()
         read(b) { sites.ofProject(project) }.shouldBeNull()

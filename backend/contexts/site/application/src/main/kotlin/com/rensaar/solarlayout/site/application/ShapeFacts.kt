@@ -21,8 +21,7 @@ import com.rensaar.solarlayout.site.domain.voltagesToCheck
 /**
  * What the import finds about some of its shapes, by place: the
  * [voltagesToCheck] of its lines, which are [joinable], the [blockers] and the
- * [notices] of its readiness about each (Q29, Q46, Q47) except that it lies
- * inside a plot, which the import gives for each plot, the [overlaps] of its
+ * [notices] of its readiness about each (Q29, Q46, Q47), the [overlaps] of its
  * matches with areas and the [distances] of those with lines and points, and
  * the [closingLengths] of plots joined from points. Of its obstacles, also a
  * removed one, it gives the [origins], and which are
@@ -110,7 +109,7 @@ internal fun SiteImport.factsOf(
             readiness.blockers.filter { it.place in places }.groupBy({ checkNotNull(it.place) }, { it.kind }),
         notices =
             readiness.notices
-                .filter { it.place in places && it.kind != NoticeKind.INSIDE_PLOT }
+                .filter { it.place in places }
                 .groupBy({ checkNotNull(it.place) }, { it.kind }),
         overlaps = basis.startedFrom?.let(measured::matchOverlaps).orEmpty(),
         distances = basis.startedFrom?.let(measured::matchDistances).orEmpty(),

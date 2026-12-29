@@ -5,14 +5,11 @@ import com.rensaar.solarlayout.site.adapter.web.api.BuildableAreaPreview
 import com.rensaar.solarlayout.site.adapter.web.api.Download
 import com.rensaar.solarlayout.site.adapter.web.api.DraftFacts
 import com.rensaar.solarlayout.site.adapter.web.api.DraftGeometry
-import com.rensaar.solarlayout.site.adapter.web.api.DraftShapePage
 import com.rensaar.solarlayout.site.adapter.web.api.LandFileLimits
 import com.rensaar.solarlayout.site.adapter.web.api.LandUploadsApi
 import com.rensaar.solarlayout.site.adapter.web.api.MatchCandidate
 import com.rensaar.solarlayout.site.adapter.web.api.MatchCandidateDistance
 import com.rensaar.solarlayout.site.adapter.web.api.MatchCandidates
-import com.rensaar.solarlayout.site.adapter.web.api.NotCandidate
-import com.rensaar.solarlayout.site.adapter.web.api.NotCandidateLimit
 import com.rensaar.solarlayout.site.adapter.web.api.ShapesInMapArea
 import com.rensaar.solarlayout.site.adapter.web.api.SiteChanges
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImportPage
@@ -23,21 +20,17 @@ import com.rensaar.solarlayout.site.adapter.web.api.StartSiteImport
 import com.rensaar.solarlayout.site.adapter.web.api.Upload
 import com.rensaar.solarlayout.site.adapter.web.api.UploadRequest
 import com.rensaar.solarlayout.site.application.GetBuildableAreaPreview
-import com.rensaar.solarlayout.site.application.GetDraftFacts
 import com.rensaar.solarlayout.site.application.GetLandFileLimits
 import com.rensaar.solarlayout.site.application.GetOriginalFile
 import com.rensaar.solarlayout.site.application.GetSiteRevision
 import com.rensaar.solarlayout.site.application.ImportReview
-import com.rensaar.solarlayout.site.application.ListDraftShapes
 import com.rensaar.solarlayout.site.application.ListMatchCandidates
 import com.rensaar.solarlayout.site.application.ListShapesInMapArea
-import com.rensaar.solarlayout.site.application.ListSiteChanges
 import com.rensaar.solarlayout.site.application.ListSiteImports
 import com.rensaar.solarlayout.site.application.RemoveSite
 import com.rensaar.solarlayout.site.application.SiteOverview
 import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.application.StartLandFileUpload
-import com.rensaar.solarlayout.site.domain.ChangeKind
 import com.rensaar.solarlayout.site.domain.ImportState
 import com.rensaar.solarlayout.site.domain.Position
 import com.rensaar.solarlayout.site.domain.ProjectId
@@ -51,11 +44,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.util.UriComponentsBuilder
 import java.net.URI
-import com.rensaar.solarlayout.site.adapter.web.api.ChangeKind as ApiChangeKind
 import com.rensaar.solarlayout.site.adapter.web.api.ImportState as ApiImportState
-import com.rensaar.solarlayout.site.adapter.web.api.NotCandidateCause as ApiNotCandidateCause
-import com.rensaar.solarlayout.site.adapter.web.api.NoticeKind as ApiNoticeKind
-import com.rensaar.solarlayout.site.adapter.web.api.ProblemKind as ApiProblemKind
 import com.rensaar.solarlayout.site.adapter.web.api.Site as ApiSite
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImport as ApiSiteImport
 import com.rensaar.solarlayout.site.adapter.web.api.SiteRevision as ApiSiteRevision
@@ -124,37 +113,8 @@ class SiteImportsController(
     override fun getSiteImport(importId: String): ResponseEntity<ApiSiteImport> =
         ok(site.getImport(CurrentActor.get(), SiteImportId.parse(importId)))
 
-    override fun listDraftShapes(
-        importId: String,
-        blocker: ApiProblemKind?,
-        notice: ApiNoticeKind?,
-        insidePlot: Int?,
-        cursor: String?,
-        limit: Int,
-    ): ResponseEntity<DraftShapePage> {
-        val filter = filterOf(blocker, notice, insidePlot)
-        val query = ListDraftShapes.Query(SiteImportId.parse(importId), cursor?.let(::numberIn), limit, filter)
-        val listed = site.listShapes(CurrentActor.get(), query)
-        val page = listed.page
-        val next =
-            page.items.lastOrNull()?.takeIf { page.hasMore }?.let {
-                val more =
-                    mapOf(
-                        "blocker" to blocker?.value,
-                        "notice" to notice?.value,
-                        "insidePlot" to insidePlot?.toString(),
-                    )
-                nextPage(SiteImportsApi.PATH_LIST_DRAFT_SHAPES, importId, cursorOf(it.place), limit, more)
-            }
-        return ResponseEntity.ok(DraftShapePage(page.items.map { it.toResponse(listed.facts) }, next))
-    }
-
-    override fun listSiteChanges(
-        importId: String,
-        kind: ApiChangeKind?,
-    ): ResponseEntity<SiteChanges> {
-        val query = ListSiteChanges.Query(SiteImportId.parse(importId), kind?.let { ChangeKind.valueOf(it.name) })
-        val found = site.listChanges(CurrentActor.get(), query)
+    override fun listSiteChanges(importId: String): ResponseEntity<SiteChanges> {
+        val found = site.listChanges(CurrentActor.get(), SiteImportId.parse(importId))
         return ResponseEntity.ok(SiteChanges(found.version, found.changes.map { it.toResponse() }))
     }
 
@@ -163,15 +123,8 @@ class SiteImportsController(
         return ResponseEntity.ok(DraftGeometry(shapes.map { it.toGeometryResponse() }))
     }
 
-    override fun getDraftFacts(
-        importId: String,
-        blocker: ApiProblemKind?,
-        notice: ApiNoticeKind?,
-        insidePlot: Int?,
-    ): ResponseEntity<DraftFacts> {
-        val query = GetDraftFacts.Query(SiteImportId.parse(importId), filterOf(blocker, notice, insidePlot))
-        return ResponseEntity.ok(site.getFacts(CurrentActor.get(), query).toResponse())
-    }
+    override fun getDraftFacts(importId: String): ResponseEntity<DraftFacts> =
+        ResponseEntity.ok(site.getFacts(CurrentActor.get(), SiteImportId.parse(importId)).toResponse())
 
     override fun listShapesInMapArea(
         west: Double,
@@ -191,24 +144,15 @@ class SiteImportsController(
         landId: String,
     ): ResponseEntity<MatchCandidates> {
         val query = ListMatchCandidates.Query(SiteImportId.parse(importId), landIdOf(landId))
-        val choices = site.listCandidates(CurrentActor.get(), query)
         val items =
-            choices.candidates.map { candidate ->
+            site.listCandidates(CurrentActor.get(), query).map { candidate ->
                 MatchCandidate(
                     candidate.place,
                     candidate.overlap,
                     candidate.distance?.let { MatchCandidateDistance(it.metres, MatchCandidateDistance.Unit.M) },
                 )
             }
-        val others =
-            choices.notCandidates.map { other ->
-                NotCandidate(
-                    other.place,
-                    ApiNotCandidateCause.valueOf(other.cause.name),
-                    other.limit?.let { NotCandidateLimit(it.metres, NotCandidateLimit.Unit.M) },
-                )
-            }
-        return ResponseEntity.ok(MatchCandidates(landId, items, others))
+        return ResponseEntity.ok(MatchCandidates(landId, items))
     }
 }
 

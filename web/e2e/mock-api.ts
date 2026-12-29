@@ -246,7 +246,6 @@ function editOf(draft: string, edit: Edit, changed?: number) {
     id: draft,
     projectId: draft.replace("simp_", "prj_"),
     startedFrom: 1,
-    nextRevision: 2,
     canUndo: removed.size + added.length > 0,
     changes: {
       added: added.length,
@@ -340,7 +339,7 @@ function edit(
  */
 const untyped = new Map<string, Map<number, string>>();
 
-/** An import that lacks the types of its obstacles: its summary, its facts, and what giving a type leaves. */
+/** A first import that lacks the types of its obstacles: its summary, its facts, its changes, and what giving a type leaves. */
 function untypedDraft(
   method: string,
   path: string,
@@ -372,6 +371,16 @@ function untypedDraft(
           defects: [],
         };
       }),
+    };
+  else if (asked === "GET changes")
+    return {
+      items: facts.shapes.map(({ place, name }) => ({
+        kind: "added",
+        mark: "obstacle",
+        name,
+        place,
+        corrected: [],
+      })),
     };
   else if (asked !== "GET ") return undefined;
   const count = facts.shapes.length - given.size;

@@ -67,9 +67,8 @@ export const rereadSchema = z.object({
   importId: draftSchema.shape.importId,
   also: z.object({
     import: z.boolean(),
-    changes: z.boolean(),
     outlines: z.boolean(),
-    suggestion: z.boolean(),
+    steps: z.boolean(),
   }),
 });
 

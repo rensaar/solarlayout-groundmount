@@ -14,7 +14,6 @@ internal fun ApiSelection.toSelection(): Selection =
         places?.let { Selection.Places(it.toSet()) },
         folder?.let(Selection::Folder),
         mapArea?.toMapArea(),
-        nameStart?.let(Selection::NameStart),
     ).singleOrNull() ?: throw invalid("selection")
 
 private fun ApiMapArea.toMapArea() =

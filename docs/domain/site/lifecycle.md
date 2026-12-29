@@ -46,7 +46,7 @@ In a draft from a file, the obstacles that were added by hand and are on the new
 
 Undo reverses the last change, as often as needed, and Redo brings it back until the user makes a new change (Q78). Confirming and discarding are not undone.
 
-Shapes that are not marked do not stop the confirmation. They are left out, and the user sees how many before confirming (Q26).
+Shapes that are not marked do not stop the confirmation. They are left out, and 1 quiet line on the last step says how many there are (Q26, Q102).
 
 A draft from a corrected file starts with its matches, its suggested plots and its suggested obstacles taken (A106, A111). The user checks what changes, and can change a match or leave a shape out. A draft of different land starts as a first import does (A109).
 

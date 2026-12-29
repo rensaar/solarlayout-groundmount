@@ -22,8 +22,8 @@ import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.DraftNotNamed
 import com.rensaar.solarlayout.site.domain.ImportState
 import com.rensaar.solarlayout.site.domain.Mark
+import com.rensaar.solarlayout.site.domain.MarkOffCause
 import com.rensaar.solarlayout.site.domain.NoUsableShape
-import com.rensaar.solarlayout.site.domain.NotCandidateCause
 import com.rensaar.solarlayout.site.domain.ObstacleDescription
 import com.rensaar.solarlayout.site.domain.ObstacleKind
 import com.rensaar.solarlayout.site.domain.PassedOver
@@ -189,11 +189,11 @@ class SiteUseCasesTest {
 
         val marked = site.mark(member, MarkShapes.Command(draft.ref(), Selection.Places(1, 3), Mark.PLOT))
 
-        marked.passedOver shouldContainExactly listOf(PassedOver(NotCandidateCause.POINT_NOT_PLOT, 1))
+        marked.passedOver shouldContainExactly listOf(PassedOver(MarkOffCause.POINT_NOT_PLOT, 1))
     }
 
     @Test
-    fun `an accepted outline shows what is inside it, until the rest is left out`() {
+    fun `an accepted outline is marked as such in the list of outlines`() {
         val draft = start(upload(PLOT_AND_POND)).import
         site.listOutlines(member, draft.id).items.map { it.number to it.isAccepted } shouldContainExactly
             listOf(1 to false)
@@ -202,13 +202,6 @@ class SiteUseCasesTest {
 
         site.listOutlines(member, draft.id).items.map { it.number to it.isAccepted } shouldContainExactly
             listOf(1 to true)
-        val inside = ShapeFilter(insidePlot = 1)
-        placesListed(draft.id, inside) shouldContainExactly listOf(2)
-        site.getFacts(member, GetDraftFacts.Query(draft.id, inside)).shapes.map { it.place } shouldContainExactly
-            listOf(2)
-        // A filter on a blocker as well lets only shapes through that pass both.
-        placesListed(draft.id, ShapeFilter(ProblemKind.NO_TYPE, insidePlot = 1)).shouldBeEmpty()
-
         events.last().action shouldBe "site-import.outlines-accepted"
     }
 
@@ -224,14 +217,6 @@ class SiteUseCasesTest {
         changed.shapes.filter { it.mark == Mark.LEFT_OUT }.map { it.place } shouldBe places
     }
 
-    private fun placesListed(
-        draft: SiteImportId,
-        filter: ShapeFilter,
-    ) = site
-        .listShapes(member, ListDraftShapes.Query(draft, null, 10, filter))
-        .page.items
-        .map { it.place }
-
     @Test
     fun `a line with an unknown voltage shows in the review, and in the confirmed revision`() {
         val draft = markedDraft()
@@ -240,10 +225,7 @@ class SiteUseCasesTest {
         val described = site.describe(member, lineIsUnknown)
 
         described.linesToCheck shouldBe setOf(2)
-        site.listShapes(member, ListDraftShapes.Query(draft.id, after = 1, limit = 10)).apply {
-            page.items.map { it.place } shouldContainExactly listOf(2)
-            facts.voltagesToCheck shouldBe mapOf(2 to VoltageToCheck.NOT_KNOWN)
-        }
+        site.getFacts(member, draft.id).facts.voltagesToCheck shouldBe mapOf(2 to VoltageToCheck.NOT_KNOWN)
         val confirmed = site.confirm(member, described.import.ref())
         val revision = site.getRevision(member, GetSiteRevision.Query(confirmed.site.id, 1))
         val line = revision.revision.obstacles.single()
@@ -253,7 +235,6 @@ class SiteUseCasesTest {
     @Test
     fun `confirming makes the site at revision 1, and closes the import`() {
         val described = readyDraft()
-        site.getImport(member, described.id).nextRevision shouldBe 1
 
         val confirmed = site.confirm(member, described.ref())
 
@@ -278,7 +259,6 @@ class SiteUseCasesTest {
         val second = site.confirm(member, again.import.ref())
 
         second.site.id shouldBe first.id
-        second.current.number shouldBe again.nextRevision
         second.current.number shouldBe 2
         sites.revisions.first() shouldBe before
         site.listRevisions(member, first.id).map { it.number } shouldContainExactly listOf(2, 1)
@@ -299,40 +279,36 @@ class SiteUseCasesTest {
     }
 
     @Test
-    fun `a match, listed or with the facts, and each shape to choose instead, give how much of the plot they cover`() {
+    fun `a match and each shape to choose instead give how much of the plot they cover`() {
         val plot = confirmedLand().plots.single()
         val draft = start(upload(CORRECTED_PLOT)).import
 
-        val listed = site.listShapes(member, ListDraftShapes.Query(draft.id, after = null, limit = 10))
-        val mapped = site.getFacts(member, GetDraftFacts.Query(draft.id))
-        val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, plot.id)).candidates
+        val facts = site.getFacts(member, draft.id).facts
+        val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, plot.id))
 
         // The corrected triangle is 2 thirds of the plot's.
-        listed.facts.overlaps.keys shouldBe setOf(1)
-        listed.facts.overlaps.getValue(1) shouldBe (2.0 / 3 plusOrMinus 0.001)
-        mapped.facts.overlaps shouldBe listed.facts.overlaps
-        candidates.map { it.place to it.overlap } shouldContainExactly listOf(1 to listed.facts.overlaps.getValue(1))
+        facts.overlaps.keys shouldBe setOf(1)
+        facts.overlaps.getValue(1) shouldBe (2.0 / 3 plusOrMinus 0.001)
+        candidates.map { it.place to it.overlap } shouldContainExactly listOf(1 to facts.overlaps.getValue(1))
         shouldThrow<NotFound> { site.listCandidates(member, ListMatchCandidates.Query(draft.id, PlotId.next(ids))) }
     }
 
     @Test
-    fun `a match with a line, listed or with the facts, and each line to choose instead, give how far it lies`() {
+    fun `a match with a line and each line to choose instead give how far they lie`() {
         val line = confirmedLand().obstacles.single()
         val draft = start(upload("line TL 74.99,25.00102 75.01,25.00102")).import
 
-        val listed = site.listShapes(member, ListDraftShapes.Query(draft.id, after = null, limit = 10))
-        val mapped = site.getFacts(member, GetDraftFacts.Query(draft.id))
-        val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, line.id)).candidates
+        val facts = site.getFacts(member, draft.id).facts
+        val candidates = site.listCandidates(member, ListMatchCandidates.Query(draft.id, line.id))
 
         // 0.00002° of latitude is about 2.2 m.
-        listed.facts.distances.keys shouldBe setOf(1)
-        listed.facts.distances
+        facts.distances.keys shouldBe setOf(1)
+        facts.distances
             .getValue(1)
             .metres shouldBe (2.2 plusOrMinus 0.05)
-        listed.facts.overlaps.keys
+        facts.overlaps.keys
             .shouldBeEmpty()
-        mapped.facts.distances shouldBe listed.facts.distances
-        candidates.map { it.place to it.distance } shouldContainExactly listOf(1 to listed.facts.distances.getValue(1))
+        candidates.map { it.place to it.distance } shouldContainExactly listOf(1 to facts.distances.getValue(1))
     }
 
     @Test
@@ -343,21 +319,22 @@ class SiteUseCasesTest {
 
         site.markAsNew(member, MarkAsNew.Command(draft.ref(), 1))
 
-        val all = site.listChanges(member, ListSiteChanges.Query(draft.id))
+        val all = site.listChanges(member, draft.id)
         all.version shouldBe 1
         all.changes.map { it.kind to (it.place ?: it.id) } shouldContainExactly
             listOf(ChangeKind.REMOVED to plot.id, ChangeKind.REMOVED to line.id, ChangeKind.ADDED to 1)
-        val added = site.listChanges(member, ListSiteChanges.Query(draft.id, ChangeKind.ADDED))
-        added.changes.map { it.place } shouldContainExactly listOf(1)
         events.last().action shouldBe "site-import.marked-as-new"
     }
 
     @Test
-    fun `an import for a project without a site has nothing to compare with`() {
+    fun `an import for a project without a site adds what is marked`() {
         val draft = start(upload(PLOT_AND_LINE))
 
         draft.changes shouldBe null
-        site.listChanges(member, ListSiteChanges.Query(draft.import.id)).changes.shouldBeEmpty()
+        site.listChanges(member, draft.import.id).changes.shouldBeEmpty()
+        site.mark(member, MarkShapes.Command(draft.import.ref(), Selection.Places(1), Mark.PLOT))
+        site.listChanges(member, draft.import.id).changes.map { it.kind to it.place } shouldContainExactly
+            listOf(ChangeKind.ADDED to 1)
         shouldThrow<NotFound> {
             site.listCandidates(member, ListMatchCandidates.Query(draft.import.id, PlotId.next(ids)))
         }
@@ -485,14 +462,13 @@ class SiteUseCasesTest {
     }
 
     @Test
-    fun `a discarded import can be read, and names no next revision`() {
+    fun `a discarded import can be read`() {
         val draft = start(upload(PLOT_AND_LINE)).import
 
         site.discard(member, draft.ref()).import.state shouldBe ImportState.DISCARDED
 
         val discarded = site.getImport(member, draft.id)
         discarded.import.state shouldBe ImportState.DISCARDED
-        discarded.nextRevision shouldBe null
         events.last().action shouldBe "site-import.discarded"
     }
 
@@ -571,7 +547,7 @@ class SiteUseCasesTest {
         shouldThrow<AccessDenied> { site.listOutlines(nobody, draft.id) }
         val everywhere = Selection.MapArea(Position(-180.0, -90.0), Position(180.0, 90.0))
         shouldThrow<AccessDenied> { site.listInMapArea(nobody, ListShapesInMapArea.Query(draft.id, everywhere)) }
-        shouldThrow<AccessDenied> { site.listChanges(nobody, ListSiteChanges.Query(draft.id)) }
+        shouldThrow<AccessDenied> { site.listChanges(nobody, draft.id) }
         val candidates = ListMatchCandidates.Query(draft.id, PlotId.next(ids))
         shouldThrow<AccessDenied> { site.listCandidates(nobody, candidates) }
         shouldThrow<AccessDenied> { site.getSuggestion(nobody, draft.id) }

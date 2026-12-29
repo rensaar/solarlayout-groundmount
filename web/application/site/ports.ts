@@ -8,7 +8,7 @@ import type {
   LandFileUpload,
   MapArea,
   Mark,
-  MatchCandidates,
+  MatchCandidate,
   ObstacleDescription,
   ObstacleType,
   ObstacleTypes,
@@ -187,10 +187,10 @@ export interface SiteBackend {
     id: string,
   ): Promise<ReviewOutcome>;
   markAsNew(draft: DraftRef, place: number): Promise<ReviewOutcome>;
-  /** What confirming the import does to each plot and obstacle; empty for a project with no site. */
+  /** What confirming the import does to each plot and obstacle. */
   changes(importId: string): Promise<SiteChange[]>;
   /** The draft's shapes that may be this plot or obstacle, the likeliest first. */
-  matchCandidates(importId: string, landId: string): Promise<MatchCandidates>;
+  matchCandidates(importId: string, landId: string): Promise<MatchCandidate[]>;
   describe(
     draft: DraftRef,
     place: number,
