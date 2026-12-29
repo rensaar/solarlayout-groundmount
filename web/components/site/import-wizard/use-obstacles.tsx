@@ -41,6 +41,7 @@ import type { SiteChange } from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { nameOf, type Stage, useChoice, type Wizard, sizeOf } from "./stage";
 import { useSweep } from "./use-boundary";
+import { useTicks } from "./use-ticks";
 
 const words = messages.site;
 const { boundary, obstacles: say, changes, choose } = words.wizard;
@@ -69,15 +70,12 @@ export function useObstacles(w: Wizard): Stage & {
   /** The last step sent the user here, and takes them back. */
   const [isAsked, setAsked] = useState(false);
   const [type, setType] = useState<ObstacleType>();
-  const [selected, setSelected] = useChoice<readonly string[]>(
-    draft.version,
-    [],
-  );
   const isFree = (id: string) => {
     const use = w.byId.get(id)?.use;
     return use !== "plot" && use !== "obstacle";
   };
-  const choice = (ids: readonly string[]) => setSelected(ids.filter(isFree));
+  const { selected, choose: tick, done: ticksDone } = useTicks(isFree);
+  const choice = (ids: readonly string[]) => tick(ids.filter(isFree));
   const sweep = useSweep(w, selected, choice);
   const inFile = useMemo(
     () => shapes.filter((it) => it.use === "obstacle"),
@@ -432,8 +430,10 @@ export function useObstacles(w: Wizard): Stage & {
                       mark: "obstacle",
                       type,
                     }),
-                  (passed) =>
-                    w.say(plural(sent - passed, say.marked[type]), "last"),
+                  (passed) => {
+                    ticksDone(selected);
+                    w.say(plural(sent - passed, say.marked[type]), "last");
+                  },
                 );
               },
             };

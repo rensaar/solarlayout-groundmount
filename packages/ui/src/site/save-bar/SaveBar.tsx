@@ -68,7 +68,7 @@ export function SaveBar({
             variant="soft"
             iconOnly
             aria-label={leaveLabel}
-            onClick={onLeave}
+            onClick={afterTyping(onLeave)}
             className="shrink-0"
           >
             <Icon icon={ArrowLeft} />

@@ -50,8 +50,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           localization={clerkLocalization}
           signInUrl="/sign-in"
           signUpUrl="/sign-up"
-          signInFallbackRedirectUrl="/account"
-          signUpFallbackRedirectUrl="/account"
+          signInFallbackRedirectUrl="/projects"
+          signUpFallbackRedirectUrl="/projects"
           {...KEEP_PAGE}
         >
           <ThemeProvider>{children}</ThemeProvider>

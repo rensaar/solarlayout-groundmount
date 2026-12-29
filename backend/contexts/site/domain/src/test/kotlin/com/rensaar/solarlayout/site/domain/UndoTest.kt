@@ -133,6 +133,18 @@ class UndoTest {
     }
 
     @Test
+    fun `only an edit without any change ends when the user goes back, and an undone change counts (A147)`() {
+        val edit = Drawn.edit(Drawn.newSite(Drawn.land(field)).revision)
+        val renamed = edit.describe(1, "North field", null, now)
+
+        edit.endsWhenLeft shouldBe true
+        renamed.endsWhenLeft shouldBe false
+        renamed.undo(now).endsWhenLeft shouldBe false
+        edit.discard(now).endsWhenLeft shouldBe false
+        draft(field).endsWhenLeft shouldBe false
+    }
+
+    @Test
     fun `a confirmed or discarded import is not undone, and keeps no changes`() {
         val marked = draft(field, far).mark(1, Mark.PLOT)
 

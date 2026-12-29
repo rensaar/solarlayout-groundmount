@@ -48,6 +48,7 @@ import type {
 import { siteImagery } from "@/lib/imagery";
 import { messages } from "@/lib/messages";
 import { projectPath, sitePath } from "@/lib/routes";
+import { leaveEdit } from "./leave-edit";
 import { ChangeNotes, DiscardDialog } from "./review-notes";
 import { useChanges } from "./use-changes";
 import { useDrawnShape } from "./use-drawn-shape";
@@ -549,7 +550,19 @@ export function SiteEdit({
         className="h-full"
         project={project.name}
         revision={revision}
-        onLeave={() => leave(() => router.push(projectPath(project.id)))}
+        onLeave={() =>
+          leave(() => {
+            const goBack = () => router.push(projectPath(project.id));
+            // A draft with a change stays, so nothing has to be waited for.
+            if (!draft.endsWhenLeft) return goBack();
+            change(
+              leaveEdit(
+                (version) => discardImport({ ...ref, version }),
+                goBack,
+              ),
+            );
+          })
+        }
         // While something is drawn, the last corner is what can be undone.
         onUndo={draft.canUndo && !hasCorners ? steps(undoChange) : undefined}
         onRedo={draft.canRedo && !hasCorners ? steps(redoChange) : undefined}

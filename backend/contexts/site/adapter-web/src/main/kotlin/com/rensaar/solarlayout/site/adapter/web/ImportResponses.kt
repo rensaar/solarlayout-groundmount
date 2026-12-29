@@ -18,6 +18,7 @@ import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.Source
 import com.rensaar.solarlayout.site.domain.canRedo
 import com.rensaar.solarlayout.site.domain.canUndo
+import com.rensaar.solarlayout.site.domain.endsWhenLeft
 import org.springframework.core.convert.converter.Converter
 import org.springframework.stereotype.Component
 import java.time.Instant
@@ -87,6 +88,7 @@ internal fun ImportReview.toResponse() =
         fewestPointsToJoin = SiteImport.FEWEST_POINTS_TO_JOIN,
         canUndo = import.canUndo,
         canRedo = import.canRedo,
+        endsWhenLeft = import.endsWhenLeft,
         readiness = readiness.toResponse(),
         version = import.version,
         createdAt = import.createdAt.utc(),

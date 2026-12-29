@@ -229,6 +229,7 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                endsWhenLeft: false
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -328,6 +329,7 @@ paths:
                     fewestPointsToJoin: 3
                     canUndo: true
                     canRedo: false
+                    endsWhenLeft: false
                     plotSetback:
                       distance: { value: 6, unit: m }
                       from: default
@@ -378,6 +380,7 @@ paths:
                     fewestPointsToJoin: 3
                     canUndo: true
                     canRedo: false
+                    endsWhenLeft: false
                     plotSetback:
                       distance: { value: 6, unit: m }
                       from: default
@@ -434,6 +437,7 @@ paths:
                     fewestPointsToJoin: 3
                     canUndo: false
                     canRedo: false
+                    endsWhenLeft: false
                     plotSetback:
                       distance: { value: 6, unit: m }
                       from: default
@@ -930,6 +934,7 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                endsWhenLeft: false
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -1091,6 +1096,7 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                endsWhenLeft: false
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -1201,6 +1207,7 @@ paths:
                   fewestPointsToJoin: 3
                   canUndo: true
                   canRedo: false
+                  endsWhenLeft: false
                   plotSetback:
                     distance: { value: 6, unit: m }
                     from: default
@@ -1312,6 +1319,7 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                endsWhenLeft: false
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -1663,6 +1671,7 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                endsWhenLeft: false
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -1780,6 +1789,7 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                endsWhenLeft: false
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -1897,6 +1907,7 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                endsWhenLeft: false
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -2006,6 +2017,7 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                endsWhenLeft: false
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -2128,6 +2140,7 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                endsWhenLeft: false
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -2572,6 +2585,7 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: false
                 canRedo: true
+                endsWhenLeft: false
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -2668,6 +2682,7 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                endsWhenLeft: false
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -2764,6 +2779,7 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                endsWhenLeft: false
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -2868,6 +2884,7 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                endsWhenLeft: false
                 plotSetback:
                   distance: { value: 8, unit: m }
                   from: site
@@ -2964,6 +2981,7 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: false
                 canRedo: false
+                endsWhenLeft: false
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -3582,6 +3600,7 @@ components:
         fewestPointsToJoin: 3
         canUndo: true
         canRedo: false
+        endsWhenLeft: false
         plotSetback:
           distance: { value: 6, unit: m }
           from: default
@@ -4670,6 +4689,7 @@ components:
         - fewestPointsToJoin
         - canUndo
         - canRedo
+        - endsWhenLeft
         - plotSetback
         - readiness
         - version
@@ -4738,6 +4758,9 @@ components:
         canRedo:
           type: boolean
           description: Whether an undone change can be brought back. A new change drops what was undone (Q78).
+        endsWhenLeft:
+          type: boolean
+          description: Whether going back from the draft discards it without a question, because it started from the current revision and the user has changed nothing (A147). An undone change counts as a change. Discard it with this version, so that a change made in the meantime refuses it.
         areaOfPlots:
           description: The total area of the draft's plots, with land that plots still share counted once (Q28). Absent while there is no plot, or a plot has an open defect, because its land is not known yet (A64).
           $ref: "./shared.yaml#/components/schemas/Area"
