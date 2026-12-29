@@ -147,7 +147,7 @@ classDiagram
 
 ## Site import
 
-Status: Agreed, 29 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -166,11 +166,8 @@ classDiagram
       acceptOutlines(outlines)
       acceptObstacles(suggested obstacles)
       mark(shapes, mark, obstacle type [0..1])
-      describe(shape, name and facts)
-      givePlotSetback(distance)
-      useDefaultPlotSetback()
-      giveSetback(shape, distance)
-      removeOwnSetback(shape)
+      describe(shape, name, facts and setback)
+      givePlotSetback(distance, or none for the default)
       joinPoints(points)
       resolve(shape, choice)
       undoRepair(shape, defect)
@@ -533,7 +530,7 @@ The rules are in the table above. This diagram shows what the review needs to le
 
 ## Setbacks and the buildable-area preview
 
-Status: Agreed, 29 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -541,10 +538,15 @@ classDiagram
   namespace SiteContext {
     class SetbackRules {
       <<domain policy>>
-      assumed line voltage in V
+      plotSetback(given or none) SiteSetback
       setbackOf(plot or obstacle, plot setback) SiteSetback
       defaultFor(obstacle type) distance
-      defaultForPlotBoundary() distance
+    }
+    class LineSetbacks {
+      <<domain policy>>
+      standardVoltages(AC or DC)
+      assumedVoltage(AC or DC) [0..1]
+      voltageToCheck(obstacle type) [0..1]
     }
     class DefaultSetback {
       <<value object>>
@@ -552,11 +554,13 @@ classDiagram
       line voltage in V [0..1]
       line current: AC or DC [0..1]
       distance in m
+      assumed when not known: yes or no
     }
     class SiteSetback {
       <<value object>>
       distance in m
       from: its own, the site, or the default
+      distance without its own, in m
     }
     class SiteRevision {
       <<aggregate root>>
@@ -577,6 +581,7 @@ classDiagram
   SetbackRules ..> ObstacleType : reads
   SetbackRules ..> SiteSetback : gives
   SetbackRules --> "1..*" DefaultSetback : looks up
+  SetbackRules --> "1" LineSetbacks : for transmission lines
   BuildableAreaPreview ..> SiteRevision : of 1 revision
   BuildableAreaPreview ..> SetbackRules : applies the site's setbacks
 ```
