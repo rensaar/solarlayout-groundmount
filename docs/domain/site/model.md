@@ -148,7 +148,7 @@ classDiagram
 
 ## Site import
 
-Status: Agreed, 29 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -217,7 +217,12 @@ classDiagram
     class Readiness {
       <<value object>>
       blockers: kind and count
+      too much land: its area in m² [0..1]
       notices: kind and count
+    }
+    class AreaLimit {
+      <<value object>>
+      most area of the plots together in m²
     }
     class Change {
       <<value object>>
@@ -292,6 +297,7 @@ classDiagram
   DraftShape --> "0..1" ObstacleType : is of, when an obstacle
   SiteImport --> "1" Source : came from
   SiteImport ..> Readiness : works out
+  SiteImport ..> AreaLimit : keeps its plots within
   SiteImport ..> Change : works out against a revision
   SiteImport ..> SplitPlot : finds against a revision
   OutlineSuggestions ..> SuggestedOutline : finds in a file
@@ -400,6 +406,11 @@ classDiagram
 | The user gives an obstacle its type and may change the facts that it takes: a height, a canopy width, or for a transmission line its voltage or "not known". A line starts as "not known" and AC.                                                                                                                                                                         | Domain expert (Q19, Q34, Q35, Q93, Q95); the start is DDD review (A22)          |
 | Plots that overlap are shown in review, and do not stop the confirmation.                                                                                                                                                                                                                                                                                                 | Domain expert (Q28)                                                             |
 | A draft has the total area of its plots, worked out as for a revision, with shared land counted once. It has none while there is no plot, or while a plot has an open defect.                                                                                                                                                                                             | DDD review, from Q28; Assumption (A64)                                          |
+| The plots of an import have at most the area limit together, with shared land counted once. The area limit is a setting of the platform, 10,000 ha to start. The number of shapes has no limit, and neither has the land that the file holds beside the plots.                                                                                                            | Domain expert (Q116, Q117)                                                      |
+| A choice of plots that makes their land larger, and larger than the area limit, is refused as a whole: accepting outlines, marking shapes as plots, or choosing another shape for a plot. The draft stays as it was. The refusal says how large the land would be, and the area limit.                                                                                    | Domain expert (Q117); Assumption (A151)                                         |
+| Land beyond the area limit that the user did not choose in 1 of these ways stops the confirmation until enough of it is left out. It comes from the plots that a corrected file takes itself, from a fix to a boundary, or from Undo and Redo.                                                                                                                            | Assumption (A152)                                                               |
+| A plot with an open defect is not measured, because its land is not known yet. It counts as soon as the defect is resolved.                                                                                                                                                                                                                                               | Follows from A64                                                                |
+| A draft from the current revision is not checked against the area limit, because its plots do not change. So a site that is saved already can still be edited, also when the area limit becomes lower.                                                                                                                                                                    | Lisa, 30 Dec 2026; Assumption (A153)                                            |
 | Up to 1 m² of shared land is an error of drawing. It is not shown as an overlap, and it makes no match.                                                                                                                                                                                                                                                                   | Assumption (A30)                                                                |
 | When the file states an area for a shape, the review shows it next to the measured area. It is information only.                                                                                                                                                                                                                                                          | DDD review (A16)                                                                |
 | The user may give a width to a road, stream or canal drawn as a line.                                                                                                                                                                                                                                                                                                     | Domain expert (Q23)                                                             |
