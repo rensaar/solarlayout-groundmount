@@ -209,6 +209,8 @@ export interface SiteImport {
   areaOfPlots?: Area;
   canUndo: boolean;
   canRedo: boolean;
+  /** Going back discards the draft without a question: nothing was changed in it. */
+  endsWhenLeft: boolean;
   /** How many obstacles added by hand are left out, as they are not on the new land. Absent while there is no plot, and in a draft without a file. */
   droppedObstacles?: number;
   /** How many outlines the import suggests as plots, accepted or not. */

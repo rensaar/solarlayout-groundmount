@@ -150,6 +150,13 @@ val SiteImport.canUndo: Boolean get() = changes.any { !it.isUndone }
 /** Whether the draft has an undone change to bring back. */
 val SiteImport.canRedo: Boolean get() = changes.any { it.isUndone }
 
+/**
+ * Whether going back ends the draft without a question: it started from the
+ * current revision, and the user has changed nothing. An undone change counts,
+ * because Redo can bring it back (A147).
+ */
+val SiteImport.endsWhenLeft: Boolean get() = isDraft && source.editedFrom != null && changes.isEmpty()
+
 /** Reverses the last change that is not undone yet (Q78). */
 fun SiteImport.undo(at: Instant): SiteImport {
     refuseClosed()
