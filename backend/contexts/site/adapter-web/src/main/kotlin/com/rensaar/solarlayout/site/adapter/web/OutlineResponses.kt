@@ -9,6 +9,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.SuggestedOutlineArea
 import com.rensaar.solarlayout.site.application.GetSiteSuggestion
 import com.rensaar.solarlayout.site.application.ListSuggestedOutlines
 import com.rensaar.solarlayout.site.application.MarkShapes
+import com.rensaar.solarlayout.site.domain.SuggestedOutline
 import com.rensaar.solarlayout.site.adapter.web.api.PassedOver as ApiPassedOver
 import com.rensaar.solarlayout.site.adapter.web.api.SuggestedOutline as ApiSuggestedOutline
 
@@ -22,16 +23,18 @@ internal fun ListSuggestedOutlines.Item.toResponse() =
         joinedFrom = if (outline.isJoined) outline.places else emptyList(),
         area = SuggestedOutlineArea(outline.area.squareMetres, SuggestedOutlineArea.Unit.M2),
         accepted = isAccepted,
-        waits = isWaiting,
         geometry = shape.toGeometry(),
         place = place,
         name = name,
     )
 
+private fun GetSiteSuggestion.Result.numberOf(outline: SuggestedOutline) = import.suggestedOutlines.indexOf(outline) + 1
+
 internal fun GetSiteSuggestion.Result.toResponse(): SiteSuggestion {
     val geometry = import.shapes.associate { it.place to it.shape }
     return SiteSuggestion(
-        outlines = suggestion.outlines.map { import.suggestedOutlines.indexOf(it) + 1 },
+        outlines = suggestion.outlines.map(::numberOf),
+        chosen = chosen.map(::numberOf),
         obstacles =
             suggestion.obstacles.map {
                 SuggestedObstacle(

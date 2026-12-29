@@ -355,8 +355,6 @@ export interface SuggestedOutline {
   area: Area;
   /** Whether its shape is marked as a plot. */
   accepted: boolean;
-  /** Whether it still waits for the user. */
-  waits: boolean;
   /** The plot of the current revision that it is, or is a piece of. */
   match?: { id: string; name: string; piece: boolean; shapeChanged: boolean };
   geometry: Geometry;
@@ -366,6 +364,8 @@ export interface SuggestedOutline {
 export interface SiteSuggestion {
   /** The numbers of the suggested outlines to accept as plots, the largest first. */
   outlines: number[];
+  /** Those of them that are the land as it is chosen now. */
+  chosen: number[];
   /** In the file's order. */
   obstacles: {
     place: number;

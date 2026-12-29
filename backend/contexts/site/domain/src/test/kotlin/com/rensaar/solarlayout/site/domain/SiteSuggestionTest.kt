@@ -258,6 +258,42 @@ class SiteSuggestionTest {
         draft.mark(3, Mark.PLOT).plotsWait() shouldBe true
     }
 
+    private fun SiteImport.chosen() = suggestions.chosenIn(this).map { suggestedOutlines.indexOf(it) + 1 }
+
+    private fun SiteImport.accept(vararg numbers: Int) = acceptOutlines(numbers.toSet(), words, names, null, now)
+
+    @Test
+    fun `each suggested plot is chosen until the user says which land it is, and then that land alone (A150)`() {
+        val draft =
+            draft(
+                "A" to rectangle(0, 0, 200, 100),
+                "B" to rectangle(500, 0, 150, 100),
+                "C" to rectangle(1000, 0, 100, 100),
+                "Pond" to rectangle(2000, 0, 50, 50),
+            )
+        draft.chosen() shouldContainExactly listOf(1, 2, 3)
+
+        val byHand = draft.mark(2, Mark.PLOT)
+        byHand.chosen() shouldContainExactly listOf(2)
+        byHand.accept(2).chosen() shouldContainExactly listOf(2)
+        draft.accept(1, 3).chosen() shouldContainExactly listOf(1, 3)
+        // With no plot, nobody has said it yet, but what the user left out stays out.
+        byHand.undo(now).chosen() shouldContainExactly listOf(1, 2, 3)
+        draft.mark(1, Mark.LEFT_OUT).chosen() shouldContainExactly listOf(2, 3)
+    }
+
+    @Test
+    fun `land that is joined from pieces is chosen as a whole, or not when the user took a piece of it (A150)`() {
+        val pieces = arrayOf("A" to rectangle(0, 0, 100, 100), "B" to rectangle(100, 0, 100, 100))
+        val draft = draft(*pieces, "C" to rectangle(500, 0, 100, 100))
+        draft.chosen() shouldContainExactly listOf(1, 2)
+
+        draft.accept(1).chosen() shouldContainExactly listOf(1)
+        draft.accept(1).accept(1, 2).chosen() shouldContainExactly listOf(1, 2)
+        draft.mark(3, Mark.PLOT).chosen() shouldContainExactly listOf(2)
+        draft.mark(1, Mark.PLOT).chosen().shouldBeEmpty()
+    }
+
     private val walked =
         arrayOf(
             "bw2" to point(100, 100),

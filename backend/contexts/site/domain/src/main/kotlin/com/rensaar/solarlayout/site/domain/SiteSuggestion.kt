@@ -32,6 +32,16 @@ class SiteSuggestions(
     /** The outlines without a pond or a road, and without the small boxes that belong to the drawing. */
     internal fun landOf(import: SiteImport) = words.landIn(import.suggestedOutlines)
 
+    /**
+     * The suggested outlines that are the land as it is chosen now. The first
+     * plot answers which land that is, so an outline that nobody has answered
+     * is then no longer chosen (A150).
+     */
+    fun chosenIn(import: SiteImport): List<SuggestedOutline> {
+        val hasPlot = import.shapes.any { it.mark == Mark.PLOT }
+        return landOf(import).filter { import.isAccepted(it) || (!hasPlot && import.isWaiting(it)) }
+    }
+
     /** The named shapes without a mark that affect the plots: inside, across an edge or within the largest setback. */
     internal fun obstaclesOf(import: SiteImport): List<SuggestedObstacle> {
         val plots = import.nearbyPlots(setbacks) ?: return emptyList()
@@ -82,7 +92,7 @@ internal fun ObstacleWords.landIn(outlines: List<SuggestedOutline>): List<Sugges
 private const val SMALLEST_PART = 0.01
 
 /** Whether nobody has said yet if this [outline] is the land. A joined one has no shape until it is accepted. */
-fun SiteImport.isWaiting(outline: SuggestedOutline): Boolean =
+internal fun SiteImport.isWaiting(outline: SuggestedOutline): Boolean =
     draftOf(outline)?.let { it.mark == null } ?: partsOf(outline).any { it.mark == null }
 
 /**
