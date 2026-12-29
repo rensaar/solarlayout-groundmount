@@ -30,7 +30,7 @@ Chosen option: "the account and the database server that the company has". Optio
 - **Everything else is separate for each environment:** services, load balancer, files, queues, secrets, roles and the Clerk application (ADR 008). Both run in the database server's network, to reach it privately, and security groups keep them apart.
 - **The backend** is 1 image on Fargate, started as API or as worker. Staging runs 1 of each.
 - **The web app** runs on Vercel, with its functions in Mumbai. It reaches the API over the internet. Land files go from the browser straight to S3 ([ADR 033](033-local-object-storage.md)), so Vercel's limit on the size of a request does not affect them.
-- **Addresses:** `groundmount.staging.solarlayout.app` and `api.groundmount.staging.solarlayout.app`, later the same without `staging`.
+- **Addresses:** the web app is `groundmount.staging.solarlayout.app`, later `groundmount.solarlayout.app`. The API is `groundmount-api-staging.solarlayout.app`, later `groundmount-api.solarlayout.app`. The API's name is not below a name that points to Vercel, because Vercel's DNS lets only 4 certificate authorities issue there, and Amazon is not one of them.
 - **Backups** are kept for 7 days, and for 30 days before the first client.
 
 ### Consequences

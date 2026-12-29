@@ -2,7 +2,7 @@
 
 Where SolarLayout ground-mount runs, and how to look after it. The decisions are in [ADR 055](../adr/055-staging-before-terrain-deployed-by-a-person.md), [ADR 056](../adr/056-1-aws-account-1-database-server-web-on-vercel.md) and [ADR 057](../adr/057-aws-resources-from-scripts.md).
 
-**Status, 29 Dec 2026:** the scripts are written, and tested against a stand-in for AWS. Nothing is made on AWS yet.
+**Status, 29 Dec 2026:** steps 1 to 6 below are done for staging. The load balancer, the service and the web app are not made yet.
 
 | Document                        | Use it to                                                        |
 | ------------------------------- | ---------------------------------------------------------------- |
@@ -31,6 +31,7 @@ flowchart LR
 - **The internet reaches only the load balancer.** The API accepts requests from the load balancer only.
 - **The API's task has a public address,** to reach Clerk and AWS without a NAT gateway, which would cost more than the API. Its security group lets nothing in from the internet.
 - **The migration is the same image** with the argument `migrate`, and a database login of its own. The API's login cannot change the schema.
+- **The API's address is not below the web app's.** The web app's name points to Vercel, and Vercel's DNS lets only 4 certificate authorities issue for it and for every name below it. Amazon is not one of them ([ADR 056](../adr/056-1-aws-account-1-database-server-web-on-vercel.md)).
 - **No AWS key is stored anywhere.** The API and the deployment job use roles.
 
 ## Environments
@@ -38,10 +39,12 @@ flowchart LR
 |          | Staging                                      | Production                           |
 | -------- | -------------------------------------------- | ------------------------------------ |
 | Web app  | `groundmount.staging.solarlayout.app`        | `groundmount.solarlayout.app`        |
-| API      | `api.groundmount.staging.solarlayout.app`    | `api.groundmount.solarlayout.app`    |
+| API      | `groundmount-api-staging.solarlayout.app`    | `groundmount-api.solarlayout.app`    |
 | Names    | `groundmount-staging-…`                      | `groundmount-production-…`           |
 | Settings | [`staging.env`](../../infra/aws/staging.env) | `production.env`, not written yet    |
 | Made     | Next                                         | When the product is feature complete |
+
+Each environment has a Clerk application of its own, with users and keys of its own. Staging uses the production instance of **SolarLayout Groundmount (Staging)**, and never its development instance. Production will use another application, **SolarLayout Groundmount**. Local work uses **SolarLayout Groundmount (local)**.
 
 They share the AWS account, its network, the database server and the image registry, and nothing else.
 

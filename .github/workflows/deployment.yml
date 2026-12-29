@@ -99,7 +99,7 @@ jobs:
       REPOSITORY: groundmount/backend
       REGISTRY: ${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.ap-south-1.amazonaws.com
       APP_URL: https://groundmount.${{ inputs.environment != 'Production' && 'staging.' || '' }}solarlayout.app
-      API_URL: https://api.groundmount.${{ inputs.environment != 'Production' && 'staging.' || '' }}solarlayout.app
+      API_URL: https://groundmount-api${{ inputs.environment != 'Production' && '-staging' || '' }}.solarlayout.app
       VERCEL_CLI: vercel@69.10.0
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}

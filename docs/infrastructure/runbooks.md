@@ -46,7 +46,7 @@ _Not tried yet._
 1. Does the API answer? It says `{"status":"UP"}` when it is well:
 
    ```bash
-   curl -s https://api.groundmount.staging.solarlayout.app/actuator/health/readiness
+   curl -s https://groundmount-api-staging.solarlayout.app/actuator/health/readiness
    ```
 
 2. What does ECS say? The newest events come first:
@@ -121,7 +121,7 @@ _Not tried yet._ AWS restores a whole server, never 1 database. So restore to a 
    ```
 
 4. Copy `groundmount_staging` out of it with `pg_dump --format=custom`, as the administrator.
-5. On `solarlayout-db`, rename our damaged database, make a new one with `infra/aws/05-database.sh staging`, and load the copy with `pg_restore` as the migration login, so that it owns the tables.
+5. On `solarlayout-db`, rename our damaged database, make a new one with `infra/aws/05-database.sh staging`, and load the copy with `pg_restore --no-owner --no-privileges` as the migration login, so that it owns the tables. It may report errors for PostGIS, which the script has made already and which this login does not own. Compare the number of rows of a few tables before you go on.
 6. Start the API, and check a project that you know.
 7. Delete `groundmount-restore`, because it is paid for by the hour. Delete the renamed database after a week.
 
