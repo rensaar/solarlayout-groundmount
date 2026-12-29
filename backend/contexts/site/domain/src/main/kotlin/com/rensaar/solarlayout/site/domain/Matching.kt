@@ -1,7 +1,6 @@
 package com.rensaar.solarlayout.site.domain
 
 import org.locationtech.jts.algorithm.distance.DiscreteHausdorffDistance
-import org.locationtech.jts.geom.Envelope
 import org.locationtech.jts.geom.Geometry
 
 /**
@@ -15,7 +14,7 @@ internal class Matching(
     private val current: SiteRevision,
 ) {
     val plane = LocalPlane(current.centroid)
-    private val samePlaces = SamePlaces(plane)
+    private val identical = IdenticalShapes(current, plane)
 
     /** The [shapes] of a file matched, and after them each of the joined [outlines] that was taken as a plot. */
     fun match(
@@ -47,7 +46,7 @@ internal class Matching(
     fun isSameShape(
         id: LandId,
         draft: DraftShape,
-    ) = isIdentical(id, onPlane(draft))
+    ) = identical.isSame(id, onPlane(draft))
 
     /** What is different about the plot or obstacle with this [id] when [draft] replaces it. */
     fun corrections(
@@ -74,7 +73,7 @@ internal class Matching(
         return plots.mapValues { (id, shape) ->
             val matched = onPlane(shape)
             val kept = matched.polygon
-            if (kept == null || isIdentical(id, matched)) return@mapValues emptyList()
+            if (kept == null || identical.isSame(id, matched)) return@mapValues emptyList()
             val land = plane.polygonOf(current.plot(id).shape)
             val lost = land.without(kept)
             val pieces =
@@ -101,63 +100,16 @@ internal class Matching(
         val free = shapes.map(::onPlane).filter { it.isOnPlane }
         val plots = TakenPlots(held.map(::onPlane))
         val candidates = candidatesOf(free)
-        val matches = identical(lands, candidates, plots)
+        val matches = identical.takeFor(lands, candidates, plots)
         val pieces =
             if (loose.isEmpty()) candidates else candidatesOf(free + loose.map(::onPlane).filter { it.isOnPlane })
         LikeliestShapes(current, plane, matches, plots).takeFor(lands, candidates, pieces, shapes.places)
         return matches
     }
 
-    /**
-     * The match of each candidate that is identical to 1 of the [lands], by its
-     * place. It joins the [plots] (A120). A plot that lost land to another one
-     * is identical with that land ([LandBefore]).
-     */
-    private fun identical(
-        lands: List<LandId>,
-        candidates: Candidates,
-        plots: TakenPlots,
-    ): MutableMap<Int, Match> {
-        val matches = mutableMapOf<Int, Match>()
-        val before = LandBefore(current, plane)
-
-        fun take(
-            ids: List<LandId>,
-            find: (LandId, List<Candidate>) -> Candidate?,
-        ) = ids.filter { id ->
-            val near = candidates.near(id, SamePlaces.METRES).filter { it.place !in matches && it.mayBe(id.mark) }
-            val same = find(id, near) ?: return@filter true
-            matches[same.place] = Match(id)
-            if (id is PlotId) plots.add(same)
-            false
-        }
-
-        val others = take(lands) { id, near -> near.firstOrNull { isIdentical(id, it) } }
-        // An outline around the plot and more land is larger than the plot itself.
-        take(others.filterIsInstance<PlotId>()) { id, near ->
-            near.filter { it.polygon?.let { drawn -> before.isPlot(id as PlotId, drawn) } == true }.minByOrNull {
-                it.polygon?.area
-                    ?: 0.0
-            }
-        }
-        return matches
-    }
-
     private fun onPlane(draft: DraftShape) = Candidate(draft, plane)
 
     private fun candidatesOf(all: List<Candidate>) = Candidates(all, current, plane)
-
-    private fun isIdentical(
-        id: LandId,
-        candidate: Candidate,
-    ): Boolean {
-        val shape = current.shapeOf(id)
-        // A repair only takes land away, so a shape that reaches less far than the land is not the same.
-        val reach = Envelope(candidate.extent).apply { expandBy(SamePlaces.METRES) }
-        if (!shape.positions.all { reach.contains(plane.pointOf(it)) }) return false
-        val drawn = if (id is PlotId) candidate.area else candidate.draft.shape
-        return drawn != null && samePlaces.areSame(shape, drawn)
-    }
 
     companion object {
         /** How far a corrected line or point may have moved, in metres (Q39). */

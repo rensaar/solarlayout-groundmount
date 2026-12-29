@@ -1,0 +1,68 @@
+package com.rensaar.solarlayout.site.domain
+
+import org.locationtech.jts.geom.Envelope
+import org.locationtech.jts.geom.Polygon
+
+/**
+ * Takes the shape for each plot and obstacle of the [current] revision that a
+ * file draws in the same place again, on the [plane] that matching uses
+ * (A106). A plot that lost land to another one is identical with that land
+ * ([LandBefore]).
+ */
+internal class IdenticalShapes(
+    private val current: SiteRevision,
+    private val plane: LocalPlane,
+) {
+    private val samePlaces = SamePlaces(plane)
+
+    /** The match of each candidate that is 1 of the [lands], by its place. It joins the [plots] (A120). */
+    fun takeFor(
+        lands: List<LandId>,
+        candidates: Candidates,
+        plots: TakenPlots,
+    ): MutableMap<Int, Match> {
+        val matches = mutableMapOf<Int, Match>()
+        val found = mutableMapOf<LandId, Polygon>()
+        val taken = mutableSetOf<LandId>()
+
+        fun take(find: (LandId, List<Candidate>) -> Candidate?) {
+            for (id in lands.filter { it !in taken }) {
+                val near = candidates.near(id, SamePlaces.METRES).filter { it.place !in matches && it.mayBe(id.mark) }
+                val same = find(id, near) ?: continue
+                matches[same.place] = Match(id)
+                taken += id
+                if (id is PlotId) plots.add(same)
+                same.polygon?.let { found[id] = it }
+            }
+        }
+
+        val before = LandBefore(current, plane)
+        take { id, near -> near.firstOrNull { isSame(id, it) } }
+        take { id, near -> if (id is PlotId) near.smallest { before.isPlot(id, it) } else null }
+        take { id, near ->
+            val drawn = near.mapNotNull { it.polygon }
+            if (id is PlotId) near.smallest { before.isSmallRest(id, it, drawn, found) } else null
+        }
+        return matches
+    }
+
+    /** Whether the [candidate] has its corners where the plot or obstacle with this [id] has them. */
+    fun isSame(
+        id: LandId,
+        candidate: Candidate,
+    ): Boolean {
+        val shape = current.shapeOf(id)
+        // A repair only takes land away, so a shape that reaches less far than the land is not the same.
+        val reach = Envelope(candidate.extent).apply { expandBy(SamePlaces.METRES) }
+        if (!shape.positions.all { reach.contains(plane.pointOf(it)) }) return false
+        val drawn = if (id is PlotId) candidate.area else candidate.draft.shape
+        return drawn != null && samePlaces.areSame(shape, drawn)
+    }
+
+    /** The smallest area that [isPlot]: an outline around the plot and more land is larger than the plot itself. */
+    private fun List<Candidate>.smallest(isPlot: (Polygon) -> Boolean) =
+        mapNotNull { shape -> shape.polygon?.let { shape to it } }
+            .sortedBy { (_, land) -> land.area }
+            .firstOrNull { (_, land) -> isPlot(land) }
+            ?.first
+}

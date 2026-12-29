@@ -327,6 +327,70 @@ class OverlappingPlotsTest {
     }
 
     @Test
+    fun `the same file again changes nothing, however much land 1 of 2 plots gave away`() {
+        val inside = listOf(49, 51, 64, 81, 98).map { rectangle(1, 1, it, 98) }
+        val beside = listOf(10, 50, 90, 95, 98).map { rectangle(100 - it, 0, 300, 100) }
+        // A pond, and the same plot drawn twice, are no other sign of what the plot is.
+        val others = listOf(emptyList(), listOf(rectangle(99, 40, 1, 5)), listOf(field))
+        for (other in inside + beside) {
+            for (more in others) {
+                val file = listOf(field, other) + more
+                val site =
+                    saved(
+                        draft(
+                            *file.toTypedArray(),
+                        ).mark(Selection.Places(1, 2), Mark.PLOT, Drawn.names, now).keep(2, 1),
+                    )
+                val again = draft(*file.toTypedArray(), current = site)
+
+                again
+                    .reviewed(site)
+                    .changesAgainst(site)
+                    .map { it.kind }
+                    .toSet() shouldBe setOf(ChangeKind.UNCHANGED)
+                again
+                    .confirm(1, now, site)
+                    .land.plots
+                    .map { it.id } shouldContainExactlyInAnyOrder
+                    site.plots.map { it.id }
+            }
+        }
+    }
+
+    @Test
+    fun `an area over 2 plots of which the file draws neither is the one that it is more like`() {
+        val site = savedBefore(rectangle(0, 0, 40, 100), rectangle(40, 0, 90, 100))
+
+        draft(field, current = site)[1].match?.id shouldBe site.plots.last().id
+    }
+
+    @Test
+    fun `an inner plot that moved is never shown as unchanged`() {
+        val site = saved(plots(field, rectangle(1, 1, 80, 98)).keep(2, 1))
+        val again = draft(field, rectangle(2, 1, 80, 98), current = site)
+
+        again.reviewed(site).changesAgainst(site).count { it.kind == ChangeKind.UNCHANGED } shouldBe 0
+    }
+
+    @Test
+    fun `the outline of 2 plots is neither of them when the file draws the smaller one too, moved or in pieces`() {
+        val small = rectangle(0, 0, 40, 100)
+        val large = rectangle(40, 0, 60, 100)
+        val site = savedBefore(small, large)
+        val drawn =
+            listOf(
+                listOf(rectangle(0, 0, 38, 100)),
+                List(3) { rectangle(0, it * 33, 40, 33) },
+            )
+        for (parts in drawn) {
+            val again = draft(field, large, *parts.toTypedArray(), current = site)
+
+            again[1].match shouldBe null
+            again.shapes.drop(2).mapNotNull { it.match?.id } shouldContainExactly listOf(site.plots.first().id)
+        }
+    }
+
+    @Test
     fun `a corrected file with the same overlap leaves the land with the plot that has it, and does not ask (A144)`() {
         val site = saved(plots(field, beside).keep(2, 1))
         // The east plot now reaches 20 m further, and the overlap is the same.
