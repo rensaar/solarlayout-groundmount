@@ -16,6 +16,7 @@ the settled decisions in [docs/adr/](docs/adr/README.md).
 - [Fixtures](#fixtures)
 - [Object storage](#object-storage)
 - [Container image](#container-image)
+- [Deployment](#deployment)
 - [Clerk](#clerk)
 - [Local profiles](#local-profiles)
 - [Troubleshooting](#troubleshooting)
@@ -529,6 +530,55 @@ newer release of what brings the library in, or if there is none, a version
 in `libs.versions.toml` with a comment that says when to remove it. The 2 base
 images in the Dockerfile are pinned by digest; a finding in one of them takes
 a newer digest.
+
+## Deployment
+
+A push never deploys
+([ADR 055](docs/adr/055-staging-before-terrain-deployed-by-a-person.md)).
+To deploy, open the repository's Actions tab, choose **Deploy**, then **Run
+workflow** on `main`, with the environment `Staging` or `Production`.
+[`deployment.yml`](.github/workflows/deployment.yml) then, in this order:
+
+1. checks that its settings exist, and runs `make verify`;
+2. builds the web app, then builds, scans and stores the image;
+3. migrates the database, then deploys the API and the web app;
+4. checks that both answer, with `scripts/check-deployment.sh`.
+
+Its summary names the commit. A failure in steps 1 or 2 changes nothing that
+runs. When the migration fails, the old API and web app keep running. When the
+last check fails, the new version is already live: deploy a commit that works,
+or in Vercel choose **Instant Rollback** for the web app.
+
+**Production** takes the image that ran on staging, and does not build it.
+After a deployment to staging that passes, the image gets the tag
+`staging-<commit>`. The job stops when the commit to deploy has no such image.
+So when `main` has moved on, deploy to `Staging` again first.
+
+### What a deployment needs
+
+A person sets these once for each environment.
+
+| Where                                         | What                                                                                                                                                                                           |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub, Settings, Environments                | `Staging` and `Production`, with deployment from `main` only                                                                                                                                   |
+| The GitHub environment, variables             | `AWS_ACCOUNT_ID`, `VERCEL_ORG_ID` (the team's ID), `VERCEL_PROJECT_ID`                                                                                                                         |
+| The GitHub environment, secrets               | `VERCEL_TOKEN`, and `NPM_TOKEN` with `read:packages` only                                                                                                                                      |
+| Vercel                                        | 1 project for each environment, with the root directory `web` and Node.js 26. [`web/vercel.json`](web/vercel.json) sets the rest                                                               |
+| The Vercel project, variables for Production  | `API_BASE_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_ESRI_API_KEY`                                                                                            |
+| The Vercel project, domains                   | The web app's address ([ADR 056](docs/adr/056-1-aws-account-1-database-server-web-on-vercel.md))                                                                                               |
+| AWS, for `<env>` = `staging` and `production` | The image repository `groundmount/backend`, the role `groundmount-<env>-deploy`, the cluster `groundmount-<env>`, its service `groundmount-<env>-api` and its task `groundmount-<env>-migrate` |
+
+The job signs in to AWS through GitHub's identity provider, so no AWS key is
+stored. It takes each task as it is on AWS and changes only the image. The API
+and the migration get their settings there ([Container image](#container-image)).
+
+### Vercel's limit on answers
+
+A function on Vercel may answer with 4.5 MB, or with more when it streams the
+answer. The review page of the largest land file, `lakhusar_input.kmz`, is
+13.4 MB before compression, and each change to its draft answers with 9.5 MB.
+Next.js streams both. An answer that is sent whole, such as one from a route
+handler that returns JSON, has to stay under 4.5 MB.
 
 ## Clerk
 

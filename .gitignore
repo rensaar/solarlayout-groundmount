@@ -42,3 +42,6 @@ blob-report/
 
 # Storybook output (packages/ui/)
 storybook-static/
+
+# Vercel CLI output and settings
+.vercel/
