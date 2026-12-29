@@ -23,6 +23,8 @@ tags:
     description: Start a draft from a land file or from the current revision, and read it.
   - name: site-review
     description: Review a draft, then confirm or discard it.
+  - name: site-setbacks
+    description: The setback that a draft gives all plots of the site.
   - name: site-obstacles
     description: Add, redraw and remove obstacles by hand, without a file.
   - name: site-undo
@@ -225,6 +227,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -320,6 +326,10 @@ paths:
                     fewestPointsToJoin: 3
                     canUndo: true
                     canRedo: false
+                    plotSetback:
+                      distance: { value: 6, unit: m }
+                      from: default
+                      withoutOwn: { value: 6, unit: m }
                     progress:
                       obstaclesSuggested: false
                       areasToFix: []
@@ -366,6 +376,10 @@ paths:
                     fewestPointsToJoin: 3
                     canUndo: true
                     canRedo: false
+                    plotSetback:
+                      distance: { value: 6, unit: m }
+                      from: default
+                      withoutOwn: { value: 6, unit: m }
                     areaOfPlots:
                       value: 1834000
                       unit: m2
@@ -418,6 +432,10 @@ paths:
                     fewestPointsToJoin: 3
                     canUndo: false
                     canRedo: false
+                    plotSetback:
+                      distance: { value: 6, unit: m }
+                      from: default
+                      withoutOwn: { value: 6, unit: m }
                     areaOfPlots:
                       value: 118250
                       unit: m2
@@ -539,7 +557,7 @@ paths:
                     setback:
                       distance: { value: 13.5, unit: m }
                       from: default
-                      default: { value: 13.5, unit: m }
+                      withoutOwn: { value: 13.5, unit: m }
                     marks: [plot, obstacle, left-out]
                     joinable: false
                     factsTaken:
@@ -568,9 +586,9 @@ paths:
                     mark: plot
                     joinedFrom: []
                     setback:
-                      distance: { value: 5, unit: m }
+                      distance: { value: 6, unit: m }
                       from: default
-                      default: { value: 5, unit: m }
+                      withoutOwn: { value: 6, unit: m }
                     marks: [plot, obstacle, left-out]
                     joinable: false
                     factsTaken:
@@ -910,6 +928,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -1067,6 +1089,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -1173,6 +1199,10 @@ paths:
                   fewestPointsToJoin: 3
                   canUndo: true
                   canRedo: false
+                  plotSetback:
+                    distance: { value: 6, unit: m }
+                    from: default
+                    withoutOwn: { value: 6, unit: m }
                   progress:
                     obstaclesSuggested: false
                     areasToFix: []
@@ -1280,6 +1310,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -1393,6 +1427,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -1506,6 +1544,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -1619,6 +1661,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -1724,6 +1770,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -1842,6 +1892,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -2282,6 +2336,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: false
                 canRedo: true
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -2374,6 +2432,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -2466,6 +2528,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -2498,6 +2564,110 @@ paths:
         "409":
           description: >-
             The project is archived (project-archived). The import is confirmed or discarded (site-import-closed), or it started from the current revision (shapes-are-fixed).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "412":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "422":
+          $ref: "./shared.yaml#/components/responses/ValidationProblem"
+        "428":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/plot-setback:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+    post:
+      operationId: givePlotSetback
+      tags:
+        - site-setbacks
+      summary: Give the site's plot setback
+      description: >-
+        Gives the setback from the boundary of the plots, which every plot without its own follows, or takes it away, and the default applies again. The import can be of either kind: from a file, or from the current revision. The response is the import's new summary. Needs site:manage.
+      parameters:
+        - $ref: "./shared.yaml#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GivenSetback"
+            example:
+              distance: { value: 8, unit: m }
+      responses:
+        "200":
+          description: The import's summary after the change.
+          headers:
+            ETag:
+              $ref: "./shared.yaml#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteImport"
+              example:
+                id: simp_01kc7v2m3n4p5q6r7s8t9v0w1z
+                projectId: prj_01kc7v2m3n4p5q6r7s8t9v0w1z
+                state: draft
+                source:
+                  date: "2026-12-17T09:30:00Z"
+                  addedBy: usr_01kc7v2m3n4p5q6r7s8t9v0w1x
+                  coordinateSystem: WGS 84
+                  file:
+                    name: Solapur.kmz
+                    sizeBytes: 21874
+                    sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
+                    type: kmz
+                notShown: []
+                overlaps: []
+                linesToCheck:
+                  - 1
+                suggestedOutlines: 5
+                fewestPointsToJoin: 3
+                canUndo: true
+                canRedo: false
+                plotSetback:
+                  distance: { value: 8, unit: m }
+                  from: site
+                  withoutOwn: { value: 6, unit: m }
+                progress:
+                  obstaclesSuggested: false
+                  areasToFix: []
+                  plotsToFix:
+                    - place: 5
+                      name: P5
+                  boundaryDone: false
+                  obstaclesChecked: true
+                  questionsOpen: []
+                  questionsAnswered: 0
+                  readyToConfirm: false
+                readiness:
+                  blockers:
+                    - kind: open-defect
+                      count: 1
+                  notices:
+                    - kind: unmarked
+                      count: 18
+                    - kind: line-to-check
+                      count: 1
+                version: 1
+                createdAt: "2026-12-17T09:30:00Z"
+                updatedAt: "2026-12-17T09:31:00Z"
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The project is archived (project-archived). The import is confirmed or discarded (site-import-closed).
           content:
             application/problem+json:
               schema:
@@ -2558,6 +2728,10 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: false
                 canRedo: false
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 progress:
                   obstaclesSuggested: false
                   areasToFix: []
@@ -2986,6 +3160,10 @@ paths:
                 perimeter:
                   value: 9120
                   unit: m
+                plotSetback:
+                  distance: { value: 6, unit: m }
+                  from: default
+                  withoutOwn: { value: 6, unit: m }
                 centroid:
                   type: Point
                   coordinates: [75.91, 17.66]
@@ -3010,8 +3188,8 @@ paths:
                       unit: m
                     setback:
                       distance: { value: 10, unit: m }
-                      from: user
-                      default: { value: 5, unit: m }
+                      from: own
+                      withoutOwn: { value: 6, unit: m }
                     geometry:
                       type: Polygon
                       coordinates:
@@ -3032,7 +3210,7 @@ paths:
                     setback:
                       distance: { value: 13.5, unit: m }
                       from: default
-                      default: { value: 13.5, unit: m }
+                      withoutOwn: { value: 13.5, unit: m }
                     geometry:
                       type: LineString
                       coordinates:
@@ -3168,6 +3346,10 @@ components:
         fewestPointsToJoin: 3
         canUndo: true
         canRedo: false
+        plotSetback:
+          distance: { value: 6, unit: m }
+          from: default
+          withoutOwn: { value: 6, unit: m }
         readiness: { blockers: [], notices: [] }
         version: 1
         createdAt: "2026-12-22T09:30:00Z"
@@ -3916,12 +4098,15 @@ components:
           type: integer
           format: int32
           minimum: 0
-          description: Plots and obstacles that keep their ID, with another shape, name or facts.
+          description: Plots and obstacles that keep their ID, with another shape, name, facts or setback of their own.
         unchanged:
           type: integer
           format: int32
           minimum: 0
           description: Plots and obstacles that stay the same.
+        plotSetback:
+          description: The site's plot setback, when the import changes it. A plot that follows it is not corrected by that. Absent when it stays the same.
+          $ref: "#/components/schemas/ChangedSetback"
     NotShown:
       type: object
       description: >-
@@ -4173,6 +4358,7 @@ components:
         - fewestPointsToJoin
         - canUndo
         - canRedo
+        - plotSetback
         - readiness
         - version
         - createdAt
@@ -4243,6 +4429,9 @@ components:
         areaOfPlots:
           description: The total area of the draft's plots, with shared land counted once, as for a site revision (Q28). Absent while there is no plot, or a plot has an open defect, because its land is not known yet (A64).
           $ref: "./shared.yaml#/components/schemas/Area"
+        plotSetback:
+          description: The setback from the boundary of the plots, which every plot without its own follows. From is site or default.
+          $ref: "#/components/schemas/SiteSetback"
         progress:
           description: What is done and what is left. Absent for an import that started from the current revision, which has no steps.
           $ref: "#/components/schemas/ImportProgress"
@@ -4421,40 +4610,52 @@ components:
     SiteSetback:
       type: object
       description: >-
-        The distance to keep from an obstacle, or from the boundary of a plot. Every design starts with it.
+        The distance to keep from an obstacle, or from the boundary of the plots. Every design starts with it.
       additionalProperties: false
       required:
         - distance
         - from
-        - default
+        - withoutOwn
       properties:
         distance:
           description: The setback that applies.
           $ref: "./shared.yaml#/components/schemas/Length"
         from:
           $ref: "#/components/schemas/SetbackFrom"
-        default:
-          description: The default setback, which applies until a user gives another. For a transmission line it follows the voltage.
+        withoutOwn:
+          description: The setback that applies when the user's own is taken away. For a plot it is the site's plot setback or else the default, and for an obstacle the default, which follows the voltage of a transmission line. For the plot setback of the site it is the default.
           $ref: "./shared.yaml#/components/schemas/Length"
     SetbackFrom:
       type: string
-      description: Whether a setback is the user's own, or the default.
+      description: >-
+        Where a setback comes from. own: a user gave it to this plot or obstacle. site: it is the plot setback, which a user gave the site for all its plots. default: nobody gave one.
       enum:
-        - user
+        - own
+        - site
         - default
     GivenSetback:
       type: object
       description: >-
-        The setback that the user gives a plot or an obstacle with a type, or the choice of the default.
+        The setback that the user gives. Without a distance, the one that was given is taken away, and what applies without it applies again.
+      additionalProperties: false
+      properties:
+        distance:
+          description: The setback, 0 m or more.
+          $ref: "./shared.yaml#/components/schemas/Length"
+    ChangedSetback:
+      type: object
+      description: >-
+        The plot setback of the site before and after a change.
       additionalProperties: false
       required:
-        - from
+        - before
+        - after
       properties:
-        from:
-          description: With user, the distance becomes the user's own setback. With default, an own setback is removed.
-          $ref: "#/components/schemas/SetbackFrom"
-        distance:
-          description: The user's own setback, 0 m or more. Required with user, and ignored with default.
+        before:
+          description: The one that applies in the revision that the import started from.
+          $ref: "./shared.yaml#/components/schemas/Length"
+        after:
+          description: The one that applies once the import is confirmed.
           $ref: "./shared.yaml#/components/schemas/Length"
     LineVoltages:
       type: object
@@ -4968,6 +5169,7 @@ components:
         - sumOfPlotAreas
         - plotsShareLand
         - perimeter
+        - plotSetback
         - centroid
         - timeZone
         - source
@@ -4997,6 +5199,9 @@ components:
         perimeter:
           description: The length of the outer edge of the plots together. Plots within 1 m of each other count as joined.
           $ref: "./shared.yaml#/components/schemas/Length"
+        plotSetback:
+          description: The setback from the boundary of the plots, which every plot without its own follows. From is site or default.
+          $ref: "#/components/schemas/SiteSetback"
         centroid:
           description: The centre of the land.
           $ref: "#/components/schemas/Geometry"
@@ -5041,7 +5246,7 @@ components:
           description: The length of its outer boundary.
           $ref: "./shared.yaml#/components/schemas/Length"
         setback:
-          description: The setback from its boundary, along its part of the outer edge and its holes.
+          description: The setback from its boundary, along its part of the outer edge and its holes. It is its own, or the site's plot setback, or the default.
           $ref: "#/components/schemas/SiteSetback"
         geometry:
           $ref: "#/components/schemas/Geometry"
