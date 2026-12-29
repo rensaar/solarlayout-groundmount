@@ -55,8 +55,8 @@ test: ## Unit and integration tests only: backend, product components and web, n
 
 image: jar container ## The backend's container image for arm64, as groundmount/backend:local
 
-jar: ## The backend's jar, the first half of make image
-	$(GRADLE) :bootstrap:bootJar
+jar: ## The backend's jar with the commit in it, the first half of make image
+	$(GRADLE) :bootstrap:bootJar -Pcommit=$$(git rev-parse HEAD)
 
 container: ## The image from the jar that is there, the second half of make image
 	docker build --platform linux/arm64 --tag groundmount/backend:local backend/bootstrap

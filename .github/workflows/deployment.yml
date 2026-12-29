@@ -336,11 +336,19 @@ jobs:
         id: store
         if: ${{ !needs.prepare.outputs.digest }}
         run: |
-          aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
-          docker tag groundmount/backend:local "$REGISTRY/$REPOSITORY:$GITHUB_SHA"
-          docker push "$REGISTRY/$REPOSITORY:$GITHUB_SHA"
-          digest=$(aws ecr describe-images --repository-name "$REPOSITORY" --image-ids "imageTag=$GITHUB_SHA" \
-            --query 'imageDetails[0].imageDigest' --output text)
+          stored() {
+            aws ecr describe-images --repository-name "$REPOSITORY" --image-ids "imageTag=$GITHUB_SHA" \
+              --query 'imageDetails[0].imageDigest' --output text
+          }
+          # "Re-run failed jobs" does not run the first job again, so the image can
+          # be there already, and its tag cannot be changed.
+          if ! digest=$(stored 2> error.txt); then
+            if ! grep -q ImageNotFoundException error.txt; then cat error.txt; exit 1; fi
+            aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+            docker tag groundmount/backend:local "$REGISTRY/$REPOSITORY:$GITHUB_SHA"
+            docker push "$REGISTRY/$REPOSITORY:$GITHUB_SHA"
+            digest=$(stored)
+          fi
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
       - name: Migrate the database

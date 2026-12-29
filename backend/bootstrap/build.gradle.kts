@@ -88,12 +88,9 @@ dependencies {
 
 // META-INF/build-info.properties: the version and git commit that
 // GET /v1/build-info reports. No build time, so the jar stays reproducible
-// and the task stays cacheable.
-val gitCommit =
-    providers
-        .exec { commandLine("git", "rev-parse", "HEAD") }
-        .standardOutput.asText
-        .map { it.trim() }
+// and the task stays cacheable. Only `make jar` gives the commit: as an input of
+// the tests, it would run them again for each commit.
+val gitCommit = providers.gradleProperty("commit").orElse("0".repeat(40))
 
 springBoot {
     buildInfo {
@@ -114,7 +111,6 @@ tasks.withType<Test>().configureEach {
     // test's context in 1 process: more than Gradle's default of 512 MB.
     maxHeapSize = "1g"
     systemProperty("project.version", project.version.toString())
-    systemProperty("git.commit", gitCommit.get())
     // The equipment test uploads recorded PVsyst files to a SeaweedFS container.
     systemProperty("seaweedfs.image", "chrislusf/seaweedfs:${libs.versions.seaweedfs.get()}")
     systemProperty(
