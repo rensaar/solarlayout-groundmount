@@ -6,9 +6,8 @@ export { expect, type Page } from "@playwright/test";
 
 /**
  * Waits until React runs the page. Before that, a page from the server looks
- * ready, but a click does nothing, and React writes the server's text over
- * what a test types. React marks each element that it runs. The map's own
- * buttons are not React's.
+ * ready, but a click does nothing. React marks each element that it runs. The
+ * map's own buttons are not React's.
  */
 const reactRuns = (page: Page) =>
   page.waitForFunction(() =>
