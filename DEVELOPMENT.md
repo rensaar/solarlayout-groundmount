@@ -390,7 +390,8 @@ answers each `GET` with its contract's 200 example.
   `signInAsStaffUser` set the 2 cookies of a signed-in person.
 - `web/e2e/test.ts` is Playwright's `test` with both in place. Import `test`
   from it, never from `@playwright/test`. It fails a test whose page asks for
-  anything outside the machine.
+  anything outside the machine. With it, `page.goto` and `page.reload` also
+  wait until React runs the page, so a test never types or clicks too early.
 - The app is built into `web/.next-e2e`, with stand-in keys. Never start
   another server from that folder.
 

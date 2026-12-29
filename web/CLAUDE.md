@@ -98,8 +98,8 @@ you use a Next.js API.
   360, 768 and 1280 px. Pages read the API served by `e2e/mock-api.ts`,
   which answers with the contracts' examples: to change the data a test
   sees, change the contract's example. Import `test` from `e2e/test.ts`: it
-  stands in for Clerk and Esri, and fails a page that asks for anything
-  outside the machine ([ADR 051](../docs/adr/051-browser-tests-run-without-clerk.md)).
+  stands in for Clerk and Esri, waits until React runs a page that a test
+  opens, and fails a page that asks for anything outside the machine ([ADR 051](../docs/adr/051-browser-tests-run-without-clerk.md)).
 - A test must fail for a reason a user would care about, and fail only
   then. No tests of how third-party UI behaves (Clerk's forms), of markup a
   component library already tests, or of a 1-line condition. 1 exception on
