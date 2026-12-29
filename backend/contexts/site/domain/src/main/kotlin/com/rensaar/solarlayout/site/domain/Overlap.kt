@@ -3,8 +3,6 @@ package com.rensaar.solarlayout.site.domain
 import org.locationtech.jts.geom.Geometry
 import org.locationtech.jts.geom.Polygon
 import org.locationtech.jts.index.strtree.STRtree
-import org.locationtech.jts.operation.overlayng.OverlayNG
-import org.locationtech.jts.operation.overlayng.OverlayNGRobust
 
 /** What happened to the land that 2 plots of a draft share (Q112, Q113). */
 enum class OverlapState {
@@ -83,7 +81,7 @@ private fun intersectionOf(
     other: Geometry,
 ): Geometry? {
     if (!one.envelopeInternal.intersects(other.envelopeInternal)) return null
-    return OverlayNGRobust.overlay(one, other, OverlayNG.INTERSECTION)
+    return Overlay.Exact.shared(one, other)
 }
 
 /** In square metres. */

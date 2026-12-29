@@ -8,7 +8,6 @@ import org.locationtech.jts.geom.Polygon
 import org.locationtech.jts.index.strtree.STRtree
 import org.locationtech.jts.operation.linemerge.LineMerger
 import org.locationtech.jts.operation.overlayng.OverlayNG
-import org.locationtech.jts.operation.overlayng.OverlayNGRobust
 
 /**
  * The edge of the [land] and of its holes, to find the part that belongs to 1
@@ -63,7 +62,7 @@ internal class OuterEdge(
         area: Geometry,
         operation: Int,
     ): List<LineString> {
-        val part = OverlayNGRobust.overlay(lines, area, operation)
+        val part = Overlay.Exact.cut(lines, area, operation)
         return LineMerger().apply { add(part) }.mergedLineStrings.filterIsInstance<LineString>()
     }
 

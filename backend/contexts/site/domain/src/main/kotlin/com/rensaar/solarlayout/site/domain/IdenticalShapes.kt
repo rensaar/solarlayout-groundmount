@@ -14,6 +14,7 @@ internal class IdenticalShapes(
     private val plane: LocalPlane,
 ) {
     private val samePlaces = SamePlaces(plane)
+    private val cleared = mutableMapOf<PlotId, AreaShape>()
 
     /** The match of each candidate that is 1 of the [lands], by its place. It joins the [plots] (A120). */
     fun takeFor(
@@ -53,13 +54,31 @@ internal class IdenticalShapes(
         id: LandId,
         candidate: Candidate,
     ): Boolean {
-        val shape = current.shapeOf(id)
+        val drawn = (if (id is PlotId) candidate.area else candidate.draft.shape) ?: return false
+        return areSame(current.shapeOf(id), drawn, candidate) || isClearedOutline(id, drawn, candidate)
+    }
+
+    private fun areSame(
+        shape: Shape,
+        drawn: Shape,
+        candidate: Candidate,
+    ): Boolean {
         // A repair only takes land away, so a shape that reaches less far than the land is not the same.
         val reach = Envelope(candidate.extent).apply { expandBy(SamePlaces.METRES) }
-        if (!shape.positions.all { reach.contains(plane.pointOf(it)) }) return false
-        val drawn = if (id is PlotId) candidate.area else candidate.draft.shape
-        return drawn != null && samePlaces.areSame(shape, drawn)
+        return shape.positions.all { reach.contains(plane.pointOf(it)) } && samePlaces.areSame(shape, drawn)
     }
+
+    /**
+     * Whether the joined outline [drawn] is this plot, saved before outlines
+     * were cleared ([clear]). It may have had a hairline without land.
+     */
+    private fun isClearedOutline(
+        id: LandId,
+        drawn: Shape,
+        candidate: Candidate,
+    ) = id is PlotId &&
+        candidate.draft.joinedFrom.isNotEmpty() &&
+        areSame(cleared.getOrPut(id) { current.plot(id).shape.clear() }, drawn, candidate)
 
     /** Whether 1 of these is more like the plot with this [id] than the land [drawn] is. */
     private fun List<Candidate>.haveLikelier(

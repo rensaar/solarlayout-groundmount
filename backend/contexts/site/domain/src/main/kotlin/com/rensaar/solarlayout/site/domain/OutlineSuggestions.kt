@@ -1,5 +1,8 @@
 package com.rensaar.solarlayout.site.domain
 
+import org.locationtech.jts.algorithm.locate.SimplePointInAreaLocator
+import org.locationtech.jts.geom.Envelope
+import org.locationtech.jts.geom.Location
 import org.locationtech.jts.geom.Polygon
 import org.locationtech.jts.index.strtree.STRtree
 
@@ -110,7 +113,7 @@ private fun outlineOfLines(
 internal fun outerBoundaryOf(areas: List<AreaShape>): AreaShape {
     val land = Land(areas)
     val boundary = land.plane.areasOf(land.pieces.maxBy { it.area }).single()
-    return AreaShape(boundary.outer, boundary.holes.filterNot { land.isGap(it) })
+    return AreaShape(boundary.outer, boundary.holes.filterNot { land.isGap(it) }).clear()
 }
 
 /**
@@ -124,8 +127,11 @@ internal fun piecesOfLand(outlines: List<Outline>): List<List<Outline>> {
     val pieces = STRtree().apply { land.pieces.forEach { insert(it.envelopeInternal, it) } }
     return uncovered(drawn)
         .groupBy { (_, polygon) ->
-            val inside = polygon.interiorPoint
-            pieces.query(inside.envelopeInternal).map { it as Polygon }.first { it.intersects(inside) }
+            val inside = polygon.interiorPoint.coordinate
+            // Only the point is looked at: the edge of the land may nearly touch itself, which other ways refuse.
+            pieces.query(Envelope(inside)).map { it as Polygon }.first {
+                SimplePointInAreaLocator.locate(inside, it) != Location.EXTERIOR
+            }
         }.values
         .map { piece -> piece.map { it.first } }
 }

@@ -1,7 +1,5 @@
 package com.rensaar.solarlayout.site.domain
 
-import org.locationtech.jts.geom.util.GeometryFixer
-import org.locationtech.jts.precision.MinimumClearance
 import java.time.Instant
 
 /**
@@ -76,24 +74,8 @@ internal fun joinedAreas(
     parts: List<DraftShape>,
     place: Int,
 ): DraftShape {
-    val boundary = outerBoundaryOf(parts.map { checkNotNull(it.plotShape) }).clear()
+    val boundary = outerBoundaryOf(parts.map { checkNotNull(it.plotShape) })
     val folder = parts.map { it.folder }.reduce(::sharedFolder)
     val joined = DraftShape(place, null, folder, boundary, joinedFrom = parts.map { it.place })
     return joined.checked(joined.check())
 }
-
-/**
- * Where edges of 2 plots nearly lie on each other, their outer boundary can
- * pass itself so closely that it crosses itself on another plane, by
- * rounding. It is then drawn on the grid, which moves its corners by up to 0.1 mm.
- */
-private fun AreaShape.clear(): AreaShape {
-    val plane = LocalPlane.centredOn(listOf(this))
-    val drawn = plane.polygonOf(this)
-    if (MinimumClearance.getDistance(drawn) > CLEAR) return this
-    val sound = if (drawn.isValid) drawn else GeometryFixer.fix(drawn)
-    return plane.areasOf(polygonsIn(Overlay.OnGrid.shared(sound, sound)).maxBy { it.area }).single()
-}
-
-/** Edges and corners of 1 boundary that are this far apart stay so on another plane, in metres. */
-private const val CLEAR = 0.00001

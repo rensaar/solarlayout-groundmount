@@ -3,7 +3,6 @@ package com.rensaar.solarlayout.site.domain
 import com.rensaar.solarlayout.sharedkernel.Length
 import org.locationtech.jts.geom.Geometry
 import org.locationtech.jts.geom.Polygon
-import org.locationtech.jts.geom.TopologyException
 import org.locationtech.jts.geom.util.GeometryFixer
 import org.locationtech.jts.operation.buffer.BufferOp
 import org.locationtech.jts.operation.buffer.BufferParameters
@@ -42,17 +41,12 @@ internal class Land(
     /**
      * The land as the outer edge joins it: each piece further than 1 m from
      * the others apart, with its holes. On rare land the exact way loses a
-     * plot, or fails. The land of the plots shows it, and the way that
-     * measures is then taken.
+     * plot. The land of the plots shows it, and the way that measures is then
+     * taken.
      */
     val pieces: List<Polygon> by lazy { polygonsIn(drawnWhole() ?: measured.land) }
 
-    private fun drawnWhole(): Geometry? =
-        try {
-            drawn.land.takeIf { it.area >= drawn.together.area - ROUNDING }
-        } catch (_: TopologyException) {
-            null
-        }
+    private fun drawnWhole(): Geometry? = drawn.land.takeIf { it.area >= drawn.together.area - ROUNDING }
 
     /**
      * Whether the land in this [hole] is a gap that the drawing left: at most
