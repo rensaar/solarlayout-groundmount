@@ -95,7 +95,7 @@ settings.
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | `make help`                    | Lists the targets                                                                                                                                                                                             | Any time                                |
 | `make dev`                     | Starts the database and waits until it is healthy, then runs the backend and the web app side by side                                                                                                         | Daily work                              |
-| `make verify`                  | Prettier, the [guardrails](#guardrails), backend `check` (ktlint, detekt, tests), the API client, the product components (lint, types, unit and story tests), web lint, types, unit tests, Playwright and axe | Before a push; the hook runs it         |
+| `make verify`                  | Prettier, the [guardrails](#guardrails), backend `check` (ktlint, detekt, tests), the API client, the product components (lint, types, unit and story tests), web lint, types, unit tests, Playwright and axe | Before a merge ([When](#git-hooks))     |
 | `make test`                    | Backend tests, and the unit tests of the product components and the web app, without a browser                                                                                                                | While working on logic                  |
 | `make storybook`               | The product components on <http://localhost:6007>, with made-up data ([Product components](#product-components))                                                                                              | While building or reviewing a component |
 | `make db-reset`                | Deletes the local database volume and starts an empty database                                                                                                                                                | To start again from nothing             |
@@ -238,15 +238,24 @@ pre-commit hook, and the language server's formatter can disagree with it.
 
 ## Git hooks
 
-`pnpm install` installs the hooks through husky.
+`pnpm install` installs the hook through husky.
 
 | Hook         | Runs                                                                                       |
 | ------------ | ------------------------------------------------------------------------------------------ |
 | `pre-commit` | lint-staged: Prettier on staged files, ESLint on staged web files, ktlint format on Kotlin |
-| `pre-push`   | `make verify`                                                                              |
 
-Never bypass a hook with `--no-verify`. A failing check is fixed, not
+Never bypass it with `--no-verify`. A failing check is fixed, not
 skipped (`CLAUDE.md`, "Never weaken a check").
+
+A push runs no check. These run instead
+([ADR 058](docs/adr/058-checks-run-when-they-are-needed.md)):
+
+- **While building:** only the checks for the part you change.
+- **Before a pull request with code is merged:** `make verify` once, on its
+  final commit, with `main` merged in. Write the commit and the result in the
+  pull request. If it changes after that, run it again.
+- **Documents only:** `pnpm format:check`, and open the links you changed.
+- **Deployment:** the job always runs `make verify`.
 
 ## Repository layout
 

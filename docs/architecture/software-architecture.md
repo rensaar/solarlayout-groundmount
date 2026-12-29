@@ -374,7 +374,7 @@ The foundation is built local-first in 10 phases, each with a goal and an exit c
 ### Speed rules
 
 - **Speed comes from sequence, scope and tooling, never from lower standards.** Every merged line meets this document. There is no proof-of-concept mode.
-- **1 command checks everything:** `make verify`. A pre-push hook runs it, so main stays green without CI. Bypassing the hook (`--no-verify`) is not allowed.
+- **1 command checks everything:** `make verify`. It runs once before a pull request with code is merged, on its final commit, and the deployment job runs it again ([ADR 058](../adr/058-checks-run-when-they-are-needed.md)). Bypassing the pre-commit hook (`--no-verify`) is not allowed.
 - **Vertical slices.** Each slice runs from database to screen, with tests, catalog strings and docs, before the next one starts.
 - **Project is the golden path.** It is built first, exactly as every later context will be, and a scaffold task copies its structure.
 - **Defer what no phase needs yet:** webhooks, LocalStack, the outbox relay, CI on pull requests, production. Each deferral is listed under open items.
@@ -387,7 +387,7 @@ The foundation is built local-first in 10 phases, each with a goal and an exit c
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | Entry points       | GNU Make (root `Makefile`): `dev`, `verify`, `test`, `db-reset`, `new-context`                                             | Preinstalled on macOS and Linux; thin wrappers over Gradle and pnpm, no logic of its own                   |
 | Tool versions      | JDK through Gradle toolchains (downloaded on first build); Node from `.nvmrc`; pnpm from `packageManager` through Corepack | Versions pinned in files the build already reads; no extra version manager                                 |
-| Git hooks          | husky and lint-staged                                                                                                      | The same tools as `rensaar-ui`: format and lint staged files on commit, `make verify` on push              |
+| Git hooks          | husky and lint-staged                                                                                                      | The same tools as `rensaar-ui`: format and lint staged files on commit                                     |
 | Backend build      | Gradle Kotlin DSL, version catalog, convention plugins in `build-logic`, build and configuration cache                     | Consistent modules, fast incremental builds                                                                |
 | Frontend workspace | pnpm workspaces, Turborepo only if build times need it                                                                     | Web app, generated API client and shared config in 1 install                                               |
 | Local services     | Docker Compose: `postgis/postgis`; SeaweedFS for S3 from phase 4 (ADR 033); a queue service for SQS and SNS from phase 6   | Real Postgres with PostGIS; AWS services without an account                                                |
@@ -460,7 +460,7 @@ solarlayout-groundmount/
 - [ ] OpenAPI contract changed first; the generated client compiles.
 - [ ] Product strings are in catalogs and pass the voice linter.
 - [ ] Screens use `@rensaar/ui` only and work in both themes at 360, 768 and 1280 px.
-- [ ] `make verify` passes locally through the pre-push hook.
+- [ ] `make verify` passes on the final commit, and the pull request names it (ADR 058).
 - [ ] README or how-to updated when a process changes; an ADR for every new decision.
 
 ## Architecture decision records
