@@ -265,8 +265,9 @@ jobs:
           url=$(npx --yes "$VERCEL_CLI" deploy --prebuilt --environment "$VERCEL_ENVIRONMENT" --token "$VERCEL_TOKEN")
           echo "url=$url" >> "$GITHUB_OUTPUT"
           # Without this, an old version at the address would pass the last check.
+          # `inspect` looks in the token's own team, unless --scope names ours.
           for _ in $(seq 1 6); do
-            addresses=$(npx --yes "$VERCEL_CLI" inspect "$url" --json --token "$VERCEL_TOKEN" | jq -r '.aliases[]?' || true)
+            addresses=$(npx --yes "$VERCEL_CLI" inspect "$url" --json --scope "$VERCEL_ORG_ID" --token "$VERCEL_TOKEN" | jq -r '.aliases[]?' || true)
             if grep -qxF "${APP_URL#https://}" <<< "$addresses"; then exit 0; fi
             sleep 5
           done
