@@ -212,6 +212,11 @@ export function useObstacles(w: Wizard): Stage & {
     };
   }
 
+  /** Opens the file's shapes to mark more, once they show what [save] saves. That may finish this step, which stays open. */
+  const markMoreAfter = (save: (then: () => void) => void) => {
+    w.go("obstacles");
+    save(() => show("all"));
+  };
   /** Saves what the user cleared in the list, so that the next screen shows it so. */
   const leaveOutCleared = (then: () => void) =>
     w.change(
@@ -294,7 +299,7 @@ export function useObstacles(w: Wizard): Stage & {
           onOpen={edit}
           onMore={() => {
             if (cleared.length === 0) return show("all");
-            leaveOutCleared(() => show("all"));
+            markMoreAfter(leaveOutCleared);
           }}
           pending={w.pending}
         />
@@ -356,7 +361,7 @@ export function useObstacles(w: Wizard): Stage & {
           leftOut={count === 0 ? leftOut : undefined}
           cleared={refused}
           onClearedChange={setRefused}
-          onMore={() => accept(() => show("all"))}
+          onMore={() => markMoreAfter(accept)}
           onBack={count > 0 ? () => setKept(false) : undefined}
           pending={w.pending}
         />
