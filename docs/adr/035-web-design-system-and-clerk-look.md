@@ -5,6 +5,7 @@
 - Deciders: the 2 platform engineers
 - Supersedes: none
 - Amends: ADR 019 (Design System V1 as the visual authority, and the app's own rule for raw values), ADR 027 (the line on square corners, no shadows and no animations), and "Frontend, rensaar-ui, voice and visual design" in the architecture document
+- Amended by: [ADR 060](060-few-browser-tests-journeys-on-staging.md), for how the look on Clerk's forms is checked
 
 ## Context and problem statement
 

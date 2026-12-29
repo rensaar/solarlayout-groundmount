@@ -29,7 +29,7 @@ export const viewport: Viewport = {
 // When a session ends, Clerk reads the page again, which leads to sign-in and
 // loses what was typed. This keeps the page; the next click says what happened
 // (lib/send.ts) or leads to sign-in. Clerk's types leave the prop out, so
-// e2e/ended-session.spec.ts would show it if an upgrade dropped it.
+// check it by hand when Clerk is upgraded (DEVELOPMENT.md, "Browser tests").
 const KEEP_PAGE = { __internal_invokeMiddlewareOnAuthStateChange: false };
 
 // As in the reference app and the library README's "Theming" section:

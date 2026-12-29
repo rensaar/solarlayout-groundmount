@@ -179,7 +179,7 @@ newer stable releases where one exists.
 | TypeScript                                                 | 6.0.3                  | 7.0.2 exists, but `typescript-eslint` (through `eslint-config-next`) supports only versions below 6.1                                             |
 | ESLint                                                     | 10.17.0                | The library's `app()` preset and the reference app's layers                                                                                       |
 | Vitest                                                     | 5.1.2                  | Unit tests for view logic; an empty run passes until the first test file exists                                                                   |
-| Playwright, `@axe-core/playwright`                         | 1.66.0, 4.14.1         | Key screens at 1280 px in both themes; `@layout` tests at 360, 768 and 1280 px                                                                    |
+| Playwright, `@axe-core/playwright`                         | 1.66.0, 4.14.1         | The 6 browser tests at 1280 px                                                                                                                    |
 | Storybook                                                  | 11.0.7                 | The product components in `packages/ui`, with its Vitest and accessibility addons                                                                 |
 | MapLibre GL                                                | 6.22.0                 | The site map. A dependency of `packages/ui` only                                                                                                  |
 | Prettier                                                   | 3.10.3                 | The whole repository except the backend, which ktlint formats                                                                                     |
@@ -376,21 +376,25 @@ Change the contract first (ADR 018). Then:
 3. `pnpm --filter @solarlayout/api-client generate` regenerates the client;
    `pnpm install` does this too.
 
-The web app's end-to-end tests run against `web/e2e/mock-api.ts`, which
-answers each `GET` with its contract's 200 example.
+The web app's browser tests run against `web/e2e/mock-api.ts`, which answers
+each `GET` and `POST` with its contract's 200 example.
 
 ### Browser tests
 
-`pnpm --filter web test:e2e` runs the pages in a real browser. It needs no
-`.env`, no Clerk secret and no connection
+`pnpm --filter web test:e2e` runs 6 short tests in a real browser. Logic is
+tested in Vitest, and whole journeys on staging. A new browser test needs a yes
+from the DDD session
+([ADR 060](docs/adr/060-few-browser-tests-journeys-on-staging.md)). The tests
+need no `.env`, no Clerk secret and no connection
 ([ADR 051](docs/adr/051-browser-tests-run-without-clerk.md)):
 
 - `web/e2e/mock-api.ts` answers for the backend, and signs the session tokens.
-- `web/e2e/clerk-stand-in.ts` answers for Clerk. `signInAsTestUser` and
-  `signInAsStaffUser` set the 2 cookies of a signed-in person.
+- `web/e2e/clerk-stand-in.ts` answers for Clerk. `signIn` sets the 2 cookies of
+  a signed-in person.
 - `web/e2e/test.ts` is Playwright's `test` with both in place. Import `test`
   from it, never from `@playwright/test`. It fails a test whose page asks for
-  anything outside the machine.
+  anything outside the machine. With it, `page.goto` also waits until React runs
+  the page, so a test never types or clicks too early.
 - The app is built into `web/.next-e2e`, with stand-in keys. Never start
   another server from that folder.
 
@@ -400,11 +404,13 @@ To upgrade Clerk:
    its current version.
 2. Run the browser tests. When 1 asks Clerk for something new, its failure
    names the address: add the answer to `clerk-stand-in.ts`.
-3. When a setting changes on the Clerk dashboard, record it in
-   `web/e2e/clerk-settings.json`. The instance answers with its settings at
-   `<CLERK_ISSUER>/v1/environment`, without a key. Keep its IDs and addresses
-   out of the file.
-4. Under `make dev`, sign in, open the account window and sign out by hand.
+3. Under `make dev`, open the sign-in and the sign-up form in both themes. No
+   test checks that the library's look reaches them.
+4. Sign in, open the account window and sign out by hand.
+5. Open a project in 2 tabs. Type in the notes in 1 tab, and sign out in the
+   other. The first tab must keep the text. No test checks
+   `__internal_invokeMiddlewareOnAuthStateChange` in `web/app/layout.tsx`, which
+   does this.
 
 ### API explorer
 
@@ -633,8 +639,8 @@ overrides in [`profiles/agent.env`](profiles/agent.env).
 - Both read `.env` for secrets. The profile file holds none.
 - The first `make dev-agent` creates `solarlayout_agent` and Flyway migrates
   it. `make db-reset-agent` empties it; the shared volume is untouched.
-- `make verify` runs beside either stack: the end-to-end tests use ports 3200
-  and 3299.
+- `make verify` runs beside either stack: the browser tests use ports 3210
+  and 3219.
 - Both stacks serve the same working tree, so an edit reloads in both.
 
 Checked on 14 Dec 2026, with both stacks running: web on 3000 and 3100 and
@@ -654,5 +660,5 @@ was provisioned in `solarlayout_agent` only.
 | Backend tests: "Could not find a valid Docker environment"                      | Docker is not running. Start it and check with `docker info`                                                                                                                                                                                                                                                      |
 | Lint: `no-restricted-imports` with a layer message                              | An import points outward. Move the code to the right layer ([`web/CLAUDE.md`](web/CLAUDE.md))                                                                                                                                                                                                                     |
 | Playwright: `Executable doesn't exist`                                          | The browser is not installed: `pnpm --filter web exec playwright install chromium`                                                                                                                                                                                                                                |
-| Playwright runs against old code                                                | A server is still on port 3200 from an earlier run. Stop it                                                                                                                                                                                                                                                       |
+| Playwright runs against old code                                                | A server is still on port 3210 from an earlier run. Stop it                                                                                                                                                                                                                                                       |
 | Styles missing for a library component                                          | `web/app/globals.css` must `@source` the library's `dist`                                                                                                                                                                                                                                                         |

@@ -5,6 +5,7 @@
 - Deciders: Arun Patra (that browser tests do not use the real Clerk); the DDD session (the setup)
 - Supersedes: none
 - Amends: the Frontend row of [Testing strategy](../architecture/software-architecture.md#testing-strategy)
+- Amended by: [ADR 060](060-few-browser-tests-journeys-on-staging.md), for which browser tests there are
 
 ## Context and problem statement
 
