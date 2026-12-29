@@ -28,6 +28,7 @@ import type { SuggestedOutline } from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { defectQuestion } from "./questions";
 import { nameOf, sizeOf, type Stage, useChoice, type Wizard } from "./stage";
+import { useTicks } from "./use-ticks";
 
 const words = messages.site;
 const { boundary, changes, choose, question } = words.wizard;
@@ -51,19 +52,15 @@ export function useBoundary(w: Wizard): Stage {
     () => shapes.filter((it) => it.use === "plot").map((it) => it.id),
     [shapes],
   );
-  const [selected, setSelected] = useChoice<readonly string[]>(
-    draft.version,
-    plots,
-  );
+  const choosing = useTicks<string>(plots, { key: draft.version });
+  const { ids: selected, choose: setSelected } = choosing;
   const [joining, setJoining] = useChoice(draft.version, false);
   // Until the land is accepted, every outline that nobody has cleared is chosen.
   const atFirst = outlines
     .filter((it) => it.accepted || it.waits)
     .map((it) => it.number);
-  const [chosen, setChosen] = useChoice<readonly number[]>(
-    draft.version,
-    atFirst,
-  );
+  const outlining = useTicks<number>(atFirst, { key: draft.version });
+  const chosen = outlining.ids;
   const sweep = useSweep(w, selected, setSelected);
   const [look, setLook] = useChoice<string | undefined>(
     view.kind === "fix" ? view.place : "none",
@@ -176,11 +173,15 @@ export function useBoundary(w: Wizard): Stage {
     const accepted =
       mine.length === plots.length && mine.every((it) => it.accepted);
     const toggle = (numbers: readonly number[]) => {
-      const gone = mine.find((it) => !numbers.includes(it.number));
-      setChosen(numbers);
-      if (gone)
-        w.say(fill(boundary.cleared, { name: outlineName(words, gone) }), () =>
-          setChosen(chosen),
+      const step = outlining.choose(numbers);
+      const [changed] = step ? [...step.put, ...step.took] : [];
+      const outline = outlines.find((it) => it.number === changed);
+      if (step && outline)
+        w.say(
+          fill(step.put.length > 0 ? boundary.ticked : boundary.cleared, {
+            name: outlineName(words, outline),
+          }),
+          step,
         );
     };
     const next = () => {
@@ -197,6 +198,7 @@ export function useBoundary(w: Wizard): Stage {
     };
     return {
       screen: "suggestions",
+      ticks: outlining.steps,
       focus: land,
       primary: {
         label: boundary.next,
@@ -283,6 +285,7 @@ export function useBoundary(w: Wizard): Stage {
   };
   return {
     screen: "choose-land",
+    ticks: choosing.steps,
     // What to choose from, or the land as it is now.
     focus: plots.length > 0 ? plots : shapes.map((it) => it.id),
     panel: (
@@ -319,8 +322,18 @@ export function useBoundary(w: Wizard): Stage {
     ),
     map: {
       selectedIds: selected,
-      onSelectedIdsChange: (ids) =>
-        setSelected(ids.filter((id) => facts[id]?.origin !== "by-hand")),
+      onSelectedIdsChange: (ids) => {
+        const step = setSelected(
+          ids.filter((id) => facts[id]?.origin !== "by-hand"),
+        );
+        const [gone] = step?.took ?? [];
+        // Land that is a plot already does not go without a word.
+        if (step?.took.length === 1 && gone && plots.includes(gone))
+          w.say(
+            fill(boundary.cleared, { name: nameOf(w.byId.get(gone), gone) }),
+            step,
+          );
+      },
       onSweep: sweep.sweep,
       tools: true,
       toggles: true,

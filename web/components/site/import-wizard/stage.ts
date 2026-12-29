@@ -13,6 +13,7 @@ import {
 import { messages } from "@/lib/messages";
 import type { useChanges } from "../use-changes";
 import type { useReview } from "../use-review";
+import type { TickUndo } from "./use-ticks";
 
 /** 1 screen of the wizard: its panel, and what the map shows beside it. */
 export interface Stage {
@@ -27,6 +28,8 @@ export interface Stage {
   /** On a phone the panel has the whole screen, until the person moves it down. */
   covers?: boolean;
   onCoversChange?: (covers: boolean) => void;
+  /** The ticks of this screen that are not saved yet. Undo takes them back first. */
+  ticks?: TickUndo;
   /** The shapes that the map flies to when the screen opens. */
   focus?: readonly string[];
 }
@@ -52,8 +55,8 @@ export interface Wizard extends Omit<
   ref: { projectId: string; importId: string };
   pending: boolean;
   change: ReturnType<typeof useChanges>["change"];
-  /** Says what happened in a toast. Its Undo takes back the draft's last change, or what only the screen has. */
-  say: (text: string, undo: (() => void) | "last") => void;
+  /** Says what happened in a toast. Its Undo takes back the draft's last change, or this 1 step on the ticks of the screen. */
+  say: (text: string, undo: "last" | object) => void;
   /** Goes to a step, or on to the first that is not finished. */
   go: (step?: StepId) => void;
 }
