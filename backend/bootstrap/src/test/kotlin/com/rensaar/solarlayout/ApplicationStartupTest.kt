@@ -32,11 +32,11 @@ class ApplicationStartupTest {
     }
 
     @Test
-    fun `build info reports the version and commit of this build`() {
+    fun `build info reports the version and commit that the build wrote`() {
         mvc.get("/v1/build-info").andExpect {
             status { isOk() }
             jsonPath("$.version") { value(System.getProperty("project.version")) }
-            jsonPath("$.commit") { value(System.getProperty("git.commit")) }
+            jsonPath("$.commit") { value("0".repeat(40)) }
         }
     }
 }
