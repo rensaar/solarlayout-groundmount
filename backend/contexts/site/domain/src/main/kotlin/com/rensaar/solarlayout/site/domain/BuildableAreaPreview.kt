@@ -2,6 +2,7 @@ package com.rensaar.solarlayout.site.domain
 
 import com.rensaar.solarlayout.sharedkernel.Length
 import org.locationtech.jts.geom.Geometry
+import org.locationtech.jts.geom.prep.PreparedGeometryFactory
 
 /**
  * The land left to build on in 1 site revision with the site's setbacks. It
@@ -19,12 +20,9 @@ data class BuildableAreaPreview(
         ): BuildableAreaPreview {
             val land = Land(revision.plots.map { it.shape })
             val inside = land.insideSetbacks(revision.plots.map { revision.setbackOf(it, rules).distance })
-            val taken =
-                revision.obstacles
-                    .map { it.withSetback(rules.setbackOf(it).distance, land.plane) }
-                    .filter { it.intersects(inside) }
+            val widened = revision.obstacles.map { it.withSetback(rules.setbackOf(it).distance, land.plane) }
             // Obstacles are joined the exact way: 14,000 of them take a third of the time that the grid takes.
-            val left = Overlay.OnGrid.without(inside, union(taken))
+            val left = Overlay.OnGrid.without(inside, union(widened.meeting(inside)))
             return BuildableAreaPreview(Area(left.area), land.plane.areasOf(left))
         }
 
@@ -40,3 +38,11 @@ data class BuildableAreaPreview(
         private const val HALF = 0.5
     }
 }
+
+/**
+ * Those of these shapes that meet the [land]. It is prepared once, so each
+ * shape is compared only with the edges near it: n shapes and m corners take
+ * about (n + m) log m, not n times m.
+ */
+internal fun List<Geometry>.meeting(land: Geometry): List<Geometry> =
+    PreparedGeometryFactory.prepare(land).let { filter(it::intersects) }
