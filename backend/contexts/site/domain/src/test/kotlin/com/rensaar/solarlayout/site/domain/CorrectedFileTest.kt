@@ -234,6 +234,18 @@ class CorrectedFileTest {
     }
 
     @Test
+    fun `after a fix, an outline around plots that are found is not a plot that the file leaves out (A113)`() {
+        val parcels = List(3) { rectangle(it * 110, 0, 100, 100) }
+        val current = site(*parcels.toTypedArray())
+        val outline = AreaShape(path(0 to 0, 320 to 0, 320 to 120, 340 to 100, 0 to 100, 0 to 0))
+        val before = draft(parcels[0], parcels[1], outline, current = current)
+
+        val fixed = before.resolve(3, Resolution.KeepPart(0), current, now)
+
+        fixed.shapes.map { it.match?.id }.take(3) shouldContainExactly current.plots.take(2).map { it.id } + null
+    }
+
+    @Test
     fun `a file in which a plot of the site crosses itself cannot be saved until it is fixed or left out (Q101)`() {
         val current = site(rectangle(0, 0, 90, 100), rectangle(100, 0, 100, 100))
         val before = draft(rectangle(0, 0, 90, 100), crossed, current = current)
