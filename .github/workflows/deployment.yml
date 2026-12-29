@@ -318,12 +318,6 @@ jobs:
       - name: Build the image
         if: ${{ !needs.prepare.outputs.digest }}
         run: make container
-      - name: Download the lists of vulnerabilities
-        if: ${{ !needs.prepare.outputs.digest }}
-        run: |
-          for list in db java-db; do
-            docker run --rm -v trivy:/root/.cache aquasec/trivy:0.77.0 image --no-progress "--download-$list-only"
-          done
       - name: Scan the image
         if: ${{ !needs.prepare.outputs.digest }}
         run: |
