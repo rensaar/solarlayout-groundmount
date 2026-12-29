@@ -2,7 +2,6 @@ package com.rensaar.solarlayout.site.domain
 
 import org.locationtech.jts.geom.Geometry
 import org.locationtech.jts.geom.Polygon
-import org.locationtech.jts.operation.overlayng.OverlayNGRobust
 
 /**
  * Takes the likeliest shape for each plot and obstacle of the [current]
@@ -75,7 +74,7 @@ internal class LikeliestShapes(
         pieces: List<Geometry>,
     ): Boolean {
         val half = land.area * ENOUGH
-        return pieces.sumOf { it.area } >= half && OverlayNGRobust.union(pieces).area >= half
+        return pieces.sumOf { it.area } >= half && Overlay.OnGrid.union(pieces).area >= half
     }
 
     private fun isFree(match: PossibleMatch) =

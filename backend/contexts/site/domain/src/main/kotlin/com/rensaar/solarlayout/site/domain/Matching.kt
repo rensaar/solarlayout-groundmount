@@ -70,7 +70,7 @@ internal class Matching(
             val kept = matched.polygon
             if (kept == null || isIdentical(id, matched)) return@mapValues emptyList()
             val land = plane.polygonOf(current.plot(id).shape)
-            val lost = land.without(kept)
+            val lost = Overlay.OnGrid.without(land, kept)
             val pieces =
                 candidates.near(id, 0.0).filter { piece -> piece.polygon?.let { sharedLand(lost, it) } != null } +
                     matched

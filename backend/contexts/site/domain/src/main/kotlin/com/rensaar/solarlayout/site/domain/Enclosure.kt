@@ -5,8 +5,6 @@ import org.locationtech.jts.geom.Geometry
 import org.locationtech.jts.geom.prep.PreparedGeometryFactory
 import org.locationtech.jts.geom.util.GeometryFixer
 import org.locationtech.jts.index.strtree.STRtree
-import org.locationtech.jts.operation.overlayng.OverlayNG
-import org.locationtech.jts.operation.overlayng.OverlayNGRobust
 
 /** The land inside an [area] without a defect, to find which shapes lie inside it (A43). */
 internal class Enclosure(
@@ -51,21 +49,18 @@ internal class Enclosure(
             }
 
             else -> {
-                val within = lengthIn(line, land)
-                within >= line.length * INSIDE && within - lengthIn(line, land.boundary) > LineEnds.TOUCHING
+                val within = Overlay.OnGrid.lengthIn(line, land)
+                within >= line.length * INSIDE &&
+                    within - Overlay.OnGrid.lengthIn(line, land.boundary) > LineEnds.TOUCHING
             }
         }
 
     /** Whether at least 95% of the edge that the [area] draws lies inside, or along the edge of the land (A56). */
     fun holdsEdgeOf(area: AreaShape): Boolean {
         val edge = plane.geometryOf(LineShape(area.outer + area.outer.first()))
-        return prepared.covers(edge) || (prepared.intersects(edge) && lengthIn(edge, land) >= edge.length * INSIDE)
+        return prepared.covers(edge) ||
+            (prepared.intersects(edge) && Overlay.OnGrid.lengthIn(edge, land) >= edge.length * INSIDE)
     }
-
-    private fun lengthIn(
-        line: Geometry,
-        other: Geometry,
-    ) = OverlayNGRobust.overlay(line, other, OverlayNG.INTERSECTION).length
 
     /** [shape] on the plane without its loops; null when its boundaries have too few corners to be an area. */
     private fun areaOnPlane(shape: AreaShape): Geometry? {
