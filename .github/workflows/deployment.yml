@@ -48,8 +48,8 @@ jobs:
             Staging | Production) ;;
             *) echo "::error::Deploy to Staging or Production, not '$ENVIRONMENT'."; exit 1 ;;
           esac
-          if [ "$REF" != "refs/heads/main" ]; then
-            echo "::error::Deploy from main, not $REF."
+          if [ "$ENVIRONMENT" = "Production" ] && [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::Deploy to Production from main, not $REF."
             exit 1
           fi
           for name in AWS_ACCOUNT_ID API_COUNT VERCEL_ORG_ID VERCEL_PROJECT_ID VERCEL_TOKEN NPM_TOKEN; do
@@ -60,6 +60,21 @@ jobs:
           done
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the checks of the migrations compare with main
+
+      # Staging's database would keep a migration that main does not have, and
+      # main's next one would then fail (ADR 059). A branch that is only behind
+      # main passes: the older API works with the newer schema.
+      - name: Look for migrations that are not on main
+        run: |
+          new=$(git diff --name-only --no-renames --diff-filter=d origin/main HEAD -- '**/db/migration/*')
+          if [ -n "$new" ]; then
+            echo "::error::$GITHUB_REF_NAME has migrations that main does not have. Merge them into main first, then deploy. Nothing was changed."
+            echo "$new"
+            exit 1
+          fi
+
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -281,6 +296,7 @@ jobs:
           {
             echo "### Deployment to $ENVIRONMENT: $RESULT"
             echo
+            echo "- Branch: $GITHUB_REF_NAME"
             echo "- Commit: $GITHUB_SHA"
             echo "- Image: ${DIGEST:-none}"
             echo "- Web app: $APP_URL (${WEB:-not deployed})"

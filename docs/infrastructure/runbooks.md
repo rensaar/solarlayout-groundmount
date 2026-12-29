@@ -8,9 +8,9 @@ What to do, step by step. Replace `staging` with the environment. Set the AWS pr
 
 _Not tried yet._
 
-1. On GitHub, open **Actions**, **Deploy**, **Run workflow**. Choose `main` and the environment.
-2. The job runs every check, builds the image, migrates the database, starts the API and publishes the web app.
-3. Read its summary: it names the commit, and says that both addresses answer.
+1. On GitHub, open **Actions**, **Deploy**, **Run workflow**. Choose the environment and the branch: any branch for Staging, and `main` only for Production ([ADR 059](../adr/059-staging-deploys-from-any-branch.md)).
+2. The job stops when the branch has a migration that `main` does not have. Then it runs every check, builds the image, migrates the database, starts the API and publishes the web app.
+3. Read its summary: it names the branch and the commit, and says that both addresses answer.
 
 If a step fails, the job stops. The API of before keeps running, because ECS replaces it only when the new one is healthy.
 
@@ -36,7 +36,9 @@ The database is not taken back. Each migration works with the version before it 
    aws ecs wait services-stable --cluster groundmount-staging --services groundmount-staging-api
    ```
 
-3. In Vercel, open the project's **Deployments**, and choose **Instant Rollback** on the one before.
+3. The web app:
+   - **Staging:** deploy a commit that works. Make a branch at that commit, and run **Deploy** on it. This also deploys the API of that commit.
+   - **Production:** in Vercel, open the project's **Deployments**, and choose **Instant Rollback** on the one before. Vercel has it for Production only.
 4. Write in the issue what was wrong. The next deployment from `main` brings the newest version again.
 
 ## Something is down

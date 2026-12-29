@@ -538,15 +538,18 @@ a newer digest.
 A push never deploys
 ([ADR 055](docs/adr/055-staging-before-terrain-deployed-by-a-person.md)).
 To deploy, open the repository's Actions tab, choose **Deploy**, then **Run
-workflow** on `main`, with the environment `Staging` or `Production`.
+workflow**, with the environment and the branch: any branch for `Staging`, and
+`main` only for `Production`
+([ADR 059](docs/adr/059-staging-deploys-from-any-branch.md)).
 [`deployment.yml`](.github/workflows/deployment.yml) then, in this order:
 
-1. checks that its settings exist, and runs `make verify`;
+1. checks that its settings exist and that the branch has no migration that
+   `main` does not have, and runs `make verify`;
 2. builds the web app, then builds, scans and stores the image;
 3. migrates the database, then deploys the API and the web app;
 4. checks that both answer, with `scripts/check-deployment.sh`.
 
-Its summary names the commit. A failure in steps 1 or 2 changes nothing that
+Its summary names the branch and the commit. A failure in steps 1 or 2 changes nothing that
 runs. When the migration fails, the old API and web app keep running. When the
 last check fails, the new version is already live: deploy a commit that works.
 For Production's web app, Vercel also has **Instant Rollback**.
@@ -556,6 +559,10 @@ After a deployment to staging that passes, the image gets the tag
 `staging-<commit>`. The job stops when the commit to deploy has no such image.
 So when `main` has moved on, deploy to `Staging` again first.
 
+**A branch with a new migration** does not go to staging: merge the migration
+into `main` first. A branch that is older than ADR 059 has the older job, which
+takes `main` only: merge `main` into the branch first.
+
 ### What a deployment needs
 
 A person sets these once. Both environments use 1 Vercel project: Staging is
@@ -563,7 +570,7 @@ its custom environment `staging`, and Production its own `Production`.
 
 | Where                              | What                                                                                                                                                                                    |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GitHub, Settings, Environments     | `Staging` and `Production`, with deployment from `main` only                                                                                                                            |
+| GitHub, Settings, Environments     | `Staging`, and `Production` with deployment from `main` only                                                                                                                            |
 | Each GitHub environment, variables | `AWS_ACCOUNT_ID`, `API_COUNT` (how many API tasks run), `VERCEL_ORG_ID` (the team's ID), `VERCEL_PROJECT_ID`. The 2 for Vercel are the same in both                                     |
 | Each GitHub environment, secrets   | `VERCEL_TOKEN`, and `NPM_TOKEN` with `read:packages` only                                                                                                                               |
 | Vercel                             | The project `solarlayout-groundmount`, with the root directory `web` and Node.js 26. [`web/vercel.json`](web/vercel.json) sets the rest                                                 |
