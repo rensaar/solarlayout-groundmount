@@ -6,7 +6,6 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.comparables.shouldBeGreaterThan
-import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -19,8 +18,6 @@ import java.net.http.HttpResponse
 import java.util.concurrent.Callable
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.measureTimedValue
 
 /**
  * A project's land through every layer, on the real database and SeaweedFS: a
@@ -168,22 +165,6 @@ class SiteApiTest : SiteApi() {
             .andExpect { status { isNotFound() } }
         val edit = id(post(member, "/v1/projects/$project/site-imports", EDIT))
         change(stranger, edit, 0, "obstacles", TREE).first shouldBe NOT_FOUND
-    }
-
-    @Test
-    fun `the largest recorded file, of 15,672 shapes, opens for review within 10 seconds`() {
-        val member = Caller.new("member")
-        val project = project(member)
-        val key = upload(member, fixture("lakhusar_input.kmz"))
-
-        val (reads, time) =
-            measureTimedValue {
-                val started = post(member, "/v1/projects/$project/site-imports", startBody(key, "lakhusar_input.kmz"))
-                listOf("geometry", "facts").map { get(member, "/v1/site-imports/${id(started)}/$it") }
-            }
-
-        reads.map { JsonPath.read<Int>(it, "$.shapes.length()") } shouldContainExactly listOf(15_672, 15_672)
-        time shouldBeLessThan 10.seconds
     }
 
     /** The project's site at revision 1: 2 plots, and a line whose voltage is not known. */

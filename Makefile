@@ -20,7 +20,7 @@ export
 GRADLE := ./backend/gradlew -p backend
 
 .DEFAULT_GOAL := help
-.PHONY: help dev dev-agent verify test image storybook storybook-agent new-context db-reset db-reset-agent db-up db-create dev-backend dev-web
+.PHONY: help dev dev-agent verify test image jar container storybook storybook-agent new-context db-reset db-reset-agent db-up db-create dev-backend dev-web
 
 help: ## List the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -53,8 +53,12 @@ test: ## Unit and integration tests only: backend, product components and web, n
 	pnpm --filter @solarlayout/ui test --project unit
 	pnpm --filter web test
 
-image: ## The backend's container image for arm64, as groundmount/backend:local
+image: jar container ## The backend's container image for arm64, as groundmount/backend:local
+
+jar: ## The backend's jar, the first half of make image
 	$(GRADLE) :bootstrap:bootJar
+
+container: ## The image from the jar that is there, the second half of make image
 	docker build --platform linux/arm64 --tag groundmount/backend:local backend/bootstrap
 
 storybook: ## The product components of packages/ui, on http://localhost:6007

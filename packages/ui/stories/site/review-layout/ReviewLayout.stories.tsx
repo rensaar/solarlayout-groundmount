@@ -55,7 +55,7 @@ const meta = preview.meta({
 });
 
 /** 2 columns, or a map over a sheet, by the page's own width. */
-export const Card = meta.story({ tags: ["in-dark"] });
+export const Card = meta.story();
 
 /** The other panel is a tab away, and keeps its place out of sight. */
 export const AnotherPanel = meta.story({

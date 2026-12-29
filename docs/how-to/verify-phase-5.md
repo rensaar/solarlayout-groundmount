@@ -147,7 +147,7 @@ The exit check: fixture files land in the right place on the map; an unreadable 
 - **The right place:** step 5 shows Budharmora's parcels on its fields. `KmlLandFileReaderTest` reads every sample file against `expected.json`, keeps every digit of each position, and refuses each crafted file. `LocalPlaneTest` checks area, perimeter and centroid against proj4j.
 - **Refused files:** step 4, and `KmlLandFileReaderTest`: a DTD, a file that is not KML, a KMZ with no KML or cut short, more than 1,000 entries, more than 100 times its size unpacked, more than 200 MB unpacked, and an upload over the land file limit.
 - **Open defects:** steps 8 and 9, and `SiteImportTest` and `SiteUseCasesTest`: a refused confirmation lists every reason and changes nothing.
-- `SiteApiTest` runs against real Postgres, PostGIS and SeaweedFS: a recorded file becomes the project's site and comes back byte for byte; a corrected file and an edit make revisions 2 and 3 with the same IDs; 2 confirmations at the same moment make 1 site; another tenant finds nothing; and the largest recorded file, of 15,672 shapes, opens for review within 10 seconds.
+- `SiteApiTest` runs against real Postgres, PostGIS and SeaweedFS: a recorded file becomes the project's site and comes back byte for byte; a corrected file and an edit make revisions 2 and 3 with the same IDs; 2 confirmations at the same moment make 1 site; and another tenant finds nothing.
 
 Arun Patra checks the slice himself on his own sample files (Q20).
 

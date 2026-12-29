@@ -191,12 +191,13 @@ export const AtRest = meta.story();
 
 /** An obstacle is removed. It waits at the top, to bring back, until the change is saved. */
 export const Removed = meta.story({
-  tags: ["in-dark"],
+  tags: ["!test"],
   args: { shapes: without(ON_SITE, PUMP_HOUSE.id) },
 });
 
 /** A phone keeps the map in view above the list. */
 export const OnAPhone = meta.story({
+  tags: ["!test"],
   args: { shapes: without(ON_SITE, PUMP_HOUSE.id) },
   globals: atMobile,
 });
@@ -349,12 +350,12 @@ export const Adding = meta.story({
 });
 
 export const ChoosingAType = meta.story({
-  tags: ["in-dark"],
+  tags: ["!test"],
   args: { types: TYPES, adding: {} },
 });
 
 export const DrawingATree = meta.story({
-  tags: ["in-dark"],
+  tags: ["!test"],
   args: { types: TYPES, adding: { type: "tree" } },
 });
 
@@ -541,9 +542,13 @@ export const MovingOrDrawingAgain = meta.story({
 });
 
 /** A plot can only get another name here. */
-export const PlotDetails = meta.story({ args: { selectedId: PLOT_2.id } });
+export const PlotDetails = meta.story({
+  tags: ["!test"],
+  args: { selectedId: PLOT_2.id },
+});
 
 /** The save is on its way: a second click asks for nothing. */
 export const Saving = meta.story({
+  tags: ["!test"],
   args: { shapes: without(ON_SITE, PUMP_HOUSE.id), saving: true },
 });

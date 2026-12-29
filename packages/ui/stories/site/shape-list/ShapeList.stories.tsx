@@ -58,7 +58,6 @@ const meta = preview.meta({
 
 /** A click ticks a row, and what is settled already opens instead. */
 export const Choosing = meta.story({
-  tags: ["in-dark"],
   play: async ({ args, canvasElement }) => {
     const c = within(canvasElement);
     // The folders are closed at first.

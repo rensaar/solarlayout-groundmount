@@ -11,7 +11,8 @@ import org.locationtech.jts.algorithm.Area as RingArea
 /**
  * A boundary on a plane that may cross itself. Where it does, it falls into
  * parts: following the boundary, each time it returns to a place it has been,
- * what it drew in between is a part of its own.
+ * what it drew in between is a part of its own. Each cut searches the 2 rings
+ * it makes again, so the work is at most n log n for each crossing.
  */
 internal class CrossedRing(
     corners: List<Coordinate>,

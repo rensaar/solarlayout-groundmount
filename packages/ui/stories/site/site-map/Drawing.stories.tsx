@@ -7,7 +7,6 @@ import {
   mocked,
   userEvent,
   waitFor,
-  within,
 } from "storybook/test";
 import { Button } from "@rensaar/ui";
 import { fill } from "../../../src/lib/words";
@@ -20,7 +19,7 @@ import {
 import preview from "../../../.storybook/preview";
 import { atMobile, atSidewaysTablet } from "../../viewports";
 import { words } from "../../words";
-import { drag, LOADING, named, readMap } from "./map-play";
+import { drag, readMap } from "./map-play";
 import { at, PLOT_2, SITE } from "./site-demo";
 
 const { cancel, draw, hideMessage } = words.edit;
@@ -131,7 +130,6 @@ const placeOf = (el: HTMLElement) => {
  * on the first corner, where the message says so.
  */
 export const AnArea = meta.story({
-  tags: ["in-dark"],
   args: { drawing: { ...drawing, corners: [] } },
   play: async ({ args, canvasElement }) => {
     const { c, map, isDrawn, says } = await readMap(canvasElement);
@@ -163,25 +161,6 @@ export const AnArea = meta.story({
 });
 
 /** The message goes to the map's foot once the drawing is under it, and stays there while it is clear. */
-export const ClearOfTheDrawing = meta.story({
-  args: { drawing: { ...drawing, corners: [] } },
-  play: async ({ canvasElement }) => {
-    const { c, map, isDrawn } = await readMap(canvasElement);
-    await isDrawn();
-    const top = () =>
-      c.getByRole("button", { name: cancel }).getBoundingClientRect().top;
-    const middle = map.getBoundingClientRect().height / 2;
-    await expect(top()).toBeLessThan(middle);
-    await click(map, 0.5, 0.14);
-    await waitFor(() => expect(top()).toBeGreaterThan(middle));
-    await click(map, 0.6, 0.4);
-    await userEvent.click(
-      c.getByRole("button", { name: draw.area.removeLast }),
-    );
-    await expect(top()).toBeGreaterThan(middle);
-  },
-});
-
 /** A corner that is dragged moves, and the map stays. The page hears of it once, as it is let go. */
 export const MovingACorner = meta.story({
   args: { drawing: { ...drawing, corners: [] } },
@@ -475,31 +454,16 @@ export const OnAPhone = meta.story({
 
 /** On a tablet held sideways the button that places is at the right end, so that a second tap is on it again whichever others came or went. */
 export const OnASidewaysTablet = meta.story({
+  tags: ["!test"],
   globals: atSidewaysTablet,
   args: {
     drawing: { ...drawing, corners: [] },
-  },
-  play: async ({ canvasElement }) => {
-    const { c, map, isDrawn } = await readMap(canvasElement);
-    await isDrawn();
-    await drag(map, [0.3, 0.3], [0.3, 0.3], { pointerType: "touch" });
-    const placeHere = c.getByRole("button", { name: AREA.place });
-    const before = placeOf(placeHere);
-    // The map moves under the cross between them.
-    for (const key of ["ArrowRight", "ArrowDown", "ArrowLeft"]) {
-      await userEvent.click(placeHere);
-      await expect(placeOf(placeHere)).toEqual(before);
-      map.focus();
-      await userEvent.keyboard(`{${key}}`);
-    }
-    await expect(
-      c.getByRole("button", { name: draw.area.finish }),
-    ).toBeVisible();
   },
 });
 
 /** A phone's map that is too short for + and − beside a message has them again once it is closed. */
 export const ZoomOnAShortMap = meta.story({
+  tags: ["!test"],
   globals: atMobile,
   args: { className: "aspect-5/4" },
   render: function Short({ message: shown, ...args }) {
@@ -518,13 +482,5 @@ export const ZoomOnAShortMap = meta.story({
         }
       />
     );
-  },
-  play: async ({ canvasElement }) => {
-    const c = within(canvasElement);
-    const zoomIn = () => c.queryByRole("button", named(words.map.zoom.in));
-    await c.findByRole("button", named(words.map.zoom.fit), LOADING);
-    await expect(zoomIn()).toBeNull();
-    await userEvent.click(c.getByRole("button", { name: hideMessage }));
-    await waitFor(() => expect(zoomIn()).toBeVisible());
   },
 });

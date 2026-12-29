@@ -60,7 +60,6 @@ const meta = preview.meta({
 
 /** The first answer is selected, and the main button says what the selected one does. */
 export const Question = meta.story({
-  tags: ["in-dark"],
   play: async ({ args, canvasElement }) => {
     const c = within(canvasElement);
     await userEvent.click(c.getByRole("radio", { name: /Keep part B/ }));
@@ -84,7 +83,7 @@ export const OnlyLeaveOut = meta.story({
 
 /** Land that does not match the site, after its obstacles were checked once. */
 export const DifferentLand = meta.story({
-  tags: ["!test", "in-dark"],
+  tags: ["!test"],
   render: () => (
     <Panel>
       <BoundaryStep
@@ -231,7 +230,6 @@ function KeptByHand() {
  * time. The focus goes to the next one, and to the title after the last.
  */
 export const ObstaclesAddedByHand = meta.story({
-  tags: ["in-dark"],
   render: () => <KeptByHand />,
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
