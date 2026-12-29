@@ -2,7 +2,7 @@
 
 Every resource of ground-mount, what it is for, and what it costs. `infra/aws/check.sh staging` compares the names with AWS.
 
-**Status, 29 Dec 2026:** what scripts 01 to 06 make exists. What 07 and 08 make does not yet.
+**Status, 29 Dec 2026:** everything of staging exists, except GitHub's environment. The API has no task until the first deployment.
 
 ## Staging, on AWS
 
@@ -31,13 +31,13 @@ The worker comes with the first job (issue 119), and adds about 25.
 
 ## Staging, elsewhere
 
-| Where   | What                                                                                                                                                                           | Who made it         |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
-| Vercel  | The project of the web app                                                                                                                                                     | Not made            |
-| Clerk   | Application **SolarLayout Groundmount (Staging)**, its production instance, on `groundmount.staging.solarlayout.app`. Sign-in by email code                                    | DDD session, 29 Dec |
-| Esri    | A map key that works on staging's address only                                                                                                                                 | Not made            |
-| GoDaddy | 6 entries for Clerk (`clerk`, `accounts`, `clkmail`, `clk._domainkey`, `clk2._domainkey` and `_dmarc`, each below `groundmount.staging`), and those of the API and the web app | Arun Patra, 29 Dec  |
-| GitHub  | The environment `Staging`, with its settings and secrets                                                                                                                       | Not made            |
+| Where   | What                                                                                                                                                                                                                                      | Who made it         |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Vercel  | Project `solarlayout-groundmount`, in the team SolarLayout. Its custom environment `staging` has the address `groundmount.staging.solarlayout.app` and 4 settings. Its Production is for later. It is not linked to Git                   | DDD session, 29 Dec |
+| Clerk   | Application **SolarLayout Groundmount (Staging)**, its production instance, on `groundmount.staging.solarlayout.app`. Sign-in by email code                                                                                               | DDD session, 29 Dec |
+| Esri    | Map key **SolarLayout Groundmount (Staging)**, with a basemap privilege only. **It expires at the end of December 2027**, and the satellite picture stops then. Make a new one before, and put it in Vercel as `NEXT_PUBLIC_ESRI_API_KEY` | Arun Patra, 29 Dec  |
+| GoDaddy | 6 entries for Clerk (`clerk`, `accounts`, `clkmail`, `clk._domainkey`, `clk2._domainkey` and `_dmarc`, each below `groundmount.staging`), and those of the API and the web app                                                            | Arun Patra, 29 Dec  |
+| GitHub  | The environment `Staging`, with its settings and secrets                                                                                                                                                                                  | Not made            |
 
 ## Shared with the company's other products
 
