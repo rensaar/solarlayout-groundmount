@@ -2,7 +2,7 @@
 
 Every resource of ground-mount, what it is for, and what it costs. `infra/aws/check.sh staging` compares the names with AWS.
 
-**Status, 29 Dec 2026:** planned. Nothing is made yet.
+**Status, 29 Dec 2026:** what scripts 01 to 06 make exists. What 07 and 08 make does not yet.
 
 ## Staging, on AWS
 
@@ -12,7 +12,7 @@ The costs are for a month of 730 hours, in US dollars before tax, at AWS's list 
 | ------------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------ | ------ | -------------- |
 | Security groups                | `groundmount-staging-load-balancer`, `groundmount-staging-api`                       | Who may reach the load balancer and the API      | 01     | 0              |
 | Rule on the database server    | Port 5432 from `groundmount-staging-api`                                             | The API reaches the database                     | 01     | 0              |
-| Certificate                    | `api.groundmount.staging.solarlayout.app`                                            | HTTPS for the API                                | 02     | 0              |
+| Certificate                    | `groundmount-api-staging.solarlayout.app`                                            | HTTPS for the API                                | 02     | 0              |
 | Bucket                         | `groundmount-staging-files`                                                          | Uploaded land and equipment files                | 03     | Under 1        |
 | Image registry, shared         | `groundmount/backend`                                                                | The images of the backend                        | 03     | Under 1        |
 | 3 secrets                      | `groundmount/staging/…`                                                              | 2 database passwords and the Clerk key           | 04     | 1.20           |
@@ -31,13 +31,13 @@ The worker comes with the first job (issue 119), and adds about 25.
 
 ## Staging, elsewhere
 
-| Where   | What                                                                 | Who made it |
-| ------- | -------------------------------------------------------------------- | ----------- |
-| Vercel  | The project of the web app                                           | Not made    |
-| Clerk   | The application for staging                                          | Not made    |
-| Esri    | A map key that works on staging's address only                       | Not made    |
-| GoDaddy | DNS entries: the web app, the API, and the proof for the certificate | Not made    |
-| GitHub  | The environment `Staging`, with its settings and secrets             | Not made    |
+| Where   | What                                                                                                                                                                           | Who made it         |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
+| Vercel  | The project of the web app                                                                                                                                                     | Not made            |
+| Clerk   | Application **SolarLayout Groundmount (Staging)**, its production instance, on `groundmount.staging.solarlayout.app`. Sign-in by email code                                    | DDD session, 29 Dec |
+| Esri    | A map key that works on staging's address only                                                                                                                                 | Not made            |
+| GoDaddy | 6 entries for Clerk (`clerk`, `accounts`, `clkmail`, `clk._domainkey`, `clk2._domainkey` and `_dmarc`, each below `groundmount.staging`), and those of the API and the web app | Arun Patra, 29 Dec  |
+| GitHub  | The environment `Staging`, with its settings and secrets                                                                                                                       | Not made            |
 
 ## Shared with the company's other products
 
