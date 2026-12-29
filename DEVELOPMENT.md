@@ -15,6 +15,7 @@ the settled decisions in [docs/adr/](docs/adr/README.md).
 - [Repository layout](#repository-layout)
 - [Fixtures](#fixtures)
 - [Object storage](#object-storage)
+- [Container image](#container-image)
 - [Clerk](#clerk)
 - [Local profiles](#local-profiles)
 - [Troubleshooting](#troubleshooting)
@@ -97,6 +98,7 @@ settings.
 | `make dev`                     | Starts the database and waits until it is healthy, then runs the backend and the web app side by side                                                                                                         | Daily work                              |
 | `make verify`                  | Prettier, the [guardrails](#guardrails), backend `check` (ktlint, detekt, tests), the API client, the product components (lint, types, unit and story tests), web lint, types, unit tests, Playwright and axe | Before a merge ([When](#git-hooks))     |
 | `make test`                    | Backend tests, and the unit tests of the product components and the web app, without a browser                                                                                                                | While working on logic                  |
+| `make image`                   | Builds the backend's container image ([Container image](#container-image))                                                                                                                                    | To try the image, or before changing it |
 | `make storybook`               | The product components on <http://localhost:6007>, with made-up data ([Product components](#product-components))                                                                                              | While building or reviewing a component |
 | `make db-reset`                | Deletes the local database volume and starts an empty database                                                                                                                                                | To start again from nothing             |
 | `make dev-agent`               | `make dev` on the agent profile's ports and database ([Local profiles](#local-profiles))                                                                                                                      | For Claude Code only                    |
@@ -120,7 +122,7 @@ tool's own site), and read its current documentation.
 | --------------------- | ----------- | --------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Java                  | 25 (LTS)    | `backend/gradle/libs.versions.toml`                 | Latest LTS ([ADR 003](docs/adr/003-kotlin-spring-boot-java-lts.md)); a Gradle toolchain |
 | Kotlin                | 2.5.0       | `backend/gradle/libs.versions.toml`                 | ADR 003                                                                                 |
-| Spring Boot           | 4.2.0       | `backend/gradle/libs.versions.toml`                 | ADR 003; its BOM sets the Spring, Jackson, JUnit, Testcontainers and driver versions    |
+| Spring Boot           | 4.2.1       | `backend/gradle/libs.versions.toml`                 | ADR 003; its BOM sets the Spring, Jackson, JUnit, Testcontainers and driver versions    |
 | Gradle                | 9.9.4       | `backend/gradle/wrapper/`                           | Wrapper with a checksum; configuration cache and build cache on                         |
 | Postgres with PostGIS | 18 with 3.6 | `compose.yaml`, `PostgisTestDatabase`               | [ADR 004](docs/adr/004-postgres-with-postgis-on-rds.md); see the note below             |
 | SeaweedFS             | 4.57        | `compose.yaml`, `backend/gradle/libs.versions.toml` | Local S3 ([ADR 033](docs/adr/033-local-object-storage.md))                              |
@@ -458,6 +460,75 @@ Both profiles share the bucket: keys start with the tenant's ID, and the 2
 databases hold different tenants. SeaweedFS accepts uploads from the 2 local
 web apps only. The storage adapter's test starts its own SeaweedFS through
 Testcontainers.
+
+## Container image
+
+`make image` builds the backend's image, `groundmount/backend:local`, from
+[`backend/bootstrap/Dockerfile`](backend/bootstrap/Dockerfile). It is for
+arm64, runs as a user who is not root, has no shell, and holds no secret.
+The same image starts in 2 ways:
+
+- **With no argument, the API.** It never migrates the database.
+- **With `migrate`,** it migrates the database and exits. The exit code is not
+  0 when a migration fails. It needs only the database settings.
+
+To run it against the local services, start them and build the image:
+
+```bash
+docker compose up --detach --wait && make image
+```
+
+Migrate the database, then start the API on <http://localhost:8080>. Stop
+`make dev` first, because it uses the same port:
+
+```bash
+docker run --rm --env-file .env -e POSTGRES_HOST=host.docker.internal \
+  -e POSTGRES_SSL_MODE=disable groundmount/backend:local migrate
+```
+
+```bash
+docker run --rm --env-file .env -e POSTGRES_HOST=host.docker.internal \
+  -e POSTGRES_SSL_MODE=disable \
+  --add-host s3.localhost:host-gateway -e S3_ENDPOINT=http://s3.localhost:8333 \
+  --cpus 1 --memory 2g -p 127.0.0.1:8080:8080 groundmount/backend:local
+```
+
+### Database settings
+
+| Name                                 | Value                                                                                                |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `POSTGRES_HOST`, `POSTGRES_PORT`     | The server. The host is `localhost` when it is not set                                               |
+| `DATABASE_NAME`                      | The database. It is `POSTGRES_DB` when it is not set                                                 |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD` | The login. On AWS the migration has a login of its own, and the API's login cannot change the schema |
+| `POSTGRES_SSL_MODE`                  | `verify-full` in the image: the server's certificate and name are checked. `prefer` outside it       |
+| `POSTGRES_SSL_ROOT_CERT`             | In the image, the file with AWS's certificates                                                       |
+| `SPRING_FLYWAY_ENABLED`              | `false` in the image, so that the API does not migrate                                               |
+
+`DatabaseLoginsTest` sets up the 2 logins and shows what each may do.
+
+### AWS's certificates
+
+`backend/bootstrap/src/container/rds-ap-south-1-bundle.pem` holds the public
+certificates that sign AWS's database servers in Mumbai. The first of them
+expires in 2061. When AWS announces new ones, download the
+[bundle for `ap-south-1`](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html)
+again, commit it, and deploy before the server changes its certificate:
+
+```bash
+curl -fo backend/bootstrap/src/container/rds-ap-south-1-bundle.pem https://truststore.pki.rds.amazonaws.com/ap-south-1/ap-south-1-bundle.pem
+```
+
+### Scan the image
+
+```bash
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 groundmount/backend:local
+```
+
+A critical finding with a fix stops a deployment. Take the fixed version: a
+newer release of what brings the library in, or if there is none, a version
+in `libs.versions.toml` with a comment that says when to remove it. The 2 base
+images in the Dockerfile are pinned by digest; a finding in one of them takes
+a newer digest.
 
 ## Clerk
 
