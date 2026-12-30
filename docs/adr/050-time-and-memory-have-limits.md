@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 22 Dec 2026
 - Deciders: Arun Patra (that the rules bind all later work, the growth of n log n, the largest size, 1 GB, and checks that stay fast); the DDD session (the technical parts)
+- Amended by: [062](062-stress-tests-run-by-hand.md), for where the growth of an algorithm is checked
 - Supersedes: none
 - Amends: none
 

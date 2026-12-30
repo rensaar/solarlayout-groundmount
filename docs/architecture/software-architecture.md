@@ -320,6 +320,7 @@ Every test must fail for a reason a user or the business would care about. Tests
 - **Mutation testing** (Pitest) on domain modules only, run by hand, to prove that tests detect broken logic.
 - **Test data builders** per aggregate, in a test fixtures source set; no shared mutable fixtures.
 - **Flaky tests are fixed or deleted** within 1 working day; no retry-until-green in CI.
+- **Stress tests** ask how fast or how large, not whether the result is right. They run by hand on the local machine, never in CI ([ADR 062](../adr/062-stress-tests-run-by-hand.md), [Run a stress test](../how-to/run-a-stress-test.md)).
 - **Architecture tests** (next section) are part of the test suite and fail the build.
 
 ## Guardrails and CI
@@ -495,6 +496,7 @@ The first 20 decisions, and ADR 050, which binds all later work. Each is an ADR 
 | 055 | [Staging comes before Terrain, and a person starts each deployment](../adr/055-staging-before-terrain-deployed-by-a-person.md)              | CI and staging together; all of it in phase 9             |
 | 056 | [1 AWS account and 1 database server, with the web app on Vercel](../adr/056-1-aws-account-1-database-server-web-on-vercel.md)              | New accounts and database servers; the web app on Fargate |
 | 057 | [AWS resources come from small scripts](../adr/057-aws-resources-from-scripts.md)                                                           | Terraform or AWS CDK; the console                         |
+| 062 | [Stress tests run by hand on the local machine, never in CI](../adr/062-stress-tests-run-by-hand.md)                                        | Growth tests in `make verify`; none at all                |
 
 ## Deferred decisions and open items
 

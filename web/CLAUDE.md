@@ -105,4 +105,7 @@ you use a Next.js API.
   then. No tests of how third-party UI behaves (Clerk's forms), of markup a
   component library already tests, or of a 1-line condition. A flaky test is fixed or
   deleted, never retried (architecture, "Testing strategy").
+- Stress tests, also of the map, run on the local machine only, never in
+  `make verify`, a deployment or any other CI
+  ([Run a stress test](../docs/how-to/run-a-stress-test.md)).
 - Never weaken a check: no disabled lint rule, test or axe rule.
