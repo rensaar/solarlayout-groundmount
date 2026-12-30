@@ -90,8 +90,7 @@ the code differs, stop and ask.
   size of `lakhusar_input.kmz` works in 1 GB of heap
   ([ADR 050](docs/adr/050-time-and-memory-have-limits.md)). Before writing or
   changing an algorithm, read
-  [Keep geometry fast](docs/how-to/keep-geometry-fast.md). Its checks add at
-  most 10 seconds to `make verify`.
+  [Keep geometry fast](docs/how-to/keep-geometry-fast.md).
 - **Calls and database reads.** 1 action makes a fixed number of calls, and 1
   request a fixed number of database reads, whatever the size of the site. A
   page never reads a whole list page by page
@@ -176,6 +175,9 @@ the code differs, stop and ask.
   from and the values it carries (a bound, an ID), not its sentence.
 - Domain and application tests run without Spring. Adapter tests run against
   real Postgres through Testcontainers.
+- **Stress tests run on the local machine only,** with `make growth`, never in
+  `make verify`, a deployment or any other CI
+  ([Run a stress test](docs/how-to/run-a-stress-test.md)).
 - **Never weaken a check.** Do not disable or loosen a test, lint rule,
   architecture rule or axe rule to get green. If a check fails and cannot be
   fixed cleanly, stop and report.

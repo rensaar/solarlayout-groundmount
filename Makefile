@@ -20,7 +20,7 @@ export
 GRADLE := ./backend/gradlew -p backend
 
 .DEFAULT_GOAL := help
-.PHONY: help dev dev-agent verify test image jar container storybook storybook-agent new-context db-reset db-reset-agent db-up db-create dev-backend dev-web
+.PHONY: help dev dev-agent verify test growth image jar container storybook storybook-agent new-context db-reset db-reset-agent db-up db-create dev-backend dev-web
 
 help: ## List the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -52,6 +52,9 @@ test: ## Unit and integration tests only: backend, product components and web, n
 	$(GRADLE) test
 	pnpm --filter @solarlayout/ui test --project unit
 	pnpm --filter web test
+
+growth: ## Stress tests, by hand when an algorithm is new or changed, never in CI (docs/how-to/run-a-stress-test.md)
+	$(GRADLE) stressTest
 
 image: jar container ## The backend's container image for arm64, as groundmount/backend:local
 

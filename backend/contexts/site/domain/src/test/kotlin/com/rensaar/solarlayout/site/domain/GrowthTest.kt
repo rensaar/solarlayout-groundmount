@@ -7,6 +7,7 @@ import com.rensaar.solarlayout.site.domain.Drawn.rectangle
 import com.sun.management.ThreadMXBean
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import java.lang.management.ManagementFactory
 
@@ -18,6 +19,7 @@ import java.lang.management.ManagementFactory
  * happens depends on how busy the machine is. So each size is counted
  * [ROUNDS] times, and the least counts are compared.
  */
+@Tag("stress")
 class GrowthTest {
     /** The last result, so that the work is not optimised away. */
     private var kept: Any? = null

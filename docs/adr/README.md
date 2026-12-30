@@ -65,3 +65,4 @@ An architecture decision record (ADR) states 1 settled decision: its context, th
 | 059 | [Staging deploys from any branch, production from main only](059-staging-deploys-from-any-branch.md)                                      | Accepted |
 | 060 | [6 browser tests on this machine, whole journeys on staging](060-few-browser-tests-journeys-on-staging.md)                                | Accepted |
 | 061 | [The deployment job does not repeat work that passed](061-the-deployment-job-does-not-repeat-work.md)                                     | Accepted |
+| 062 | [Stress tests run by hand on the local machine, never in CI](062-stress-tests-run-by-hand.md)                                             | Accepted |
