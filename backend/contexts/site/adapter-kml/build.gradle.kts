@@ -8,6 +8,7 @@ plugins {
 dependencies {
     implementation(project(":site-application"))
     implementation(libs.spring.boot)
+    implementation(libs.slf4j.api)
     testImplementation(libs.spring.boot.starter.jackson)
     testImplementation(testFixtures(project(":site-domain")))
 }

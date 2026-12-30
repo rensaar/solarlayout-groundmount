@@ -26,6 +26,7 @@ class ProblemWriter(
     ) {
         val path = request.requestURI
         val problem = code?.let { problems.create(it, status, path) } ?: problems.forStatus(status, path)
+        request.setAttribute(ProblemErrorController.PROBLEM_CODE, problem.code)
         response.status = status.value()
         response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
         json.writeValue(
