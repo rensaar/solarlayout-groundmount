@@ -130,7 +130,7 @@ const eslintConfig = defineConfig([
     "app/(marketing)/page.tsx": { lines: 155 },
     "application/site/overlap-question.ts": { complexity: 33 },
     "components/site/import-wizard/import-wizard.tsx": {
-      lines: 256,
+      lines: 228,
       complexity: 31,
     },
     "components/site/import-wizard/questions.ts": { complexity: 21 },
@@ -142,7 +142,7 @@ const eslintConfig = defineConfig([
       lines: 433,
       complexity: 36,
     },
-    "components/site/site-edit.tsx": { lines: 584, complexity: 74 },
+    "components/site/site-edit.tsx": { lines: 565, complexity: 74 },
     "components/site/use-overlap-question.tsx": { complexity: 29 },
     "infrastructure/api-site.ts": { lines: 385 },
   }),

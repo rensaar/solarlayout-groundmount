@@ -32,11 +32,9 @@ import {
   describeShape,
   givePlotSetback,
   discardImport,
-  redoChange,
   redrawObstacle,
   removeObstacle,
   saveSiteEdit,
-  undoChange,
 } from "@/components/site/actions";
 import { notify } from "@/components/notices";
 import { drawnGeometry } from "@/application/site/drawing";
@@ -53,12 +51,11 @@ import { projectPath, sitePath } from "@/lib/routes";
 import { leaveEdit } from "./leave-edit";
 import { ChangeNotes, DiscardDialog } from "./review-notes";
 import { useBuildable } from "./use-buildable";
-import { NOTHING, useChanges } from "./use-changes";
+import { useDraft } from "./use-draft";
 import { nameOf } from "./import-wizard/stage";
 import { useOverlapQuestion } from "./use-overlap-question";
 import { useDrawnShape } from "./use-drawn-shape";
 import { useLegend } from "./use-legend";
-import { useReview } from "./use-review";
 
 const e = messages.site.edit;
 const w = messages.site.wizard;
@@ -124,8 +121,9 @@ export function SiteEdit({
   /** The plot or obstacle that the person chose on the site, by its place. */
   startAt?: string;
 }) {
-  const { draft, shapes, byId, shapeNow, reread } = useReview(review);
-  const changes = useChanges(draft, reread);
+  const site = useDraft(project.id, review);
+  const { changes, ref, saving } = site;
+  const { draft, shapes, byId, shapeNow } = site.now;
   const { change, changeAnyway, pending } = changes;
   /** The overlap that is asked: by its pair, or the first to solve. */
   const [asking, setAsking] = useState<{ pair: string } | "first">();
@@ -144,13 +142,8 @@ export function SiteEdit({
   const [removedId, setRemovedId] = useState(
     wasRemoved ? chosen.id : undefined,
   );
-  const [discarding, setDiscarding] = useState(false);
-  /** From the click until the page leaves for the site. */
-  const [saving, setSaving] = useState(false);
-  useEffect(() => () => setSaving(false), []);
   /** The obstacles whose removal or return is on its way, so that a second click asks for nothing. */
   const moving = useRef(new Set<string>());
-  const ref = { projectId: project.id, importId: draft.id };
 
   const [adding, setAdding] = useState<Adding>();
   /** The point that the person placed, until its answer is here. */
@@ -415,8 +408,7 @@ export function SiteEdit({
   function save() {
     // Up to 2 corners go without a question. A shape on its way is saved too.
     if (!drawn.isSent) drawn.clear();
-    setSaving(true);
-    void change(async (version, draft) => {
+    site.save(async (version, draft) => {
       const step = await saveSiteEdit({ ...ref, version });
       if (!step?.ok || !("revision" in step)) return step;
       notify({
@@ -428,20 +420,14 @@ export function SiteEdit({
       });
       router.push(sitePath(project.id));
       return { ok: true, left: true };
-    }).then((isSaved) => {
-      if (!isSaved) setSaving(false);
     });
   }
 
-  const steps = (step: typeof undoChange) => () => {
+  /** Undo or redo, which ends what the page says of the last change. */
+  const back = (step: () => void) => () => {
     clearSaid();
     redraw(undefined);
-    change(async (version, now) =>
-      // A second quick click, or a value typed just before, leaves nothing to do.
-      (step === redoChange ? now.canRedo : now.canUndo)
-        ? step({ ...ref, version })
-        : NOTHING,
-    );
+    step();
   };
   const types = useMemo(
     () =>
@@ -496,7 +482,7 @@ export function SiteEdit({
   const mapUndo = {
     label: w.undo,
     onClick: () => {
-      steps(undoChange)();
+      back(site.undo)();
       map.current?.focus();
     },
   };
@@ -618,9 +604,9 @@ export function SiteEdit({
           })
         }
         // While something is drawn, the last corner is what can be undone.
-        onUndo={draft.canUndo && !hasCorners ? steps(undoChange) : undefined}
-        onRedo={draft.canRedo && !hasCorners ? steps(redoChange) : undefined}
-        onDiscard={() => setDiscarding(true)}
+        onUndo={draft.canUndo && !hasCorners ? back(site.undo) : undefined}
+        onRedo={draft.canRedo && !hasCorners ? back(site.redo) : undefined}
+        onDiscard={site.askToDiscard}
         shapes={shapes}
         area={draft.areaOfPlots?.value}
         plotSetback={setbackShown(draft.plotSetback, draft.plotSetbackToCheck)}
@@ -745,17 +731,7 @@ export function SiteEdit({
           ...e.discardDialog,
           body: fill(e.discardDialog.body, { revision }),
         }}
-        open={discarding}
-        onOpenChange={setDiscarding}
-        pending={pending}
-        // A discarded draft opens the project; only a refusal comes back.
-        onDiscard={() =>
-          changeAnyway(async (version) => {
-            const step = await discardImport({ ...ref, version });
-            setDiscarding(false);
-            return step;
-          })
-        }
+        {...site.discard}
       />
     </>
   );

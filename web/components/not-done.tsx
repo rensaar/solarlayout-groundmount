@@ -12,13 +12,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@rensaar/ui";
+import { fill } from "@/application/projects/view";
 import { messages } from "@/lib/messages";
 import { lastTold, subscribe, tell } from "@/lib/send";
 
 const n = messages.notDone;
 
-/** Says that an action was not sent or gave no answer, and how to go on. The page behind it keeps what was typed. */
-export function NotDone() {
+/**
+ * Says that an action was not sent or gave no answer, and how to go on. A form
+ * keeps what was typed. The pages that change a draft of the site show the
+ * draft as it is, so that nobody saves a value that it does not have.
+ */
+export function NotDone({ typed }: { typed: keyof typeof n.typed }) {
   const told = useSyncExternalStore(subscribe, lastTold, () => undefined);
   if (told === undefined) return null;
   return (
@@ -28,7 +33,9 @@ export function NotDone() {
           <DialogTitle>{n[told].title}</DialogTitle>
         </DialogHeader>
         <DialogBody>
-          <DialogDescription>{n[told].text}</DialogDescription>
+          <DialogDescription>
+            {fill(n[told].text, { typed: n.typed[typed] })}
+          </DialogDescription>
         </DialogBody>
         <DialogActions>
           <DialogClose asChild>

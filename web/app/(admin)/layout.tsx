@@ -17,7 +17,7 @@ export default function AdminLayout({ children }: LayoutProps<"/">) {
       skipLinkLabel={messages.nav.skipToContent}
     >
       {children}
-      <NotDone />
+      <NotDone typed="kept" />
     </AppShell>
   );
 }
