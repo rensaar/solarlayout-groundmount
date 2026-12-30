@@ -6,6 +6,7 @@ import { describeShape } from "./describe";
 import { extentOf, featuresOf, type SiteMapView, statusesOf } from "./map-data";
 import { overlayOf } from "./map-overlay";
 import { inOrder, selectionFit } from "./map-shapes";
+import { marqueeBox } from "./marquee";
 import { legendOf } from "./SiteMapChrome";
 import type { ShapeGeometry, SiteShape } from "./types";
 import type { SiteMapWords } from "./words";
@@ -369,4 +370,24 @@ describe("the canopy of a tree", () => {
       featureOf({ ...tree, change: "removed" }, "canopy", "changes"),
     ).toBeUndefined();
   });
+});
+
+it("turns a drawn area with the map, from corner to corner of the drag", () => {
+  const drag = { from: { x: 10, y: 20 }, to: { x: 110, y: 60 } };
+  expect(marqueeBox(drag, 0)).toMatchObject({
+    left: 10,
+    top: 20,
+    width: 100,
+    height: 40,
+  });
+  // A quarter turn: its width is what was its height, about the same middle.
+  const turned = marqueeBox(drag, 90);
+  expect(turned.width).toBeCloseTo(40);
+  expect(turned.height).toBeCloseTo(100);
+  expect(turned.left + turned.width / 2).toBeCloseTo(60);
+  expect(turned.top + turned.height / 2).toBeCloseTo(40);
+  // Along its own side it is a line.
+  const along = { from: { x: 0, y: 0 }, to: { x: 50, y: 50 } };
+  expect(marqueeBox(along, 45).width).toBeCloseTo(0);
+  expect(marqueeBox(along, -45).height).toBeCloseTo(0);
 });
