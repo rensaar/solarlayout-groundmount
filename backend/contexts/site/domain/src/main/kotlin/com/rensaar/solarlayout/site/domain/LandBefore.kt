@@ -14,9 +14,9 @@ internal class LandBefore(
     private val current: SiteRevision,
     private val plane: LocalPlane,
 ) {
+    private val plots by lazy { current.plots.associate { it.id to PlotOfNow(it.id, plane.polygonOf(it.shape)) } }
     private val index by lazy {
-        val plots = current.plots.map { PlotOfNow(it.id, plane.polygonOf(it.shape)) }
-        STRtree().apply { plots.forEach { insert(it.land.envelopeInternal, it) } }
+        STRtree().apply { plots.values.forEach { insert(it.land.envelopeInternal, it) } }
     }
     private val largest = IdentityHashMap<Polygon, Double>()
 
@@ -29,7 +29,7 @@ internal class LandBefore(
         id: PlotId,
         drawn: Polygon,
     ): Boolean {
-        val plot = plane.polygonOf(current.plot(id).shape)
+        val plot = plots.getValue(id).land
         return plot.area >= drawn.area * HALF && plot.isPartOf(drawn) && othersHaveRest(plot, drawn)
     }
 
@@ -47,7 +47,7 @@ internal class LandBefore(
         others: List<Polygon>,
         found: Map<LandId, Polygon>,
     ): Boolean {
-        val plot = plane.polygonOf(current.plot(id).shape)
+        val plot = plots.getValue(id).land
         return plot.area < drawn.area * HALF &&
             plot.area + largestIn(drawn) >= drawn.area - DRAWING_ERROR &&
             plot.isPartOf(drawn) &&
