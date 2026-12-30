@@ -63,6 +63,10 @@ const CHOICES = 7;
 /** Marks the row of an overlap among those of the shapes to fix. */
 const OVERLAP = "overlap-";
 
+const NOTHING: { ids: readonly string[]; also: readonly string[] } = {
+  ids: [],
+  also: [],
+};
 const NOTHING_TO_FIX = { areasToFix: [], plotsToFix: [], questionsOpen: [] };
 
 /** What the map calls the plot or obstacle that a change is about. */
@@ -97,9 +101,12 @@ export function useCheck(
   const needsType = draft.readiness.blockers.some(
     (it) => it.kind === "no-type",
   );
-  const [selected, setSelected] = useState<readonly string[]>([]);
-  /** The other shapes under the last click on the map. */
-  const [also, setAlso] = useState<readonly string[]>([]);
+  /** What the person looks at, with the other shapes under the click on the map that chose it. */
+  const [{ ids: selected, also }, setLooked] = useState(NOTHING);
+  const select = (
+    ids: readonly string[],
+    also: readonly string[] = NOTHING.also,
+  ) => setLooked({ ids, also });
   const [covers, setCovers] = useState(true);
   const [fixing, setFixing] = useState<string>();
   /** The overlap that is asked: by its pair, or the first to solve. */
@@ -292,9 +299,8 @@ export function useCheck(
       .join(" ") || undefined;
 
   /** Opens the row of what was chosen on the map. */
-  const choose = (id: string | undefined) => {
-    setSelected(id === undefined ? [] : [id]);
-    setAlso([]);
+  const choose = (id: string | undefined, others?: readonly string[]) => {
+    select(id === undefined ? [] : [id], others);
     const group = (
       [
         ["corrected", corrected],
@@ -309,7 +315,7 @@ export function useCheck(
   /** Shows shapes on the map, which a phone's panel may cover. */
   const show = (ids: readonly string[]) => {
     setCovers(false);
-    setSelected(ids);
+    select(ids);
     map.current?.zoomTo(ids);
   };
 
@@ -398,7 +404,7 @@ export function useCheck(
   return {
     reason,
     screen: "changes",
-    onEscape: only === undefined ? undefined : () => setSelected([]),
+    onEscape: only === undefined ? undefined : () => select([]),
     covers,
     onCoversChange: setCovers,
     focus: w.shapes.filter((it) => it.use === "plot").map((it) => it.id),
@@ -458,12 +464,14 @@ export function useCheck(
         onOpenChange={setOpen}
         selectedIds={selected}
         onSelect={(id) => {
-          if (id === undefined) return setSelected([]);
+          if (id === undefined) return select([]);
           // Land that this file does not have is somewhere else on the map.
           const isAway =
             !hasOneScreen &&
             [...removed, ...dropped].some((it) => it.id === id);
-          return isAway ? show([id]) : setSelected([id]);
+          if (isAway) return show([id]);
+          select([id]);
+          map.current?.show(id);
         }}
         match={match}
         onMatch={hasOneScreen ? rematch : undefined}
@@ -489,12 +497,9 @@ export function useCheck(
             ? shapeCard({
                 id: only,
                 also,
-                onLook: (id, others) => {
-                  choose(id);
-                  setAlso(others);
-                },
+                onLook: choose,
                 onClose: () => {
-                  setSelected([]);
+                  select([]);
                   map.current?.focus();
                 },
                 find: (id) => byId.get(id),
@@ -524,10 +529,7 @@ export function useCheck(
       shapes: onMap,
       view: w.from ? "changes" : "use",
       selectedIds: selected,
-      onSelectedIdsChange: ([id], others) => {
-        choose(id);
-        setAlso(others);
-      },
+      onSelectedIdsChange: ([id], others) => choose(id, others),
     },
   };
 }

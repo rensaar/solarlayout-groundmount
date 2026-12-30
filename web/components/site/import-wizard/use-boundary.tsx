@@ -137,6 +137,7 @@ export function useBoundary(w: Wizard, isShown: boolean): Stage {
   };
   const landIds = outlines.flatMap(placesOf).map(String);
   const isPoint = (id: string) => facts[id]?.joinable === true;
+  const canBePlot = (id: string) => facts[id]?.marks.includes("plot") === true;
   const land = ticked.filter((id) => !isPoint(id));
   const ticksSent = tickedPlots(land, outlines);
 
@@ -329,7 +330,11 @@ export function useBoundary(w: Wizard, isShown: boolean): Stage {
           outlines={[
             ...outlines.map((it) => ({
               id: outlineId(it),
-              name: outlineName(words, it),
+              // Its parts have other names, by which the person knows them.
+              name:
+                it.joinedFrom.length > 0
+                  ? joinedName(it, w.byId)
+                  : outlineName(words, it),
               area: formatArea(it.area),
             })),
             ...others.map((id) => {
@@ -348,9 +353,11 @@ export function useBoundary(w: Wizard, isShown: boolean): Stage {
               others.includes(id) || outlines.some((it) => outlineId(it) === id)
                 ? asLand(id)
                 : {
-                    state: facts[id]?.namedType
-                      ? card.land.obstacle
-                      : card.land.other,
+                    state: !canBePlot(id)
+                      ? card.land.cannot
+                      : facts[id]?.namedType
+                        ? card.land.obstacle
+                        : card.land.other,
                   },
           })}
           revision={w.from?.number}
@@ -372,8 +379,7 @@ export function useBoundary(w: Wizard, isShown: boolean): Stage {
   const canTick = (id: string) =>
     isPoint(id) ||
     joined.some((it) => it.id === id) ||
-    (facts[id]?.origin !== "by-hand" &&
-      facts[id]?.marks.includes("plot") === true);
+    (facts[id]?.origin !== "by-hand" && canBePlot(id));
 
   if (joining && points.length > 0) {
     const inFile = [...points].sort((a, b) => Number(a) - Number(b));
