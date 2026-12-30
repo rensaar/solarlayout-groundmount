@@ -32,15 +32,31 @@ ALTER TABLE project
     ADD COLUMN site_location text CHECK (length(site_location) BETWEEN 1 AND 200);
 ```
 
-## 3. Never change one on `main`
+## 3. Keep the version that still runs working
+
+A deployment changes the database first. The version before it runs on for 2 to 3 minutes, and again after going back to it, so it must still be able to read and save (ADR 005).
+
+- **Add** a column that may be null, or one with a `DEFAULT`. Keep the default: the version that still runs does not write the column.
+- **Take away** a column, a table or a default, or forbid null, only in a later deployment than the one with the code for it. A new name is a new column, and the old one goes later.
+
+`./scripts/check-migrations.sh` refuses the rest in a new migration. In the later one, a comment above the statement names the commit on `main` that made it safe. Check that this commit is deployed, also to production, as the check cannot see that:
+
+```sql
+-- Safe since 1a2b3c4d: the API no longer reads or writes match_state.
+ALTER TABLE site_draft_shape DROP COLUMN match_state;
+```
+
+The check does not see a stricter `CHECK`, a new unique index or another type of a column. Ask yourself what the version that still runs writes there.
+
+## 4. Never change one on `main`
 
 A migration that has reached `main` is history: databases have run it. Change the schema with a new migration instead. `./scripts/check-migrations.sh` (in `make verify`) fails when a branch changes, renames or deletes one that `main` has. Until a migration reaches `main`, edit it freely.
 
-## 4. Map it and test it
+## 5. Map it and test it
 
 Map the columns in the module's JPA entity (`@TenantId` on the tenant column, `@Version` on the version), and cover the change in the module's persistence test, which runs against PostGIS through Testcontainers (`ProjectPersistenceTest`). `make dev` and `make dev-agent` apply new migrations when the backend starts; `make db-reset-agent` starts the agent's database empty.
 
-## 5. Check
+## 6. Check
 
 ```bash
 make verify
