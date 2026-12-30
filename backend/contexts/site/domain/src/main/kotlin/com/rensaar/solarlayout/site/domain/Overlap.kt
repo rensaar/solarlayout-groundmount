@@ -51,4 +51,4 @@ private fun intersectionOf(
 }
 
 /** In square metres. */
-private const val DRAWING_ERROR = 1.0
+internal const val DRAWING_ERROR = 1.0
