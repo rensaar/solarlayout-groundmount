@@ -18,7 +18,12 @@ import { fill, plural } from "@/application/projects/view";
 import { changeGroups, closestShapes } from "@/application/site/changes";
 import { fixesOf } from "@/application/site/fixes";
 import { overlapQuestion } from "@/application/site/overlap-question";
-import { askedOf, pairOf, toSolveOf } from "@/application/site/overlaps";
+import {
+  askedOf,
+  keepersOf,
+  pairOf,
+  toSolveOf,
+} from "@/application/site/overlaps";
 import { solvedGroups } from "@/application/site/solved-overlaps";
 import { removedId, withChanges } from "@/application/site/shapes";
 import {
@@ -59,6 +64,8 @@ const OVERLAP = "overlap-";
 const NOTHING_TO_FIX = { areasToFix: [], plotsToFix: [], questionsOpen: [] };
 
 /** What the map calls the plot or obstacle that a change is about. */
+const list = new Intl.ListFormat("en-IN", { type: "conjunction" });
+
 const idOf = ({ place, id }: SiteChange) =>
   place === undefined ? removedId(id ?? "") : String(place);
 
@@ -177,9 +184,10 @@ export function useCheck(
     name: change.name || nameOf(byId.get(idOf(change)), idOf(change)),
     note,
   });
-  const corrected = groups.corrected.map((it) =>
-    row(
-      it,
+  const corrected = groups.corrected.map((it) => {
+    const keepers =
+      it.place === undefined ? [] : keepersOf(draft.overlaps, it.place);
+    const note =
       it.areaBefore && it.areaAfter
         ? fill(say.areas, {
             now: formatArea(it.areaAfter),
@@ -187,9 +195,15 @@ export function useCheck(
           })
         : it.corrected.includes("shape")
           ? say.shape
-          : say.facts,
-    ),
-  );
+          : say.facts;
+    return {
+      ...row(it, note),
+      detail:
+        keepers.length > 0
+          ? fill(say.withoutShared, { names: list.format(keepers.map(nameAt)) })
+          : undefined,
+    };
+  });
   const isAdded = new Set(groups.added.map(idOf));
   const added = [
     ...groups.added.map((change) => {

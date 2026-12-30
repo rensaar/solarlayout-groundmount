@@ -9,7 +9,7 @@ import type {
 } from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { overlapOnMap, overlapQuestion } from "./overlap-question";
-import { askedOf, joinedParts, questionAt } from "./overlaps";
+import { askedOf, joinedParts, keepersOf, questionAt } from "./overlaps";
 import { solvedGroups } from "./solved-overlaps";
 import { formatArea } from "./view";
 
@@ -291,5 +291,17 @@ describe("the overlaps of a draft", () => {
     );
     // A joined pair is undone, not asked again.
     expect(groups[2]?.lines[0]?.pair).toBeUndefined();
+  });
+});
+
+describe("the plots that keep land of another one", () => {
+  it("names each of them once, and none for a plot that keeps the land or is asked about", () => {
+    const kept = { ...overlap, state: "answered" as const, keptBy: A };
+    const strip = { ...kept, state: "strip-fixed" as const };
+    const third: Overlap = { ...overlap, places: [B, 3] };
+
+    expect(keepersOf([kept, strip, third], B)).toEqual([A]);
+    expect(keepersOf([kept, strip, third], A)).toEqual([]);
+    expect(keepersOf([third], B)).toEqual([]);
   });
 });

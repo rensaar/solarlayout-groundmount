@@ -22,7 +22,7 @@ fun SiteImport.acceptOutlines(
     changeShapes(at, UserAction.ACCEPT_OUTLINES) {
         refuseUnless(numbers.all { it in 1..suggestedOutlines.size }, Refusal.NO_SUCH_OUTLINE)
         val land = numbers.sorted().map { suggestedOutlines[it - 1] }
-        val plots = words.plotsIn(suggestedOutlines).toSet()
+        val plots = words.plotsIn(this).toSet()
         val (obstacles, others) =
             (suggestedOutlines - land.toSet()).partition { it !in plots && words.nameObstacle(it.name) }
         val cleared = others.flatMap(::shapesOf).map { it.markedAs(Mark.LEFT_OUT) }

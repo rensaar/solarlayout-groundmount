@@ -56,6 +56,8 @@ export interface ChangeRow {
   name: string;
   /** At the end of its row: "Shape changed", or its type. */
   note?: string;
+  /** Under its name: why its land is not what the file draws. */
+  detail?: string;
   /** It can be removed here, as only one that was added by hand can. */
   removable?: boolean;
 }
@@ -445,8 +447,19 @@ const NOTE = "shrink-0 text-sm text-muted tabular-nums";
 const PRESS =
   "flex min-h-touch min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-sm px-2 text-left hover:bg-state-hover focus-visible:focus-inside";
 
+function NameOf({ name, detail }: Pick<ChangeRow, "name" | "detail">) {
+  return (
+    <span className={NAME}>
+      {name}
+      {detail ? (
+        <span className="block text-sm text-muted">{detail}</span>
+      ) : null}
+    </span>
+  );
+}
+
 function PlainRow({
-  row: { id, name, note },
+  row: { id, name, note, detail },
   isSelected,
   onSelect,
   leads = false,
@@ -472,7 +485,7 @@ function PlainRow({
         }}
         className={PRESS}
       >
-        <span className={NAME}>{name}</span>{" "}
+        <NameOf name={name} detail={detail} />{" "}
         {note ? <span className={NOTE}>{note}</span> : null}
         {leads ? (
           <Icon icon={ChevronRight} className="shrink-0 text-muted" />
@@ -497,7 +510,7 @@ function PlainRow({
 
 /** Opens to the shape that it is matched with, to choose another. */
 function MatchRow({
-  row: { id, name, note },
+  row: { id, name, note, detail },
   isOpen,
   onOpen,
   match,
@@ -534,7 +547,7 @@ function MatchRow({
               !isOpen && "-rotate-90",
             )}
           />
-          <span className={NAME}>{name}</span>{" "}
+          <NameOf name={name} detail={detail} />{" "}
           {note ? <span className={NOTE}>{note}</span> : null}
         </button>
       </div>

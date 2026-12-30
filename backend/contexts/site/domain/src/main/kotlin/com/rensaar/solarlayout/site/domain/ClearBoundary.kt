@@ -1,7 +1,6 @@
 package com.rensaar.solarlayout.site.domain
 
 import org.locationtech.jts.geom.Geometry
-import org.locationtech.jts.geom.util.GeometryFixer
 import org.locationtech.jts.precision.MinimumClearance
 
 /**
@@ -23,7 +22,7 @@ internal fun AreaShape.clearOrNull(): AreaShape? {
     val drawn = plane.polygonOf(this)
     // The clearance does not count a boundary that touches itself in 1 point, which is not valid.
     if (drawn.isValid && MinimumClearance.getDistance(drawn) > CLEAR) return this
-    val sound = if (drawn.isValid) drawn else GeometryFixer.fix(drawn)
+    val sound = drawn.sound()
     val pieces = onGrid(sound)
     val land = if (pieces.size == 1) pieces else onGrid(sound.grown(OUT, Land.MITRED))
     return land.maxByOrNull { it.area }?.let { plane.areasOf(it).single() }

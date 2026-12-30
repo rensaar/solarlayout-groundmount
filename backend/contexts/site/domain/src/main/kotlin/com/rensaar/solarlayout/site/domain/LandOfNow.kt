@@ -12,8 +12,8 @@ internal class KeptAgain(
 
 /**
  * The land that each matched plot of a draft has in the [current] revision. A
- * plot that has the shared land there keeps it again, and the user is not
- * asked (A144).
+ * plot that has the shared land there keeps it again when the overlap is the
+ * same, and the user is not asked (A144).
  */
 internal class LandOfNow(
     private val plots: DrawnPlots,
@@ -90,12 +90,20 @@ internal class LandOfNow(
         return solved
     }
 
+    /** The 1 of the 2 plots that has land now that they share; null when both or neither do. */
+    fun holderOf(pair: OverlappingPlots): Int? = land.sharedBy(pair)?.let { holderOf(pair, it) }
+
+    private fun holderOf(
+        pair: OverlappingPlots,
+        shared: Geometry,
+    ): Int? = pair.places.takeIf(now.keys::containsAll)?.singleOrNull { landOf(it, shared).area > DRAWING_ERROR }
+
     /** Gives a plot again the part of the shared land that it has now, when the other plot has none. */
     private fun takeShared(pair: OverlappingPlots): KeptAgain? =
         land.sharedBy(pair)?.let { shared ->
-            pair.places
-                .singleOrNull { landOf(it, shared).area > DRAWING_ERROR }
+            holderOf(pair, shared)
                 ?.let { KeptAgain(pair, landOf(it, shared).orAll(shared), it) }
+                ?.takeIf { now.getValue(pair.without(it.keeper)).endsAt(it.land) }
                 ?.takeIf { land.give(pair, it.land, listOf(it.keeper)) != null }
         }
 
@@ -112,3 +120,10 @@ internal class LandOfNow(
         const val ROUNDING = 0.01
     }
 }
+
+/**
+ * Whether this plot, as it is now, ends at the [land] that it does not have, as
+ * when it lost it before. If the 2 plots lay apart, their overlap is new. 2 that
+ * only touched look the same as 2 that overlapped, so they count as the same.
+ */
+private fun Polygon.endsAt(land: Geometry) = Overlay.Exact.lengthIn(land.boundary, grown(Land.TOUCH)) > Land.JOIN

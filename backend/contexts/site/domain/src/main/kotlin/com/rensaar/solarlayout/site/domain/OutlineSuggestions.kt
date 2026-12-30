@@ -24,8 +24,8 @@ internal object OutlineSuggestions {
         val others = ShapesByPlace(drawn.filter { it.uploaded !is PointShape })
         // A closed line that holds nothing may be an arrow or the frame of a note, so it is no land (Q69, A50).
         val outlines = outlinesDrawnBy(drawn).filter { it.isArea || it.holdsAnyOf(others) }
-        val (land, obstacles) = LandAndObstacles.of(outlines, words)
-        val lying = ObstaclesOnLand(land, obstacles)
+        val (obstacles, land) = outlines.partition { words.nameObstacle(it.name) }
+        val lying = ObstaclesOnLand(land, obstacles, words)
         return (landFrom(land, lying.enclosed) + lying.besideLand.map(::alone))
             .sortedWith(
                 compareByDescending<FoundOutline> { it.outline.area.squareMetres }.thenBy { it.outline.places.first() },
