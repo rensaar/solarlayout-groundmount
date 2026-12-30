@@ -13,7 +13,7 @@ data class SuggestedObstacle(
 
 /** What the import suggests as the site: the land and what stands on it or near it (Q82). */
 data class SiteSuggestion(
-    /** The largest first. Each becomes a plot. */
+    /** The largest first. Each may become a plot. */
     val outlines: List<SuggestedOutline>,
     /** In the file's order. None while the import has no plot. */
     val obstacles: List<SuggestedObstacle>,
@@ -32,14 +32,23 @@ class SiteSuggestions(
     /** The outlines without a pond or a road, and without the small boxes that belong to the drawing. */
     internal fun landOf(import: SiteImport) = words.landIn(import.suggestedOutlines)
 
+    /** Those of the land that the import takes as plots, when nobody says otherwise. */
+    internal fun plotsOf(import: SiteImport) = words.plotsIn(import)
+
+    internal fun outlinesIn(shapes: List<DraftShape>) = OutlineSuggestions.findIn(shapes, words)
+
     /**
      * The suggested outlines that are the land as it is chosen now. The first
      * plot answers which land that is, so an outline that nobody has answered
-     * is then no longer chosen (A150).
+     * is then no longer chosen (A150). One whose name ends with a word for an
+     * obstacle is chosen only by the user (A158).
      */
     fun chosenIn(import: SiteImport): List<SuggestedOutline> {
         val hasPlot = import.shapes.any { it.mark == Mark.PLOT }
-        return landOf(import).filter { import.isAccepted(it) || (!hasPlot && import.isWaiting(it)) }
+        val plots = plotsOf(import).toSet()
+        return landOf(import).filter {
+            import.isAccepted(it) || (!hasPlot && it in plots && import.isWaiting(it))
+        }
     }
 
     /** The named shapes without a mark that affect the plots: inside, across an edge or within the largest setback. */
@@ -50,7 +59,7 @@ class SiteSuggestions(
                 .filter { it.mark == Mark.PLOT && it.plotShape != null }
                 .flatMap { it.joinedFrom }
                 .toSet()
-        val land = parts + landOf(import).flatMap { it.places }
+        val land = parts + plotsOf(import).flatMap { it.places }
         return import.shapes
             .filter { it.mark == null && it.match == null && it.cannotBe(Mark.OBSTACLE) == null }
             // A point that the boundary is joined from is a corner of it, whatever it is called.
@@ -81,11 +90,25 @@ class SiteSuggestions(
     internal fun isNoLand(shape: DraftShape) = typeOf(shape) != null && words.nameNoLand(shape.name)
 }
 
-/** Those of the [outlines], the largest first, that are suggested as land. */
+/**
+ * Those of the [outlines], the largest first, that are suggested as land. A
+ * pond makes no plot beside it too small, however large it is.
+ */
 internal fun ObstacleWords.landIn(outlines: List<SuggestedOutline>): List<SuggestedOutline> {
     val land = outlines.filterNot { nameNoLand(it.name) }
-    val largest = land.firstOrNull()?.area ?: return emptyList()
+    val largest = (land.firstOrNull { !nameObstacle(it.name) } ?: land.firstOrNull())?.area ?: return emptyList()
     return land.filter { it.area.squareMetres >= largest.squareMetres * SMALLEST_PART }
+}
+
+/**
+ * Those of the land that the [import] takes as plots. "Plot near the canal" may
+ * be land or not, so the user says it, unless the file has no other land (A158,
+ * A159). An area to fix may be other land too.
+ */
+internal fun ObstacleWords.plotsIn(import: SiteImport): List<SuggestedOutline> {
+    val (named, land) = landIn(import.suggestedOutlines).partition { nameObstacle(it.name) }
+    val isOnlyLand = land.isEmpty() && named.size == 1 && import.areasToFix.all { nameObstacle(it.name) }
+    return if (isOnlyLand) named else land
 }
 
 /** The smallest outline that is suggested, as a part of the largest. */

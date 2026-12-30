@@ -1,7 +1,6 @@
 package com.rensaar.solarlayout.site.domain
 
 import org.locationtech.jts.geom.Geometry
-import org.locationtech.jts.geom.util.GeometryFixer
 import org.locationtech.jts.precision.MinimumClearance
 
 /**
@@ -15,15 +14,18 @@ import org.locationtech.jts.precision.MinimumClearance
  * (Q72), and the grid would part them. The edge is then drawn a little
  * further out, which makes that place wide enough to stay.
  */
-internal fun AreaShape.clear(): AreaShape {
+internal fun AreaShape.clear(): AreaShape = checkNotNull(clearOrNull()) { "The land is thinner than the grid" }
+
+/** As [clear], and null when nothing is left on the grid, as of a sliver between 2 plots. */
+internal fun AreaShape.clearOrNull(): AreaShape? {
     val plane = LocalPlane.centredOn(listOf(this))
     val drawn = plane.polygonOf(this)
     // The clearance does not count a boundary that touches itself in 1 point, which is not valid.
     if (drawn.isValid && MinimumClearance.getDistance(drawn) > CLEAR) return this
-    val sound = if (drawn.isValid) drawn else GeometryFixer.fix(drawn)
+    val sound = drawn.sound()
     val pieces = onGrid(sound)
     val land = if (pieces.size == 1) pieces else onGrid(sound.grown(OUT, Land.MITRED))
-    return plane.areasOf(land.maxBy { it.area }).single()
+    return land.maxByOrNull { it.area }?.let { plane.areasOf(it).single() }
 }
 
 private fun onGrid(land: Geometry) = polygonsIn(Overlay.OnGrid.shared(land, land))

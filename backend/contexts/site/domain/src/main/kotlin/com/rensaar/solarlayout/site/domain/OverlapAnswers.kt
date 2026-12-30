@@ -79,12 +79,18 @@ private class PossibleAnswers(
     private val now = near.solved(import.sharedLandAnswers).overlaps.filter { it.places == pair.places }
     private val largestFirst = all.largestFirst(pair)
 
+    /** The plot that has the land today first, and then the larger one. */
+    private val keepers =
+        current?.let { LandOfNow(near, it, LandLeft(near)).holderOf(pair) }.let { holder ->
+            largestFirst.sortedByDescending { it == holder }
+        }
+
     /** The plot that keeps all that the 2 share now; null while something is to be solved. */
     private val keeperNow = now.map { it.keptBy }.distinct().singleOrNull()
 
     fun all(): OverlapAnswers {
         refuseUnless(now.isNotEmpty(), Refusal.PLOTS_DO_NOT_OVERLAP)
-        val kept = largestFirst.associateWith(::keptBy)
+        val kept = keepers.associateWith(::keptBy)
         val offered = kept.values.filterNotNull() + joined() + leftOut()
         return OverlapAnswers(
             places = pair.places,

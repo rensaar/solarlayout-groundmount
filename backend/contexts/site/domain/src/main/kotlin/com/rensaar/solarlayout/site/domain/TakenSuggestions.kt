@@ -13,18 +13,18 @@ internal fun SiteImport.takingSuggested(
 ): SiteImport {
     if (shapes.none { it.landId is PlotId }) return copy(differentLand = true)
     val withPlots = copy(differentLand = false, shapes = PlotsToTake(this, suggestions, names).takenFrom(found))
-    val obstacles = suggestions.obstaclesOf(withPlots)
-    val byPlace = withPlots.shapes.associateBy { it.place }
-    return withPlots.copy(
-        shapes = withPlots.shapes.with(obstacles.map { byPlace.getValue(it.place).asObstacle(it.name, it.type) }),
-    )
+    return withPlots.withObstacles(suggestions.obstaclesOf(withPlots))
 }
+
+private fun SiteImport.withObstacles(suggested: List<SuggestedObstacle>): SiteImport =
+    copy(shapes = shapes.with(suggested.map { byPlace.getValue(it.place).asObstacle(it.name, it.type) }))
 
 /**
  * The draft of a corrected file after the user fixed the area at [place]: when
  * that is new land, the outline that it is now a part of, or the area alone,
  * becomes a plot by the same rules as at the start. It brings in no other land,
- * and what the user said or marked stays (A121).
+ * and what the user said or marked stays (A121). One that is named as an
+ * obstacle becomes that, also as at the start (A158).
  */
 internal fun SiteImport.takingFixed(
     place: Int,
@@ -34,7 +34,11 @@ internal fun SiteImport.takingFixed(
 ): SiteImport {
     val outline = found.firstOrNull { place in it.outline.places }
     if (outline == null || shapeAt(place).mark != null) return this
-    return copy(shapes = PlotsToTake(this, suggestions, names).takenWith(place, outline))
+    return if (outline.outline in suggestions.plotsOf(this)) {
+        copy(shapes = PlotsToTake(this, suggestions, names).takenWith(place, outline))
+    } else {
+        withObstacles(suggestions.obstaclesOf(this).filter { it.place == place })
+    }
 }
 
 /** The shapes that the user marked, named, described, joined or matched. A fix alone says nothing about the land. */
@@ -63,7 +67,7 @@ private class PlotsToTake(
     private val free = shapes.freeNames(names)
 
     fun takenFrom(found: List<FoundOutline>): List<DraftShape> {
-        val land = suggestions.landOf(import).toSet()
+        val land = suggestions.plotsOf(import).toSet()
         return adding(found.filter { it.outline in land }.flatMap(::plotsOf))
     }
 
@@ -77,7 +81,7 @@ private class PlotsToTake(
         outline: FoundOutline,
     ): List<DraftShape> {
         val taken = plotsWith(place, outline).firstOrNull { it.place == place || place in it.joinedFrom }
-        if (taken == null || outline.outline !in suggestions.landOf(import)) return shapes
+        if (taken == null) return shapes
         return adding(listOf(taken)).replacing(mapOf(taken.place to checkNotNull(taken.plotShape)))
     }
 

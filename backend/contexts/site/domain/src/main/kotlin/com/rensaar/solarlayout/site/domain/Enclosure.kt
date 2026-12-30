@@ -3,7 +3,6 @@ package com.rensaar.solarlayout.site.domain
 import org.locationtech.jts.geom.Envelope
 import org.locationtech.jts.geom.Geometry
 import org.locationtech.jts.geom.prep.PreparedGeometryFactory
-import org.locationtech.jts.geom.util.GeometryFixer
 import org.locationtech.jts.index.strtree.STRtree
 
 /** The land inside an [area] without a defect, to find which shapes lie inside it (A43). */
@@ -65,8 +64,7 @@ internal class Enclosure(
     /** [shape] on the plane without its loops; null when its boundaries have too few corners to be an area. */
     private fun areaOnPlane(shape: AreaShape): Geometry? {
         if (shape.boundaries.any { it.toSet().size < CORNERS }) return null
-        val polygon = plane.polygonOf(shape)
-        return if (polygon.isValid) polygon else GeometryFixer.fix(polygon)
+        return plane.polygonOf(shape).sound()
     }
 
     companion object {

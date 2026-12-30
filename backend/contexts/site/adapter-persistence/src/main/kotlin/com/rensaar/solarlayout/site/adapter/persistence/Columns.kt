@@ -230,11 +230,19 @@ data class SuggestedOutlineJson(
     var folder: List<String>,
     var places: List<Int>,
     var squareMetres: Double,
+    /** Absent in a draft from before obstacles were enclosed. */
+    var enclosed: List<Int>? = null,
 ) {
-    fun toDomain() = SuggestedOutline(name, folder, places, Area(squareMetres))
+    fun toDomain() = SuggestedOutline(name, folder, places, Area(squareMetres), enclosed.orEmpty())
 
     companion object {
         fun of(outline: SuggestedOutline) =
-            SuggestedOutlineJson(outline.name, outline.folder, outline.places, outline.area.squareMetres)
+            SuggestedOutlineJson(
+                outline.name,
+                outline.folder,
+                outline.places,
+                outline.area.squareMetres,
+                outline.enclosed.ifEmpty { null },
+            )
     }
 }

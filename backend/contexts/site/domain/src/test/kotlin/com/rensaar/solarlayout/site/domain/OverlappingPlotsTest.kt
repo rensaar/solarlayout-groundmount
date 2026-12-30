@@ -480,6 +480,19 @@ class OverlappingPlotsTest {
     }
 
     @Test
+    fun `a new overlap in a corrected file is asked, although 1 plot has the land now (issue 216)`() {
+        val apart = rectangle(150, 0, 100, 100) to rectangle(80, 0, 170, 100)
+        val atACorner = rectangle(100, 100, 100, 100) to rectangle(80, 80, 120, 120)
+        for ((today, corrected) in listOf(apart, atACorner)) {
+            val site = saved(plots(field, today))
+            val moved = draft(field, corrected, current = site)
+
+            moved.shapes.map { it.match?.id } shouldContainExactly site.plots.map { it.id }
+            moved.states(site) shouldContainExactly listOf(Triple(listOf(1, 2), TO_SOLVE, null))
+        }
+    }
+
+    @Test
     fun `the outline of many plots is none of them, although each other plot has the rest of it`() {
         val parcels = List(4) { rectangle(it * 50, 0, 50, 100) }
         val site = savedBefore(*parcels.toTypedArray())

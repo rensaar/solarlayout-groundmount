@@ -373,4 +373,17 @@ class SuggestedOutlinesTest {
 
         draft.accept(1, current = siteOf1)[3].match shouldBe Match(plot.id)
     }
+
+    @Test
+    fun `parcels whose joined land would cross itself by rounding come in, with all their land`() {
+        val areas = SampleFiles.areas("lakhusar_input.kmz")
+        for (group in listOf(listOf(71, 107, 99, 96, 110), listOf(366, 384, 428), listOf(470, 483, 488, 482))) {
+            val parcels = group.map(areas::get)
+
+            val outlines = draft(*parcels.toTypedArray()).suggestedOutlines
+
+            outlines.flatMap { it.places }.sorted() shouldContainExactly parcels.indices.map { it + 1 }
+            outlines.sumOf { it.area.squareMetres } shouldBe (Land(parcels).area.squareMetres plusOrMinus 1.0)
+        }
+    }
 }

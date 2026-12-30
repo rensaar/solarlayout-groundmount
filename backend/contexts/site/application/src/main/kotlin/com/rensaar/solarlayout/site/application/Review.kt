@@ -237,7 +237,7 @@ class UndoRepair(
         command: Command,
     ): ImportReview =
         drafts.change(actor, command.draft, "repair-undone") {
-            it.draft.undoRepair(command.place, command.defect, it.current, it.at)
+            it.draft.undoRepair(command.place, command.defect, it.current, drafts.starting(it), it.at)
         }
 }
 

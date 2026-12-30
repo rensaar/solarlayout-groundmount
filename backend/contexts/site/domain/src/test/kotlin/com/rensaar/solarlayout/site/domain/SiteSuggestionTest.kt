@@ -49,37 +49,11 @@ class SiteSuggestionTest {
     }
 
     @Test
-    fun `a word at the end of a name takes no land away (A74)`() {
-        val names = listOf("Plot near the canal", "Village road", "33 kV line")
-        val draft = draft(*names.mapIndexed { i, name -> name to rectangle(i * 2000, 0, 1000, 1000) }.toTypedArray())
-
-        draft.plots() shouldContainExactly listOf(listOf(1), listOf(2), listOf(3))
-        draft.obstacles().shouldBeEmpty()
-    }
-
-    @Test
-    fun `an area that a plot is joined from is land, unless its name starts with a word`() {
-        val draft =
-            draft(
-                "Plot near the canal" to rectangle(0, 0, 500, 1000),
-                "Field" to rectangle(500, 0, 500, 1000),
-                "Farm house" to rectangle(200, 200, 10, 10),
-                "Pond" to rectangle(1000, 0, 50, 1000),
-            )
-
-        draft.plots() shouldContainExactly listOf(listOf(1, 2, 4))
-        draft.obstacles() shouldContainExactly
-            listOf(3 to ObstacleKind.BUILDING, 4 to ObstacleKind.WATER_BODY)
-    }
-
-    @Test
     fun `an area that may still be land is no obstacle by the end of its name`() {
         val name = "Plot near the canal"
         val crossed = AreaShape(Drawn.path(1000 to 0, 1100 to 0, 1100 to 120, 1120 to 100, 1000 to 100, 1000 to 0))
         val inside = AreaShape(Drawn.path(100 to 50, 200 to 50, 200 to 170, 220 to 150, 100 to 150, 100 to 50))
 
-        // The user chose 1 of 2 outlines by hand, and the other one is still suggested as land.
-        draft(land, name to rectangle(1010, 0, 900, 900)).mark(1, Mark.PLOT).suggested().shouldBeEmpty()
         // An area that crosses itself is suggested as land once it is fixed. Inside a plot it is no new land.
         draft(land, name to crossed).mark(1, Mark.PLOT).suggested().shouldBeEmpty()
         draft(land, "Farm house" to inside).mark(1, Mark.PLOT).suggested() shouldContainExactly

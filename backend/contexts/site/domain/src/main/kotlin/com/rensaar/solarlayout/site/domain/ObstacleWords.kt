@@ -48,8 +48,8 @@ class ObstacleWords(
      */
     internal fun nameNoLand(name: String?) = name != null && atStart(name.trim().lowercase()) != null
 
-    /** Whether this [outline] is named as an obstacle, such as a pond. */
-    internal fun nameObstacle(outline: SuggestedOutline) = outline.name?.let(::typeOf) != null
+    /** Whether this [name] stands for an obstacle, such as a pond, at its start or its end. */
+    internal fun nameObstacle(name: String?) = name?.let(::typeOf) != null
 
     private fun atStart(said: String): FoundWord? =
         words

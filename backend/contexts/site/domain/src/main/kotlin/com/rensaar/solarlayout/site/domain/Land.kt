@@ -41,12 +41,13 @@ internal class Land(
     /**
      * The land as the outer edge joins it: each piece further than 1 m from
      * the others apart, with its holes. On rare land the exact way loses a
-     * plot. The land of the plots shows it, and the way that measures is then
+     * plot, or gives land that crosses itself. The way that measures is then
      * taken.
      */
     val pieces: List<Polygon> by lazy { polygonsIn(drawnWhole() ?: measured.land) }
 
-    private fun drawnWhole(): Geometry? = drawn.land.takeIf { it.area >= drawn.together.area - ROUNDING }
+    private fun drawnWhole(): Geometry? =
+        drawn.takeIf { it.isSound }?.land?.takeIf { it.area >= drawn.together.area - ROUNDING }
 
     /**
      * Whether the land in this [hole] is a gap that the drawing left: at most
@@ -126,4 +127,11 @@ private const val ARC_SEGMENTS = 32
 internal fun Geometry.grown(
     metres: Double,
     corners: BufferParameters = ROUND,
-): Geometry = BufferOp.bufferOp(this, metres, corners).let { if (it.isValid) it else GeometryFixer.fix(it) }
+): Geometry = BufferOp.bufferOp(this, metres, corners).sound()
+
+/**
+ * This shape, mended when its outline crosses itself. JTS may then leave a line
+ * beside the areas. It is no land, and no overlay takes such a mix.
+ */
+internal fun Geometry.sound(): Geometry =
+    if (isValid) this else LocalPlane.GEOMETRY.createMultiPolygon(polygonsIn(GeometryFixer.fix(this)).toTypedArray())

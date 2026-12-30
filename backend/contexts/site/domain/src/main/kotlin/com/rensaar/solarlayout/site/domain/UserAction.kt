@@ -89,6 +89,7 @@ internal fun SiteImport.changeShapes(
 internal fun SiteImport.withBoundary(
     place: Int,
     current: SiteRevision?,
+    suggestions: SiteSuggestions,
     checked: (DraftShape) -> DraftShape,
     take: SiteImport.(List<FoundOutline>) -> SiteImport = { this },
 ): SiteImport {
@@ -96,7 +97,7 @@ internal fun SiteImport.withBoundary(
     val shape = shapeAt(place)
     val fixed = copy(shapes = shapes.with(checked(shape)))
     if (!shape.isDrawnAsArea) return fixed.matched(current, setOf(place))
-    val found = OutlineSuggestions.findIn(fixed.ownShapes)
+    val found = suggestions.outlinesIn(fixed.ownShapes)
     return fixed
         .copy(suggestedOutlines = found.map { it.outline })
         .matched(current, setOf(place), found)

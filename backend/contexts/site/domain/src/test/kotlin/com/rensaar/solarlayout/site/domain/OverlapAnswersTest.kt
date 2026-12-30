@@ -148,6 +148,18 @@ class OverlapAnswersTest {
     }
 
     @Test
+    fun `the plot that has the land today is offered first, also when it is the smaller one`() {
+        val site = Drawn.newSite(plots(field, rectangle(150, 0, 100, 100)).confirm(null, now).land).revision
+        val moved = draft(field, rectangle(80, 0, 170, 100), current = site)
+
+        moved
+            .overlapAnswers(1, 2, site)
+            .answers
+            .filter { it.kind == KEEP }
+            .map { it.place } shouldContainExactly listOf(1, 2)
+    }
+
+    @Test
     fun `2 plots that do not overlap have no answers, and neither has a closed import`() {
         val draft = plots(field, rectangle(200, 0, 50, 50))
 

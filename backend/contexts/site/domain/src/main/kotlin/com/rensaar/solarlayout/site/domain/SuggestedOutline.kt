@@ -2,7 +2,8 @@ package com.rensaar.solarlayout.site.domain
 
 /**
  * An outline of the file that may be the site's boundary, so the user may
- * want it as a plot (Q68, Q69). No 2 suggested outlines share land.
+ * want it as a plot (Q68, Q69). No 2 suggested outlines share land, except 1
+ * that is named as an obstacle (A158).
  */
 data class SuggestedOutline(
     /** Its name in the file. A joined outline has none. */
@@ -13,6 +14,12 @@ data class SuggestedOutline(
     val places: List<Int>,
     /** Its area without its holes, as it is repaired or resolved. */
     val area: Area,
+    /**
+     * The places of the named obstacles that lie inside a joined outline, with
+     * its land all around them. It is not joined from them, and has no hole
+     * there (Q125).
+     */
+    val enclosed: List<Int> = emptyList(),
 ) {
     /** True when it is joined from lines, areas or points, so that accepting it adds a shape to the draft. */
     val isJoined get() = places.size > 1
@@ -71,7 +78,8 @@ internal fun SiteImport.boundaryDrawnFor(outline: SuggestedOutline): AreaShape {
     // Lines are joined as when the outline was found: with each line of their folder.
     val drawnByLines = lines.mapNotNull { outlinesOfLines[it.place] }.sortedBy { it.index }.map { it.value }
     val outlines = outlinesDrawnBy(others) + drawnByLines.filter { places.containsAll(it.places) }
-    return outlines.singleOrNull()?.drawn ?: outerBoundaryOf(outlines.map { it.shape })
+    return outlines.singleOrNull()?.drawn
+        ?: outerBoundaryOf((outlines + outlinesDrawnBy(outline.enclosed.mapNotNull(byPlace::get))).map { it.shape })
 }
 
 /** The shape that accepting a joined [outline] adds at [place]. */
