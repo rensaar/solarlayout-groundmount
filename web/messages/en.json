@@ -1594,7 +1594,7 @@
             "many": "# shapes need a type."
           },
           "no-plot": "The site needs at least 1 plot.",
-          "too-much-land": "The plots have {area} together, more than the {limit} that a site can have. Leave out some of the land. For a larger site, contact SolarLayout."
+          "too-much-land": "The plots have {area} together, and a site can have at most {limit}. Leave out some land, or contact SolarLayout."
         },
         "beside": {
           "one": "# area beside your plots was not added",
