@@ -42,7 +42,7 @@ data class SiteProperties(
     val areaLimitHectares: Double = DEFAULT_AREA_LIMIT_HECTARES,
 )
 
-private const val DEFAULT_LAND_FILE_MEGABYTES = 25L
+private const val DEFAULT_LAND_FILE_MEGABYTES = 20L
 private const val DEFAULT_AREA_LIMIT_HECTARES = 10_000.0
 private const val SQUARE_METRES_IN_A_HECTARE = 10_000.0
 

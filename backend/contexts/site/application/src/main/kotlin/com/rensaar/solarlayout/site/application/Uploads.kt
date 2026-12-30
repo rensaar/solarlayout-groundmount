@@ -16,8 +16,8 @@ import java.security.MessageDigest
 
 /**
  * The largest land file accepted, in [bytes]. It is a setting of the
- * platform, not a domain rule (Q52): 25 MB to start, while the largest
- * sample file is under 0.5 MB.
+ * platform, not a domain rule (Q52): what 1 GB of memory carries through a
+ * whole import (issue 231), while the largest sample file is under 0.5 MB.
  */
 data class LandFileLimit(
     val bytes: Long,

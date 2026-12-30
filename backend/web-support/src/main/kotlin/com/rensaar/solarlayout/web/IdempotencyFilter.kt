@@ -8,18 +8,12 @@ import com.rensaar.solarlayout.application.Transactions
 import com.rensaar.solarlayout.sharedkernel.UserId
 import com.rensaar.solarlayout.sharedkernel.UtcClock
 import jakarta.servlet.FilterChain
-import jakarta.servlet.ReadListener
-import jakarta.servlet.ServletInputStream
 import jakarta.servlet.http.HttpServletRequest
-import jakarta.servlet.http.HttpServletRequestWrapper
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.web.filter.OncePerRequestFilter
 import org.springframework.web.util.ContentCachingResponseWrapper
-import java.io.BufferedReader
-import java.io.ByteArrayInputStream
-import java.io.InputStreamReader
 import java.security.MessageDigest
 import java.util.HexFormat
 
@@ -31,9 +25,9 @@ import java.util.HexFormat
  * The key is claimed in 1 transaction and its response kept in another: the
  * request's own work commits in between. A 5xx response is not kept, so the
  * client can retry with the same key. Keys are each user's own: a colleague's
- * key never replays a response to someone else. Bodies over [MAX_BODY_BYTES]
- * are refused before they are read whole, and a response over it is not
- * kept. Bootstrap registers it, after the security filters.
+ * key never replays a response to someone else. A response over
+ * [MAX_KEPT_BYTES] is not kept. Bootstrap registers it, after the security
+ * filters.
  */
 class IdempotencyFilter(
     private val store: IdempotencyStore,
@@ -55,8 +49,7 @@ class IdempotencyFilter(
             return
         }
         val key = request.getHeader(HEADER)
-        val body =
-            boundedBody(request) ?: return problems.write(request, response, HttpStatus.CONTENT_TOO_LARGE)
+        val body = request.inputStream.readAllBytes() // At most 1 MB: BodyLimitFilter runs before this one.
         val replayable = CachedBodyRequest(request, body)
         val claim =
             try {
@@ -94,14 +87,7 @@ class IdempotencyFilter(
     }
 
     private fun ContentCachingResponseWrapper.isKeepable() =
-        !HttpStatus.valueOf(status).is5xxServerError && contentSize <= MAX_BODY_BYTES
-
-    // The body, or null when it is larger than the filter keeps.
-    private fun boundedBody(request: HttpServletRequest): ByteArray? {
-        if (request.contentLengthLong > MAX_BODY_BYTES) return null
-        val body = request.inputStream.readNBytes(MAX_BODY_BYTES + 1)
-        return body.takeIf { it.size <= MAX_BODY_BYTES }
-    }
+        !HttpStatus.valueOf(status).is5xxServerError && contentSize <= MAX_KEPT_BYTES
 
     private data class Claim(
         val key: String,
@@ -139,34 +125,12 @@ class IdempotencyFilter(
         return HexFormat.of().formatHex(digest.digest())
     }
 
-    /** The request with its body read once, so that the controller can read it again. */
-    private class CachedBodyRequest(
-        request: HttpServletRequest,
-        private val body: ByteArray,
-    ) : HttpServletRequestWrapper(request) {
-        override fun getInputStream(): ServletInputStream {
-            val bytes = ByteArrayInputStream(body)
-            return object : ServletInputStream() {
-                override fun read() = bytes.read()
-
-                override fun isFinished() = bytes.available() == 0
-
-                override fun isReady() = true
-
-                override fun setReadListener(listener: ReadListener) = throw UnsupportedOperationException()
-            }
-        }
-
-        override fun getReader() = BufferedReader(InputStreamReader(inputStream, characterEncoding ?: "UTF-8"))
-    }
-
     private companion object {
         const val HEADER = "Idempotency-Key"
         const val IN_USE = "idempotency-key-in-use"
         const val REUSED = "idempotency-key-reused"
 
-        // A create's body is a few kilobytes; geometry comes as file uploads, not here.
-        const val MAX_BODY_BYTES = 1024 * 1024
+        const val MAX_KEPT_BYTES = 1024 * 1024
 
         // 1 to 255 visible ASCII characters; the contract's pattern answers any other key.
         val KEY = Regex("[\\x21-\\x7E]{1,255}")

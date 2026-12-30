@@ -74,13 +74,15 @@ class ProjectApiTest {
     }
 
     @Test
-    fun `a body over 1 MiB with an Idempotency-Key is refused before it is kept`() {
+    fun `a body over 1 MiB is refused, with an Idempotency-Key and without`() {
         val asha = Caller.new("member")
         val tooLarge = """{"name": "Bhadla", "notes": "${"x".repeat(1024 * 1024)}"}"""
 
-        create(asha, tooLarge, UUID.randomUUID().toString()).andExpect {
-            status { isContentTooLarge() }
-            jsonPath("$.type") { value("urn:solarlayout:problem:payload-too-large") }
+        for (key in listOf(UUID.randomUUID().toString(), null)) {
+            create(asha, tooLarge, key).andExpect {
+                status { isContentTooLarge() }
+                jsonPath("$.type") { value("urn:solarlayout:problem:payload-too-large") }
+            }
         }
     }
 

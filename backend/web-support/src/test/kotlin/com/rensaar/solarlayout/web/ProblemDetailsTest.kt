@@ -107,6 +107,32 @@ class ProblemDetailsTest {
     }
 
     @Test
+    fun `a body of 1 MiB arrives whole, and a larger one is refused, also when it does not say its size`() {
+        val largest = """{"a": "${"x".repeat(BodyLimitFilter.MAX_BODY_BYTES - 9)}"}""".toByteArray()
+
+        for (inChunks in listOf(false, true)) {
+            echo(largest, inChunks).statusCode() shouldBe 200
+            val refused = echo(largest + ' '.code.toByte(), inChunks)
+            refused.statusCode() shouldBe 413
+            refused.body() shouldContain "urn:solarlayout:problem:payload-too-large"
+        }
+    }
+
+    private fun echo(
+        body: ByteArray,
+        inChunks: Boolean,
+    ): HttpResponse<String> {
+        val whole = HttpRequest.BodyPublishers.ofByteArray(body)
+        val request =
+            HttpRequest
+                .newBuilder(URI.create("http://localhost:$port/test/echo"))
+                .header("Content-Type", MediaType.APPLICATION_JSON_VALUE)
+                .POST(if (inChunks) HttpRequest.BodyPublishers.fromPublisher(whole) else whole)
+                .build()
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString())
+    }
+
+    @Test
     fun `an error from a servlet filter reaches the error page as a problem`() {
         val response =
             HttpClient.newHttpClient().send(

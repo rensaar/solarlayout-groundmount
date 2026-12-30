@@ -59,7 +59,7 @@ solarlayout:
   site:
     # The largest land file accepted (Q52): a setting, so it can be raised
     # if a real file is bigger. The API gives it at /v1/sites/uploads/limits.
-    land-file-max-size: 25MB
+    land-file-max-size: 20MB
     # The most land that the plots of an import have together, in hectares
     # (Q117): a setting, so it can be raised for a larger project.
     area-limit-hectares: 10000
