@@ -16,18 +16,18 @@ internal class KeptAgain(
  * asked (A144).
  */
 internal class LandOfNow(
-    plots: List<DraftShape>,
+    private val plots: DrawnPlots,
     current: SiteRevision,
     private val land: LandLeft,
 ) {
     private val now: Map<Int, Polygon> =
-        plots
+        plots.plots
             .mapNotNull { shape -> (shape.landId as? PlotId)?.let { shape.place to it } }
             .associate { (place, id) -> place to land.plane.polygonOf(current.plot(id).shape) }
 
     /** Solves what it can. The plots at the places [answered] have a newer answer from the user. */
     fun keepAgain(answered: Set<Int>): List<KeptAgain> {
-        val matched = land.pairs.filter { now.keys.containsAll(it.places) }
+        val matched = plots.pairs.filter { now.keys.containsAll(it.places) }
         return takeWhole(matched.filter { pair -> pair.places.none { it in answered } }) + takeShared(matched)
     }
 

@@ -9,8 +9,11 @@ enum class OverlapState {
     /** It stops the confirmation until the user joins the plots, says which one keeps the land, or leaves 1 out. */
     TO_SOLVE,
 
-    /** The import gave a strip to 1 of the plots, or did again what the current revision has (A144). */
-    FIXED,
+    /** The import gave a strip to 1 of the plots (Q113). */
+    STRIP_FIXED,
+
+    /** 1 of the plots has the land in the current revision, so the import gave it to that plot again (A144). */
+    KEPT_AS_NOW,
 
     /** The user said which plot keeps the land. */
     ANSWERED,
@@ -29,7 +32,12 @@ data class Overlap(
     val keptBy: Int?,
     /** Those of the 2 that can keep it, because the other one then stays in 1 piece or has no land left (A138). */
     val canKeep: List<Int>,
-)
+) {
+    internal val isAnswered get() = state == OverlapState.ANSWERED
+
+    internal fun isAnswered(answer: SharedLandAnswer) =
+        isAnswered && places.toSet() == answer.places && keptBy == answer.keeper
+}
 
 /** The user's answer for 2 plots: the 1 at place [keeper] keeps the land that it shares with the [other]. */
 data class SharedLandAnswer(

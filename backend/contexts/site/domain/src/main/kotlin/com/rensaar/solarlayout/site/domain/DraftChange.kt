@@ -159,6 +159,28 @@ val SiteImport.canRedo: Boolean get() = changes.any { it.isUndone }
  */
 val SiteImport.endsWhenLeft: Boolean get() = isDraft && source.editedFrom != null && changes.isEmpty()
 
+/**
+ * Whether what the user did leaves the draft different from how it started.
+ * What the import fixed itself is no change of the user's, and neither is one
+ * that another change reversed (A157).
+ */
+val SiteImport.changedByUser: Boolean
+    get() {
+        val done = changes.filterNot { it.isUndone }
+        val added = done.flatMap { it.added }.map { it.place }.toSet()
+        val touched = done.flatMap { it.shapes }.map { it.place }.toSet() - added
+        val now = shapes.filter { it.place in touched }
+        val atStart = done.asReversed().fold(now) { was, change -> was.after(change.shapes.map(ShapeChange::reversed)) }
+        return now != atStart ||
+            shapes.any { it.place in added && it.isUsed } ||
+            plotSetback.differsFromStart(done.mapNotNull { it.plotSetback }) ||
+            sharedLandAnswers.differsFromStart(done.mapNotNull { it.sharedLandAnswers })
+    }
+
+/** Whether this is no longer what it was before the first of the [changes] to it. */
+private fun <T> T.differsFromStart(changes: List<BeforeAndAfter<T>>) =
+    changes.isNotEmpty() && changes.first().before != this
+
 /** Reverses the last change that is not undone yet (Q78). */
 fun SiteImport.undo(at: Instant): SiteImport {
     refuseClosed()

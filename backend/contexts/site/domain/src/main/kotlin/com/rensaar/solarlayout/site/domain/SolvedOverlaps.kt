@@ -10,12 +10,12 @@ import org.locationtech.jts.geom.Polygon
  * strips are fixed. What is left is for the user to solve.
  */
 internal class SolvedOverlaps(
-    plots: List<DraftShape>,
+    private val plots: DrawnPlots,
     answers: List<SharedLandAnswer>,
     current: SiteRevision?,
 ) {
     private val land = LandLeft(plots)
-    private val pairs = land.pairs.associateBy { it.places.toSet() }
+    private val pairs = plots.pairs.associateBy { it.places.toSet() }
     private val found = mutableListOf<Overlap>()
 
     /**
@@ -26,14 +26,14 @@ internal class SolvedOverlaps(
 
     init {
         val answered = answers.filter(::apply).flatMap { it.places }.toSet()
-        for (pair in land.pairs - canKeep.keys) canKeep[pair] = land.canKeep(pair)
+        for (pair in plots.pairs - canKeep.keys) canKeep[pair] = land.canKeep(pair)
         if (current != null) {
             for (it in LandOfNow(plots, current, land).keepAgain(answered)) {
-                add(it.pair, OverlapState.FIXED, it.land, it.keeper)
+                add(it.pair, OverlapState.KEPT_AS_NOW, it.land, it.keeper)
             }
         }
-        land.pairs.forEach(::fixStrips)
-        for (pair in land.pairs) land.sharedBy(pair)?.let { add(pair, OverlapState.TO_SOLVE, it, keptBy = null) }
+        plots.pairs.forEach(::fixStrips)
+        for (pair in plots.pairs) land.sharedBy(pair)?.let { add(pair, OverlapState.TO_SOLVE, it, keptBy = null) }
     }
 
     /** Those to solve first, and then the largest first. */
@@ -66,8 +66,7 @@ internal class SolvedOverlaps(
                 .filter(::isStrip)
         if (strips.sumOf { it.area } <= DRAWING_ERROR) return
         val shared = LocalPlane.GEOMETRY.createMultiPolygon(strips.toTypedArray())
-        val largestFirst = pair.places.sortedByDescending { land.drawn.getValue(it).area }
-        land.give(pair, shared, largestFirst)?.let { add(pair, OverlapState.FIXED, shared, it) }
+        land.give(pair, shared, plots.largestFirst(pair))?.let { add(pair, OverlapState.STRIP_FIXED, shared, it) }
     }
 
     private fun add(

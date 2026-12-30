@@ -7,7 +7,8 @@ import com.rensaar.solarlayout.site.domain.Drawn.now
 import com.rensaar.solarlayout.site.domain.Drawn.point
 import com.rensaar.solarlayout.site.domain.Drawn.rectangle
 import com.rensaar.solarlayout.site.domain.OverlapState.ANSWERED
-import com.rensaar.solarlayout.site.domain.OverlapState.FIXED
+import com.rensaar.solarlayout.site.domain.OverlapState.KEPT_AS_NOW
+import com.rensaar.solarlayout.site.domain.OverlapState.STRIP_FIXED
 import com.rensaar.solarlayout.site.domain.OverlapState.TO_SOLVE
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -112,7 +113,7 @@ class OverlappingPlotsTest {
     fun `a strip goes to the larger plot by itself, and the user can still change that`() {
         val draft = plots(rectangle(99.2, 0, 80, 100), field)
 
-        draft.states() shouldContainExactly listOf(Triple(listOf(1, 2), FIXED, 2))
+        draft.states() shouldContainExactly listOf(Triple(listOf(1, 2), STRIP_FIXED, 2))
         draft.changes shouldHaveSize 1
         draft.savedAreas() shouldContainExactly listOf(7_920L, 10_000L)
         draft.keep(1, 2).savedAreas() shouldContainExactly listOf(8_000L, 9_920L)
@@ -149,7 +150,7 @@ class OverlappingPlotsTest {
         val draft = plots(field, AreaShape(steps))
 
         draft.states() shouldContainExactly
-            listOf(Triple(listOf(1, 2), TO_SOLVE, null), Triple(listOf(1, 2), FIXED, 1))
+            listOf(Triple(listOf(1, 2), TO_SOLVE, null), Triple(listOf(1, 2), STRIP_FIXED, 1))
         draft.overlaps().map { it.area.squareMetres.roundToLong() } shouldContainExactly listOf(400L, 32L)
         // The answer is for each place where the 2 overlap.
         draft.keep(2, 1).states() shouldContainExactly listOf(Triple(listOf(1, 2), ANSWERED, 2))
@@ -178,7 +179,7 @@ class OverlappingPlotsTest {
                 ),
             )
 
-        plots(tongueTo(-50), small).states() shouldContainExactly listOf(Triple(listOf(1, 2), FIXED, 2))
+        plots(tongueTo(-50), small).states() shouldContainExactly listOf(Triple(listOf(1, 2), STRIP_FIXED, 2))
         plots(tongueTo(-80), small).states() shouldContainExactly listOf(Triple(listOf(1, 2), TO_SOLVE, null))
     }
 
@@ -468,12 +469,12 @@ class OverlappingPlotsTest {
         // The east plot now reaches 20 m further, and the overlap is the same.
         val again = draft(field, rectangle(90, 0, 100, 100), current = site)
 
-        again.states(site) shouldContainExactly listOf(Triple(listOf(1, 2), FIXED, 2))
+        again.states(site) shouldContainExactly listOf(Triple(listOf(1, 2), KEPT_AS_NOW, 2))
         again.reviewed(site).changesAgainst(site).map { it.kind } shouldContainExactly
             listOf(ChangeKind.UNCHANGED, ChangeKind.CORRECTED)
         // The same when the plot without the land is the one that changed.
         val west = draft(rectangle(-20, 0, 120, 100), beside, current = site)
-        west.states(site) shouldContainExactly listOf(Triple(listOf(1, 2), FIXED, 2))
+        west.states(site) shouldContainExactly listOf(Triple(listOf(1, 2), KEPT_AS_NOW, 2))
         // The user can still decide otherwise.
         again.keep(1, 2, site).savedAreas(site) shouldContainExactly listOf(10_000L, 9_000L)
     }
@@ -497,7 +498,7 @@ class OverlappingPlotsTest {
 
         site.plotsShareLand shouldBe true
         edit.states(site) shouldContainExactly
-            listOf(Triple(listOf(1, 2), TO_SOLVE, null), Triple(listOf(2, 3), FIXED, 2))
+            listOf(Triple(listOf(1, 2), TO_SOLVE, null), Triple(listOf(2, 3), STRIP_FIXED, 2))
         shouldThrow<ConfirmationRefused> { edit.confirm(1, now, site) }
         val kept = edit.keep(1, 2, site)
         kept
@@ -507,6 +508,30 @@ class OverlappingPlotsTest {
         kept.reviewed(site).changesAgainst(site).map { it.corrected } shouldContainExactly
             listOf(emptySet(), setOf(Correction.SHAPE), setOf(Correction.SHAPE))
         kept.savedAreas(site) shouldContainExactly listOf(10_000L, 7_000L, 4_950L)
+    }
+
+    @Test
+    fun `the import says which plots were joined, also when a joined plot was joined again`() {
+        val draft = plots(field, beside, rectangle(160, 0, 80, 100), rectangle(300, 0, 50, 50))
+        val once = draft.joinPlots(1, 2, null, now)
+        val twice = once.joinPlots(3, 5, null, now)
+
+        draft.joinedPlots.shouldBeEmpty()
+        once.joinedPlots shouldContainExactly listOf(PlotJoin(5, listOf(1, 2)))
+        twice.joinedPlots shouldContainExactly listOf(PlotJoin(6, listOf(1, 2, 3)))
+        twice.undo(now).joinedPlots shouldBe once.joinedPlots
+        twice.mark(6, Mark.LEFT_OUT).joinedPlots.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a strip that was fixed when the draft started is no change of the user's (A157)`() {
+        val site = savedBefore(field, rectangle(99.5, 0, 50, 100), rectangle(140, 0, 80, 100))
+        val edit = Drawn.edit(site)
+
+        edit.changedByUser shouldBe false
+        edit.reviewed(site).changesAgainst(site).any { it.kind == ChangeKind.CORRECTED } shouldBe true
+        edit.keep(3, 2, site).changedByUser shouldBe true
+        edit.joinPlots(2, 3, site, now).changedByUser shouldBe true
     }
 
     @Test

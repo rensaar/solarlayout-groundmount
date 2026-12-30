@@ -3,39 +3,18 @@ package com.rensaar.solarlayout.site.domain
 import org.locationtech.jts.geom.Geometry
 import org.locationtech.jts.geom.Polygon
 
-/** The plots at 2 places of a draft, the smaller first, which overlap. */
-internal class OverlappingPlots(
-    val one: Int,
-    val other: Int,
-) {
-    val places get() = listOf(one, other)
-
-    fun without(place: Int) = if (place == one) other else one
-}
-
 /**
  * The land that each of the [plots] of a draft has left, while their overlaps
  * are solved one after another. Each step takes only land that 2 plots still
  * share, so no land of the site is lost, also when 3 plots share it (A140). It
- * is measured on the grid, which loses no plot. Only plots that lie near each
- * other are compared: the work grows with those pairs.
+ * is measured on the grid, which loses no plot.
  */
 internal class LandLeft(
-    plots: List<DraftShape>,
+    plots: DrawnPlots,
 ) {
-    val plane = LocalPlane.centredOn(plots.map { it.drawn })
-    val drawn: Map<Int, Polygon> = plots.associate { it.place to plane.polygonOf(checkNotNull(it.plotShape)) }
+    val plane = plots.plane
+    val drawn = plots.drawn
     private val left: MutableMap<Int, Geometry> = drawn.toMutableMap()
-
-    /** Those that share more than 1 m² as they are drawn (A136), in the file's order. */
-    val pairs: List<OverlappingPlots> =
-        plots.map { it.place }.let { places ->
-            places
-                .map(drawn::getValue)
-                .pairsNearby()
-                .map { (i, j) -> OverlappingPlots(places[i], places[j]) }
-                .filter { sharedBy(it) != null }
-        }
 
     /** The land of each plot that lost some, by its place; null for a plot that has none left. */
     val kept: Map<Int, AreaShape?>

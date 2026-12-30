@@ -2,10 +2,13 @@ package com.rensaar.solarlayout.site.adapter.web
 
 import com.jayway.jsonpath.JsonPath
 import org.hamcrest.Matchers.contains
+import org.hamcrest.Matchers.equalTo
+import org.hamcrest.Matchers.everyItem
 import org.hamcrest.Matchers.hasSize
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 
 /** The endpoints for 2 plots of a draft that overlap (Q112). */
@@ -36,6 +39,14 @@ class SiteOverlapsTest : SiteWebTest() {
             jsonPath("$.problems[*].kind") { value(contains("plots-overlap")) }
             jsonPath("$.problems[*].count") { value(contains(2)) }
         }
+        read("/v1/site-imports/$import/overlap-answers/2/1").andExpect {
+            match(contract.matches())
+            jsonPath("$.version") { value(1) }
+            jsonPath("$.answers[*].kind") { value(contains("keep", "keep", "join", "leave-out", "leave-out")) }
+            jsonPath("$.answers[0].plots[*].place") { value(contains(1, 2)) }
+            jsonPath("$.answers[2].plots[0].place") { doesNotExist() }
+            jsonPath("$.answers[*].appliesNow") { value(everyItem(equalTo(false))) }
+        }
         review(import, 1, "keep-shared-land", """{"places": [1, 2], "keptBy": 2}""").andExpect {
             jsonPath("$.overlaps[0].state") { value("answered") }
             jsonPath("$.overlaps[0].keptBy") { value(2) }
@@ -54,6 +65,9 @@ class SiteOverlapsTest : SiteWebTest() {
 
         review(import, 1, "join-plots", """{"places": [2, 1]}""").andExpect {
             jsonPath("$.overlaps") { value(hasSize<Any>(0)) }
+            jsonPath("$.joinedPlots[0].place") { value(3) }
+            jsonPath("$.joinedPlots[0].from") { value(contains(1, 2)) }
+            jsonPath("$.changedByUser") { value(true) }
         }
         read("/v1/site-imports/$import/facts").andExpect {
             jsonPath("$.shapes[2].joinedFrom") { value(contains(1, 2)) }
@@ -85,6 +99,17 @@ class SiteOverlapsTest : SiteWebTest() {
             status { isUnprocessableContent() }
             match(contract.matches())
             jsonPath("$.type") { value("urn:solarlayout:problem:$code") }
+        }
+    }
+
+    @Test
+    fun `plots that do not overlap have no answers`() {
+        val import = plots(SQUARE, FAR)
+
+        mvc.get("/v1/site-imports/$import/overlap-answers/1/2") { with(signedIn(reader)) }.andExpect {
+            status { isUnprocessableContent() }
+            match(contract.matches())
+            jsonPath("$.type") { value("urn:solarlayout:problem:plots-do-not-overlap") }
         }
     }
 

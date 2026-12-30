@@ -4,6 +4,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.DefectGap
 import com.rensaar.solarlayout.site.adapter.web.api.DefectGapLimit
 import com.rensaar.solarlayout.site.adapter.web.api.DefectLoop
 import com.rensaar.solarlayout.site.adapter.web.api.DefectLoopLimit
+import com.rensaar.solarlayout.site.adapter.web.api.JoinedPlots
 import com.rensaar.solarlayout.site.adapter.web.api.LandFileType
 import com.rensaar.solarlayout.site.adapter.web.api.OverlapArea
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImportAreaOfPlots
@@ -18,7 +19,9 @@ import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.Source
 import com.rensaar.solarlayout.site.domain.canRedo
 import com.rensaar.solarlayout.site.domain.canUndo
+import com.rensaar.solarlayout.site.domain.changedByUser
 import com.rensaar.solarlayout.site.domain.endsWhenLeft
+import com.rensaar.solarlayout.site.domain.joinedPlots
 import org.springframework.core.convert.converter.Converter
 import org.springframework.stereotype.Component
 import java.time.Instant
@@ -82,6 +85,7 @@ internal fun ImportReview.toResponse() =
         source = import.source.toResponse(),
         notShown = import.notShown.map { ApiNotShown(ApiNotShownKind.valueOf(it.kind.name), it.name) },
         overlaps = overlaps.map { it.toResponse() },
+        joinedPlots = import.joinedPlots.map { JoinedPlots(it.place, it.from) },
         droppedObstacles = droppedObstacles,
         suggestedOutlines = import.suggestedOutlines.size,
         linesToCheck = linesToCheck.sorted(),
@@ -89,6 +93,7 @@ internal fun ImportReview.toResponse() =
         canUndo = import.canUndo,
         canRedo = import.canRedo,
         endsWhenLeft = import.endsWhenLeft,
+        changedByUser = import.changedByUser,
         readiness = readiness.toResponse(),
         version = import.version,
         createdAt = import.createdAt.utc(),

@@ -1,5 +1,6 @@
 package com.rensaar.solarlayout.site.domain
 
+import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.site.domain.Drawn.draft
 import com.rensaar.solarlayout.site.domain.Drawn.line
 import com.rensaar.solarlayout.site.domain.Drawn.names
@@ -142,6 +143,23 @@ class UndoTest {
         renamed.undo(now).endsWhenLeft shouldBe false
         edit.discard(now).endsWhenLeft shouldBe false
         draft(field).endsWhenLeft shouldBe false
+    }
+
+    @Test
+    fun `a change that is undone, or reversed by another one, leaves nothing changed (A157)`() {
+        val edit = Drawn.edit(Drawn.newSite(Drawn.land(field)).revision)
+        val renamed = edit.describe(1, "North field", null, now)
+        val withTree = edit.addObstacle(ObstacleKind.TREE, Drawn.point(20, 20), Drawn.names, now)
+        val given = edit.givePlotSetback(GivenSetback(Length(9.0)), now)
+
+        for (changed in listOf(renamed, withTree, given)) {
+            changed.changedByUser shouldBe true
+            changed.undo(now).changedByUser shouldBe false
+            changed.undo(now).redo(now).changedByUser shouldBe true
+        }
+        renamed.describe(1, "Plot 1", null, now).changedByUser shouldBe false
+        withTree.removeObstacle(2, now).changedByUser shouldBe false
+        given.givePlotSetback(GivenSetback(edit.plotSetback), now).changedByUser shouldBe false
     }
 
     @Test
