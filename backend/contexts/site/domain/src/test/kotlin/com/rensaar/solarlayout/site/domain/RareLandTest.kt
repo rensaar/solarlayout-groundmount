@@ -72,6 +72,30 @@ class RareLandTest {
         Overlay.OnGrid.without(drawn, plane.polygonOf(saved.shape)).area shouldBe (0.0 plusOrMinus 1.0)
     }
 
+    /**
+     * Rounding loses the small parcel when the 3 are joined. The gap filled between the large ones is larger, which
+     * hid it, and the import failed. Found among 2 million places for the small parcel.
+     */
+    @Test
+    fun `a parcel beside 2 larger ones that join is an outline of its own`() {
+        val south = parcel(75.9 to 17.7, 75.905656 to 17.6999999, 75.9056561 to 17.703614, 75.9 to 17.7036141)
+        val north = parcel(75.9 to 17.7036204, 75.9056561 to 17.7036204, 75.9056562 to 17.7072345, 75.9 to 17.7072346)
+        val small =
+            parcel(
+                75.9067427 to 17.7035099,
+                75.9068165 to 17.7035642,
+                75.9067022 to 17.7037067,
+                75.9066284 to 17.7036524,
+            )
+
+        val draft = Drawn.draft(south, north, small)
+
+        draft.suggestedOutlines.map { it.places } shouldBe listOf(listOf(1, 2), listOf(3))
+    }
+
+    private fun parcel(vararg corners: Pair<Double, Double>) =
+        corners.map { (longitude, latitude) -> Position(longitude, latitude) }.let { AreaShape(it + it.first()) }
+
     /** Found among 13,000 drawings: the import failed, or the site could not be saved. */
     @ParameterizedTest
     @ValueSource(ints = [24, 108, 461, 3621])

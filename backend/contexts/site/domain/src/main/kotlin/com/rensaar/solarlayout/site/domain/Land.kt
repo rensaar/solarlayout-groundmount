@@ -46,8 +46,11 @@ internal class Land(
      */
     val pieces: List<Polygon> by lazy { polygonsIn(drawnWhole() ?: measured.land) }
 
+    /** The areas alone do not tell it: the gaps that were filled can be larger than the plot that is lost. */
     private fun drawnWhole(): Geometry? =
-        drawn.takeIf { it.isSound }?.land?.takeIf { it.area >= drawn.together.area - ROUNDING }
+        drawn.takeIf { it.isSound }?.land?.takeIf { land ->
+            polygonsIn(Overlay.OnGrid.without(drawn.together, land)).all { it.area <= TOUCH * it.length }
+        }
 
     /**
      * Whether the land in this [hole] is a gap that the drawing left: at most
@@ -97,9 +100,6 @@ internal class Land(
          * be a hundredth of the distance. That makes 1 cm, and [TOUCH] on top.
          */
         const val MOVED = JOIN * BufferParameters.DEFAULT_SIMPLIFY_FACTOR + TOUCH
-
-        /** The most land that rounding takes, in square metres. */
-        private const val ROUNDING = 0.01
 
         /** Corners stay sharp, so that widening and narrowing again gives the same outline. */
         val MITRED =
