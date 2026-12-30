@@ -7,7 +7,7 @@ package com.rensaar.solarlayout.site.domain
  * has no setback of its own.
  */
 class StartingFacts(
-    private val suggestions: SiteSuggestions,
+    internal val suggestions: SiteSuggestions,
     private val names: DefaultNames,
 ) {
     /** The [matched] shapes of a draft with these [shapes], each as new. */

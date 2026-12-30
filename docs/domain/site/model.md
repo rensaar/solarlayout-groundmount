@@ -130,6 +130,7 @@ classDiagram
 | An obstacle added by hand gets a new ID when its draft is confirmed, and keeps it in each later revision until it is removed or dropped.                                                      | Follows from Q24 and Q88                                                                          |
 | Positions are in WGS 84. Area and perimeter are measured on the ground.                                                                                                                       | Domain expert (Q11)                                                                               |
 | The domain measures every figure the screens show: a plot's area and perimeter, a line's length, an obstacle's area or length. The screens measure nothing.                                   | Domain expert (Q64), [ADR 041](../../adr/041-site-geometry-in-wgs84-measured-on-a-local-plane.md) |
+| The area of a plot depends on its boundary only. An obstacle or a setback changes the buildable area, never the area.                                                                         | Domain expert (Q125)                                                                              |
 | The centroid drives pitch and tilt, and gives the time zone.                                                                                                                                  | Domain expert (B14, Q13)                                                                          |
 | No rule depends on the source. It is information only. Accuracy and survey date are optional, and are given when an import starts from a file.                                                | Domain expert (Q7, Q42)                                                                           |
 | A revision made without a file has the source "edited from revision N".                                                                                                                       | Domain expert (Q36)                                                                               |
@@ -150,7 +151,7 @@ classDiagram
 
 ## Site import
 
-Status: Agreed, 30 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -272,6 +273,7 @@ classDiagram
       folder in the file
       area in m²
       1 area, or the lines, areas or points it is joined from, by place [1..*]
+      the named obstacles inside it, by place [0..*]
     }
     class SiteSuggestions {
       <<domain service>>
@@ -390,7 +392,7 @@ classDiagram
 | The answer to a mark says how many shapes were passed over, by cause: a point for a plot, joined points for an obstacle, or a shape that can only be left out.                                                                                                                                                                                                                                                                     | DDD review (issue 78)                                                                |
 | The site boundary is a plot. The import suggests which outlines to mark as plots. In a first import, and for different land, it never marks 1 itself.                                                                                                                                                                                                                                                                              | Domain expert (Q68); Assumption (A111)                                               |
 | Every clean area that is not inside another outline is suggested, whether or not it holds anything. A closed line is suggested when it holds other areas or lines. The largest comes first, with its name, folder and area. The user accepts the ones they want.                                                                                                                                                                   | Domain expert (Q69, Q76)                                                             |
-| Land that touches, overlaps or lies within 1 m is suggested as 1 outer boundary. Land further apart stays separate. The separate pieces can still be marked by hand. An area whose name stands for an obstacle, at the start or at the end, is never a part of it. An exception is one with the word at the end that is larger than each other piece of land.                                                                      | Domain expert (Q72, Q73, Q43); Domain expert (Q124); Assumption (A158, A159)         |
+| Land that touches, overlaps or lies within 1 m is suggested as 1 outer boundary. Land further apart stays separate. The separate pieces can still be marked by hand. An area whose name stands for an obstacle, at the start or at the end, is never a part of it. An exception is one with the word at the end that is larger than each other piece of land. One that has this land all around it leaves no hole in it.           | Domain expert (Q72, Q73, Q43); Domain expert (Q124); Assumption (A158, A159, A160)   |
 | A closed line is part of that land only when it holds other areas or lines. A drawn area always is.                                                                                                                                                                                                                                                                                                                                | Assumption (A50)                                                                     |
 | Land that the outer boundary encloses and no outline covers is filled when it is up to 1 m wide on average. Wider land stays a hole.                                                                                                                                                                                                                                                                                               | Assumption (A51)                                                                     |
 | An outline may be an area, or joined from the lines of 1 folder. Lines are joined where their ends meet, a line drawn twice counts once, and a gap within the gap limit is closed.                                                                                                                                                                                                                                                 | Domain expert (Q69); Assumption (A44, A45)                                           |

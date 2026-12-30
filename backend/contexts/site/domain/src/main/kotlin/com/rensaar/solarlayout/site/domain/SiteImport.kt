@@ -191,7 +191,7 @@ data class SiteImport(
         at: Instant,
     ): SiteImport =
         change(at, UserAction.RESOLVE) {
-            withBoundary(place, current, { it.resolved(resolution) }) { found ->
+            withBoundary(place, current, starting.suggestions, { it.resolved(resolution) }) { found ->
                 if (differentLand == false) starting.takenIn(this, place, found) else this
             }
         }
@@ -204,10 +204,11 @@ data class SiteImport(
         place: Int,
         defect: DefectKind,
         current: SiteRevision?,
+        starting: StartingFacts,
         at: Instant,
     ): SiteImport =
         change(at, UserAction.UNDO_REPAIR) {
-            withBoundary(place, current, { it.undone(defect) })
+            withBoundary(place, current, starting.suggestions, { it.undone(defect) })
         }
 
     /**
@@ -399,7 +400,7 @@ class NewImports(
             } else {
                 null
             }
-        val found = OutlineSuggestions.findIn(shapes)
+        val found = suggestions.outlinesIn(shapes)
         val draft =
             emptyDraft(project, current, uploaded.source, at).copy(
                 shapes = shapes + listOfNotNull(joined),

@@ -169,6 +169,24 @@ class SitePersistenceTest {
     }
 
     @Test
+    fun `a draft keeps the obstacles that its land encloses, and 1 from before has none`() {
+        val tenant = TenantId.next(ids)
+        val parcels = (0..8).map { Drawn.rectangle(it % 3 * 100, it / 3 * 100, 100, 100) }
+        val shapes = parcels.mapIndexed { i, area -> UploadedShape(if (i == 4) "Pond" else "P$i", emptyList(), area) }
+        val draft = draft(tenant, ProjectId.next(ids), shapes)
+        inTenant(tenant) { imports.add(draft, key, user) }
+
+        fun enclosed() = read(tenant) { imports.find(draft.id) }?.suggestedOutlines?.first()?.enclosed
+
+        enclosed() shouldBe listOf(5)
+        JdbcTemplate(dataSource).update(
+            "UPDATE site_import SET suggested_outlines = suggested_outlines #- '{0,enclosed}' WHERE id = ?",
+            draft.id.uuid,
+        ) shouldBe 1
+        enclosed() shouldBe emptyList()
+    }
+
+    @Test
     fun `a change to a draft is stored, and a change from an old version is refused`() {
         val tenant = TenantId.next(ids)
         val draft = reviewedDraft(tenant)
@@ -177,7 +195,7 @@ class SitePersistenceTest {
         val changed =
             draft
                 .joinPoints(Selection.Places(6, 7, 8), Drawn.names, null, now())
-                .undoRepair(GAP, DefectKind.GAP, null, now())
+                .undoRepair(GAP, DefectKind.GAP, null, Drawn.starting, now())
                 .describe(LINE, "Renamed", ObstacleDescription(ObstacleKind.ROAD, width = Length(7.0)), now())
         val stored = inTenant(tenant) { imports.replace(changed, user) }
 
@@ -200,7 +218,7 @@ class SitePersistenceTest {
         val tree = ObstacleDescription(ObstacleKind.TREE, height = Length(25.0), canopyWidth = Length(6.0))
         val reviewed =
             draft
-                .undoRepair(OPEN, DefectKind.GAP, site.revision, now())
+                .undoRepair(OPEN, DefectKind.GAP, site.revision, Drawn.starting, now())
                 .acceptOutlines(setOf(1), ObstacleWords(ObstacleWordList.words), Drawn.names, site.revision, now())
                 .mark(Selection.Places(OPEN, TOWER), Mark.OBSTACLE, Drawn.names, now())
                 .resolve(OPEN, Resolution.CloseWithStraightLine, site.revision, Drawn.starting, now())

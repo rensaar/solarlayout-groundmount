@@ -12,31 +12,63 @@ internal object OutlineSuggestions {
      * The outer boundary of each piece of land that the clean outlines among
      * the [shapes] draw, the largest first, whatever it holds (Q76). Outlines
      * that touch, overlap or lie within 1 m of each other are 1 piece of land
-     * (Q72). Only the order of points comes from names. No 2 of them share land.
+     * (Q72). The order of points comes from names, and so does what is no part
+     * of that land: an area that the [words] name as an obstacle (Q124). Only
+     * such an area may share land with another outline.
      */
-    fun findIn(shapes: List<DraftShape>): List<FoundOutline> {
+    fun findIn(
+        shapes: List<DraftShape>,
+        words: ObstacleWords,
+    ): List<FoundOutline> {
         val drawn = shapes.filter { it.joinedFrom.isEmpty() }
         val others = ShapesByPlace(drawn.filter { it.uploaded !is PointShape })
         // A closed line that holds nothing may be an arrow or the frame of a note, so it is no land (Q69, A50).
-        val land = outlinesDrawnBy(drawn).filter { it.isArea || it.holdsAnyOf(others) }
-        return piecesOfLand(land)
-            .map { it.singleOrNull()?.let(::alone) ?: joined(it) }
+        val outlines = outlinesDrawnBy(drawn).filter { it.isArea || it.holdsAnyOf(others) }
+        val (land, obstacles) = LandAndObstacles.of(outlines, words)
+        val lying = ObstaclesOnLand(land, obstacles)
+        return (landFrom(land, lying.enclosed) + lying.besideLand.map(::alone))
             .sortedWith(
                 compareByDescending<FoundOutline> { it.outline.area.squareMetres }.thenBy { it.outline.places.first() },
             )
     }
 
+    /**
+     * The outer boundary of each piece of [land]. An obstacle that the land
+     * [enclosed] makes no hole in it, and is no part that it is joined from
+     * (Q125).
+     */
+    fun landFrom(
+        land: List<Outline>,
+        enclosed: Set<Outline> = emptySet(),
+    ): List<FoundOutline> =
+        piecesOfLand(land + enclosed)
+            .map { piece -> piece.partition { it in enclosed } }
+            .mapNotNull { (within, parts) ->
+                when (parts.size) {
+                    // It lies in a hole, and touches nothing around it.
+                    0 -> null
+
+                    1 -> alone(parts.single())
+
+                    else -> joined(parts, within)
+                }
+            }
+
     private fun alone(outline: Outline) =
         FoundOutline(SuggestedOutline(outline.name, outline.folder, outline.places, outline.area), outline.drawn)
 
-    private fun joined(outlines: List<Outline>): FoundOutline {
-        val boundary = outerBoundaryOf(outlines.map { it.shape })
+    private fun joined(
+        outlines: List<Outline>,
+        enclosed: List<Outline>,
+    ): FoundOutline {
+        val boundary = outerBoundaryOf((outlines + enclosed).map { it.shape })
         val outline =
             SuggestedOutline(
                 name = null,
                 folder = outlines.map { it.folder }.reduce(::sharedFolder),
                 places = outlines.flatMap { it.places }.sorted(),
                 area = Land(listOf(boundary)).area,
+                enclosed = enclosed.flatMap { it.places }.sorted(),
             )
         return FoundOutline(outline, boundary)
     }

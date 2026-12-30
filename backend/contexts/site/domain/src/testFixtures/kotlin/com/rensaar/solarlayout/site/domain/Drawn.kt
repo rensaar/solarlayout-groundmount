@@ -145,6 +145,13 @@ fun SiteImport.resolve(
     at: Instant,
 ) = resolve(place, resolution, current, Drawn.starting, at)
 
+fun SiteImport.undoRepair(
+    place: Int,
+    defect: DefectKind,
+    current: SiteRevision?,
+    at: Instant,
+) = undoRepair(place, defect, current, Drawn.starting, at)
+
 /** Describes a shape by the default setbacks, with this [setback] when it is given. */
 fun SiteImport.describe(
     place: Int,
