@@ -386,12 +386,11 @@ class JpaSiteImportRepository(
         try {
             entities.lock(row, LockModeType.PESSIMISTIC_WRITE)
         } catch (e: OptimisticLockException) {
-            throw StaleVersion("${row.id} changed at the same moment", e)
+            throw StaleVersion("${SiteImportId(row.id)} changed at the same moment", e)
         }
     }
 
     /** Stores each change under its number, and removes the rows that are left over. */
-
     private fun SiteImportEntity.storeChanges(import: SiteImport) {
         val made = import.changes
         changes.removeIf { it.number > made.size }
