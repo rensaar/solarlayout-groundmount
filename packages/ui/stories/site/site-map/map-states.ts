@@ -24,6 +24,7 @@ type State = Pick<
   "shapes" | "view" | "buildable" | "layers" | "outlines"
 > & {
   selectedIds?: string[];
+  pointIds?: string[];
 };
 
 const corners = EDGE.map(([x, y], i) =>
@@ -203,7 +204,8 @@ export const STATES = {
   },
   selected: {
     shapes: [plot(), ...corners],
-    selectedIds: ["plot", ...corners.map((point) => point.id)],
+    selectedIds: ["plot"],
+    pointIds: corners.map((point) => point.id),
   },
   openDefect: {
     shapes: [

@@ -13,14 +13,7 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Folder,
-  FolderOpen,
-  Search,
-} from "lucide-react";
+import { Check, ChevronDown, Folder, FolderOpen, Search } from "lucide-react";
 import { component } from "@rensaar/tokens";
 import {
   Button,
@@ -51,8 +44,14 @@ export interface ShapeListProps
   words: ShapeListWords;
   /** Every shape, in the file's order. Keep the same array while it is the same. */
   shapes: readonly SiteShape[];
+  /** Made of shapes in the file, such as an outline joined from lines. They come first. */
+  made?: readonly SiteShape[];
+  /** The ones that are ticked. */
   selectedIds: readonly string[];
   onSelectedIdsChange: (ids: string[]) => void;
+  /** The one that the person looks at, here or on the map. Its row comes into view. */
+  lookedAtId?: string;
+  onLook: (id: string) => void;
   /** What stands above the search, such as the step's heading. */
   summary?: ReactNode;
   /** The list's heading, such as "Shapes". */
@@ -63,14 +62,15 @@ export interface ShapeListProps
 export interface ShapeChoosing {
   /** A row's note: "31.2 ha". */
   noteOf?: (shape: SiteShape) => string | undefined;
-  /** What a shape is already, such as "Water body". It has a check, and cannot be ticked. */
+  /** What a shape is already, such as "Water body". It has a check in place of its tick. */
   settledAs?: (shape: SiteShape) => string | undefined;
+  /** Whether a shape can be ticked. One that cannot has no box. Without this, each can. */
+  canTick?: (shape: SiteShape) => boolean;
   /** What a settled shape still lacks: "No type". */
   missing?: (shape: SiteShape) => string | undefined;
-  /** Opens a settled shape. Undefined for 1 that does not open. */
-  onOpen?: (shape: SiteShape) => (() => void) | undefined;
 }
 
+const NONE: readonly SiteShape[] = [];
 const ROW = Number.parseFloat(component["menu-item-height"]);
 /** Rows drawn beyond each end of what is in view. */
 const SPARE = 8;
@@ -82,21 +82,25 @@ const isBox = (event: MouseEvent) =>
   event.target.closest("[data-part=check]") !== null;
 
 /**
- * Every shape of a draft, in the file's folders, to choose several from: a
- * click ticks a row or a whole folder, and the folders start closed. It is the
+ * Every shape of a draft, in the file's folders, to choose several from. A row
+ * has 2 parts: its tick chooses the shape or the whole folder, and its name
+ * looks at the shape, or opens the folder. The folders start closed. It is the
  * way in by keyboard and screen reader. Only the rows in view exist, so
  * thousands cost what a few dozen do. One tab stop: arrow keys move, open and
- * close; Space and Enter tick.
+ * close; Space ticks, and Enter does what a click on the name does.
  */
 export function ShapeList({
   words,
   shapes,
+  made = NONE,
   selectedIds,
   onSelectedIdsChange,
+  lookedAtId,
+  onLook,
   noteOf,
   settledAs,
+  canTick,
   missing,
-  onOpen,
   summary,
   title,
   className,
@@ -118,15 +122,24 @@ export function ShapeList({
   const q = query.trim().toLowerCase();
   // A search opens every folder it finds something in.
   const searching = q !== "";
-  const shown = useMemo(
+  const [shownMade, shownInFile] = useMemo(
     () =>
       q === ""
-        ? shapes
-        : shapes.filter((shape) => shape.name.toLowerCase().includes(q)),
-    [shapes, q],
+        ? [made, shapes]
+        : [made, shapes].map((all) =>
+            all.filter((shape) => shape.name.toLowerCase().includes(q)),
+          ),
+    [made, shapes, q],
+  ) as [readonly SiteShape[], readonly SiteShape[]];
+  const shown = useMemo(
+    () => [...shownMade, ...shownInFile],
+    [shownMade, shownInFile],
   );
   const totals = useMemo(() => countByFolder(shapes), [shapes]);
-  const top = useMemo(() => treeOf(shown), [shown]);
+  const top = useMemo(
+    () => treeOf(shownInFile, shownMade),
+    [shownInFile, shownMade],
+  );
   const rows = useMemo(
     () => rowsOf(top, (key) => searching || !closed.has(key)),
     [top, closed, searching],
@@ -182,7 +195,7 @@ export function ShapeList({
     // The tree comes and goes with what it finds.
   }, [nothing]);
 
-  const stopKey = [visited, ...selectedIds.slice(0, 1)].find(
+  const stopKey = [visited, lookedAtId].find(
     (key) => key !== undefined && places.has(key),
   );
   const stopAt = (stopKey === undefined ? 0 : places.get(stopKey)) ?? 0;
@@ -231,15 +244,11 @@ export function ShapeList({
     if (wanted.current) focusStop();
   }, [visited]);
 
-  // What is selected on the map comes into view here, its folders opened.
-  const latest = selectedIds.at(-1);
-  const [revealed, setRevealed] = useState(latest);
-  /** The last one selected here, where it is in view already. */
-  const [mine, setMine] = useState<string>();
-  if (revealed !== latest) {
-    setRevealed(latest);
-    const shape =
-      latest === mine ? undefined : shapes.find((s) => s.id === latest);
+  // What is looked at on the map comes into view here, its folders opened.
+  const [revealed, setRevealed] = useState<string>();
+  if (revealed !== lookedAtId) {
+    setRevealed(lookedAtId);
+    const shape = shapes.find((s) => s.id === lookedAtId);
     const shut = shape ? foldersOf(shape).filter((key) => closed.has(key)) : [];
     if (shut.length > 0)
       setClosed(new Set([...closed].filter((key) => !shut.includes(key))));
@@ -247,32 +256,32 @@ export function ShapeList({
   const revealLatest = useRef<() => void>(undefined);
   useEffect(() => {
     revealLatest.current = () => {
-      if (latest === undefined || latest === mine) return;
-      const at = places.get(latest);
+      if (lookedAtId === undefined) return;
+      const at = places.get(lookedAtId);
       if (at !== undefined) reveal(at);
     };
   });
   useEffect(() => {
     if (sized) revealLatest.current?.();
-  }, [latest, sized]);
+  }, [lookedAtId, sized]);
 
   // --- Selecting -----------------------------------------------------------
 
   const fixed = useMemo(
     () =>
       new Set(
-        settledAs ? shapes.filter((s) => settledAs(s)).map((s) => s.id) : [],
+        shapes
+          .filter((s) => settledAs?.(s) !== undefined || canTick?.(s) === false)
+          .map((s) => s.id),
       ),
-    [shapes, settledAs],
+    [shapes, settledAs, canTick],
   );
   const free = (id: string) => !fixed.has(id);
   /** How many of a folder's shapes can be ticked: it is full without the settled ones. */
   const room = (ids: readonly string[]) =>
     fixed.size === 0 ? ids.length : ids.filter(free).length;
   const select = (chosenIds: Iterable<string>) => {
-    const ids = [...chosenIds].filter(free);
-    setMine(ids.at(-1));
-    onSelectedIdsChange(ids);
+    onSelectedIdsChange([...chosenIds].filter(free));
   };
   /** Ticks one row, or a folder's every shape that the list shows. */
   const tick = (row: ListRow) => {
@@ -288,7 +297,7 @@ export function ShapeList({
   };
   /** Adds every shape between the last one used and this one. */
   const extend = (row: ListRow) => {
-    const start = places.get(anchor.current ?? latest ?? row.key);
+    const start = places.get(anchor.current ?? row.key);
     const end = places.get(row.key);
     if (start === undefined || end === undefined) return;
     const next = new Set(selected);
@@ -306,13 +315,8 @@ export function ShapeList({
     setClosed(next);
   };
   const open = (row: ListRow) => {
-    if (row.kind === "folder") {
-      toggle(row.key);
-      return;
-    }
-    const openIt = settledAs?.(row.shape) && onOpen?.(row.shape);
-    if (openIt) openIt();
-    else tick(row);
+    if (row.kind === "folder") toggle(row.key);
+    else onLook(row.shape.id);
   };
 
   function handleClick(event: MouseEvent<HTMLElement>, row: ListRow) {
@@ -493,7 +497,7 @@ export function ShapeList({
                     }
                     className={cn(
                       "absolute inset-x-0 isolate flex h-touch cursor-default items-center gap-2 rounded-xs pr-1 pl-depth select-none focus-visible:focus-inside pointer-coarse:gap-3 pointer-coarse:pr-0",
-                      row.kind === "shape" && selected.has(row.shape.id)
+                      row.kind === "shape" && row.shape.id === lookedAtId
                         ? "bg-brand-subtle text-strong"
                         : "hover:bg-state-hover",
                     )}
@@ -521,9 +525,7 @@ export function ShapeList({
           .filter(Boolean)
           .join(", "),
         "aria-selected": selected.has(row.shape.id),
-        "aria-disabled":
-          (settledAs?.(row.shape) !== undefined && !onOpen?.(row.shape)) ||
-          undefined,
+        "aria-current": row.shape.id === lookedAtId || undefined,
       };
     const on = picked.get(row.key) ?? 0;
     const most = room(row.ids);
@@ -587,7 +589,10 @@ export function ShapeList({
     return (
       <>
         <span className="size-icon-md shrink-0" />
-        {is === undefined ? (
+        {is === undefined && !free(shape.id) ? (
+          // Its name stays in line with the others.
+          <span className="size-icon-md shrink-0" />
+        ) : is === undefined ? (
           <RowCheckbox
             label={fill(list.select, { name: shape.name })}
             checked={selected.has(shape.id)}
@@ -613,9 +618,6 @@ export function ShapeList({
         {is === undefined || lacks ? null : (
           <span className="shrink-0 pr-1 text-xs text-muted">{is}</span>
         )}
-        {is !== undefined && onOpen?.(shape) ? (
-          <Icon icon={ChevronRight} className="shrink-0 text-muted" />
-        ) : null}
       </>
     );
   }

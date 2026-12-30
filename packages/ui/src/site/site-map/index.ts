@@ -5,6 +5,7 @@ export { type MapFold, MapFoldContext } from "./map-fold";
 export { MapSwatch, type MapSwatchOf, type MapSwatchProps } from "./MapSwatch";
 export {
   SiteMap,
+  type SiteMapChoosing,
   type SiteMapDrawing,
   type SiteMapHandle,
   type SiteMapProps,

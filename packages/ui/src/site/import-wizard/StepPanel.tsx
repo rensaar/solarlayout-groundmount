@@ -30,6 +30,8 @@ export interface StepPanelProps extends Omit<
   reasons?: readonly StepAction[];
   /** A change is on its way. */
   pending?: boolean;
+  /** The `ShapeCard` of what is looked at, above the buttons. What is over it gets shorter. */
+  card?: ReactNode;
   /** What fills the panel and scrolls itself, such as a long list. It gets the heading, to scroll along. */
   fill?: (heading: ReactNode) => ReactNode;
 }
@@ -45,6 +47,7 @@ export function StepPanel({
   primary,
   reasons = [],
   pending = false,
+  card,
   fill,
   className,
   ...props
@@ -108,6 +111,9 @@ export function StepPanel({
           {way}
         </div>
       )}
+      {card ? (
+        <div className="max-h-1/2 shrink-0 overflow-y-auto">{card}</div>
+      ) : null}
       {primary || back ? (
         <div className="grid shrink-0 gap-2 border-t border-default p-3">
           {reasons.map((reason) => (

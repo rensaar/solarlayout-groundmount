@@ -136,6 +136,8 @@ export interface ChangesStepProps {
   /** Chooses the land by hand. Absent where a step does it. */
   onLand?: () => void;
   onObstacles?: () => void;
+  /** The `ShapeCard` of the shape that the map shows. */
+  card?: ReactNode;
 }
 
 const NOTICES: Record<ChangeNotice, { icon: LucideIcon; ink: string }> = {
@@ -225,7 +227,11 @@ export function ChangesStep(props: ChangesStepProps) {
   );
 
   return (
-    <StepPanel ref={panel} title={isFirst ? check.title : changes.title}>
+    <StepPanel
+      ref={panel}
+      title={isFirst ? check.title : changes.title}
+      card={props.card}
+    >
       {phone && props.reason ? (
         <p role="status" className="flex gap-2">
           <Icon icon={TriangleAlert} className="mt-0.5 shrink-0 text-warning" />

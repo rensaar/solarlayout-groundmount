@@ -380,7 +380,6 @@ export const OnItsSide = meta.story({
             onSelectedIdsChange={(ids) => {
               setSelectedId(ids[0]);
             }}
-            tools={false}
             className="h-full"
             // Stands for a press on the obstacle.
             toasts={

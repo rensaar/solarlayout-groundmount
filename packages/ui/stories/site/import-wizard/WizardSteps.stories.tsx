@@ -104,12 +104,17 @@ export const DifferentLand = meta.story({
       <BoundaryStep
         words={words}
         outlines={[
-          { number: 1, name: "Polygon 0001", area: "120.4 ha" },
-          { number: 2, name: "Polygon 0002", area: "96.3 ha" },
-          { number: 3, area: "66.4 ha" },
+          { id: "1", name: "Polygon 0001", area: "120.4 ha" },
+          { id: "2", name: "Polygon 0002", area: "96.3 ha" },
+          {
+            id: "3",
+            name: fill(words.outlines.unnamed, { number: "3" }),
+            area: "66.4 ha",
+          },
         ]}
-        chosen={[1, 2]}
-        onChosenChange={fn()}
+        chosen={["1", "2"]}
+        onTick={fn()}
+        onLook={fn()}
         revision={3}
         rechecks
         onManually={fn()}
@@ -126,11 +131,12 @@ export const TooMuchLand = meta.story({
       <BoundaryStep
         words={words}
         outlines={[
-          { number: 1, name: "District outline", area: "12,450.3 ha" },
-          { number: 2, name: "North field", area: "96.3 ha" },
+          { id: "1", name: "District outline", area: "12,450.3 ha" },
+          { id: "2", name: "North field", area: "96.3 ha" },
         ]}
-        chosen={[1, 2]}
-        onChosenChange={fn()}
+        chosen={["1", "2"]}
+        onTick={fn()}
+        onLook={fn()}
         warning={{
           title: words.review.tooMuchLand.title,
           body: fill(words.review.tooMuchLand.body, {
@@ -160,7 +166,7 @@ export const JoiningPoints = meta.story({
 });
 
 const clear = fn();
-const open = fn();
+const look = fn();
 /** The obstacles a new file has already, by type. Clearing a type clears each of its obstacles. */
 export const ObstaclesAgain = meta.story({
   render: () => (
@@ -192,7 +198,7 @@ export const ObstaclesAgain = meta.story({
         ]}
         cleared={["road"]}
         onClearedChange={clear}
-        onOpen={open}
+        onLook={look}
         onMore={fn()}
       />
     </Panel>
@@ -207,12 +213,10 @@ export const ObstaclesAgain = meta.story({
     await userEvent.click(
       c.getByRole("button", { name: fill(words.list.expand, { name: lines }) }),
     );
-    await userEvent.click(
-      c.getByRole("button", {
-        name: fill(obstacles.groups.open, { name: "TL-2" }),
-      }),
-    );
-    await expect(open).toHaveBeenLastCalledWith("tl-2");
+    await userEvent.click(c.getByRole("button", { name: new RegExp("^TL-2") }));
+    // A click on the name looks, and changes no tick.
+    await expect(look).toHaveBeenLastCalledWith("tl-2");
+    await expect(clear).toHaveBeenCalledOnce();
   },
 });
 
@@ -225,7 +229,7 @@ const tree = (id: string, name: string): SiteShape => ({
   canopyWidth: 5,
   geometry: { type: "Point", coordinates: [75, 25] },
 });
-const openByHand = fn();
+const lookAtHand = fn();
 
 function KeptByHand() {
   const [shapes, setShapes] = useState([
@@ -260,7 +264,7 @@ function KeptByHand() {
         ]}
         cleared={[]}
         onClearedChange={fn()}
-        onOpen={openByHand}
+        onLook={lookAtHand}
         onMore={fn()}
       />
     </Panel>
@@ -278,7 +282,7 @@ export const ObstaclesAddedByHand = meta.story({
     const remove = (name: string) =>
       c.getByRole("button", { name: fill(words.edit.removeOne, { name }) });
     await userEvent.click(c.getByRole("button", { name: /^Tree 1/ }));
-    await expect(openByHand).toHaveBeenLastCalledWith("9");
+    await expect(lookAtHand).toHaveBeenLastCalledWith("9");
     await userEvent.click(remove("Tree 1"));
     await expect(remove("Tree 2")).toHaveFocus();
     await userEvent.click(remove("Tree 2"));
@@ -291,7 +295,7 @@ export const ObstaclesAddedByHand = meta.story({
   },
 });
 
-/** Obstacles that the names in a file suggest. They cannot be opened until they are accepted. */
+/** Obstacles that the names in a file suggest. */
 export const SuggestedObstacles = meta.story({
   tags: ["!test"],
   render: () => (
@@ -321,6 +325,7 @@ export const SuggestedObstacles = meta.story({
         ]}
         cleared={[]}
         onClearedChange={fn()}
+        onLook={fn()}
         onMore={fn()}
       />
     </Panel>

@@ -642,7 +642,8 @@
         "nothing-to-redo": "No undone change is left to bring back. The page now shows the draft as it is.",
         "shape-from-a-file": "This shape comes from the file, so it cannot be removed here. Mark it as left out instead.",
         "plots-do-not-overlap": "These 2 plots no longer overlap. The page now shows the draft as it is.",
-        "cannot-keep-shared-land": "This plot cannot keep the land, because the other one would be cut into pieces. Choose another answer."
+        "cannot-keep-shared-land": "This plot cannot keep the land, because the other one would be cut into pieces. Choose another answer.",
+        "inside-outline": "A plot and a shape inside it cannot both be your land. Take one of them out, then accept again."
       },
       "notFound": "Import not found",
       "notFoundDetail": "The address may be mistyped, or the import may belong to another project.",
@@ -1008,8 +1009,8 @@
       "inViewFar": "{inView} · zoom in to see labels",
       "tools": {
         "label": "Map tools",
-        "pan": "Pan",
-        "select": "Select area"
+        "look": "Look and move",
+        "choose": "Choose on the map"
       },
       "layers": {
         "title": "Map layers",
@@ -1244,7 +1245,15 @@
       }
     },
     "outlines": {
-      "unnamed": "Outline {number}"
+      "unnamed": "Outline {number}",
+      "joined": {
+        "one": "{name}, joined from # shape",
+        "many": "{name}, joined from # shapes"
+      },
+      "joinedLines": {
+        "one": "{name}, joined from # line",
+        "many": "{name}, joined from # lines"
+      }
     },
     "wizard": {
       "steps": {
@@ -1288,6 +1297,16 @@
         "none": {
           "title": "No boundary found",
           "body": "This file has no closed outline that may be the site boundary. Choose the shapes that make up your land."
+        },
+        "inside": {
+          "inner": {
+            "one": "{name} is inside {outline}, so it is no longer chosen.",
+            "many": "# shapes inside {outline} are no longer chosen."
+          },
+          "outer": {
+            "one": "{name} holds a shape that you chose, so it is no longer chosen.",
+            "many": "# outlines hold shapes that you chose, so they are no longer chosen."
+          }
         }
       },
       "choose": {
@@ -1317,6 +1336,19 @@
             "one": "Join # point into a plot",
             "many": "Join # points into a plot"
           }
+        },
+        "onMap": {
+          "message": "Click shapes to choose them, or drag a box around many.",
+          "shapes": {
+            "one": "# shape chosen.",
+            "many": "# shapes chosen."
+          },
+          "points": {
+            "one": "# point chosen.",
+            "many": "# points chosen."
+          },
+          "none": "The box holds no whole shape that you can choose.",
+          "done": "Done"
         }
       },
       "obstacles": {
@@ -1421,7 +1453,6 @@
         "groups": {
           "label": "Obstacles",
           "more": "Mark more shapes as obstacles",
-          "open": "Open {name}",
           "rest": {
             "one": "Show # more",
             "many": "Show # more"
@@ -1541,7 +1572,8 @@
           "title": "The site has changed",
           "body": "A new revision was made after this import began, so it cannot be saved. Discard it, then import the file again.",
           "action": "Discard this import"
-        }
+        },
+        "back": "Back to the check"
       },
       "discard": {
         "title": "Discard this import?",
@@ -1691,6 +1723,57 @@
           }
         }
       }
+    },
+    "card": {
+      "close": "Close",
+      "also": "Also here:",
+      "more": {
+        "one": "and # more",
+        "many": "and # more"
+      },
+      "kind": {
+        "area": "Area",
+        "line": "Line",
+        "point": "Point"
+      },
+      "problem": {
+        "crossing": "Its boundary crosses itself.",
+        "gap": "Its boundary has a gap.",
+        "other": "Its boundary has a problem."
+      },
+      "hint": {
+        "tree": "Its name mentions a tree.",
+        "building": "Its name mentions a building.",
+        "water-body": "Its name mentions a water body.",
+        "stream": "Its name mentions a stream.",
+        "canal": "Its name mentions a canal.",
+        "road": "Its name mentions a road.",
+        "transmission-line": "Its name mentions a transmission line.",
+        "other": "Its name mentions an obstacle."
+      },
+      "land": {
+        "chosen": "Chosen as your land",
+        "not": "Not chosen",
+        "gone": "No longer a plot",
+        "obstacle": "Not a plot",
+        "other": "Not a suggested plot. Choose manually to use it.",
+        "cannot": "This shape cannot be a plot.",
+        "take": "Choose as land"
+      },
+      "obstacle": {
+        "chosen": "Chosen as an obstacle",
+        "gone": "No longer an obstacle",
+        "setback": "Obstacle, setback {value}",
+        "marked": "Marked as an obstacle",
+        "plot": "Part of your land",
+        "unused": "Not used on the site",
+        "picked": "Chosen, not marked yet",
+        "out": "Leave out",
+        "back": "Put back",
+        "details": "Change its details",
+        "take": "Choose"
+      },
+      "takeOut": "Take out"
     }
   },
   "leave": {

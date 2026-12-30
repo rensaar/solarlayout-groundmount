@@ -83,14 +83,12 @@ import {
   type SiteMapPreview,
   taggedOf,
 } from "./map-overlay";
-import { addImages, selectionFit, shapeUnder } from "./map-shapes";
+import { addImages, selectionFit, shapesUnder } from "./map-shapes";
 import { OVERLAY, SHAPES, siteStyle } from "./map-style";
 import { GLYPH_STROKE } from "./MapSwatch";
 import { LayersMenu, legendOf, type SiteMapLayers } from "./SiteMapChrome";
 import type { ObstacleType, SiteShape } from "./types";
 import type { SiteMapWords } from "./words";
-
-type SiteMapTool = "pan" | "select";
 
 /** A rectangle drawn on the map, by its edges in degrees. West lies east of east across the 180th meridian. */
 export interface SweptArea {
@@ -108,6 +106,8 @@ export interface SiteMapHandle {
   fit: () => void;
   /** Fly to these shapes. */
   zoomTo: (ids: readonly string[]) => void;
+  /** Fly to this shape, but only when it is out of view or too small to see. */
+  show: (id: string) => void;
   focus: () => void;
 }
 
@@ -125,6 +125,20 @@ export interface SiteMapMovable {
   onMove: (to: MapPosition) => void;
 }
 
+/** Choosing shapes on the map with a tool of its own, beside the one that looks and moves. */
+export interface SiteMapChoosing {
+  /** The tool that chooses is on. A page starts with it off. */
+  isOn: boolean;
+  onChange: (isOn: boolean) => void;
+  /** A click chose this shape, or takes it out again. */
+  onChoose: (id: string) => void;
+  /**
+   * An area was drawn. Which shapes it holds is a rule, so the page asks for
+   * them. Shift and a drag draw one with either tool.
+   */
+  onSweep: (area: SweptArea, how: "add" | "remove") => void;
+}
+
 export interface SiteMapProps extends Omit<
   ComponentPropsWithRef<"div">,
   "children"
@@ -132,23 +146,23 @@ export interface SiteMapProps extends Omit<
   /** Every shape of the site or the draft. Keep the same array while it is the same. */
   shapes: readonly SiteShape[];
   selectedIds: readonly string[];
-  onSelectedIdsChange: (ids: string[]) => void;
   /**
-   * An area was drawn with Select area. Which shapes it selects is a rule, so
-   * the page asks for them and passes them back as `selectedIds`. Give it
-   * wherever the tools are on.
+   * A click selected a shape, or none. `also` has the other shapes under it,
+   * the likeliest first. Without this a click only says the shape's name.
    */
-  onSweep?: (area: SweptArea, how: "only" | "add" | "remove") => void;
+  onSelectedIdsChange?: (ids: string[], also: readonly string[]) => void;
   /** Whether the legend's list shows, when the app keeps the choice. */
   legendOpen?: boolean;
   onLegendOpenChange?: (open: boolean) => void;
-  /** Pan and Select area. Off where people only look. Default true. */
-  tools?: boolean;
+  /** The tools to look and to choose with. Absent where people only look. */
+  choosing?: SiteMapChoosing;
+  /** The points that are chosen so far, in their order. Each has its number. */
+  pointIds?: readonly string[];
   /**
-   * Choosing several shapes as the answer to something: each click adds a
-   * shape or takes it away, and a drawn area adds to the selection.
+   * The page asks what the shapes are: the pointer says each one's name, and a
+   * finger finds a thin line near it.
    */
-  toggles?: boolean;
+  looks?: boolean;
   /** What the shapes are for, or what changed. Default "use". */
   view?: SiteMapView;
   /** What is drawn, when the page keeps it for the project. */
@@ -192,10 +206,10 @@ const toolsOf = (words: SiteMapWords["map"]["tools"]): CanvasToolGroup[] => [
   {
     label: words.label,
     tools: [
-      { value: "pan", label: words.pan, icon: Hand, shortcut: "H" },
+      { value: "look", label: words.look, icon: Hand, shortcut: "H" },
       {
-        value: "select",
-        label: words.select,
+        value: "choose",
+        label: words.choose,
         icon: SquareDashedMousePointer,
         shortcut: "S",
       },
@@ -210,12 +224,19 @@ const LAYERS: SiteMapLayers = {
   leftOut: true,
 };
 
+const NONE: readonly string[] = [];
 const FLIGHT = Number.parseFloat(duration["duration-slower"]);
 const POINT = Number.parseFloat(size["map-point-radius"]);
 /** A finger covers more than a mouse's tip does. */
 const REACH = { mouse: 0, pen: POINT, touch: 2 * POINT };
-/** How long a finger rests on a shape to start selecting. */
-const LONG_PRESS = 400;
+/** What a finger can hit, where people ask what each shape is. */
+const ASKED = {
+  ...REACH,
+  mouse: POINT / 2,
+  touch: Number.parseFloat(size["target-touch"]) / 2,
+};
+/** A second click this soon, in milliseconds, and this near belongs to the first. */
+const DOUBLE = { within: 500, near: 4 * POINT };
 /** The closest the map goes when it flies to something small. */
 const CLOSE = 19;
 /** From this many shapes in view, the map says how many. */
@@ -233,7 +254,6 @@ interface Press {
   touch: boolean;
   sweeping: boolean;
   moved: boolean;
-  timer?: number;
 }
 
 /** Where a drag began, and where it is now. */
@@ -271,9 +291,9 @@ function marqueeBox({ from, to }: Marquee, bearing: number) {
 
 /**
  * A site over satellite imagery: its plots, its obstacles and whatever is not
- * marked yet. People select on it, by pointing, by area or with the keyboard;
- * what to do with the selection is the page's. MapLibre draws it. Every value
- * comes from the tokens, read when it loads and when the theme changes.
+ * marked yet. A click looks at a shape and changes nothing. Where the page lets
+ * people choose shapes, a tool of its own does that. MapLibre draws it. Every
+ * value comes from the tokens, read when it loads and when the theme changes.
  */
 export function SiteMap({
   shapes,
@@ -281,9 +301,9 @@ export function SiteMap({
   onSelectedIdsChange,
   legendOpen,
   onLegendOpenChange,
-  onSweep,
-  tools: offered = true,
-  toggles = false,
+  choosing,
+  pointIds = NONE,
+  looks = false,
   view = "use",
   layers: layersProp,
   onLayersChange,
@@ -313,10 +333,8 @@ export function SiteMap({
   /** The controls are few and in the corners. */
   const small = compact || fold !== undefined;
 
-  // Where each tap adds or removes a shape, a phone needs no area box.
-  const tools = offered && !drawing && !(toggles && compact && short);
-  const [ownTool, setTool] = useState<SiteMapTool>("pan");
-  const tool = tools ? ownTool : "pan";
+  const tools = drawing ? undefined : choosing;
+  const isChoosing = tools?.isOn === true;
   const [ownLayers, setOwnLayers] = useState(LAYERS);
   const layers = layersProp ?? ownLayers;
   const setLayers = (next: SiteMapLayers) => {
@@ -338,6 +356,10 @@ export function SiteMap({
   const chosen = useMemo(
     () => shapes.filter((s) => selected.has(s.id)),
     [shapes, selected],
+  );
+  const points = useMemo(
+    () => pointIds.flatMap((id) => byId.get(id) ?? []),
+    [pointIds, byId],
   );
 
   const wantsImagery = imagery !== undefined && layers.ground === "imagery";
@@ -416,7 +438,6 @@ export function SiteMap({
   // A finger that is down as a drawing starts or stops is let go elsewhere.
   useEffect(() => {
     pointers.current.clear();
-    window.clearTimeout(press.current?.timer);
     press.current = null;
   }, [drawingNow]);
   /** Whether the first click of a double-click was the drawing's. */
@@ -447,7 +468,7 @@ export function SiteMap({
   }, [map]);
 
   const pointed = stepped ?? hovered;
-  const named = stepped === undefined ? undefined : byId.get(stepped);
+  const named = byId.get((looks ? pointed : stepped) ?? "");
   useEffect(() => {
     if (!map) return;
     setFeatures(
@@ -457,12 +478,23 @@ export function SiteMap({
         shapes: byId,
         selected: chosen,
         named,
+        points,
         preview,
         outlines,
         buildable: previewing ? buildable : undefined,
       }),
     );
-  }, [map, byId, chosen, named, preview, outlines, previewing, buildable]);
+  }, [
+    map,
+    byId,
+    chosen,
+    named,
+    points,
+    preview,
+    outlines,
+    previewing,
+    buildable,
+  ]);
 
   // Its parts are drawn in its place.
   const previewed = preview && "keep" in preview ? preview.shape : undefined;
@@ -472,7 +504,7 @@ export function SiteMap({
       picked.current = new Set();
       return;
     }
-    const next = new Set(selected);
+    const next = new Set([...selected, ...pointIds]);
     if (previewed) next.delete(previewed);
     for (const id of picked.current)
       if (!next.has(id))
@@ -481,18 +513,23 @@ export function SiteMap({
       if (!picked.current.has(id))
         map.setFeatureState({ source: SHAPES, id }, { selected: true });
     picked.current = next;
-  }, [map, selected, previewed]);
+  }, [map, selected, pointIds, previewed]);
 
   // Its tag says its name, so its label stands down.
   // The same where its parts have letters.
-  const tagged =
-    taggedOf({ selected: chosen, named, preview })?.id ?? previewed;
+  const tagged = JSON.stringify([
+    ...taggedOf({ selected: chosen, named, preview }).map(({ id }) => id),
+    ...(previewed === undefined ? [] : [previewed]),
+  ]);
   useEffect(() => {
-    if (!map || tagged === undefined) return;
-    map.setFeatureState({ source: SHAPES, id: tagged }, { tagged: true });
+    if (!map) return;
+    const ids = JSON.parse(tagged) as string[];
+    for (const id of ids)
+      map.setFeatureState({ source: SHAPES, id }, { tagged: true });
     return () => {
-      if (map.getSource(SHAPES))
-        map.removeFeatureState({ source: SHAPES, id: tagged }, "tagged");
+      if (!map.getSource(SHAPES)) return;
+      for (const id of ids)
+        map.removeFeatureState({ source: SHAPES, id }, "tagged");
     };
   }, [map, tagged]);
 
@@ -589,6 +626,27 @@ export function SiteMap({
     },
     [map, byId, view, small],
   );
+  /** Whether a shape is in view, and large enough there to see. */
+  const isSeen = (id: string) => {
+    const shape = byId.get(id);
+    const box = shape && boundsOf([shape.geometry]);
+    if (!map || !box || !own.current) return true;
+    const [a, b] = [
+      map.project([box[0], box[3]]),
+      map.project([box[2], box[1]]),
+    ];
+    const { width, height } = own.current.getBoundingClientRect();
+    const isIn =
+      Math.min(a.x, b.x) >= 0 &&
+      Math.max(a.x, b.x) <= width &&
+      Math.min(a.y, b.y) >= 0 &&
+      Math.max(a.y, b.y) <= height;
+    return (
+      isIn &&
+      (shape.geometry.type === "Point" ||
+        Math.hypot(b.x - a.x, b.y - a.y) >= ASKED.touch)
+    );
+  };
   const start = useRef<() => void>(undefined);
   useEffect(() => {
     start.current = () => {
@@ -614,19 +672,18 @@ export function SiteMap({
     if (map) start.current?.();
   }, [map]);
 
-  useImperativeHandle(
-    mapRef,
-    () => ({
-      fit: () => {
-        fly();
-      },
-      zoomTo: (ids) => {
-        fly(ids);
-      },
-      focus: () => surface.current?.focus(),
-    }),
-    [fly],
-  );
+  useImperativeHandle(mapRef, () => ({
+    fit: () => {
+      fly();
+    },
+    zoomTo: (ids) => {
+      fly(ids);
+    },
+    show: (id) => {
+      if (!isSeen(id)) fly([id]);
+    },
+    focus: () => surface.current?.focus({ preventScroll: true }),
+  }));
   const zoomBy = (by: number) => {
     map?.easeTo({ zoom: map.getZoom() + by, duration: FLIGHT });
   };
@@ -636,30 +693,42 @@ export function SiteMap({
 
   // --- Choosing ------------------------------------------------------------
 
-  const choose = (
-    id: string | undefined,
-    how: "only" | "toggle" | "add" | "remove",
-  ) => {
-    const shape = id === undefined ? undefined : byId.get(id);
-    if (!shape) {
-      if (how === "only" && selectedIds.length > 0) onSelectedIdsChange([]);
-      return;
-    }
-    const has = selected.has(shape.id);
-    const add = how === "add" || (how === "toggle" && !has);
-    if (how === "only") onSelectedIdsChange([shape.id]);
-    else if (add && !has) onSelectedIdsChange([...selectedIds, shape.id]);
-    else if (!add && has)
-      onSelectedIdsChange(selectedIds.filter((other) => other !== shape.id));
+  /** Looks at the first of the shapes under a click, or at none. */
+  const look = ([id, ...also]: readonly string[]) => {
+    // Where the page has nothing to say about it, its name still shows.
+    if (!onSelectedIdsChange) setStepped(id);
+    else if (id !== undefined) onSelectedIdsChange([id], also);
+    else if (selectedIds.length > 0) onSelectedIdsChange([], []);
   };
+  /** The last click that chose, so that a double-click counts once. */
+  const last = useRef({ at: -Infinity, x: 0, y: 0 });
+  const chooseAt = (at: { x: number; y: number }, [id]: readonly string[]) => {
+    const now = performance.now();
+    const { at: before, x, y } = last.current;
+    const isSecond =
+      now - before < DOUBLE.within &&
+      Math.hypot(at.x - x, at.y - y) < DOUBLE.near;
+    last.current = isSecond
+      ? { at: -Infinity, x: 0, y: 0 }
+      : { at: now, x: at.x, y: at.y };
+    if (!isSecond && id !== undefined) tools?.onChoose(id);
+  };
+  // A double-click zooms where it changes nothing.
+  useEffect(() => {
+    if (!map || !isChoosing) return;
+    map.doubleClickZoom.disable();
+    return () => {
+      map.doubleClickZoom.enable();
+    };
+  }, [map, isChoosing]);
 
-  const sweep = ({ from, to }: Marquee, how: "only" | "add" | "remove") => {
+  const sweep = ({ from, to }: Marquee, how: "add" | "remove") => {
     if (!map) return;
     const [a, b] = [
       map.unproject([from.x, from.y]),
       map.unproject([to.x, to.y]),
     ];
-    onSweep?.(
+    tools?.onSweep(
       {
         west: Math.min(a.lng, b.lng),
         south: Math.min(a.lat, b.lat),
@@ -674,7 +743,7 @@ export function SiteMap({
   /** Whether a drag draws an area instead of moving the map. */
   const sweeps = useRef((shift: boolean): boolean => shift);
   useEffect(() => {
-    sweeps.current = (shift) => tools && (tool === "select" || shift);
+    sweeps.current = (shift) => tools !== undefined && (isChoosing || shift);
   });
   useEffect(() => {
     if (!map) return;
@@ -711,20 +780,20 @@ export function SiteMap({
       y: event.clientY - (box?.top ?? 0),
     };
   };
+  const reach = looks ? ASKED : REACH;
   const under = (at: { x: number; y: number }, pointerType: string) =>
     map
-      ? shapeUnder(
+      ? shapesUnder(
           map,
           at,
           byId,
-          pointerType in REACH
-            ? REACH[pointerType as keyof typeof REACH]
-            : REACH.mouse,
+          pointerType in reach
+            ? reach[pointerType as keyof typeof reach]
+            : reach.mouse,
         )
-      : undefined;
+      : [];
 
   const letGo = () => {
-    window.clearTimeout(press.current?.timer);
     press.current = null;
     setMarquee(undefined);
   };
@@ -744,22 +813,13 @@ export function SiteMap({
     }
     const at = place(event);
     const touch = event.pointerType === "touch";
-    const next: Press = {
+    press.current = {
       id: event.pointerId,
       ...at,
       touch,
       sweeping: sweeps.current(event.shiftKey),
       moved: false,
     };
-    press.current = next;
-    if (touch && tools && tool === "pan")
-      next.timer = window.setTimeout(() => {
-        const id = under(at, "touch");
-        if (press.current !== next || id === undefined) return;
-        press.current = null;
-        setTool("select");
-        choose(id, "add");
-      }, LONG_PRESS);
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -768,7 +828,7 @@ export function SiteMap({
     const now = press.current;
     if (!now) {
       if (event.pointerType !== "touch" && event.buttons === 0)
-        setHovered(under(at, event.pointerType));
+        setHovered(under(at, event.pointerType)[0]);
       return;
     }
     if (now.id !== event.pointerId) return;
@@ -776,7 +836,6 @@ export function SiteMap({
       const slack = now.touch ? 2 * POINT : POINT;
       if (Math.hypot(at.x - now.x, at.y - now.y) < slack) return;
       now.moved = true;
-      window.clearTimeout(now.timer);
       setHovered(undefined);
       if (now.sweeping) event.currentTarget.setPointerCapture(event.pointerId);
     }
@@ -788,28 +847,12 @@ export function SiteMap({
     if (moving.onPointerUp(event)) return;
     const now = press.current;
     if (now?.id !== event.pointerId) return;
-    const selecting = toggles || (tool === "select" && now.touch);
+    const hits = now.moved ? [] : under(now, event.pointerType);
     if (now.moved) {
       if (now.sweeping && marquee)
-        sweep(
-          marquee,
-          event.altKey
-            ? "remove"
-            : event.shiftKey || selecting
-              ? "add"
-              : "only",
-        );
-    } else
-      choose(
-        under(now, event.pointerType),
-        event.altKey
-          ? "remove"
-          : selecting
-            ? "toggle"
-            : event.shiftKey
-              ? "add"
-              : "only",
-      );
+        sweep(marquee, event.altKey ? "remove" : "add");
+    } else if (isChoosing) chooseAt(now, hits);
+    else look(hits);
     letGo();
   };
 
@@ -840,9 +883,10 @@ export function SiteMap({
   const escape = (): boolean => {
     if (moving.cancel()) return true;
     if (marquee) letGo();
-    else if (tool === "select") setTool("pan");
+    else if (isChoosing) tools.onChange(false);
     else if (stepped) setStepped(undefined);
-    else if (selectedIds.length > 0) onSelectedIdsChange([]);
+    else if (selectedIds.length > 0 && onSelectedIdsChange)
+      onSelectedIdsChange([], []);
     else return false;
     return true;
   };
@@ -893,15 +937,16 @@ export function SiteMap({
         return true;
       case "Enter":
         if (stepped === undefined) return false;
-        choose(stepped, event.shiftKey ? "toggle" : "only");
+        if (isChoosing) tools.onChoose(stepped);
+        else look([stepped]);
         return true;
       case "s":
         if (!tools) return false;
-        setTool("select");
+        tools.onChange(true);
         return true;
       case "h":
         if (!tools) return false;
-        setTool("pan");
+        tools.onChange(false);
         return true;
       case "Escape":
         return escape();
@@ -917,7 +962,8 @@ export function SiteMap({
   // --- What to do next -----------------------------------------------------
 
   /** On a narrow map the message for a drawing is where thumbs are, in the place of the legend and the zoom. */
-  const docked = compact && !fold && drawing !== undefined && draw.cross;
+  const docked =
+    compact && !fold && ((drawing !== undefined && draw.cross) || isChoosing);
   /** What the message may not cover: what is drawn, or else what is selected. */
   const inHand = useMemo(
     () =>
@@ -1075,7 +1121,7 @@ export function SiteMap({
               ? "cursor-move"
               : hovered !== undefined && !marquee
                 ? "cursor-pointer"
-                : drawing || tool === "select"
+                : drawing || isChoosing
                   ? "cursor-crosshair"
                   : "cursor-grab active:cursor-grabbing",
           )}
@@ -1113,9 +1159,9 @@ export function SiteMap({
             compact={false}
             aria-label={words.tools.label}
             groups={toolsOf(words.tools)}
-            value={tool}
+            value={isChoosing ? "choose" : "look"}
             onValueChange={(next) => {
-              setTool(next as SiteMapTool);
+              tools.onChange(next === "choose");
             }}
           />
         </div>

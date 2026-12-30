@@ -11,7 +11,6 @@ import { point, SITE } from "../site-map/site-demo";
 const { list, shape: shapeWords } = words;
 const { use } = shapeWords;
 const TITLE = words.wizard.choose.shapes;
-const openPlot = fn();
 
 const folderName = (name: string, count: string) =>
   fill(list.label, { title: name, count });
@@ -20,9 +19,11 @@ const folderName = (name: string, count: string) =>
 function Example({
   selectedIds: first,
   onSelectedIdsChange,
+  onLook,
   ...props
 }: ComponentProps<typeof ShapeList>) {
   const [selected, setSelected] = useState([...first]);
+  const [lookedAt, setLookedAt] = useState<string>();
   return (
     <div className="flex h-dialog-width-lg w-canvas-panel-width max-w-full">
       <ShapeList
@@ -31,6 +32,11 @@ function Example({
         onSelectedIdsChange={(ids) => {
           setSelected(ids);
           onSelectedIdsChange(ids);
+        }}
+        lookedAtId={lookedAt}
+        onLook={(id) => {
+          setLookedAt(id);
+          onLook(id);
         }}
         className="flex-1"
       />
@@ -49,14 +55,12 @@ const meta = preview.meta({
     onSelectedIdsChange: fn(),
     noteOf: (shape) => (shape.id === "plot-2" ? "1.8 ha" : undefined),
     settledAs: (shape) => (shape.id === "plot-1" ? use.plot : undefined),
-    onOpen: (shape) => () => {
-      openPlot(shape.id);
-    },
+    onLook: fn(),
   },
   render: (args) => <Example {...args} />,
 });
 
-/** A click ticks a row, and what is settled already opens instead. */
+/** A row's box ticks its shape. A click on its name only looks at it. */
 export const Choosing = meta.story({
   play: async ({ args, canvasElement }) => {
     const c = within(canvasElement);
@@ -64,8 +68,16 @@ export const Choosing = meta.story({
     const folder = c.getByRole("treeitem", { name: new RegExp("^Boundaries") });
     await expect(folder).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(folder);
-    await userEvent.click(c.getByRole("treeitem", { name: "Plot 2, 1.8 ha" }));
-    await userEvent.click(c.getByRole("treeitem", { name: "Plot 3" }));
+    const plot = c.getByRole("treeitem", { name: "Plot 2, 1.8 ha" });
+    await userEvent.click(plot);
+    await expect(args.onLook).toHaveBeenLastCalledWith("plot-2");
+    await expect(plot).toHaveAttribute("aria-current", "true");
+    await expect(args.onSelectedIdsChange).not.toHaveBeenCalled();
+    for (const name of ["Plot 2", "Plot 3"])
+      await userEvent.click(
+        c.getByRole("checkbox", { name: fill(list.select, { name }) }),
+      );
+    await expect(args.onLook).toHaveBeenCalledOnce();
     await expect(args.onSelectedIdsChange).toHaveBeenLastCalledWith([
       "plot-2",
       "plot-3",
@@ -73,8 +85,8 @@ export const Choosing = meta.story({
     await userEvent.click(
       c.getByRole("treeitem", { name: `Plot 1, ${use.plot}` }),
     );
-    // What is settled opens, and is not selected.
-    await expect(openPlot).toHaveBeenLastCalledWith("plot-1");
+    // What is settled has no box, and can still be looked at.
+    await expect(args.onLook).toHaveBeenLastCalledWith("plot-1");
     // Nor with its folder, which is full without it.
     await userEvent.click(
       c.getByRole("checkbox", {
@@ -92,7 +104,7 @@ export const Choosing = meta.story({
   },
 });
 
-/** The arrow keys move and fold, Space ticks, and Shift with a click ticks a range. */
+/** The arrow keys move and fold, Space ticks, Enter looks, and Shift with a click ticks a range. */
 export const WithKeys = meta.story({
   play: async ({ args, canvasElement }) => {
     const c = within(canvasElement);
@@ -106,6 +118,9 @@ export const WithKeys = meta.story({
     await user.keyboard("{ArrowDown} ");
     await expect(row(/^Plot 2/)).toHaveAttribute("aria-selected", "true");
     await expect(folder()).toHaveAttribute("aria-checked", "mixed");
+    await expect(args.onLook).not.toHaveBeenCalled();
+    await user.keyboard("{Enter}");
+    await expect(args.onLook).toHaveBeenLastCalledWith("plot-2");
 
     await user.keyboard("{Shift>}");
     await user.click(row(/^Old fence/));

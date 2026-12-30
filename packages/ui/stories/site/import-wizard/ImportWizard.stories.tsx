@@ -28,9 +28,9 @@ const STEPS: readonly WizardStep[] = [
 ];
 
 const OUTLINES: readonly BoundaryOutline[] = [
-  { number: 1, name: "Block A", area: "186.4 ha" },
-  { number: 2, name: "Block B", area: "92.7 ha" },
-  { number: 3, area: "4.3 ha" },
+  { id: "1", name: "Block A", area: "186.4 ha" },
+  { id: "2", name: "Block B", area: "92.7 ha" },
+  { id: "3", name: "Outline 3", area: "4.3 ha" },
 ];
 
 /** The layout with the bar of the steps. */
@@ -92,14 +92,13 @@ const meta = preview.meta({
         shapes={[PLOT_1, PLOT_2, PLOT_3]}
         selectedIds={[]}
         onSelectedIdsChange={fn()}
-        tools={false}
         className="h-full"
       />
     ),
     children: null,
   },
   render: function Steps(args) {
-    const [chosen, setChosen] = useState<readonly number[]>([1, 2, 3]);
+    const [chosen, setChosen] = useState<readonly string[]>(["1", "2", "3"]);
     return (
       <Wizard
         {...args}
@@ -113,7 +112,12 @@ const meta = preview.meta({
           words={words}
           outlines={OUTLINES}
           chosen={chosen}
-          onChosenChange={setChosen}
+          onTick={(id, isTicked) => {
+            setChosen(
+              isTicked ? [...chosen, id] : chosen.filter((it) => it !== id),
+            );
+          }}
+          onLook={fn()}
           onManually={fn()}
         />
       </Wizard>
