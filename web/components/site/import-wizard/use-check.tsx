@@ -51,7 +51,8 @@ import { useOverlapQuestion } from "../use-overlap-question";
 import { defectQuestion } from "./questions";
 import { nameOf, sizeOf, type Stage, type Wizard } from "./stage";
 import { shapeCard } from "./use-look";
-import { obstacleState, type Shown } from "./use-obstacles";
+import { obstacleState } from "./obstacle-parts";
+import type { Shown } from "./use-obstacles";
 import { useOpenGroups } from "./use-open-groups";
 
 const words = messages.site;

@@ -142,10 +142,6 @@ const eslintConfig = defineConfig([
       lines: 433,
       complexity: 36,
     },
-    "components/site/import-wizard/use-obstacles.tsx": {
-      lines: 545,
-      complexity: 56,
-    },
     "components/site/site-edit.tsx": { lines: 565, complexity: 74 },
     "components/site/use-overlap-question.tsx": { complexity: 29 },
     "infrastructure/api-site.ts": { lines: 385 },
