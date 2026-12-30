@@ -4,6 +4,7 @@ import com.rensaar.solarlayout.application.Actor
 import com.rensaar.solarlayout.application.TenantScope
 import com.rensaar.solarlayout.tenancy.application.CallerClaims
 import com.rensaar.solarlayout.web.CurrentActor
+import com.rensaar.solarlayout.web.LogContext
 import com.rensaar.solarlayout.web.ProblemWriter
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
@@ -55,6 +56,7 @@ class CallerFilter(
             else -> {
                 val actor = identify(claims)
                 CurrentActor.bind(request, actor)
+                LogContext.setActor(actor)
                 tenantScope.runAs(actor.tenantId) { chain.doFilter(request, response) }
             }
         }

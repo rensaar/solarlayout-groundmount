@@ -48,7 +48,7 @@ class ProblemDetailsAdvice(
         ex: Exception,
         request: WebRequest,
     ): ResponseEntity<ProblemDetail> {
-        log.error("Unhandled exception for {}", request.path, ex)
+        log.error("Unhandled exception for {}", request.path, WithoutMessages(ex))
         val status = HttpStatus.INTERNAL_SERVER_ERROR
         return ResponseEntity.status(status).body(problems.forStatus(status, request.path))
     }
