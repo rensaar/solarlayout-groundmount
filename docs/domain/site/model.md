@@ -546,7 +546,7 @@ The rules are in the table above. This diagram shows what the review needs to le
 
 ## Setbacks and the buildable-area preview
 
-Status: Proposed
+Status: Agreed, 30 Dec 2026, Arun Patra
 
 ```mermaid
 classDiagram
