@@ -99,6 +99,7 @@ settings.
 | `make dev`                     | Starts the database and waits until it is healthy, then runs the backend and the web app side by side                                                                                                         | Daily work                              |
 | `make verify`                  | Prettier, the [guardrails](#guardrails), backend `check` (ktlint, detekt, tests), the API client, the product components (lint, types, unit and story tests), web lint, types, unit tests, Playwright and axe | Before a merge ([When](#git-hooks))     |
 | `make test`                    | Backend tests, and the unit tests of the product components and the web app, without a browser                                                                                                                | While working on logic                  |
+| `make growth`                  | The stress tests, which no other target runs ([Run a stress test](docs/how-to/run-a-stress-test.md))                                                                                                          | When an algorithm is new or changed     |
 | `make image`                   | `make jar`, then `make container`: the backend's container image ([Container image](#container-image))                                                                                                        | To try the image, or before changing it |
 | `make storybook`               | The product components on <http://localhost:6007>, with made-up data ([Product components](#product-components))                                                                                              | While building or reviewing a component |
 | `make db-reset`                | Deletes the local database volume and starts an empty database                                                                                                                                                | To start again from nothing             |
@@ -290,6 +291,7 @@ A push runs no check. These run instead
 | [Add a string](docs/how-to/add-a-string.md)                       | Any word a person or an API client reads                                       |
 | [Add a product component](docs/how-to/add-a-product-component.md) | A component that knows about plots, obstacles or anything else of this product |
 | [Keep geometry fast](docs/how-to/keep-geometry-fast.md)           | An algorithm on shapes: how its time and memory may grow, and its checks       |
+| [Run a stress test](docs/how-to/run-a-stress-test.md)             | How fast or how large: by hand, never in CI                                    |
 | [Model a domain](docs/learn/model-a-domain.md)                    | A context's domain model, from issue to agreed model, before its code          |
 
 ### Product components

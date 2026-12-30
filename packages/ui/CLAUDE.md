@@ -47,5 +47,8 @@ package from source: nothing is built or published.
   `*.test.ts` file beside the code, an interaction in a story's `play`. Never
   check a class name or pin a sentence. See a new test fail before you trust
   it.
+- Stress tests, also of the map, run on the local machine only, never in
+  `make verify`, a deployment or any other CI
+  ([Run a stress test](../../docs/how-to/run-a-stress-test.md)).
 - Check 360, 768 and 1280 px in both themes, and show before and after
   screenshots in the pull request.
