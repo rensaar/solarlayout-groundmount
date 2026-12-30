@@ -16,7 +16,8 @@ internal class JoinedPlots(
 
     /** Widening and narrowing again fills the gaps, and also narrow slots inside 1 plot. */
     private val filled: Geometry by lazy {
-        val closed = together.grown(Land.JOIN / 2, Land.MITRED).grown(-Land.JOIN / 2, Land.MITRED)
+        val half = Land.JOINED_UP_TO / 2
+        val closed = together.grown(half, Land.MITRED).grown(-half, Land.MITRED)
         overlay.union(listOf(closed, together))
     }
 
