@@ -77,6 +77,9 @@ object Drawn {
     fun newSite(land: ConfirmedLand): RevisedSite =
         NewSites(ids, timeZones).add(tenant, project, existing = null, land, now)
 
+    /** The area limit of the product: 10,000 ha (Q117). */
+    val areaLimit = AreaLimit(Area(100_000_000.0))
+
     /** "Plot 1" and "Obstacle 1", and "ROAD 1" for a known type. */
     val names =
         DefaultNames { mark, kind, number ->
@@ -161,18 +164,22 @@ fun SiteImport.confirm(
     currentRevision: Int?,
     at: Instant,
     startedFrom: SiteRevision? = null,
-) = confirm(currentRevision, startedFrom, SetbackRules(Setbacks.table), at)
+) = confirm(currentRevision, startedFrom, SetbackRules(Setbacks.table), Drawn.areaLimit, at)
 
 /** The draft as the user reviews it, by the default setbacks. */
 fun SiteImport.reviewed(current: SiteRevision? = null) = reviewed(SetbackRules(Setbacks.table), current)
 
+/** The readiness within the area limit of the product. */
 fun SiteImport.readiness(
     currentRevision: Int?,
     startedFrom: SiteRevision?,
     rules: SetbackRules,
-) = reviewed(rules, startedFrom).readiness(currentRevision, startedFrom, rules)
+    limit: AreaLimit = Drawn.areaLimit,
+) = reviewed(rules, startedFrom).readiness(currentRevision, startedFrom, rules, limit)
 
+/** The progress within the area limit of the product. */
 fun SiteImport.progress(
     currentRevision: Int?,
     suggestions: SiteSuggestions,
-) = reviewed().progress(currentRevision, suggestions)
+    limit: AreaLimit = Drawn.areaLimit,
+) = reviewed().progress(currentRevision, suggestions, limit)

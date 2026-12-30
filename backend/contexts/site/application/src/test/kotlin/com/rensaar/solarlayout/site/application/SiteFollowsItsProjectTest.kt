@@ -49,7 +49,7 @@ class SiteFollowsItsProjectTest {
     private var standing = ProjectStanding.CHANGEABLE
     private val site =
         SiteUseCases(
-            SiteStores(imports, sites, sites, fakeSetbacks, fakeWordList),
+            SiteStores(imports, sites, sites, fakeSetbacks, fakeWordList, fakeAreaLimit),
             LandFiles(storage, FakeLandFileReader()),
             { _, _ -> standing },
             SiteRules(DefaultNames { mark, _, number -> "$mark $number" }, TimeZones { ZoneId.of("Asia/Kolkata") }),

@@ -99,6 +99,14 @@ class Drafts(
         }
 }
 
+/** As [Drafts.change], when the user chooses plots: too much land is refused (Q117, A151). */
+internal fun Drafts.choosePlots(
+    actor: Actor,
+    ref: DraftRef,
+    verb: String,
+    choose: (Drafts.Reviewed) -> SiteImport,
+) = change(actor, ref, verb) { choose(it).also { chosen -> it.basis.limit.check(it.draft, chosen) } }
+
 /** Marks shapes as plot, obstacle or left out. */
 class MarkShapes(
     gate: ProjectGate,
@@ -126,7 +134,7 @@ class MarkShapes(
     ): Result {
         var passedOver = emptyList<PassedOver>()
         val review =
-            drafts.change(actor, command.draft, "shapes-marked") {
+            drafts.choosePlots(actor, command.draft, "shapes-marked") {
                 passedOver = it.draft.passedOver(command.selection, command.mark, command.kind)
                 it.draft.mark(command.selection, command.mark, drafts.names, it.at, command.kind)
             }
@@ -148,7 +156,7 @@ class JoinPoints(
         actor: Actor,
         command: Command,
     ): ImportReview =
-        drafts.change(actor, command.draft, "points-joined") {
+        drafts.choosePlots(actor, command.draft, "points-joined") {
             it.draft.joinPoints(command.points, drafts.names, it.current, it.at)
         }
 }
@@ -285,7 +293,7 @@ class ConfirmMatch(
         actor: Actor,
         command: Command,
     ): ImportReview =
-        drafts.change(actor, command.draft, "match-confirmed") {
+        drafts.choosePlots(actor, command.draft, "match-confirmed") {
             val current = it.current ?: throw ChangeRefused(Refusal.NO_SUCH_MATCH)
             it.draft.confirmMatch(command.place, command.id, current, drafts.starting(it), it.at)
         }

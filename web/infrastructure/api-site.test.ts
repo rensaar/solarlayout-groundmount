@@ -187,6 +187,23 @@ describe("apiSite", () => {
     });
   });
 
+  it("gives both figures of a choice with too much land", async () => {
+    const tooMuchLand = {
+      area: { value: 124_503_000, unit: "m2" },
+      limit: { value: 100_000_000, unit: "m2" },
+    };
+    const { site } = answering({
+      status: 422,
+      body: problem(422, "too-much-land", { tooMuchLand }),
+    });
+
+    await expect(site.acceptOutlines(draft, [1])).resolves.toEqual({
+      ok: false,
+      reason: "too-much-land",
+      tooMuchLand,
+    });
+  });
+
   it("says which rule a refused fact breaks", async () => {
     const { site } = answering({
       status: 422,

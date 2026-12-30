@@ -20,6 +20,8 @@ import com.rensaar.solarlayout.site.application.SiteStores
 import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.application.StartLandFileUpload
 import com.rensaar.solarlayout.site.application.WordList
+import com.rensaar.solarlayout.site.domain.Area
+import com.rensaar.solarlayout.site.domain.AreaLimit
 import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.TimeZones
 import org.springframework.boot.context.properties.ConfigurationProperties
@@ -29,13 +31,19 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.util.unit.DataSize
 import com.rensaar.solarlayout.project.domain.ProjectId as ProjectContextId
 
-/** The site context's settings. [landFileMaxSize] is the largest land file accepted (Q52). */
+/**
+ * The site context's settings. [landFileMaxSize] is the largest land file
+ * accepted (Q52), and [areaLimitHectares] the most land of an import (Q117).
+ */
 @ConfigurationProperties("solarlayout.site")
 data class SiteProperties(
     val landFileMaxSize: DataSize = DataSize.ofMegabytes(DEFAULT_LAND_FILE_MEGABYTES),
+    val areaLimitHectares: Double = DEFAULT_AREA_LIMIT_HECTARES,
 )
 
 private const val DEFAULT_LAND_FILE_MEGABYTES = 25L
+private const val DEFAULT_AREA_LIMIT_HECTARES = 10_000.0
+private const val SQUARE_METRES_IN_A_HECTARE = 10_000.0
 
 /** The site context's use cases as beans (ADR 023), with its question to the project context. */
 @Configuration(proxyBeanMethods = false)
@@ -43,9 +51,10 @@ private const val DEFAULT_LAND_FILE_MEGABYTES = 25L
 class SiteWiring(
     private val storage: ObjectStorage,
     private val ports: CommonPorts,
+    private val properties: SiteProperties,
 ) {
     @Bean
-    fun landFileLimit(properties: SiteProperties) = LandFileLimit(properties.landFileMaxSize.toBytes())
+    fun landFileLimit() = LandFileLimit(properties.landFileMaxSize.toBytes())
 
     @Bean
     fun startLandFileUpload(limit: LandFileLimit) = StartLandFileUpload(storage, ports, limit)
@@ -75,7 +84,9 @@ class SiteWiring(
         revisions: SiteRevisionRepository,
         setbacks: DefaultSetbacks,
         wordList: WordList,
-    ) = SiteStores(imports, sites, revisions, setbacks, wordList)
+    ) = SiteStores(imports, sites, revisions, setbacks, wordList, areaLimit())
+
+    private fun areaLimit() = AreaLimit(Area(properties.areaLimitHectares * SQUARE_METRES_IN_A_HECTARE))
 
     @Bean
     fun siteRules(

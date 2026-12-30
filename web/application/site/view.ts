@@ -33,6 +33,7 @@ import type {
   SiteSuggestion,
   SuggestedOutline,
   ObstacleType,
+  TooMuchLand,
 } from "@/domain/site";
 
 // How the site screens show values: the brand book's map units, with Indian
@@ -43,6 +44,15 @@ export const formatArea = (area: Area) => areaText(area.value);
 
 /** A length, such as an outer edge: "9,120 m". */
 export const formatLength = (length: Length) => lengthText(length.value);
+
+const SQUARE_METRES_PER_HECTARE = 10_000;
+const hectares = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 });
+
+/** The figures of too much land in words: the land as measured, and the area limit as it was set, "10,000 ha". */
+export const tooMuchLandWords = ({ area, limit }: TooMuchLand) => ({
+  area: formatArea(area),
+  limit: `${hectares.format(limit.value / SQUARE_METRES_PER_HECTARE)} ha`,
+});
 
 const BYTES_PER_MEGABYTE = 1024 * 1024;
 const megabytes = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 });

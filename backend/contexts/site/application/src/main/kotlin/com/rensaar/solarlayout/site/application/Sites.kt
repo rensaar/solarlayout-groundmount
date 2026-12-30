@@ -64,7 +64,7 @@ class ConfirmSiteImport(
         val startedFrom = stores.startOf(overview)
         val site = stores.sites.ofProject(project)
         val draft = stores.imports.at(ref)
-        val (confirmed, land) = draft.confirm(site?.currentRevision, startedFrom, setbacks, now)
+        val (confirmed, land) = draft.confirm(site?.currentRevision, startedFrom, setbacks, stores.areaLimit, now)
         val stored = stores.imports.replace(confirmed, actor.userId)
         val saved =
             if (site == null) {

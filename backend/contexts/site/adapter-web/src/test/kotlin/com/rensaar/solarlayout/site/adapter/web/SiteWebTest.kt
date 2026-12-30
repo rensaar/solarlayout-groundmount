@@ -19,6 +19,7 @@ import com.rensaar.solarlayout.site.application.SiteRules
 import com.rensaar.solarlayout.site.application.SiteStores
 import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.application.StartLandFileUpload
+import com.rensaar.solarlayout.site.application.fakeAreaLimit
 import com.rensaar.solarlayout.site.application.fakeSetbacks
 import com.rensaar.solarlayout.site.application.fakeWordList
 import com.rensaar.solarlayout.site.domain.DefaultNames
@@ -202,7 +203,7 @@ class SiteWebTestApplication {
         storage: FakeStorage,
         names: DefaultNames,
     ) = SiteUseCases(
-        SiteStores(imports, sites, sites, fakeSetbacks, fakeWordList),
+        SiteStores(imports, sites, sites, fakeSetbacks, fakeWordList, fakeAreaLimit),
         LandFiles(storage, FakeLandFileReader()),
         { _, id -> if (id == SiteWebTest.project) ProjectStanding.CHANGEABLE else ProjectStanding.NOT_FOUND },
         SiteRules(names) { ZoneId.of("Asia/Kolkata") },

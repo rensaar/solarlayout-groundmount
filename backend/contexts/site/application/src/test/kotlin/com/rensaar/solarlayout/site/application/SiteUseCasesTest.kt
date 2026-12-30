@@ -68,7 +68,7 @@ class SiteUseCasesTest {
         Projects { _, id -> if (id == project) ProjectStanding.CHANGEABLE else ProjectStanding.NOT_FOUND }
     private val site =
         SiteUseCases(
-            SiteStores(imports, sites, sites, fakeSetbacks, fakeWordList),
+            SiteStores(imports, sites, sites, fakeSetbacks, fakeWordList, fakeAreaLimit),
             LandFiles(storage, FakeLandFileReader()),
             projects,
             SiteRules(DefaultNames { mark, _, number -> "$mark $number" }, TimeZones { ZoneId.of("Asia/Kolkata") }),
@@ -434,7 +434,7 @@ class SiteUseCasesTest {
         val startEdit =
             StartImportFromCurrentRevision(
                 gate(),
-                SiteStores(late, sites, sites, fakeSetbacks, fakeWordList),
+                SiteStores(late, sites, sites, fakeSetbacks, fakeWordList, fakeAreaLimit),
                 SiteRules({ _, _, _ -> "" }, { ZoneId.of("UTC") }),
                 ports.common,
             )
@@ -590,7 +590,11 @@ class SiteUseCasesTest {
     }
 
     private fun gate() =
-        ProjectGate(projects, SiteStores(imports, sites, sites, fakeSetbacks, fakeWordList), ports.common)
+        ProjectGate(
+            projects,
+            SiteStores(imports, sites, sites, fakeSetbacks, fakeWordList, fakeAreaLimit),
+            ports.common,
+        )
 
     private fun late() =
         SiteStores(
@@ -601,6 +605,7 @@ class SiteUseCasesTest {
             sites,
             fakeSetbacks,
             fakeWordList,
+            fakeAreaLimit,
         )
 
     private fun line() = ObstacleDescription(ObstacleKind.TRANSMISSION_LINE)

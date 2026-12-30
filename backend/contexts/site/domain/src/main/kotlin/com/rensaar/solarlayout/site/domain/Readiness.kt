@@ -42,18 +42,19 @@ enum class NoticeKind {
 /**
  * The draft's readiness, when the site's current revision is
  * [currentRevision] and the draft [startedFrom] that revision, or from none.
+ * The [limit] says how much land the plots may have.
  */
 fun ReviewedImport.readiness(
     currentRevision: Int?,
     startedFrom: SiteRevision?,
     rules: SetbackRules,
-): Readiness = Readiness(blockers(currentRevision), import.notices(startedFrom, rules))
+    limit: AreaLimit,
+): Readiness = Readiness(blockers(currentRevision, limit), import.notices(startedFrom, rules))
 
 private fun SiteImport.notices(
     startedFrom: SiteRevision?,
     rules: SetbackRules,
 ): List<Notice> =
-
     shapesToReview.map { Notice(NoticeKind.UNMARKED, it.place) } +
         startedFrom?.let(::splitPlots).orEmpty().flatMap { split ->
             split.unmarked.map { Notice(NoticeKind.SPLIT_PLOT, it) }
@@ -86,10 +87,15 @@ private val SiteImport.besidePlots: List<Int>
 
 /**
  * Every reason that stops the confirmation, when the site's current revision is
- * [currentRevision]: in the file's order, then those about no shape.
+ * [currentRevision] and the plots may have this much land: in the file's
+ * order, then those about no shape.
  */
-internal fun ReviewedImport.blockers(currentRevision: Int?): List<Problem> {
+internal fun ReviewedImport.blockers(
+    currentRevision: Int?,
+    limit: AreaLimit,
+): List<Problem> {
     val outOfDate = Problem(ProblemKind.OUT_OF_DATE).takeIf { import.startedFrom != currentRevision }
+    val tooMuchLand = limit.excessOf(import)?.let { Problem(ProblemKind.TOO_MUCH_LAND, tooMuchLand = it) }
     return (boundaryProblems + import.shapes.flatMap { it.obstacleProblems() }).sortedBy { it.place ?: Int.MAX_VALUE } +
-        listOfNotNull(outOfDate)
+        listOfNotNull(outOfDate, tooMuchLand)
 }

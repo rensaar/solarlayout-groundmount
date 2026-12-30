@@ -99,7 +99,7 @@ class AcceptOutlines(
         actor: Actor,
         command: Command,
     ): ImportReview =
-        drafts.change(actor, command.draft, "outlines-accepted") {
+        drafts.choosePlots(actor, command.draft, "outlines-accepted") {
             it.draft.acceptOutlines(command.numbers, it.basis.words, drafts.names, it.current, it.at)
         }
 }

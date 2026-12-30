@@ -1,6 +1,7 @@
 package com.rensaar.solarlayout.site.application
 
 import com.rensaar.solarlayout.application.NotFound
+import com.rensaar.solarlayout.site.domain.AreaLimit
 import com.rensaar.solarlayout.site.domain.ObstacleWords
 import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.ReviewedImport
@@ -13,7 +14,8 @@ import com.rensaar.solarlayout.site.domain.SiteSuggestions
 
 /**
  * What an import is reviewed against: the project's [site], the revision that
- * the import [startedFrom], the default [setbacks] and the obstacle [words].
+ * the import [startedFrom], the default [setbacks], the obstacle
+ * [words] and the area [limit].
  *
  * Read it before the import. Before each query, the database layer compares
  * every shape it has loaded with its row, so a query after a draft of
@@ -24,6 +26,7 @@ internal class ReviewBasis(
     val startedFrom: SiteRevision?,
     val setbacks: SetbackRules,
     val words: ObstacleWords,
+    val limit: AreaLimit,
 ) {
     val suggestions get() = SiteSuggestions(words, setbacks)
 }
@@ -45,7 +48,7 @@ private fun SiteStores.basisOf(
 ): ReviewBasis {
     val setbacks = setbackRules()
     val words = obstacleWords()
-    return ReviewBasis(site, startedFrom(), setbacks, words)
+    return ReviewBasis(site, startedFrom(), setbacks, words, areaLimit)
 }
 
 /** The import with what it is reviewed against, in the order that costs least. Call it inside a transaction. */

@@ -975,7 +975,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "422":
           description: >-
-            The request breaks a rule (validation-failed), the import suggests no outline with 1 of the numbers (no-such-outline), or an outline can only be left out since its repair was undone (cannot-be-that).
+            The request breaks a rule (validation-failed), the import suggests no outline with 1 of the numbers (no-such-outline), an outline can only be left out since its repair was undone (cannot-be-that), or the plots would have more land together than the area limit (too-much-land).
           content:
             application/problem+json:
               schema:
@@ -1252,7 +1252,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "422":
           description: >-
-            The request breaks a rule (validation-failed), or none of the selected shapes can be marked so (cannot-be-that).
+            The request breaks a rule (validation-failed), none of the selected shapes can be marked so (cannot-be-that), or the plots would have more land together than the area limit (too-much-land).
           content:
             application/problem+json:
               schema:
@@ -1363,7 +1363,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "422":
           description: >-
-            The request breaks a rule (validation-failed), or the points lie in fewer than 3 places (too-few-points).
+            The request breaks a rule (validation-failed), the points lie in fewer than 3 places (too-few-points), or the plots would have more land together than the area limit (too-much-land).
           content:
             application/problem+json:
               schema:
@@ -1951,7 +1951,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "422":
           description: >-
-            The request breaks a rule (validation-failed), the revision that the draft started from has no such plot or obstacle (no-such-match), or the shape cannot be it (cannot-be-that).
+            The request breaks a rule (validation-failed), the revision that the draft started from has no such plot or obstacle (no-such-match), the shape cannot be it (cannot-be-that), or the plots would have more land together than the area limit (too-much-land).
           content:
             application/problem+json:
               schema:
@@ -5143,7 +5143,7 @@ components:
             $ref: "#/components/schemas/FactsTaken"
         blockers:
           type: array
-          description: The reasons of the import's readiness that stop the confirmation and are about this shape. Never no-plot or out-of-date, which have no shape.
+          description: The reasons of the import's readiness that stop the confirmation and are about this shape. Never no-plot, out-of-date or too-much-land, which have no shape.
           items:
             $ref: "#/components/schemas/ProblemKind"
         notices:
@@ -5687,16 +5687,18 @@ components:
         no-type: an obstacle has no type.
         no-plot: no shape is a plot.
         out-of-date: the site has a newer revision than the draft started from.
+        too-much-land: the plots have more land together than the area limit (Q117). Leaving out plots solves it. Never in a draft that started from the current revision.
       enum:
         - open-defect
         - plots-overlap
         - no-type
         - no-plot
         - out-of-date
+        - too-much-land
     Blocker:
       type: object
       description: >-
-        1 kind of reason that stops the confirmation, with how many shapes have it. For no-plot and out-of-date, the count is 1. The facts of a shape name the kinds that are about it.
+        1 kind of reason that stops the confirmation, with how many shapes have it. For no-plot, out-of-date and too-much-land, the count is 1. The facts of a shape name the kinds that are about it.
       additionalProperties: false
       required:
         - kind
@@ -5708,6 +5710,24 @@ components:
           type: integer
           format: int32
           minimum: 1
+        tooMuchLand:
+          description: For too-much-land, how large the land is and the area limit.
+          $ref: "#/components/schemas/TooMuchLand"
+    TooMuchLand:
+      type: object
+      description: >-
+        Plots with more land together than an import may have. The client shows both figures.
+      additionalProperties: false
+      required:
+        - area
+        - limit
+      properties:
+        area:
+          description: The land that the plots have together, or would have after the change that was refused. Shared land counts once. A plot with an open defect is not in it, because its land is not known yet.
+          $ref: "./shared.yaml#/components/schemas/Area"
+        limit:
+          description: The area limit, a setting of the platform.
+          $ref: "./shared.yaml#/components/schemas/Area"
     NoticeKind:
       type: string
       description: >-
@@ -5828,6 +5848,9 @@ components:
           minItems: 1
           items:
             $ref: "./shared.yaml#/components/schemas/FieldError"
+        tooMuchLand:
+          description: For too-much-land, how large the land would be and the area limit. The draft did not change.
+          $ref: "#/components/schemas/TooMuchLand"
     ChangeInProgressProblem:
       type: object
       description: >-

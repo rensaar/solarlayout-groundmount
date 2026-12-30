@@ -78,7 +78,7 @@ internal fun ReviewedImport.review(basis: ReviewBasis) =
         linesToCheck = import.shapes.voltagesToCheck(basis.setbacks).keys,
         changes = basis.startedFrom?.let(::changesAgainst),
         readiness = readiness(basis),
-        progress = progress(basis.site?.currentRevision, basis.suggestions),
+        progress = progress(basis.site?.currentRevision, basis.suggestions, basis.limit),
         areaOfPlots = import.areaOfPlots(),
         plotSetback = import.plotSetback(basis.setbacks),
         changedPlotSetback = basis.startedFrom?.let { import.changedPlotSetback(it, basis.setbacks) },
@@ -90,7 +90,7 @@ internal fun SiteImport.reviewed(basis: ReviewBasis): ReviewedImport = reviewed(
 
 /** This import's readiness, against the site's current revision and the revision it started from. */
 internal fun ReviewedImport.readiness(basis: ReviewBasis) =
-    readiness(basis.site?.currentRevision, basis.startedFrom, basis.setbacks)
+    readiness(basis.site?.currentRevision, basis.startedFrom, basis.setbacks, basis.limit)
 
 /**
  * Starts a draft in 1 transaction. When another request started 1 for the
