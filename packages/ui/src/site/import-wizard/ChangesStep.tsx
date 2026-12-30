@@ -131,6 +131,8 @@ export interface ChangesStepProps {
     text: string;
     onClick?: () => void;
     isPlotSetback?: boolean;
+    /** The shape that it is about. Who comes back to this step from it sees the line. */
+    shape?: string;
   }[];
   repairs?: readonly MadeRepair[];
   /** What happened to the plots that overlapped. */
@@ -180,6 +182,13 @@ export function ChangesStep(props: ChangesStepProps) {
         ?.querySelector(rowOf(selected))
         ?.scrollIntoView({ block: "nearest" });
   }, [selected]);
+  // Only when the step opens: a click in the list must not move the list. To
+  // the middle, as the row above can still grow when its matches are read.
+  useLayoutEffect(() => {
+    panel.current
+      ?.querySelector("[data-of-selected]")
+      ?.scrollIntoView({ block: "center" });
+  }, []);
 
   const isFirst = props.areaBefore === undefined;
   const information =
@@ -368,12 +377,13 @@ export function ChangesStep(props: ChangesStepProps) {
               onChange={props.onOverlap}
               words={words}
             />
-            {notices.map(({ id, kind, text, onClick, isPlotSetback }) =>
+            {notices.map(({ id, kind, text, onClick, isPlotSetback, shape }) =>
               onClick || isPlotSetback ? (
                 <Line
                   key={id}
                   {...NOTICES[kind]}
                   onClick={isPlotSetback ? toPlotSetback : onClick}
+                  isOfSelected={shape !== undefined && shape === selected}
                 >
                   {text}
                 </Line>
