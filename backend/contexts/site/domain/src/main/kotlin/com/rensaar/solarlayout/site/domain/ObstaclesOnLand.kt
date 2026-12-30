@@ -2,41 +2,11 @@ package com.rensaar.solarlayout.site.domain
 
 import org.locationtech.jts.index.strtree.STRtree
 
-/** The outlines of a file, with those that are named as an obstacle apart from the [land] (Q124). */
-internal data class LandAndObstacles(
-    val land: List<Outline>,
-    val obstacles: List<Outline>,
-) {
-    companion object {
-        /**
-         * A name such as "Land near the canal" may be the site's own. So the
-         * largest of those with the word at the end is land when it is larger
-         * than each other piece of land, once that is joined (A159).
-         */
-        fun of(
-            outlines: List<Outline>,
-            words: ObstacleWords,
-        ): LandAndObstacles {
-            val (obstacles, land) = outlines.partition { words.nameObstacle(it.name) }
-            val largest = obstacles.filterNot { words.nameNoLand(it.name) }.maxByOrNull { it.area.squareMetres }
-            val isLand =
-                largest != null &&
-                    OutlineSuggestions.landFrom(land).all {
-                        it.outline.area.squareMetres < largest.area.squareMetres
-                    }
-            return if (isLand) {
-                LandAndObstacles(land + largest, obstacles - largest)
-            } else {
-                LandAndObstacles(land, obstacles)
-            }
-        }
-    }
-}
-
-/** Where the [obstacles] lie on the [land] of a file. */
+/** Where the [obstacles], which the [words] name so, lie on the [land] of a file (Q124). */
 internal class ObstaclesOnLand(
     land: List<Outline>,
     obstacles: List<Outline>,
+    private val words: ObstacleWords,
 ) {
     /**
      * Those with land all around them, so that they lie inside its outer
@@ -51,7 +21,7 @@ internal class ObstaclesOnLand(
     init {
         if (land.isEmpty() || obstacles.isEmpty()) {
             enclosed = emptySet()
-            besideLand = obstacles
+            besideLand = obstacles.withoutInner()
         } else {
             val together = Land(land.map { it.shape })
             val near = OutlinesOnPlane(obstacles, together.plane)
@@ -60,8 +30,19 @@ internal class ObstaclesOnLand(
             val inHoles = land.flatMap { it.shape.holes }.flatMap { near.inside(AreaShape(it)) }.toSet()
             enclosed =
                 pieces.mapNotNull { AreaShape(it.outer).clearOrNull() }.flatMap(near::inside).toSet() - onLand - inHoles
-            besideLand = obstacles.filterNot { it in onLand }
+            besideLand = obstacles.filterNot { it in onLand }.withoutInner()
         }
+    }
+
+    /** Without those inside a larger one that may be land, because it only ends with the word (Q76). */
+    private fun List<Outline>.withoutInner(): List<Outline> {
+        if (size < 2) return this
+        val near = OutlinesOnPlane(this, LocalPlane.centredOn(map { it.shape }))
+        val inner = mutableSetOf<Outline>()
+        for (outer in sortedByDescending { it.area.squareMetres }) {
+            if (outer !in inner && !words.nameNoLand(outer.name)) inner += near.inside(outer.shape) - outer
+        }
+        return filterNot { it in inner }
     }
 }
 

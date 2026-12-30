@@ -86,15 +86,37 @@ class NamedObstaclesTest {
     }
 
     @Test
-    fun `the largest land of a file may be named after an obstacle at the end, but not at the start (A159)`() {
+    fun `an area named after an obstacle at the end is land only when the file has no other land (A159)`() {
         val near = "Land near the canal" to rectangle(0, 0, 300, 200)
+        // Its boundary crosses itself, so it is to be fixed before it can be listed.
+        val toFix = AreaShape(path(1000 to 0, 1300 to 0, 1300 to 220, 1320 to 200, 1000 to 200, 1000 to 0))
 
         draft(near).chosen() shouldContainExactly listOf(listOf(1))
-        draft(near, "Field" to rectangle(300, 0, 100, 200)).chosen() shouldContainExactly listOf(listOf(1, 2))
+        draft(near, "Village pond" to rectangle(100, 50, 40, 40)).chosen() shouldContainExactly listOf(listOf(1))
+        draft(near, "Pond 1" to rectangle(300, 0, 100, 200)).chosen() shouldContainExactly listOf(listOf(1))
         draft("Canal land" to rectangle(0, 0, 300, 200)).listed().shouldBeEmpty()
-        // The largest parcel is smaller than the land that the others make together.
-        val parcels = (0..3).map { "Parcel $it" to rectangle(300 + it * 200, 0, 200, 200) }
-        draft(near, *parcels.toTypedArray()).chosen() shouldContainExactly listOf(listOf(2, 3, 4, 5))
+        draft(near, "Field" to toFix).chosen().shouldBeEmpty()
+        // 2 of them may each be the land, so the user says it.
+        val two = draft(near, "Farm road" to rectangle(300, 0, 300, 200))
+        two.listed().map { it.single() }.sorted() shouldContainExactly listOf(1, 2)
+        two.chosen().shouldBeEmpty()
+    }
+
+    @Test
+    fun `a pond that is larger than the land beside it is no part of a plot, however large it is`() {
+        for (width in listOf(400, 40_000)) {
+            val draft =
+                draft(
+                    "Plot A" to rectangle(0, 0, 300, 200),
+                    "Plot B" to rectangle(-400, 0, 300, 200),
+                    "Village pond" to rectangle(300, 0, width, 200),
+                )
+
+            draft.listed() shouldContainExactly listOf(listOf(3), listOf(1), listOf(2))
+            draft.chosen() shouldContainExactly listOf(listOf(1), listOf(2))
+            draft.accept(1, 2).hectares() shouldBe (12.0 plusOrMinus 0.001)
+            draft.accept(1, 2).suggested() shouldContainExactly listOf(3)
+        }
     }
 
     /** 8 parcels of 1 ha around a square of 1 ha, with this [middle]. */
