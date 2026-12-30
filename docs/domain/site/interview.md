@@ -1216,6 +1216,14 @@ Lisa decided A162 and A163. A161, A164 and A166 are suggestions from Brian that 
 
 Measured on 30 Dec 2026 on the 14 real sample files: in 7 of them, areas lie inside a suggested outline, so that both could be ticked. It is 1 to 2 areas in 3 files, 8 and 17 in 2 others, and 742 and 2,138 in the 2 largest.
 
+### A setback that is far too large
+
+Input: on 30 Dec 2026 Tina, the test user, wanted 20 m around a pond and 15 m around a farm house. The old number stayed in the field, so the draft had 1,020 m and 515 m, and nothing said so ([issue 210](https://github.com/rensaar/solarlayout-groundmount/issues/210)). Lisa decided A167, to be shown to Arun Patra with the result.
+
+| ID   | Assumption                                                                                                                                                                                                                                                                                                                                                                                                   | What would prove it wrong                                                                                                                        |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A167 | A setback that a user gives in a draft is to check when it is larger than the largest default in the table, 44.5 m today. It is a note: the setback counts, and the site can be saved. Saving confirms it, so a distance that the plot, obstacle or site has in the current revision is not asked about again. The plot setback counts once, not for each plot that follows it. A default is never to check. | Engineers often keep more than 44.5 m, such as from a river, and the note shows on many sites. Or a colleague expects to see it on a saved site. |
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.

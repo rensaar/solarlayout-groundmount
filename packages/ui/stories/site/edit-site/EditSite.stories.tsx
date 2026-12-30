@@ -224,6 +224,38 @@ export const PlotWithItsOwnSetback = meta.story({
   },
 });
 
+/** The API asks to check a setback that is larger than any default: at its field, and in the list. */
+export const SetbackToCheck = meta.story({
+  args: {
+    plotSetback: { distance: 68, from: "site", withoutOwn: 6, toCheck: true },
+    shapes: ON_SITE.map((shape) =>
+      shape.id === PLOT_2.id
+        ? {
+            ...shape,
+            setback: {
+              distance: 1020,
+              from: "own",
+              withoutOwn: 68,
+              toCheck: true,
+            },
+          }
+        : shape,
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(c.getByText(details.setback.toCheck)).toBeVisible();
+    await userEvent.click(
+      c.getByRole("button", {
+        name: new RegExp(`^${words.edit.groups.plots}`),
+      }),
+    );
+    const { setback } = words.wizard.obstacles.missing;
+    // Only the plot that has its own, and not those that follow the site.
+    await expect(c.getAllByText(setback)).toHaveLength(1);
+  },
+});
+
 /** An obstacle is removed. It waits at the top, to bring back, until the change is saved. */
 export const Removed = meta.story({
   tags: ["!test"],

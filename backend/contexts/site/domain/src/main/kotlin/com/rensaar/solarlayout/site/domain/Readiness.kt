@@ -12,7 +12,8 @@ data class Readiness(
 
 /**
  * 1 thing that the user should know before confirming, about the shape at
- * [place], or about a plot or obstacle that has no shape in the draft.
+ * [place], or about what has no shape in the draft: the site's plot setback, or
+ * a plot or obstacle that is removed.
  */
 data class Notice(
     val kind: NoticeKind,
@@ -31,6 +32,12 @@ enum class NoticeKind {
 
     /** A transmission line whose voltage is not known, or is above the highest in the default setbacks. */
     LINE_TO_CHECK,
+
+    /**
+     * A setback that the user gave, which is larger than any default. The plot
+     * setback of the site has no place (A167).
+     */
+    SETBACK_TO_CHECK,
 
     /** A plot joined from points that the user has not accepted, which is left out. */
     JOINED_PLOT,
@@ -61,6 +68,8 @@ private fun SiteImport.notices(
         } +
         besidePlots.map { Notice(NoticeKind.BESIDE_PLOT, it) } +
         shapes.voltagesToCheck(rules).keys.map { Notice(NoticeKind.LINE_TO_CHECK, it) } +
+        listOfNotNull(Notice(NoticeKind.SETBACK_TO_CHECK).takeIf { isPlotSetbackToCheck(startedFrom, rules) }) +
+        setbacksToCheck(startedFrom, rules).map { Notice(NoticeKind.SETBACK_TO_CHECK, it) } +
         shapes
             .filter { it.joinedFrom.isNotEmpty() && it.mark == null }
             .map { Notice(NoticeKind.JOINED_PLOT, it.place) } +

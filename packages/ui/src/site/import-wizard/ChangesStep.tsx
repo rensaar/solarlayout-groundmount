@@ -81,7 +81,12 @@ export interface MatchOptions {
 }
 
 export type ChangeNotice =
-  "split-plot" | "line-to-check" | "not-shown" | "beside-plot" | "unmarked";
+  | "split-plot"
+  | "line-to-check"
+  | "setback-to-check"
+  | "not-shown"
+  | "beside-plot"
+  | "unmarked";
 
 export interface ChangesStepProps {
   words: ChangesWords;
@@ -119,12 +124,13 @@ export interface ChangesStepProps {
   match?: MatchOptions;
   /** Without a shape, the plot or obstacle has none in this file. Absent for land that matches nothing. */
   onMatch?: (id: string, shape: string | undefined) => void;
-  /** Each in a sentence. One without `onClick` leads nowhere. */
+  /** Each in a sentence. 1 about the plot setback leads to its field, which is here. One without either leads nowhere. */
   notices?: readonly {
     id: string;
     kind: ChangeNotice;
     text: string;
     onClick?: () => void;
+    isPlotSetback?: boolean;
   }[];
   repairs?: readonly MadeRepair[];
   /** What happened to the plots that overlapped. */
@@ -143,6 +149,7 @@ export interface ChangesStepProps {
 const NOTICES: Record<ChangeNotice, { icon: LucideIcon; ink: string }> = {
   "split-plot": { icon: Split, ink: "text-warning" },
   "line-to-check": { icon: TriangleAlert, ink: "text-warning" },
+  "setback-to-check": { icon: TriangleAlert, ink: "text-warning" },
   "not-shown": { icon: Ban, ink: "text-muted" },
   "beside-plot": { icon: SquareDashed, ink: "text-muted" },
   unmarked: { icon: Shapes, ink: "text-muted" },
@@ -162,6 +169,10 @@ export function ChangesStep(props: ChangesStepProps) {
   const phone = size === "phone" || size === "side";
   const panel = useRef<HTMLElement>(null);
   useFocusKept(panel);
+  const plotSetback = useRef<HTMLDivElement>(null);
+  const toPlotSetback = () => {
+    plotSetback.current?.querySelector("input")?.focus();
+  };
   const [selected] = selectedIds;
   useLayoutEffect(() => {
     if (selected !== undefined)
@@ -254,7 +265,9 @@ export function ChangesStep(props: ChangesStepProps) {
           </DescriptionItem>
         )}
       </DescriptionList>
-      <SetbackField {...props.plotSetback} words={words} of="site" />
+      <div ref={plotSetback}>
+        <SetbackField {...props.plotSetback} words={words} of="site" />
+      </div>
       <BuildableArea {...props.buildable} words={words} heading="h3" />
       {nothing ? (
         <p role="status" className="flex gap-2">
@@ -355,9 +368,13 @@ export function ChangesStep(props: ChangesStepProps) {
               onChange={props.onOverlap}
               words={words}
             />
-            {notices.map(({ id, kind, text, onClick }) =>
-              onClick ? (
-                <Line key={id} {...NOTICES[kind]} onClick={onClick}>
+            {notices.map(({ id, kind, text, onClick, isPlotSetback }) =>
+              onClick || isPlotSetback ? (
+                <Line
+                  key={id}
+                  {...NOTICES[kind]}
+                  onClick={isPlotSetback ? toPlotSetback : onClick}
+                >
                   {text}
                 </Line>
               ) : (

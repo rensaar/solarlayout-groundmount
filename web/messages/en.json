@@ -949,6 +949,7 @@
           }
         },
         "use": "Use {value}",
+        "toCheck": "This setback is larger than any default. Check the number.",
         "eachSide": {
           "line": "This distance is kept on each side of the line.",
           "width": "This distance is kept on each side, beyond the width."
@@ -1488,7 +1489,8 @@
         "missing": {
           "no-type": "No type",
           "not-known": "Voltage not known",
-          "voltage": "Voltage to check"
+          "voltage": "Voltage to check",
+          "setback": "Setback to check"
         },
         "editor": {
           "saved": "Changes are saved as you make them.",
@@ -1555,6 +1557,7 @@
             "one": "# transmission line has a voltage to check",
             "many": "# transmission lines have a voltage to check"
           },
+          "plotSetback": "Plot setback to check",
           "unmarked": {
             "one": "Review # other shape in the file",
             "many": "Review # other shapes in the file"
