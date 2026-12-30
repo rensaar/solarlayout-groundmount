@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { getToken } from "@clerk/nextjs";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { lastTold, read, sent, tell } from "./send";
+import { lastTold, read, readQuietly, sent, tell } from "./send";
 
 vi.mock("@clerk/nextjs", () => ({ getToken: vi.fn() }));
 
@@ -57,4 +57,14 @@ it("never sends a failed action again, and a failed read after it says nothing m
   expect(lost).toHaveBeenCalledTimes(1);
   await read(lost)();
   expect(lastTold()).toBe("unknown");
+});
+
+it("tells nobody of a read that they can do without", async () => {
+  const lost = vi.fn(() => Promise.reject(new Error("no connection")));
+  await expect(readQuietly(lost)()).resolves.toBeUndefined();
+  cookie(token(-30));
+  vi.mocked(getToken).mockResolvedValue(null);
+  await expect(readQuietly(lost)()).resolves.toBeUndefined();
+  expect(lost).toHaveBeenCalledTimes(1);
+  expect(lastTold()).toBeUndefined();
 });

@@ -31,10 +31,11 @@ type Action<A extends unknown[], R> = (...args: A) => Promise<R>;
  */
 export function sent<A extends unknown[], R>(
   action: Action<A, R>,
-  failed: NotDone = "unknown",
+  failed: NotDone | "untold" = "unknown",
 ): Action<A, R | undefined> {
   // What was said of a change stays: the read that follows it says less.
-  const say = (it: NotDone) => {
+  const say = (it: NotDone | "untold") => {
+    if (failed === "untold" || it === "untold") return;
     if (failed !== "notLoaded" || told === undefined) tell(it);
   };
   return async (...args) => {
@@ -57,3 +58,7 @@ export function sent<A extends unknown[], R>(
 /** An action that only reads, so when it fails, nothing was changed. */
 export const read = <A extends unknown[], R>(action: Action<A, R>) =>
   sent(action, "notLoaded");
+
+/** A read that the person did not ask for and can do without: when it fails, nobody is told. */
+export const readQuietly = <A extends unknown[], R>(action: Action<A, R>) =>
+  sent(action, "untold");

@@ -7,6 +7,7 @@ import type {
   EditTarget,
   Geometry,
   MapArea,
+  TickedPlots,
   Mark,
   GivenSetback,
   ShapeDescription,
@@ -109,6 +110,11 @@ export async function checkObstacles(draft: DraftRef) {
 /** The places of the shapes that a map area selects, as the backend finds them. */
 export async function getShapesInMapArea(importId: string, area: MapArea) {
   return (await site()).shapesInMapArea(importId, area);
+}
+
+/** Whether the plots that are ticked, and not chosen yet, would have too much land. */
+export async function checkLand(importId: string, ticked: TickedPlots) {
+  return (await site()).checkLand(importId, ticked);
 }
 
 export async function acceptOutlines(draft: DraftRef, numbers: number[]) {

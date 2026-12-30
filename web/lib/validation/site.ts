@@ -77,6 +77,17 @@ export const inMapAreaSchema = z.object({
   area: mapAreaSchema,
 });
 
+const numbersSchema = z.array(z.number().int().positive());
+
+/** The plots that are ticked and not chosen yet: suggested outlines, or shapes. */
+export const checkLandSchema = z.object({
+  importId: draftSchema.shape.importId,
+  ticked: z.union([
+    z.strictObject({ numbers: numbersSchema }),
+    z.strictObject({ places: numbersSchema }),
+  ]),
+});
+
 /** The numbers of the suggested outlines to mark as plots. */
 export const acceptSchema = draftSchema.extend({
   numbers: z.array(z.number().int().positive()).min(1),

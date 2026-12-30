@@ -63,6 +63,33 @@ class AreaLimitTest {
     }
 
     @Test
+    fun `ticked shapes are measured as if they were the plots, and the draft stays`() {
+        val draft = Drawn.draft(square(0), rectangle(50, 0, 100, 100), square(1000), point(0, 0)).mark(3, Mark.PLOT)
+        val ticked = { places: Set<Int> -> draft.landWith(TickedPlots.Shapes(places), hectares(1.4)) }
+
+        // Shared land counts once, and the plot that is not ticked does not count.
+        ticked(setOf(1, 2, 4)).shouldNotBeNull().squareMetres shouldBe (15_000.0 plusOrMinus 1.0)
+        ticked(setOf(1, 4)).shouldBeNull()
+        ticked(emptySet()).shouldBeNull()
+        shouldThrow<UnknownShape> { ticked(setOf(9)) }
+        draft.shapes.map { it.mark } shouldContainExactly listOf(null, null, Mark.PLOT, null)
+    }
+
+    @Test
+    fun `ticked outlines are measured as if they were accepted`() {
+        val draft = Drawn.draft(square(0), square(500))
+        val ticked = { numbers: Set<Int> -> draft.landWith(TickedPlots.Outlines(numbers), hectares(1.5)) }
+
+        ticked(setOf(1, 2)).shouldNotBeNull().squareMetres shouldBe (20_000.0 plusOrMinus 1.0)
+        ticked(setOf(2)).shouldBeNull()
+    }
+
+    private fun SiteImport.landWith(
+        ticked: TickedPlots,
+        limit: AreaLimit,
+    ) = tooMuchLandWith(ticked, limit, ObstacleWords(ObstacleWordList.words), names, now)?.area
+
+    @Test
     fun `points that are joined with 1 of them far away are refused`() {
         val draft = Drawn.draft(point(0, 0), point(100, 0), point(100_000, 100_000), point(0, 100))
         val joined = draft.joinPoints(Selection.Places(1, 2, 3, 4), names, null, now)

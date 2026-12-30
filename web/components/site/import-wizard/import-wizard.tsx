@@ -124,7 +124,7 @@ export function ImportWizard({
       setChosen(step);
     },
   };
-  const boundary = useBoundary(w);
+  const boundary = useBoundary(w, at === "boundary");
   const obstacles = useObstacles(w);
   const questions = useQuestions(w);
   const [saving, setSaving] = useState(false);

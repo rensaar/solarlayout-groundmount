@@ -5,6 +5,7 @@ import { Alert, Checkbox, Icon } from "@rensaar/ui";
 import { fill } from "../../lib/words";
 import { type MissingAction, SomethingMissing } from "./SomethingMissing";
 import { StepPanel } from "./StepPanel";
+import { type AlertWords, StepWarning } from "./StepWarning";
 import type { BoundaryWords } from "./words";
 
 /** 1 outline that may be the site's boundary, as the API found it. */
@@ -31,6 +32,8 @@ export interface BoundaryStepProps {
   onChosenChange: (numbers: number[]) => void;
   /** The site's revision, which this land does not match. Absent for a first import. */
   revision?: number;
+  /** What is wrong with what is ticked, such as too much land. */
+  warning?: AlertWords;
   /** Going on makes the person check obstacles and questions again. */
   rechecks?: boolean;
   onManually: () => void;
@@ -43,6 +46,7 @@ export function BoundaryStep({
   chosen,
   onChosenChange,
   revision,
+  warning,
   rechecks = false,
   onManually,
 }: BoundaryStepProps) {
@@ -58,6 +62,7 @@ export function BoundaryStep({
           {fill(boundary.different, { revision: String(revision) })}
         </Alert>
       )}
+      <StepWarning warning={warning} />
       <ul aria-label={boundary.list} className="grid">
         {outlines.map((outline) => (
           <li
