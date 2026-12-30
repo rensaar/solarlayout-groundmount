@@ -33,7 +33,7 @@ internal class KmzArchive(
 
     private fun count(read: Int) {
         if (read > 0) unpacked += read
-        if (unpacked > MAX_UNPACKED) throw UnreadableLandFile.TooLargeUnpacked("200 MB unpacked")
+        if (unpacked > MAX_UNPACKED) throw UnreadableLandFile.TooLargeUnpacked("20 MB unpacked")
         if (unpacked > bytes.size * MAX_RATIO) throw UnreadableLandFile.TooLargeUnpacked("100 times its size")
     }
 
@@ -51,7 +51,10 @@ internal class KmzArchive(
 
     private companion object {
         const val MAX_ENTRIES = 1_000
-        const val MAX_UNPACKED = 200L * 1024 * 1024
+
+        // What 1 GB of memory carries through a whole import, also when each shape is tiny (issue 231).
+        const val MAX_UNPACKED = 20L * 1024 * 1024
+
         const val MAX_RATIO = 100L
     }
 }

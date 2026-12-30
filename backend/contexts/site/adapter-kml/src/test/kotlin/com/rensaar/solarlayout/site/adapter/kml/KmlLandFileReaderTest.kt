@@ -155,14 +155,14 @@ class KmlLandFileReaderTest {
     }
 
     @Test
-    fun `a KMZ file that unpacks to more than 200 MB is refused, also when it holds no bomb`() {
+    fun `a KMZ file that unpacks to more than 20 MB is refused, also when it holds no bomb`() {
         // Random bytes at the start of each entry keep the ratio under 100.
         val block = Random(1).nextBytes(20_000) + ByteArray(980_000)
-        val large = (1..211).map { "files/$it.bin" to block }
+        val large = (1..21).map { "files/$it.bin" to block }
 
         shouldThrow<UnreadableLandFile.TooLargeUnpacked> {
             reader.read(kmz(*large.toTypedArray(), "doc.kml" to kml(POINT)))
-        }.message shouldBe "Over the limit: 200 MB unpacked"
+        }.message shouldBe "Over the limit: 20 MB unpacked"
     }
 
     @Test
