@@ -184,21 +184,26 @@ export function useCheck(
     name: change.name || nameOf(byId.get(idOf(change)), idOf(change)),
     note,
   });
-  const areas = ({ place, areaBefore, areaAfter }: SiteChange) => {
-    if (!areaBefore || !areaAfter) return undefined;
-    const keepers = place === undefined ? [] : keepersOf(draft.overlaps, place);
-    return fill(keepers.length > 0 ? say.areasWithoutShared : say.areas, {
-      now: formatArea(areaAfter),
-      before: formatArea(areaBefore),
-      names: list.format(keepers.map(nameAt)),
-    });
-  };
-  const corrected = groups.corrected.map((it) =>
-    row(
-      it,
-      areas(it) ?? (it.corrected.includes("shape") ? say.shape : say.facts),
-    ),
-  );
+  const corrected = groups.corrected.map((it) => {
+    const keepers =
+      it.place === undefined ? [] : keepersOf(draft.overlaps, it.place);
+    const note =
+      it.areaBefore && it.areaAfter
+        ? fill(say.areas, {
+            now: formatArea(it.areaAfter),
+            before: formatArea(it.areaBefore),
+          })
+        : it.corrected.includes("shape")
+          ? say.shape
+          : say.facts;
+    return {
+      ...row(it, note),
+      detail:
+        keepers.length > 0
+          ? fill(say.withoutShared, { names: list.format(keepers.map(nameAt)) })
+          : undefined,
+    };
+  });
   const isAdded = new Set(groups.added.map(idOf));
   const added = [
     ...groups.added.map((change) => {

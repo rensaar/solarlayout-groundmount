@@ -1571,7 +1571,7 @@
           "information": "More information"
         },
         "areas": "Now {now}, was {before}",
-        "areasWithoutShared": "Now {now}, was {before}, without land that went to {names}",
+        "withoutShared": "Without land that went to {names}",
         "shape": "Shape changed",
         "facts": "Details changed",
         "match": {
