@@ -1,7 +1,6 @@
 import { type RefObject, useEffect, useMemo, useState } from "react";
 import {
   type AddedRow,
-  type ChangeGroupId,
   type ChangeRow,
   ChangesStep,
   type ChangesStepProps,
@@ -53,6 +52,7 @@ import { defectQuestion } from "./questions";
 import { nameOf, sizeOf, type Stage, type Wizard } from "./stage";
 import { shapeCard } from "./use-look";
 import { obstacleState, type Shown } from "./use-obstacles";
+import { useOpenGroups } from "./use-open-groups";
 
 const words = messages.site;
 const { changes: say, check, obstacles, question } = words.wizard;
@@ -63,6 +63,9 @@ const CHOICES = 7;
 /** Marks the row of an overlap among those of the shapes to fix. */
 const OVERLAP = "overlap-";
 
+/** Stands for the setback of all plots among those to check, which have a place. */
+const PLOT_SETBACK = "plot-setback";
+
 const NOTHING: { ids: readonly string[]; also: readonly string[] } = {
   ids: [],
   also: [],
@@ -71,6 +74,10 @@ const NOTHING_TO_FIX = { areasToFix: [], plotsToFix: [], questionsOpen: [] };
 
 /** What the map calls the plot or obstacle that a change is about. */
 const list = new Intl.ListFormat("en-IN", { type: "conjunction" });
+
+/** The shapes with a notice of a kind. */
+const placesWith = (facts: Wizard["facts"], kind: NoticeKind) =>
+  Object.keys(facts).filter((id) => facts[id]?.notices.includes(kind));
 
 const idOf = ({ place, id }: SiteChange) =>
   place === undefined ? removedId(id ?? "") : String(place);
@@ -97,7 +104,6 @@ export function useCheck(
 } {
   const { draft, facts, byId, corrected: hasOneScreen } = w;
   const buildable = useBuildable(w.ref.projectId, draft, isShown);
-  const [opened, setOpen] = useState<readonly ChangeGroupId[]>();
   const needsType = draft.readiness.blockers.some(
     (it) => it.kind === "no-type",
   );
@@ -142,18 +148,18 @@ export function useCheck(
     revision: w.from?.number,
     nameOf: nameAt,
   });
-  // A mistake in one takes land away without a word, so it is not to be missed.
-  const hasSetbackToCheck = draft.readiness.notices.some(
-    (it) => it.kind === "setback-to-check",
+  const [open, setOpen] = useOpenGroups(
+    [
+      "fix",
+      ...(needsType ? (["added"] as const) : []),
+      // What was done for the user is there to read before Save.
+      ...(solved.length + repairs.length > 0 ? (["information"] as const) : []),
+    ],
+    [
+      ...(draft.plotSetbackToCheck ? [PLOT_SETBACK] : []),
+      ...placesWith(facts, "setback-to-check"),
+    ],
   );
-  const open = opened ?? [
-    "fix",
-    ...(needsType ? (["added"] as const) : []),
-    // What was done for the user is there to read before Save.
-    ...(solved.length + repairs.length > 0 || hasSetbackToCheck
-      ? (["information"] as const)
-      : []),
-  ];
   const toSolve = toSolveOf(draft.overlaps);
   const asked = isShown ? askedOf(draft.overlaps, asking) : undefined;
   const overlapping = useOverlapQuestion({
@@ -574,8 +580,6 @@ function noticesOf(
   const { draft, facts } = w;
   const count = (kind: string) =>
     draft.readiness.notices.find((it) => it.kind === kind)?.count ?? 0;
-  const placesWith = (kind: NoticeKind) =>
-    Object.keys(facts).filter((id) => facts[id]?.notices.includes(kind));
   const notice = check.notice;
   return [
     ...(count("split-plot") > 0
@@ -584,7 +588,7 @@ function noticesOf(
             id: "split-plot",
             kind: "split-plot" as const,
             text: plural(count("split-plot"), notice["split-plot"]),
-            onClick: () => show(placesWith("split-plot")),
+            onClick: () => show(placesWith(facts, "split-plot")),
           },
         ]
       : []),
@@ -605,15 +609,16 @@ function noticesOf(
     ...(draft.plotSetbackToCheck
       ? [
           {
-            id: "plot-setback",
+            id: PLOT_SETBACK,
             kind: "setback-to-check" as const,
             text: notice.plotSetback,
             isPlotSetback: true,
           },
         ]
       : []),
-    ...placesWith("setback-to-check").map((id) => ({
+    ...placesWith(facts, "setback-to-check").map((id) => ({
       id: `setback-${id}`,
+      shape: id,
       kind: "setback-to-check" as const,
       text: [nameOf(w.byId.get(id), id), obstacles.missing.setback].join(
         words.details.head.separator,
@@ -637,7 +642,7 @@ function noticesOf(
             id: "beside-plot",
             kind: "beside-plot" as const,
             text: plural(count("beside-plot"), say.beside),
-            onClick: () => show(placesWith("beside-plot")),
+            onClick: () => show(placesWith(facts, "beside-plot")),
           },
         ]
       : []),
@@ -652,7 +657,7 @@ function noticesOf(
               onObstacles({
                 lookAt:
                   count("unmarked") === 1
-                    ? placesWith("unmarked")[0]
+                    ? placesWith(facts, "unmarked")[0]
                     : undefined,
               }),
           },

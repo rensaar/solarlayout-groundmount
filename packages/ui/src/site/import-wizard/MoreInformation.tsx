@@ -25,15 +25,18 @@ export function Line({
   icon,
   ink,
   onClick,
+  isOfSelected = false,
   children,
 }: {
   icon: LucideIcon;
   ink: string;
   onClick?: () => void;
+  /** It is about the shape that the map shows as selected. */
+  isOfSelected?: boolean;
   children: string;
 }) {
   return (
-    <li>
+    <li data-of-selected={isOfSelected || undefined}>
       <button
         type="button"
         onClick={onClick}

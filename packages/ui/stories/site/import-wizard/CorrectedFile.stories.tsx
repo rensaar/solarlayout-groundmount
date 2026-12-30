@@ -228,6 +228,40 @@ export const SetbackToCheck = meta.story({
   },
 });
 
+/** Back from an obstacle whose setback is to check, its line is in sight, also below a long list. */
+export const BackFromSetbackToCheck = meta.story({
+  args: {
+    open: ["added", "information"],
+    selectedIds: ["c"],
+    added: [
+      { id: "c", name: "Farm pond", note: type["water-body"], kept: true },
+      ...Array.from({ length: 40 }, (_, i) => ({
+        id: `road-${i}`,
+        name: `Road ${i + 1}`,
+        note: type.road,
+        kept: true,
+      })),
+    ],
+    notices: [
+      {
+        id: "setback-c",
+        kind: "setback-to-check",
+        text: `Farm pond · ${words.wizard.obstacles.missing.setback}`,
+        shape: "c",
+        onClick: fn(),
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const line = await within(canvasElement).findByRole("button", {
+      name: new RegExp(words.wizard.obstacles.missing.setback),
+    });
+    const { left, top, width, height } = line.getBoundingClientRect();
+    const there = document.elementFromPoint(left + width / 2, top + height / 2);
+    await expect(line.contains(there)).toBe(true);
+  },
+});
+
 /** What only the person can put right stands first. */
 export const ToFix = meta.story({
   tags: ["!test"],
