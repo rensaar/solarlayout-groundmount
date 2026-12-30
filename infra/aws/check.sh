@@ -32,10 +32,11 @@ expect "log group $LOG_GROUP" "$(aws logs describe-log-groups --log-group-name-p
 expect "cluster $NAME" "$(aws ecs describe-clusters --clusters "$NAME" --query "clusters[?status=='ACTIVE'].clusterArn | [0]")"
 expect "service $NAME-api" "$(quiet aws ecs describe-services --cluster "$NAME" --services "$NAME-api" --query "services[?status=='ACTIVE'].serviceArn | [0]")"
 
-# Resources with our tags whose name none of our scripts gives.
+# Resources with our tags whose name none of our scripts gives. ECS makes a
+# network interface for each task, with our tags and a name of its own.
 extra="$(aws resourcegroupstaggingapi get-resources --tag-filters Key=product,Values=groundmount "Key=environment,Values=$ENVIRONMENT" \
   --query 'ResourceTagMappingList[].ResourceARN' | tr '\t' '\n' |
-  grep -vE "$NAME|groundmount/$ENVIRONMENT/|:security-group(-rule)?/|:certificate/" || true)"
+  grep -vE "$NAME|groundmount/$ENVIRONMENT/|:security-group(-rule)?/|:certificate/|:network-interface/" || true)"
 if [ -n "$extra" ]; then
   echo "NOT OURS BY NAME:"
   echo "$extra"
