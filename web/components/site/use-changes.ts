@@ -5,18 +5,28 @@ import type { ReviewStep } from "@/components/site/actions";
 import type { PassedOver, SiteImport } from "@/domain/site";
 import { opensPage } from "@/lib/opens-page";
 
-/** 1 change to a draft, from the version it is at, with the draft as the last answer left it. With [missed], one that waited before it did not come through. With [left], it ended the draft, and the page goes on to another. */
-export type Change = (
+/** The answer of a change that found nothing to do, such as an Undo when an earlier one took the last step back. */
+export const NOTHING = "nothing";
+
+type Answer =
+  ReviewStep | { ok: true; left: true } | typeof NOTHING | undefined;
+
+/** 1 change to a draft, from the version it is at, with the draft as the last answer left it. With [left], it ended the draft, and the page goes on to another. */
+export type Change = (version: number, draft: SiteImport) => Promise<Answer>;
+
+/** A change that goes on behind one that did not come through, which [missed] says. */
+export type ChangeAnyway = (
   version: number,
   draft: SiteImport,
   missed: boolean,
-) => Promise<ReviewStep | { ok: true; left: true } | undefined>;
+) => Promise<Answer>;
 
 /**
  * Sends a draft's changes to the backend 1 after another, each from the
  * version the last one made, then reads what they changed. A change made
- * while another is on its way waits for it. One that ends the draft is the
- * last: those that wait behind it are not sent.
+ * while another is on its way waits for it. If that one does not come
+ * through, those that wait are not sent: the user made them on a draft that
+ * never was, and decides again. One that ends the draft is the last, too.
  */
 export function useChanges(
   draft: SiteImport,
@@ -42,23 +52,23 @@ export function useChanges(
   );
 
   async function run(
-    step: Change,
-    failedBefore: number,
+    send: () => Promise<Answer>,
     done?: (passed: number) => void,
     lost?: (now: SiteImport) => void,
   ): Promise<boolean> {
-    if (ended.current) return false;
-    const result = await step(
-      latest.current.version,
-      latest.current,
-      failed.current > failedBefore,
-    );
+    const result = await send();
+    if (result === NOTHING) return true;
     if (!result?.ok) {
-      failed.current += 1;
-      if (result && "message" in result) setFailure(result);
       // Without an answer it may have been carried out, and why it was refused
       // may be in a draft that changed meanwhile: the draft says which.
-      latest.current = (await reread()) ?? latest.current;
+      try {
+        latest.current = (await reread()) ?? latest.current;
+      } finally {
+        // Only now does the page show the draft as it is. What the user did
+        // before that waits behind this failure, and does not clear its message.
+        failed.current += 1;
+        if (result && "message" in result) setFailure(result);
+      }
       if (!result) lost?.(latest.current);
       return false;
     }
@@ -76,30 +86,48 @@ export function useChanges(
     return true;
   }
 
+  /** Runs [turn] once the changes before it are done, with whether one of them did not come through. */
+  function wait(turn: (missed: boolean) => Promise<boolean>): Promise<boolean> {
+    // What the page says of an older change ends with a new one. A change
+    // that only had to wait clears nothing, so no message goes unread.
+    setFailure(undefined);
+    setPassedOver(undefined);
+    setWaiting((n) => n + 1);
+    const failedBefore = failed.current;
+    const done = queue.current
+      .then(() => !ended.current && turn(failed.current > failedBefore))
+      .finally(() => setWaiting((n) => n - 1));
+    const cameThrough = done.catch(() => false);
+    queue.current = cameThrough.then(() => undefined);
+    startTransition(() => opensPage(done.then(() => undefined)));
+    return cameThrough;
+  }
+
   return {
     /** A change is on its way. */
     pending: waiting > 0,
-    /** [done] runs once the page has the draft as the change left it, with how many shapes it passed over. [lost] runs when it gave no answer, once the draft was read again. The answer says whether it came through. */
+    /** [done] runs once the page has the draft as the change left it, with how many shapes it passed over. [lost] runs when it gave no answer, once the draft was read again, and when it was not sent. The answer says whether it came through. */
     change(
       step: Change,
       done?: (passed: number) => void,
       lost?: (now: SiteImport) => void,
     ): Promise<boolean> {
-      // What the page says of an older change ends with a new one. A change
-      // that only had to wait clears nothing, so no message goes unread.
-      setFailure(undefined);
-      setPassedOver(undefined);
-      setWaiting((n) => n + 1);
-      const failedBefore = failed.current;
-      const turn = queue.current
-        .then(() => run(step, failedBefore, done, lost))
-        .finally(() => setWaiting((n) => n - 1));
-      // A change that failed does not stop the ones after it.
-      const cameThrough = turn.catch(() => false);
-      queue.current = cameThrough.then(() => undefined);
-      startTransition(() => opensPage(turn.then(() => undefined)));
-      return cameThrough;
+      return wait(async (missed) => {
+        if (!missed)
+          return run(
+            () => step(latest.current.version, latest.current),
+            done,
+            lost,
+          );
+        lost?.(latest.current);
+        return false;
+      });
     },
+    /** As [change], also behind one that did not come through: for what is right whatever became of that one, such as to discard the draft. */
+    changeAnyway: (step: ChangeAnyway): Promise<boolean> =>
+      wait((missed) =>
+        run(() => step(latest.current.version, latest.current, missed)),
+      ),
     failure,
     setFailure,
     passedOver,
