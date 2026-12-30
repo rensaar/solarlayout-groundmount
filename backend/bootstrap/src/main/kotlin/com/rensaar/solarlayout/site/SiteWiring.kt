@@ -24,6 +24,7 @@ import com.rensaar.solarlayout.site.domain.Area
 import com.rensaar.solarlayout.site.domain.AreaLimit
 import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.TimeZones
+import com.rensaar.solarlayout.web.LogContext
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
@@ -62,10 +63,14 @@ class SiteWiring(
     @Bean
     fun getLandFileLimits(limit: LandFileLimit) = GetLandFileLimits(limit)
 
-    /** A site asks for a project through the project context's own use case, so its access rules hold. */
+    /**
+     * A site asks for a project through the project context's own use case, so its access rules hold. Each operation
+     * on an import or a site asks, so its log lines name the project from here on.
+     */
     @Bean
     fun siteProjects(projects: ProjectUseCases) =
         Projects { actor, id ->
+            LogContext.setProject("$id")
             try {
                 when (projects.get(actor, ProjectContextId(id.uuid)).state) {
                     ProjectState.Active -> ProjectStanding.CHANGEABLE

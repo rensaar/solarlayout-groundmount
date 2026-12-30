@@ -52,6 +52,7 @@ spring-boot-starter-flyway = { module = "org.springframework.boot:spring-boot-st
 spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
 jackson-annotations = { module = "com.fasterxml.jackson.core:jackson-annotations" }
 spring-boot-starter-jackson = { module = "org.springframework.boot:spring-boot-starter-jackson" }
+slf4j-api = { module = "org.slf4j:slf4j-api" }
 spring-boot = { module = "org.springframework.boot:spring-boot" }
 flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
 micrometer-tracing-otel = { module = "io.micrometer:micrometer-tracing-bridge-otel" }

@@ -34,7 +34,7 @@ class ProblemErrorController(
     }
 
     companion object {
-        /** The request attribute that names the problem a filter refused the request with. */
+        /** The request attribute that names the problem a request is answered with. */
         val PROBLEM_CODE: String = ProblemErrorController::class.java.name + ".problemCode"
 
         private const val SERVER_ERROR = 500
