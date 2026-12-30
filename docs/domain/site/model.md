@@ -592,7 +592,7 @@ The rules are in the table above. This diagram shows what the review needs to le
 
 ## Setbacks and the buildable-area preview
 
-Status: Agreed, 29 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -628,6 +628,10 @@ classDiagram
       <<aggregate root>>
       SiteId and number
     }
+    class SiteImport {
+      <<aggregate root>>
+      readiness()
+    }
     class ObstacleType {
       <<value object>>
       kind
@@ -645,6 +649,7 @@ classDiagram
   SetbackRules --> "1..*" DefaultSetback : looks up
   SetbackRules --> "1" LineSetbacks : for transmission lines
   BuildableAreaPreview ..> SiteRevision : of 1 revision
+  BuildableAreaPreview ..> SiteImport : or of 1 draft that is ready to be saved
   BuildableAreaPreview ..> SetbackRules : applies the site's setbacks
 ```
 
@@ -668,11 +673,14 @@ classDiagram
 | The default distances and the assumed voltage are seed data, not constants.                                                                                                                                                                                                                     | Domain expert (Q15); the voltage is Assumption (A130) |
 | The preview uses the site's setbacks. It is not stored, and it is not a design.                                                                                                                                                                                                                 | Domain expert (Q5, Q103)                              |
 | The preview is the land inside the plots, with shared land counted once, less the boundary setback, and less each obstacle with its setback.                                                                                                                                                    | DDD review; domain expert (Q27, Q28, Q30)             |
+| A draft has a preview too: of the plots and obstacles, with their setbacks, as they would be saved now. It is the same rule, so a draft that is saved without another change gives the same number.                                                                                             | Domain expert (Q120, Q121)                            |
+| A draft has no preview while something stops it from being saved, such as an open defect on a plot, or an obstacle without a type. Its readiness says what.                                                                                                                                     | Assumption (A154)                                     |
 
 - **The distances** are in [interview.md](interview.md#default-setbacks-q15-q22), with their sources. The plot boundary is 6 m since Q108.
 - **Where they live:** Detailed Design needs these defaults too, so they may move in phase 7.
 - **The final buildable area** belongs to the design. It is known only after the shadow analysis, which leaves out the ground that is shaded by what has a height (Q94, Q99). A transmission line's shadow does not count (Q81). It is not modelled here.
 - **Changed defaults:** the preview is not stored, so it follows the table as soon as the table changes. A plot setback and an own setback do not follow the table.
+- **In a draft:** the preview shows in the last step of an import, when a corrected file is checked, and in Edit site. It is worked out again after each change. On the map, the ground that it leaves out around an obstacle is what is kept free there, also around a point such as a water tank.
 - **Between plots within 1 m:** the gap itself belongs to no plot, so it is not part of the preview.
 - **An assumed voltage is never stored.** The line's voltage stays "not known". When the user confirms 132 kV, the line gets that voltage like any other, and the flag is gone.
 - **Flagged lines:** the flag follows from the voltage and the table, so it is not stored. It says why: the voltage is not known, or is above the highest of its kind in the table. It shows in the review, in the obstacle list and with the preview.

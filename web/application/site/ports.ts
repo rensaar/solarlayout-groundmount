@@ -1,6 +1,7 @@
 import type {
   Blocker,
   BuildableAreaPreview,
+  DraftBuildableAreaPreview,
   Download,
   DraftFacts,
   DrawnShapeProblem,
@@ -250,5 +251,7 @@ export interface SiteBackend {
   revisions(siteId: string): Promise<SiteRevisionSummary[]>;
   revision(siteId: string, number: number): Promise<SiteRevision | null>;
   preview(siteId: string, number: number): Promise<BuildableAreaPreview>;
+  /** Null when the draft has none now: it cannot be saved as it is, is closed or is not there. */
+  draftPreview(importId: string): Promise<DraftBuildableAreaPreview | null>;
   originalFile(siteId: string, number: number): Promise<Download | null>;
 }

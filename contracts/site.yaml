@@ -639,6 +639,57 @@ paths:
           $ref: "./shared.yaml#/components/responses/ValidationProblem"
         default:
           $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/buildable-area-preview:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+    get:
+      operationId: getDraftBuildableAreaPreview
+      tags:
+        - site-imports
+      summary: Get a draft's buildable-area preview
+      description: >-
+        The land left to build on, as if the draft was saved now (Q120, Q121). It is worked out by the same rule as the preview of a revision, so a draft that is confirmed without another change gives the same area. It is worked out on each read, which takes seconds for a site with thousands of obstacles, so a screen reads it after a change and not with each key.
+
+        Only a draft whose readiness has no blocker has one (A154). Any other is refused with site-import-not-ready and the same blockers. Needs site:read.
+      responses:
+        "200":
+          description: The preview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DraftBuildableAreaPreview"
+              example:
+                version: 7
+                area:
+                  value: 352000
+                  unit: m2
+                shapes:
+                  - type: Polygon
+                    coordinates:
+                      - - [75.91, 17.66]
+                        - [75.92, 17.66]
+                        - [75.92, 17.67]
+                        - [75.91, 17.66]
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The draft is not ready (site-import-not-ready, with each kind of reason and its count in problems), or the import is confirmed or discarded (site-import-closed).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/NotReadyProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
   /v1/site-imports/{importId}/shapes-in-map-area:
     parameters:
       - name: importId
@@ -6058,6 +6109,29 @@ components:
           description: The transmission lines whose voltage the user is asked to check, because it is not known or is above the highest in the default setbacks.
           items:
             $ref: "#/components/schemas/ObstacleId"
+    DraftBuildableAreaPreview:
+      type: object
+      description: >-
+        The land left to build on in a draft, as it would be saved now.
+      additionalProperties: false
+      required:
+        - version
+        - area
+        - shapes
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The version of the import that the preview is of. A screen shows it only while the draft is at this version.
+        area:
+          description: The area of that land.
+          $ref: "./shared.yaml#/components/schemas/Area"
+        shapes:
+          type: array
+          description: That land as polygons. Empty when the setbacks take it all.
+          items:
+            $ref: "#/components/schemas/Geometry"
     ProblemKind:
       type: string
       description: >-

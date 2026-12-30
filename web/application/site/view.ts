@@ -280,7 +280,9 @@ function dayOf(date: string): string {
 }
 
 /** The buildable-area preview, for the map's layer and the summary's line. */
-export function buildableShown(preview: BuildableAreaPreview) {
+export function buildableShown(
+  preview: Pick<BuildableAreaPreview, "area" | "shapes">,
+) {
   return {
     areas: preview.shapes as SiteShape["geometry"][],
     area: preview.area.value,

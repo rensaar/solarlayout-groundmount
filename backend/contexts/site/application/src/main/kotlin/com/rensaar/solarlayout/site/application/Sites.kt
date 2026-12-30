@@ -16,9 +16,11 @@ import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.SetbackRules
 import com.rensaar.solarlayout.site.domain.Site
 import com.rensaar.solarlayout.site.domain.SiteId
+import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.VoltageToCheck
+import com.rensaar.solarlayout.site.domain.buildableAreaPreview
 import com.rensaar.solarlayout.site.domain.voltagesToCheck
 
 /** A site, with its current revision in short. */
@@ -222,6 +224,46 @@ class GetBuildableAreaPreview(
             }
         return Result(BuildableAreaPreview.of(revision, rules), revision.voltagesToCheck(rules).keys)
     }
+}
+
+/** The land left to build on in a draft, as it would be saved now (Q120, Q121). */
+class GetDraftBuildableAreaPreview(
+    gate: ProjectGate,
+    private val stores: SiteStores,
+    private val ports: CommonPorts,
+) : SiteOperation<SiteImportId, GetDraftBuildableAreaPreview.Result>(gate, Effect.READS, Subject::OfImport) {
+    /** The preview, and the [version] of the draft that it is of. */
+    data class Result(
+        val version: Long,
+        val preview: BuildableAreaPreview,
+    )
+
+    override fun run(
+        actor: Actor,
+        command: SiteImportId,
+    ): Result {
+        val read =
+            ports.transactions.read {
+                // Read before the draft: a query after it costs far more (ReviewBasis).
+                val setbacks = stores.setbackRules()
+                val overview = stores.imports.overview(command) ?: throw NotFound("site import $command")
+                val startedFrom = stores.startOf(overview)
+                val site = stores.sites.ofProject(overview.projectId)
+                val draft = stores.imports.find(command) ?: throw NotFound("site import $command")
+                Basis(draft, site?.currentRevision, startedFrom, setbacks)
+            }
+        // It can take seconds, so it holds no transaction.
+        return Result(read.draft.version, read.preview())
+    }
+
+    private fun Basis.preview() = draft.buildableAreaPreview(currentRevision, startedFrom, setbacks, stores.areaLimit)
+
+    private class Basis(
+        val draft: SiteImport,
+        val currentRevision: Int?,
+        val startedFrom: SiteRevision?,
+        val setbacks: SetbackRules,
+    )
 }
 
 /** A download of the file that a revision came from, as it was uploaded. */

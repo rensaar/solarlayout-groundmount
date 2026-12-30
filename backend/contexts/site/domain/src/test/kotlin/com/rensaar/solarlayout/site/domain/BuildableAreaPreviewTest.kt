@@ -1,13 +1,17 @@
 package com.rensaar.solarlayout.site.domain
 
 import com.rensaar.solarlayout.sharedkernel.Length
+import com.rensaar.solarlayout.site.domain.Drawn.areaLimit
 import com.rensaar.solarlayout.site.domain.Drawn.corners
 import com.rensaar.solarlayout.site.domain.Drawn.land
 import com.rensaar.solarlayout.site.domain.Drawn.line
+import com.rensaar.solarlayout.site.domain.Drawn.now
 import com.rensaar.solarlayout.site.domain.Drawn.point
 import com.rensaar.solarlayout.site.domain.Drawn.rectangle
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.doubles.plusOrMinus
+import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
@@ -29,8 +33,85 @@ class BuildableAreaPreviewTest {
         width: Double? = null,
     ) = ConfirmedObstacle(null, "Obstacle", shape, Drawn.facts(kind, shape, width))
 
+    private val rules = SetbackRules(table)
+
+    private fun SiteImport.markAs(
+        place: Int,
+        kind: ObstacleKind,
+    ) = mark(Selection.Places(place), Mark.OBSTACLE, Drawn.names, now, kind)
+
+    /** The site once this draft is saved. */
+    private fun RevisedSite.saved(draft: SiteImport) =
+        site.revise(draft.confirm(revision.number, now, revision).land, Drawn.ids, Drawn.timeZones, now)
+
     private infix fun BuildableAreaPreview.shouldBeAbout(squareMetres: Double) =
         area.squareMetres shouldBe (squareMetres plusOrMinus 1.0)
+
+    @Test
+    fun `a draft has the preview that its site has once it is saved (Q120)`() {
+        val drawn = Drawn.draft(field, rectangle(100, 0, 100, 100), point(50, 50), line(150 to -50, 150 to 150))
+        val named =
+            drawn
+                .mark(1, Mark.PLOT)
+                .mark(2, Mark.PLOT)
+                .describe(1, "Field", null, now, GivenSetback(Length(9.0)))
+                .givePlotSetback(GivenSetback(Length(7.0)), now)
+                .markAs(3, ObstacleKind.OTHER)
+                .describe(
+                    3,
+                    "Tank",
+                    ObstacleDescription(ObstacleKind.OTHER),
+                    now,
+                    GivenSetback(Length(2.0)),
+                ).markAs(4, ObstacleKind.TRANSMISSION_LINE)
+        val site = Drawn.newSite(named.confirm(null, now).land)
+
+        named.buildableAreaPreview(null, null, rules, areaLimit) shouldBe BuildableAreaPreview.of(site.revision, rules)
+
+        // A corrected file keeps an obstacle added by hand only while it is on the new land.
+        val byHand = Drawn.edit(site.revision).addObstacle(ObstacleKind.TREE, point(20, 20), Drawn.names, now)
+        byHand.buildableAreaPreview(1, site.revision, rules, areaLimit).area.squareMetres shouldBeLessThan
+            BuildableAreaPreview.of(site.revision, rules).area.squareMetres
+        val second = site.saved(byHand)
+        for (corrected in listOf(field, rectangle(40, 0, 60, 100))) {
+            val again = Drawn.draft(corrected, current = second.revision)
+            val saved = second.saved(again).revision
+            again.buildableAreaPreview(2, second.revision, rules, areaLimit) shouldBe
+                BuildableAreaPreview.of(saved, rules)
+        }
+    }
+
+    @Test
+    fun `the preview of a draft knows which plot keeps the land that 2 plots share`() {
+        val beside = rectangle(90, 0, 80, 100)
+        val draft =
+            Drawn
+                .draft(field, beside)
+                .mark(1, Mark.PLOT)
+                .mark(2, Mark.PLOT)
+                .describe(2, "Beside", null, now, GivenSetback(Length(20.0)))
+        shouldThrow<ConfirmationRefused> { draft.buildableAreaPreview(null, null, rules, areaLimit) }
+        val solved = draft.keepSharedLand(2, 1, null, now)
+        val site = Drawn.newSite(solved.confirm(null, now).land)
+
+        solved.buildableAreaPreview(null, null, rules, areaLimit) shouldBe
+            BuildableAreaPreview.of(site.revision, rules)
+
+        // The same file again: the plot that has the land today keeps it, so nothing is left to solve.
+        val again = Drawn.draft(field, beside, current = site.revision)
+        again.buildableAreaPreview(1, site.revision, rules, areaLimit) shouldBe
+            BuildableAreaPreview.of(site.saved(again).revision, rules)
+    }
+
+    @Test
+    fun `a draft that could not be saved has no preview, and gives the same reasons (A154)`() {
+        val draft = Drawn.draft(field, point(50, 50)).mark(1, Mark.PLOT).mark(2, Mark.OBSTACLE)
+
+        val refused = shouldThrow<ConfirmationRefused> { draft.buildableAreaPreview(null, null, rules, areaLimit) }
+
+        refused.problems shouldBe shouldThrow<ConfirmationRefused> { draft.confirm(null, now) }.problems
+        shouldThrow<ImportClosed> { draft.discard(now).buildableAreaPreview(null, null, rules, areaLimit) }
+    }
 
     @Test
     fun `the boundary setback applies along the outer boundary and each hole`() {

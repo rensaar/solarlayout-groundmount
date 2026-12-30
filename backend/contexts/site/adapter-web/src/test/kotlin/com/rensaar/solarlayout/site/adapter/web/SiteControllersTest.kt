@@ -270,6 +270,28 @@ class SiteControllersTest : SiteWebTest() {
     }
 
     @Test
+    fun `a draft shows the same buildable area before it is saved as its site does after`() {
+        val import = start(SQUARE)
+        val draft = "/v1/site-imports/$import/buildable-area-preview"
+        mvc.get(draft) { with(signedIn(reader)) }.andExpect {
+            status { isConflict() }
+            match(contract.matches())
+            jsonPath("$.type") { value("urn:solarlayout:problem:site-import-not-ready") }
+            jsonPath("$.problems[0].kind") { value("no-plot") }
+        }
+        review(import, 0, "mark", """{"selection": {"places": [1]}, "mark": "plot"}""")
+        val before = body(read(draft))
+        val site = JsonPath.read<String>(body(review(import, 1, "confirm")), "$.id")
+
+        val after = body(read("/v1/sites/$site/revisions/1/buildable-area-preview"))
+
+        JsonPath.read<Int>(before, "$.version") shouldBe 1
+        for (it in listOf("$.area", "$.shapes")) {
+            JsonPath.read<Any>(before, it) shouldBe JsonPath.read<Any>(after, it)
+        }
+    }
+
+    @Test
     fun `the map shows an open boundary as a line, and the parts of 1 that crosses itself`() {
         val import = start("$OPEN_SQUARE\n$BOW_TIE")
 

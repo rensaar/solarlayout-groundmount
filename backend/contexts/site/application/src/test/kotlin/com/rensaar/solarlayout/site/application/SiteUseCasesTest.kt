@@ -587,6 +587,7 @@ class SiteUseCasesTest {
         val candidates = ListMatchCandidates.Query(draft.id, PlotId.next(ids))
         shouldThrow<AccessDenied> { site.listCandidates(nobody, candidates) }
         shouldThrow<AccessDenied> { site.getSuggestion(nobody, draft.id) }
+        shouldThrow<AccessDenied> { site.getDraftPreview(nobody, draft.id) }
         shouldThrow<AccessDenied> { site.getPreview(nobody, GetBuildableAreaPreview.Query(SiteId.next(ids), 1)) }
         events.shouldBeEmpty()
     }

@@ -2,6 +2,7 @@ import type { Plural } from "../../lib/words";
 import type { DrawingForm } from "../../map-base";
 import type { ObstacleType } from "../site-map";
 import type { ShapeDetailsWords } from "../shape-details/words";
+import type { BuildableAreaWords } from "../buildable-area";
 import type { SiteGroup } from "./groups";
 import type { RecordHeadWords, SiteRecordWords } from "../site-summary/words";
 
@@ -61,6 +62,8 @@ export interface EditSiteWords {
   shape: ShapeDetailsWords["shape"];
   fix: ShapeDetailsWords["fix"];
   map: ShapeDetailsWords["map"];
-  site: RecordHeadWords["site"] & SiteRecordWords["site"];
+  site: RecordHeadWords["site"] &
+    SiteRecordWords["site"] &
+    BuildableAreaWords["site"];
   summary: { count: { plot: Plural; obstacle: Plural } };
 }
