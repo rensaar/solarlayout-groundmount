@@ -96,75 +96,17 @@ the code differs, stop and ask.
   page never reads a whole list page by page
   ([ADR 052](docs/adr/052-calls-and-database-reads-stay-fixed.md)).
 
-## Domain models
+## Rules for 1 part of the work
 
-- **How we build.** Work follows [How we build](docs/learn/how-we-build.md):
-  model, then contract, then code, then screens, each stage ending at its
-  gate. Domain questions go to the design lead with a suggested answer;
-  only the domain expert decides and agrees.
-- **Model first.** A new context, or a change to an aggregate, an invariant
-  or a relationship, changes `docs/domain/<context>/` before the code, in the
-  same pull request, as contract first does for the API. Follow
-  [Model a domain](docs/learn/model-a-domain.md)
-  ([ADR 036](docs/adr/036-domain-models-as-mermaid-in-markdown.md)).
-- **Read the model before the code.** Before building or changing a
-  context's `domain` or `application` module, read its `model.md`,
-  `glossary.md` and the ADRs its `README.md` lists. If the code and the model
-  differ, stop and say so.
-- **The glossary names the code.** Classes, methods, fields, API properties
-  and catalog keys use the context's glossary terms.
-- **Never invent a domain fact.** Record what the domain expert says in
-  `interview.md` as a Working statement; label anything else an Assumption,
-  with what would prove it wrong. Never mark anything Agreed: only the domain
-  expert, Arun Patra, agrees a model.
-- **Diagrams are Mermaid,** with the stereotypes and the status line that
-  [Model a domain](docs/learn/model-a-domain.md#conventions) sets. Render
-  each changed diagram with the Mermaid CLI before committing
-  ([how](docs/learn/model-a-domain.md#check-that-every-diagram-renders)).
-- **The repository is the record.** A whiteboard is a draft sketch. Work in
-  your own context's folder only; record a question for another context in
-  your own `interview.md` and in the pull request.
-- **Domain experts read the docs in Design Review.** `design-review.yaml`
-  lists the folders it shows. Keep to its
-  [convention](https://github.com/rensaar/design-review-tool/blob/main/docs/convention/design-docs-convention.md).
+These load when you open a file of that part. Before you plan such work, or
+answer a question about it, without opening one, read the file yourself.
 
-## Product surfaces
-
-- **The landing page is a mock.** The public landing page is a placeholder
-  mock. It is never a source of requirements. Requirements come only from
-  `docs/domain/`, the ADRs, the architecture and GitHub issues.
-- **Write for the reader's moment.** Before any product text, name who reads
-  it and in what state, often a new user who has arrived, and write what
-  helps them most then: what the thing is, 1 action, a version per role where
-  the next step differs, nothing the product does not do yet, in a neutral,
-  ordinary tone
-  ([Add a string](docs/how-to/add-a-string.md), step 1).
-- **Voice.** Before writing any product text (UI, API error messages,
-  emails, reports), invoke `/rensaar-voice:rensaar-voice`. Every product
-  string lives in a message catalog, never inline. The voice linter must
-  report 0 errors. Change or add a sentence here, in the catalog, and have it
-  reviewed in the pull request: never ask Claude Design or `rensaar-ui` for
-  words, only for how something looks or behaves.
-- **Visual design.** Before building or restyling a screen, read the Rensaar
-  Web Design System: the brand book and the component's card in the pinned
-  copy, `rensaar-ui/design/web-ds/`, and say its version
-  ([ADR 035](docs/adr/035-web-design-system-and-clerk-look.md)). Build only
-  from `packages/ui`, `@rensaar/ui` and the theme utilities in
-  `@rensaar/ui/theme.css`. No hex, rgb, px or arbitrary Tailwind values
-  (`-[...]`), no new colours, no emoji. The `rensaar-design-system` plugin is
-  for print: do not use it here.
-- **Missing component.** First decide where it belongs
-  ([ADR 045](docs/adr/045-product-components-live-in-this-repository.md)).
-  A part that an unrelated product could use unchanged is a library finding:
-  record it and fix it in `rensaar-ui`, never with a lookalike here. A
-  component that knows about this product belongs in `packages/ui`, built from
-  `@rensaar/ui`: follow
-  [Add a product component](docs/how-to/add-a-product-component.md) and
-  [`packages/ui/CLAUDE.md`](packages/ui/CLAUDE.md). Never add one to the
-  library.
-- **The reference app** (`rensaar-ui-ref-impl-app`) is the template for the
-  web app's setup, routes, layers and tests. Business rules live in the
-  backend only.
+- **[Domain models](.claude/rules/domain-models.md)** count for a context's
+  model, code and contract: model first, the glossary names the code, never
+  invent a domain fact, never mark anything Agreed.
+- **[Product surfaces](.claude/rules/product-surfaces.md)** count for every
+  screen, component and product text, also an API error: the voice, the design
+  system, and where a missing component belongs.
 
 ## Testing
 
