@@ -1224,6 +1224,16 @@ Input: on 30 Dec 2026 Tina, the test user, wanted 20 m around a pond and 15 m ar
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | A167 | A setback that a user gives in a draft is to check when it is larger than the largest default in the table, 44.5 m today. It is a note: the setback counts, and the site can be saved. Saving confirms it, so a distance that the plot, obstacle or site has in the current revision is not asked about again. The plot setback counts once, not for each plot that follows it. A default is never to check. | Engineers often keep more than 44.5 m, such as from a river, and the note shows on many sites. Or a colleague expects to see it on a saved site. |
 
+### A plot and land that shares nothing with it
+
+Input: what Arun Patra said to Lisa on 30 Dec 2026, by voice (speech recognition), as [issue 229](https://github.com/rensaar/solarlayout-groundmount/issues/229) records it.
+
+| ID   | Date        | Answer                                                                                                                                                                                                                                                                                                         | Status  |
+| ---- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Q127 | 30 Dec 2026 | Asked by Lisa whether a plot can be matched with land that shares nothing with it: "In that case, it is new land. So the old one goes away, and the new plot or the new boundary, and it could have many different plots. Just becomes the new one." This confirms the part of A38 on land that a plot shares. | Working |
+
+A38 is a rule for the choice itself too, not only for the list: a shape that is not listed is refused. The DDD session said so on 30 Dec 2026 ([issue 209](https://github.com/rensaar/solarlayout-groundmount/issues/209)).
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.
