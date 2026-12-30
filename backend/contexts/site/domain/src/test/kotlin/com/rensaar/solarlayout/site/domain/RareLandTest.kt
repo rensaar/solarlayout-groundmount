@@ -56,6 +56,22 @@ class RareLandTest {
         again.changesAgainst(site).map { it.kind } shouldBe listOf(ChangeKind.UNCHANGED)
     }
 
+    /** Rounding decided which of them joined: some came out apart, some were lost, or the import failed. */
+    @ParameterizedTest
+    @CsvSource("2, 2", "20, 2", "20, 5")
+    fun `parcels exactly 1 m apart are 1 outline with all their land`(
+        columns: Int,
+        rows: Int,
+    ) {
+        val parcels = List(columns * rows) { Drawn.rectangle(it % columns * 21, it / columns * 21, 20, 20) }
+
+        val saved = savedOutlinesOf(parcels).plots.single()
+
+        val plane = LocalPlane.centredOn(parcels)
+        val drawn = Overlay.OnGrid.union(parcels.map(plane::polygonOf))
+        Overlay.OnGrid.without(drawn, plane.polygonOf(saved.shape)).area shouldBe (0.0 plusOrMinus 1.0)
+    }
+
     /** Found among 13,000 drawings: the import failed, or the site could not be saved. */
     @ParameterizedTest
     @ValueSource(ints = [24, 108, 461, 3621])

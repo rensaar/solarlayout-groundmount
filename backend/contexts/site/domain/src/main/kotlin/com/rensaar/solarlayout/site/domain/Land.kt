@@ -86,6 +86,12 @@ internal class Land(
         const val TOUCH = 0.001
 
         /**
+         * [JOIN] with room for rounding, so that plots drawn exactly 1 m apart always join. Without it, rounding
+         * decides for each gap, and for the same gap differently on another plane.
+         */
+        const val JOINED_UP_TO = JOIN + TOUCH
+
+        /**
          * How far from the edge of its plot the outer edge can lie, in metres. Widening
          * and narrowing each leave out a nearly straight corner, which JTS lets
          * be a hundredth of the distance. That makes 1 cm, and [TOUCH] on top.
