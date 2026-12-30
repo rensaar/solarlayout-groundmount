@@ -42,13 +42,19 @@ internal class Matching(
         )
     }
 
+    /** Whether the [draft] has its corners where the plot or obstacle with this [id] has them. */
+    fun isSameShape(
+        id: LandId,
+        draft: DraftShape,
+    ) = identical.isSame(id, onPlane(draft))
+
     /** What is different about the plot or obstacle with this [id] when [draft] replaces it. */
     fun corrections(
         id: LandId,
         draft: DraftShape,
     ): Set<Correction> =
         setOfNotNull(
-            Correction.SHAPE.takeUnless { identical.isSame(id, onPlane(draft)) },
+            Correction.SHAPE.takeUnless { isSameShape(id, draft) },
             Correction.NAME.takeIf { draft.name != current.nameOf(id) },
             Correction.FACTS.takeIf { id is ObstacleId && draft.facts != current.obstacle(id).facts },
             Correction.SETBACK.takeIf { draft.ownSetback != current.ownSetbackOf(id) },
@@ -92,31 +98,13 @@ internal class Matching(
         held: List<DraftShape> = emptyList(),
     ): Map<Int, Match> {
         val free = shapes.map(::onPlane).filter { it.isOnPlane }
-        val plots = TakenPlots(held.map(::onPlane))
+        val plots = TakenPlots()
+        for (plot in held) (plot.landId as? PlotId)?.let { plots.add(onPlane(plot), it) }
         val candidates = candidatesOf(free)
-        val matches = identical(lands, candidates, plots)
+        val matches = identical.takeFor(lands, candidates, plots)
         val pieces =
             if (loose.isEmpty()) candidates else candidatesOf(free + loose.map(::onPlane).filter { it.isOnPlane })
-        LikeliestShapes(current, plane, matches, plots).takeFor(lands, candidates, pieces, shapes.places)
-        return matches
-    }
-
-    /** The match of each candidate that is identical to 1 of the [lands], by its place. It joins the [plots] (A120). */
-    private fun identical(
-        lands: List<LandId>,
-        candidates: Candidates,
-        plots: TakenPlots,
-    ): MutableMap<Int, Match> {
-        val matches = mutableMapOf<Int, Match>()
-        for (id in lands) {
-            candidates
-                .near(id, SamePlaces.METRES)
-                .firstOrNull { it.place !in matches && it.mayBe(id.mark) && identical.isSame(id, it) }
-                ?.let {
-                    matches[it.place] = Match(id)
-                    if (id is PlotId) plots.add(it)
-                }
-        }
+        LikeliestShapes(current, plane, matches, plots, candidates).takeFor(lands, pieces, shapes.places)
         return matches
     }
 

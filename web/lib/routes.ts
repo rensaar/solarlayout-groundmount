@@ -74,6 +74,14 @@ export const confirmedPath = (projectId: string, revision: number) =>
 export const sitePath = (projectId: string) =>
   `/projects/${projectId}/site` as Route;
 
+/** Where the answers for 2 plots of a draft that overlap are read: a request, not a page. */
+export const overlapAnswersPath = (
+  projectId: string,
+  importId: string,
+  [place, otherPlace]: readonly [number, number],
+) =>
+  `/projects/${projectId}/imports/${importId}/overlap-answers/${place}/${otherPlace}`;
+
 /** Where a draft's buildable area is read: a request, not a page. */
 export const buildablePath = (projectId: string, importId: string) =>
   `/projects/${projectId}/imports/${importId}/buildable-area-preview`;

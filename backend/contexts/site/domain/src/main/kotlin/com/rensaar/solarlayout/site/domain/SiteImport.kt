@@ -89,6 +89,8 @@ data class SiteImport(
     val differentLand: Boolean? = null,
     /** The setback that the user gave the site for all its plots. Without one, the default applies. */
     val plotSetback: Length? = null,
+    /** Who keeps the land that 2 plots share, as the user said, in order. It holds while both are plots (A140). */
+    val sharedLandAnswers: List<SharedLandAnswer> = emptyList(),
 ) {
     /** The file's shapes that a confirmation leaves out. What a used plot was joined from is not. */
     internal val leftOut: List<DraftShape>
@@ -264,16 +266,17 @@ data class SiteImport(
     /**
      * The import confirmed, with the land it gives to the site. Fails with
      * every reason at once when the draft is not ready, or when the site's
-     * [currentRevision] is not the one it started from. The setback [rules]
+     * [currentRevision] is not the one it [startedFrom]. The setback [rules]
      * say how near a plot an obstacle added by hand is kept (A80), and the
      * [limit] how much land the plots may have (Q117).
      */
     fun confirm(
         currentRevision: Int?,
+        startedFrom: SiteRevision?,
         rules: SetbackRules,
         limit: AreaLimit,
         at: Instant,
-    ) = ConfirmedImport(closed(ImportState.CONFIRMED, at), landToSave(currentRevision, rules, limit))
+    ) = ConfirmedImport(closed(ImportState.CONFIRMED, at), landToSave(currentRevision, startedFrom, rules, limit))
 
     /** Whether it is still open: a confirmed or discarded import no longer changes. */
     val isDraft: Boolean get() = state == ImportState.DRAFT
@@ -404,7 +407,9 @@ class NewImports(
                 suggestedOutlines = found.map { it.outline },
             )
         if (current == null) return draft
-        val matched = draft.copy(shapes = Matching(current).match(draft.shapes, draft.newOutlines(found)))
+        val outlines = draft.newOutlines(found)
+        val joinedAgain = JoinedAgain(shapes, current).plots(first = draft.shapes.size + outlines.size + 1)
+        val matched = draft.copy(shapes = Matching(current).match(draft.shapes, outlines + joinedAgain))
         val taken = matched.takingSuggested(found, suggestions, names)
         return taken.copy(shapes = taken.shapes + current.obstaclesByHand(after = taken.shapes.size))
     }

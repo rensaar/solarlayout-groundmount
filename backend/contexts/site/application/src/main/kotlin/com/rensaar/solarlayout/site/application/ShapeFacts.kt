@@ -8,6 +8,7 @@ import com.rensaar.solarlayout.site.domain.NoticeKind
 import com.rensaar.solarlayout.site.domain.Origin
 import com.rensaar.solarlayout.site.domain.ProblemKind
 import com.rensaar.solarlayout.site.domain.Readiness
+import com.rensaar.solarlayout.site.domain.ReviewedImport
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteSetback
 import com.rensaar.solarlayout.site.domain.VoltageToCheck
@@ -80,21 +81,22 @@ data class ChangedFacts(
  * revision depends on that shape alone, so it is measured only for the shapes
  * that are different. The rest of the time grows with the number of shapes.
  */
-internal fun SiteImport.changedSince(
-    before: SiteImport,
+internal fun ReviewedImport.changedSince(
+    before: ReviewedImport,
     basis: ReviewBasis,
     readiness: Readiness,
 ): ChangedFacts {
-    val then = before.factsOf(before.shapes, basis, before.readiness(basis), measured = emptyList())
-    val now = factsOf(shapes, basis, readiness, measured = emptyList())
-    val shapesBefore = before.shapes.associateBy { it.place }
+    val then = before.import.factsOf(before.import.shapes, basis, before.readiness(basis), measured = emptyList())
+    val shapes = import.shapes
+    val now = import.factsOf(shapes, basis, readiness, measured = emptyList())
+    val shapesBefore = before.import.shapes.associateBy { it.place }
     val places = shapes.map { it.place }.toSet()
     val different =
         shapes.filter { it != shapesBefore[it.place] || now.about(it.place) != then.about(it.place) }
     return ChangedFacts(
-        fromVersion = before.version,
+        fromVersion = before.import.version,
         shapes = different,
-        facts = factsOf(different, basis, readiness),
+        facts = import.factsOf(different, basis, readiness),
         takenAway = shapesBefore.keys.filter { it !in places },
     )
 }

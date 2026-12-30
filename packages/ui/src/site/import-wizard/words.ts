@@ -4,6 +4,7 @@ import type { SiteItemWords } from "../edit-site/SiteItems";
 import type { SaveBarWords } from "../save-bar/SaveBar";
 import type { SetbackWords } from "../shape-details/words";
 import type { ObstacleType } from "../site-map";
+import type { SolvedOverlapWords } from "../solved-overlaps";
 import type { RepairWords } from "./MoreInformation";
 
 export type WizardStepId = "boundary" | "obstacles" | "questions" | "check";
@@ -87,11 +88,12 @@ export type ChangeGroupId =
   | "unchanged"
   | "information";
 
-export interface ChangesWords extends BuildableAreaWords {
+export interface ChangesWords extends BuildableAreaWords, SolvedOverlapWords {
   details: SetbackWords["details"] & { chooseType: string };
   edit: { removeOne: string };
   shape: { type: Record<ObstacleType, string> };
   wizard: {
+    overlap: SolvedOverlapWords["wizard"]["overlap"];
     check: { title: string; repairs: RepairWords };
     obstacles: { groups: { rest: Plural } };
     changes: {

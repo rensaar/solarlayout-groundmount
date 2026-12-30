@@ -30,7 +30,7 @@ internal object OutlineSuggestions {
         FoundOutline(SuggestedOutline(outline.name, outline.folder, outline.places, outline.area), outline.drawn)
 
     private fun joined(outlines: List<Outline>): FoundOutline {
-        val boundary = outerBoundaryOf(outlines)
+        val boundary = outerBoundaryOf(outlines.map { it.shape })
         val outline =
             SuggestedOutline(
                 name = null,
@@ -40,12 +40,13 @@ internal object OutlineSuggestions {
             )
         return FoundOutline(outline, boundary)
     }
-
-    private fun sharedFolder(
-        one: List<String>,
-        other: List<String>,
-    ) = one.zip(other).takeWhile { (a, b) -> a == b }.map { it.first }
 }
+
+/** The folders that both lie in, from the outermost. */
+internal fun sharedFolder(
+    one: List<String>,
+    other: List<String>,
+) = one.zip(other).takeWhile { (a, b) -> a == b }.map { it.first }
 
 /** A clean outline that a file draws, from the area, the lines or the points at [places] (Q69, A44). */
 internal class Outline(
@@ -105,12 +106,12 @@ private fun outlineOfLines(
 }
 
 /**
- * The outer boundary of land drawn as [outlines] that lie within 1 m of each
+ * The outer boundary of land drawn as these [areas] that lie within 1 m of each
  * other (Q43, Q72). Land that they enclose and none of them covers stays a
  * hole, unless it is only a gap between them (A51).
  */
-internal fun outerBoundaryOf(outlines: List<Outline>): AreaShape {
-    val land = Land(outlines.map { it.shape })
+internal fun outerBoundaryOf(areas: List<AreaShape>): AreaShape {
+    val land = Land(areas)
     val boundary = land.plane.areasOf(land.pieces.maxBy { it.area }).single()
     return AreaShape(boundary.outer, boundary.holes.filterNot { land.isGap(it) }).clear()
 }

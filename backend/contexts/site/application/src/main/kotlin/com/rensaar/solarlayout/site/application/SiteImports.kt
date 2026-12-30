@@ -37,7 +37,6 @@ import com.rensaar.solarlayout.site.domain.UploadedLand
 import com.rensaar.solarlayout.site.domain.areaOfPlots
 import com.rensaar.solarlayout.site.domain.changedPlotSetback
 import com.rensaar.solarlayout.site.domain.matchCandidates
-import com.rensaar.solarlayout.site.domain.overlaps
 import com.rensaar.solarlayout.site.domain.plotSetback
 import com.rensaar.solarlayout.site.domain.progress
 import com.rensaar.solarlayout.site.domain.readiness
@@ -70,29 +69,27 @@ data class ImportReview(
 )
 
 /** This import with what its review shows, against its [basis]. */
-internal fun SiteImport.review(basis: ReviewBasis): ImportReview {
-    val reviewed = reviewed(basis.setbacks)
-    return reviewed.import.reviewAs(basis, reviewed)
-}
+internal fun SiteImport.review(basis: ReviewBasis): ImportReview = reviewed(basis).review(basis)
 
-private fun SiteImport.reviewAs(
-    basis: ReviewBasis,
-    reviewed: ReviewedImport,
-) = ImportReview(
-    import = this,
-    overlaps = overlaps(),
-    linesToCheck = shapes.voltagesToCheck(basis.setbacks).keys,
-    changes = basis.startedFrom?.let(reviewed::changesAgainst),
-    readiness = readiness(basis),
-    progress = progress(basis.site?.currentRevision, basis.suggestions, basis.limit),
-    areaOfPlots = areaOfPlots(),
-    plotSetback = plotSetback(basis.setbacks),
-    changedPlotSetback = basis.startedFrom?.let { changedPlotSetback(it, basis.setbacks) },
-    droppedObstacles = reviewed.droppedObstacles?.size,
-)
+internal fun ReviewedImport.review(basis: ReviewBasis) =
+    ImportReview(
+        import = import,
+        overlaps = overlaps,
+        linesToCheck = import.shapes.voltagesToCheck(basis.setbacks).keys,
+        changes = basis.startedFrom?.let(::changesAgainst),
+        readiness = readiness(basis),
+        progress = progress(basis.site?.currentRevision, basis.suggestions, basis.limit),
+        areaOfPlots = import.areaOfPlots(),
+        plotSetback = import.plotSetback(basis.setbacks),
+        changedPlotSetback = basis.startedFrom?.let { import.changedPlotSetback(it, basis.setbacks) },
+        droppedObstacles = droppedObstacles?.size,
+    )
+
+/** This import as the user reviews it, against its [basis]. */
+internal fun SiteImport.reviewed(basis: ReviewBasis): ReviewedImport = reviewed(basis.setbacks, basis.startedFrom)
 
 /** This import's readiness, against the site's current revision and the revision it started from. */
-internal fun SiteImport.readiness(basis: ReviewBasis) =
+internal fun ReviewedImport.readiness(basis: ReviewBasis) =
     readiness(basis.site?.currentRevision, basis.startedFrom, basis.setbacks, basis.limit)
 
 /**
@@ -297,7 +294,7 @@ class GetDraftFacts(
         ports.transactions.read {
             val (reviewed, basis) = stores.reviewedWithBasis(command)
             val import = reviewed.import
-            Result(import, import.factsOf(import.shapes, basis, import.readiness(basis)))
+            Result(import, import.factsOf(import.shapes, basis, reviewed.readiness(basis)))
         }
 }
 

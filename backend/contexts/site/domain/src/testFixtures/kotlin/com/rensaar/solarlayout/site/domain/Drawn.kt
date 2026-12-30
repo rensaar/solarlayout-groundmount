@@ -159,21 +159,27 @@ fun SiteImport.markAsNew(place: Int) = markAsNew(place, Drawn.starting, Drawn.no
 /** The draft shape at [place]. */
 operator fun SiteImport.get(place: Int) = shapes.single { it.place == place }
 
-/** Confirms the draft with the default setbacks. */
+/** Confirms the draft with the default setbacks, against the revision that it [startedFrom]. */
 fun SiteImport.confirm(
     currentRevision: Int?,
     at: Instant,
-) = confirm(currentRevision, SetbackRules(Setbacks.table), Drawn.areaLimit, at)
+    startedFrom: SiteRevision? = null,
+) = confirm(currentRevision, startedFrom, SetbackRules(Setbacks.table), Drawn.areaLimit, at)
+
+/** The draft as the user reviews it, by the default setbacks. */
+fun SiteImport.reviewed(current: SiteRevision? = null) = reviewed(SetbackRules(Setbacks.table), current)
 
 /** The readiness within the area limit of the product. */
 fun SiteImport.readiness(
     currentRevision: Int?,
     startedFrom: SiteRevision?,
     rules: SetbackRules,
-) = readiness(currentRevision, startedFrom, rules, Drawn.areaLimit)
+    limit: AreaLimit = Drawn.areaLimit,
+) = reviewed(rules, startedFrom).readiness(currentRevision, startedFrom, rules, limit)
 
 /** The progress within the area limit of the product. */
 fun SiteImport.progress(
     currentRevision: Int?,
     suggestions: SiteSuggestions,
-) = progress(currentRevision, suggestions, Drawn.areaLimit)
+    limit: AreaLimit = Drawn.areaLimit,
+) = reviewed().progress(currentRevision, suggestions, limit)

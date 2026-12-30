@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { cn, Radio, RadioGroup } from "@rensaar/ui";
+import { useEffect, useState } from "react";
+import { cn, Radio, RadioGroup, Skeleton } from "@rensaar/ui";
 import { StepPanel, type StepAction } from "./StepPanel";
 
 /** 1 answer to a question. */
@@ -21,8 +21,10 @@ export interface ChoiceStepProps {
   body: string;
   /** Names the choices for a screen reader. */
   label: string;
-  /** The best answer first: it is selected. With 1 there is nothing to choose, only the button. */
-  choices: readonly [Choice, ...Choice[]];
+  /** The best answer first: it is selected. With 1 there is nothing to choose, only the button. Absent while they are read. */
+  choices?: readonly [Choice, ...Choice[]];
+  /** The one that is selected at first, when it is not the best one. */
+  start?: string;
   /** The choice looked at, for the map to draw. */
   onLook?: (id: string) => void;
   onAnswer: (id: string) => void;
@@ -35,13 +37,20 @@ export interface ChoiceStepProps {
 export function ChoiceStep({
   label,
   choices,
+  start,
   onLook,
   onAnswer,
   ...panel
 }: ChoiceStepProps) {
-  const [first] = choices;
-  const [picked, setPicked] = useState(first.id);
-  const chosen = choices.find(({ id }) => id === picked) ?? first;
+  const [picked, setPicked] = useState<string>();
+  if (!choices)
+    return (
+      <StepPanel {...panel} aria-busy>
+        <Waiting />
+      </StepPanel>
+    );
+  const chosen =
+    choices.find(({ id }) => id === (picked ?? start)) ?? choices[0];
   return (
     <StepPanel
       {...panel}
@@ -78,4 +87,27 @@ export function ChoiceStep({
       ) : null}
     </StepPanel>
   );
+}
+
+/** How long the choices may take before their place is marked, in milliseconds. */
+const SOON = 300;
+
+/** The place of the choices, once they take longer than a moment. */
+function Waiting() {
+  const [isLong, setIsLong] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsLong(true);
+    }, SOON);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, []);
+  return isLong ? (
+    <div className="grid gap-4 px-3">
+      <Skeleton variant="text" className="w-2/3" />
+      <Skeleton variant="text" className="w-1/2" />
+      <Skeleton variant="text" className="w-2/3" />
+    </div>
+  ) : null;
 }

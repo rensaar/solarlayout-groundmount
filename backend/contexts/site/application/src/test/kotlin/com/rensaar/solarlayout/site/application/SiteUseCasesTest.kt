@@ -13,16 +13,20 @@ import com.rensaar.solarlayout.sharedkernel.InvalidInput
 import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.sharedkernel.Permission
 import com.rensaar.solarlayout.sharedkernel.Voltage
+import com.rensaar.solarlayout.site.domain.AreaShape
 import com.rensaar.solarlayout.site.domain.BuildableAreaPreview
 import com.rensaar.solarlayout.site.domain.ChangeInProgress
 import com.rensaar.solarlayout.site.domain.ChangeKind
 import com.rensaar.solarlayout.site.domain.ConfirmationRefused
+import com.rensaar.solarlayout.site.domain.ConfirmedLand
+import com.rensaar.solarlayout.site.domain.ConfirmedPlot
 import com.rensaar.solarlayout.site.domain.Correction
 import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.DraftNotNamed
 import com.rensaar.solarlayout.site.domain.ImportState
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.MarkOffCause
+import com.rensaar.solarlayout.site.domain.NewSites
 import com.rensaar.solarlayout.site.domain.NoUsableShape
 import com.rensaar.solarlayout.site.domain.ObstacleDescription
 import com.rensaar.solarlayout.site.domain.ObstacleKind
@@ -371,6 +375,31 @@ class SiteUseCasesTest {
     }
 
     @Test
+    fun `an overlap that was saved is solved without a file, and the change says which plots it made different`() {
+        site.confirm(member, readyDraft().ref())
+        val source = sites.revisions.single().source
+        val plots = listOf(0.0, 0.008).map { ConfirmedPlot(null, "P", squareFrom(75 + it)) }
+        sites.rows.clear()
+        sites.revisions.clear()
+        val land = ConfirmedLand(plots, emptyList(), source)
+        val saved =
+            NewSites(ids) { ZoneId.of("Asia/Kolkata") }.add(member.tenantId, project, null, land, source.date)
+        sites.add(saved, member.userId)
+        val edit = site.startEdit(member, project).import
+
+        shouldThrow<ConfirmationRefused> { site.confirm(member, edit.ref()) }
+        val review = site.keepSharedLand(member, KeepSharedLand.Command(edit.ref(), 1, 2))
+        val changed = checkNotNull(review.changedFacts)
+        // The first plot has no blocker any more, and the second one has less land.
+        changed.shapes.map { it.place to (it.keptLand != null) } shouldBe listOf(1 to false, 2 to true)
+        changed.facts.blockers.shouldBeEmpty()
+
+        val area = site.confirm(member, review.import.ref()).current.area
+        area.squareMetres shouldBe (saved.revision.area.squareMetres plusOrMinus 1.0)
+        sites.revisions.last().plotsShareLand shouldBe false
+    }
+
+    @Test
     fun `there is nothing to edit in a project without a site`() {
         shouldThrow<NotFound> { site.startEdit(member, project) }
         imports.rows.shouldBeEmpty()
@@ -559,6 +588,7 @@ class SiteUseCasesTest {
         shouldThrow<AccessDenied> { site.listCandidates(nobody, candidates) }
         shouldThrow<AccessDenied> { site.getSuggestion(nobody, draft.id) }
         shouldThrow<AccessDenied> { site.getDraftPreview(nobody, draft.id) }
+        shouldThrow<AccessDenied> { site.getOverlapAnswers(nobody, GetOverlapAnswers.Query(draft.id, 1, 2)) }
         shouldThrow<AccessDenied> { site.getPreview(nobody, GetBuildableAreaPreview.Query(SiteId.next(ids), 1)) }
         events.shouldBeEmpty()
     }
@@ -606,6 +636,13 @@ class SiteUseCasesTest {
 
     private fun readyDraft() =
         site.describe(member, DescribeShape.Command(markedDraft().ref(), 2, ShapeDescription("TL", line()))).import
+
+    /** An area of 0.01° by 0.01° whose west edge is at this longitude. */
+    private fun squareFrom(west: Double) =
+        AreaShape(
+            listOf(west to 25.0, west + 0.01 to 25.0, west + 0.01 to 25.01, west to 25.01, west to 25.0)
+                .map { (longitude, latitude) -> Position(longitude, latitude) },
+        )
 
     private companion object {
         const val CORRECTED_PLOT = "area Corrected 75,25 75.004,25 75.004,25.002 75,25"

@@ -16,6 +16,7 @@ import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.SetbackRules
 import com.rensaar.solarlayout.site.domain.Site
 import com.rensaar.solarlayout.site.domain.SiteId
+import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.VoltageToCheck
@@ -60,12 +61,14 @@ class ConfirmSiteImport(
         val now = ports.clock.now()
         // Read before the draft: a query after it costs far more (ReviewBasis).
         val setbacks = stores.setbackRules()
-        val project = stores.imports.overview(ref.id)?.projectId ?: throw NotFound("site import ${ref.id}")
+        val overview = stores.imports.overview(ref.id) ?: throw NotFound("site import ${ref.id}")
+        val project = overview.projectId
+        val startedFrom = stores.startOf(overview)
         val site = stores.sites.ofProject(project)
         val draft = stores.imports.at(ref)
-        val (confirmed, land) = draft.confirm(site?.currentRevision, setbacks, stores.areaLimit, now)
+        val (confirmed, land) = draft.confirm(site?.currentRevision, startedFrom, setbacks, stores.areaLimit, now)
         val stored = stores.imports.replace(confirmed, actor.userId)
-        val overview =
+        val saved =
             if (site == null) {
                 addingSiteTo(project)
                 val newSites = NewSites(ports.ids, rules.timeZones)
@@ -76,9 +79,9 @@ class ConfirmSiteImport(
                 val revised = site.revise(land, ports.ids, rules.timeZones, now)
                 SiteOverview(stores.sites.revise(revised, actor.userId), SiteRevisionSummary.of(revised.revision))
             }
-        val details = mapOf("siteId" to "${overview.site.id}", "revision" to "${overview.current.number}")
+        val details = mapOf("siteId" to "${saved.site.id}", "revision" to "${saved.current.number}")
         ports.events.record(importEvent("confirmed", actor, stored, details))
-        return overview
+        return saved
     }
 }
 
@@ -243,15 +246,24 @@ class GetDraftBuildableAreaPreview(
             ports.transactions.read {
                 // Read before the draft: a query after it costs far more (ReviewBasis).
                 val setbacks = stores.setbackRules()
-                val project = stores.imports.overview(command)?.projectId
-                val site = project?.let(stores.sites::ofProject)
+                val overview = stores.imports.overview(command) ?: throw NotFound("site import $command")
+                val startedFrom = stores.startOf(overview)
+                val site = stores.sites.ofProject(overview.projectId)
                 val draft = stores.imports.find(command) ?: throw NotFound("site import $command")
-                Triple(draft, site, setbacks)
+                Basis(draft, site?.currentRevision, startedFrom, setbacks)
             }
         // It can take seconds, so it holds no transaction.
-        val (draft, site, setbacks) = read
-        return Result(draft.version, draft.buildableAreaPreview(site?.currentRevision, setbacks, stores.areaLimit))
+        return Result(read.draft.version, read.preview())
     }
+
+    private fun Basis.preview() = draft.buildableAreaPreview(currentRevision, startedFrom, setbacks, stores.areaLimit)
+
+    private class Basis(
+        val draft: SiteImport,
+        val currentRevision: Int?,
+        val startedFrom: SiteRevision?,
+        val setbacks: SetbackRules,
+    )
 }
 
 /** A download of the file that a revision came from, as it was uploaded. */

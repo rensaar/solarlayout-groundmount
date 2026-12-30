@@ -82,14 +82,13 @@ data class SiteRevision(
     val sumOfPlotAreas: Area get() = Area(plots.sumOf { it.area.squareMetres })
 
     /**
-     * Whether 2 plots share land, more than an error of drawing (A30). It
-     * compares each plot with each other one, because a site has few plots:
-     * 400 of them took about 0.05 s.
+     * Whether 2 plots share land, more than an error of drawing (A30). Only a
+     * revision from before plots had to be free of overlaps can (A141).
      */
     val plotsShareLand: Boolean
         get() {
             val drawn = plots.map { plane.polygonOf(it.shape) }
-            return drawn.withIndex().any { (i, plot) -> drawn.drop(i + 1).any { sharedLand(plot, it) != null } }
+            return drawn.pairsNearby().any { (i, j) -> Overlay.OnGrid.shared(drawn[i], drawn[j]).area > DRAWING_ERROR }
         }
 
     /** The area of an [obstacle] drawn as an area, without holes; null for a line or a point (Q64). */

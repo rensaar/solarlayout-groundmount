@@ -226,7 +226,7 @@ export function featuresOf(
           icon: typeIcon(typed),
         }),
       );
-    if (view === "use" && shape.defect) list.push(make("defect", shape.defect));
+    if (shape.defect) list.push(make("defect", shape.defect));
     const compared = comparedWith(shape, view);
     if (compared) list.push(make("previous", compared));
     if (marker) {

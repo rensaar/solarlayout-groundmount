@@ -44,27 +44,29 @@ enum class NoticeKind {
  * [currentRevision] and the draft [startedFrom] that revision, or from none.
  * The [limit] says how much land the plots may have.
  */
-fun SiteImport.readiness(
+fun ReviewedImport.readiness(
     currentRevision: Int?,
     startedFrom: SiteRevision?,
     rules: SetbackRules,
     limit: AreaLimit,
-): Readiness {
-    val notices =
-        shapesToReview.map { Notice(NoticeKind.UNMARKED, it.place) } +
-            startedFrom?.let(::splitPlots).orEmpty().flatMap { split ->
-                split.unmarked.map { Notice(NoticeKind.SPLIT_PLOT, it) }
-            } +
-            besidePlots.map { Notice(NoticeKind.BESIDE_PLOT, it) } +
-            shapes.voltagesToCheck(rules).keys.map { Notice(NoticeKind.LINE_TO_CHECK, it) } +
-            shapes
-                .filter { it.joinedFrom.isNotEmpty() && it.mark == null }
-                .map { Notice(NoticeKind.JOINED_PLOT, it.place) } +
-            startedFrom?.let(::changesAgainst).orEmpty().filter { it.kind == ChangeKind.REMOVED }.map {
-                Notice(NoticeKind.REMOVED)
-            }
-    return Readiness(blockers(currentRevision, limit), notices)
-}
+): Readiness = Readiness(blockers(currentRevision, limit), import.notices(startedFrom, rules))
+
+private fun SiteImport.notices(
+    startedFrom: SiteRevision?,
+    rules: SetbackRules,
+): List<Notice> =
+    shapesToReview.map { Notice(NoticeKind.UNMARKED, it.place) } +
+        startedFrom?.let(::splitPlots).orEmpty().flatMap { split ->
+            split.unmarked.map { Notice(NoticeKind.SPLIT_PLOT, it) }
+        } +
+        besidePlots.map { Notice(NoticeKind.BESIDE_PLOT, it) } +
+        shapes.voltagesToCheck(rules).keys.map { Notice(NoticeKind.LINE_TO_CHECK, it) } +
+        shapes
+            .filter { it.joinedFrom.isNotEmpty() && it.mark == null }
+            .map { Notice(NoticeKind.JOINED_PLOT, it.place) } +
+        startedFrom?.let(::changesAgainst).orEmpty().filter { it.kind == ChangeKind.REMOVED }.map {
+            Notice(NoticeKind.REMOVED)
+        }
 
 /** The file's shapes that nobody has marked. The parts of a joined shape are shown as that shape (Q102, A123). */
 private val SiteImport.shapesToReview: List<DraftShape>
@@ -88,12 +90,12 @@ private val SiteImport.besidePlots: List<Int>
  * [currentRevision] and the plots may have this much land: in the file's
  * order, then those about no shape.
  */
-internal fun SiteImport.blockers(
+internal fun ReviewedImport.blockers(
     currentRevision: Int?,
     limit: AreaLimit,
 ): List<Problem> {
-    val outOfDate = Problem(ProblemKind.OUT_OF_DATE).takeIf { startedFrom != currentRevision }
-    val tooMuchLand = limit.excessOf(this)?.let { Problem(ProblemKind.TOO_MUCH_LAND, tooMuchLand = it) }
-    return (boundaryProblems + shapes.flatMap { it.obstacleProblems() }).sortedBy { it.place ?: Int.MAX_VALUE } +
+    val outOfDate = Problem(ProblemKind.OUT_OF_DATE).takeIf { import.startedFrom != currentRevision }
+    val tooMuchLand = limit.excessOf(import)?.let { Problem(ProblemKind.TOO_MUCH_LAND, tooMuchLand = it) }
+    return (boundaryProblems + import.shapes.flatMap { it.obstacleProblems() }).sortedBy { it.place ?: Int.MAX_VALUE } +
         listOfNotNull(outOfDate, tooMuchLand)
 }

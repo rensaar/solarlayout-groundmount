@@ -13,6 +13,7 @@ import { ArrowLeft, LocateFixed, Move, PencilLine } from "lucide-react";
 import {
   Accordion,
   AccordionItem,
+  Alert,
   Badge,
   Button,
   cn,
@@ -33,7 +34,9 @@ import { ObstacleFacts } from "../shape-details/ObstacleFacts";
 import { BuildableArea, type BuildableAreaProps } from "../buildable-area";
 import { SetbackField } from "../shape-details/SetbackField";
 import { afterTyping } from "../shape-details/use-as-typed";
+import { WizardSize } from "../import-wizard/wizard-size";
 import { MapFoldContext, type SiteSetback, type SiteShape } from "../site-map";
+import { SolvedOverlaps, type SolvedGroup } from "../solved-overlaps";
 import { RecordFacts } from "../site-summary/RecordFacts";
 import { formOf } from "../site-summary/RecordHead";
 import { formatArea, formatLength } from "../size";
@@ -94,6 +97,14 @@ export interface EditSiteProps
   onRedraw?: (id: string) => void;
   /** The map takes the selected obstacle's new shape. On a phone it then has the list's height too. */
   redrawing?: boolean;
+  /** Plots overlap, which the person solves before the save. */
+  overlap?: { text: string; onSolve: () => void };
+  /** What happened to the plots that overlapped. */
+  solved?: readonly SolvedGroup[];
+  /** Asks about 2 of them again. */
+  onSolvedChange?: (pair: string) => void;
+  /** What the person has to answer, as a `StepPanel` with its own way back. It has the list's place. Its `id` names the screen: with a new one the focus goes to its title. */
+  question?: { id: string; panel: ReactNode };
   /** A change is on its way. */
   pending?: boolean;
   /** A `SiteMap`. Give it the whole height: `className="h-full"`. */
@@ -132,7 +143,12 @@ export function EditSite({
   redrawing = false,
   onSave,
   changed,
+  reason,
   saving,
+  overlap,
+  solved = [],
+  onSolvedChange,
+  question,
   pending = false,
   map,
   className,
@@ -155,11 +171,13 @@ export function EditSite({
   /** Adding has the list's place, and on a phone the map has its height while something is drawn. */
   const isOnMap = drawing !== undefined || (redrawing && !!selected);
   const isListAway =
-    (!selected && adding !== undefined) || (isOnMap && size === "phone");
+    question !== undefined ||
+    (!selected && adding !== undefined) ||
+    (isOnMap && size === "phone");
   const { isClosed, fold } = useSidePanel({
     size,
     label: edit.site,
-    showing: selected?.id,
+    showing: question ? `question-${question.id}` : selected?.id,
     isOnMap,
   });
   const { panel, above, onScroll } = useSteadyList(
@@ -199,14 +217,33 @@ export function EditSite({
 
   // The button that was pressed goes with the step that it ends.
   const firstType = useRef<HTMLButtonElement>(null);
-  const step = choosing ? "choose" : drawing ? "draw" : "list";
+  const solve = useRef<HTMLButtonElement>(null);
+  const step = question
+    ? `question-${question.id}`
+    : choosing
+      ? "choose"
+      : drawing
+        ? "draw"
+        : "list";
   const lastStep = useRef(step);
   useEffect(() => {
     if (lastStep.current === step) return;
+    const wasAsked = lastStep.current.startsWith("question-");
     lastStep.current = step;
+    if (step.startsWith("question-")) {
+      root.current
+        ?.querySelector<HTMLElement>("[data-part=step-title]")
+        ?.focus();
+      return;
+    }
     if (document.activeElement !== document.body) return;
     // What was added is open: its details have the way back to the list.
-    if (step === "list") (back.current ?? add.current)?.focus();
+    if (step === "list")
+      (
+        back.current ??
+        (wasAsked ? solve.current : undefined) ??
+        add.current
+      )?.focus();
     else if (step === "choose") firstType.current?.focus();
   }, [step]);
 
@@ -295,6 +332,7 @@ export function EditSite({
           onDiscard={onDiscard}
           onSave={onSave}
           changed={changed}
+          reason={reason}
           saving={saving}
           phone={size === "phone" || size === "side"}
         />
@@ -316,7 +354,11 @@ export function EditSite({
               isClosed && "hidden",
             )}
           >
-            {selected ? (
+            {question ? (
+              <WizardSize value={size}>
+                <div className="min-h-0 flex-1">{question.panel}</div>
+              </WizardSize>
+            ) : selected ? (
               isOnMap && size === "phone" ? null : (
                 <PanelHead
                   title={selected.name}
@@ -402,6 +444,33 @@ export function EditSite({
                 />
               ) : (
                 <>
+                  {overlap ? (
+                    <div className="border-b border-default p-4">
+                      <Alert
+                        tone="warning"
+                        actions={
+                          <Button
+                            ref={solve}
+                            variant="link"
+                            onClick={overlap.onSolve}
+                          >
+                            {words.wizard.overlap.solve}
+                          </Button>
+                        }
+                      >
+                        {overlap.text}
+                      </Alert>
+                    </div>
+                  ) : null}
+                  {solved.length > 0 ? (
+                    <ul className="border-b border-default px-4 py-1">
+                      <SolvedOverlaps
+                        groups={solved}
+                        onChange={onSolvedChange}
+                        words={words}
+                      />
+                    </ul>
+                  ) : null}
                   <div ref={above} className="border-b border-default px-4">
                     {removed.length > 0 ? (
                       <Accordion flush>
@@ -475,6 +544,7 @@ export function EditSite({
                               <SiteItem
                                 key={shape.id}
                                 shape={shape}
+                                missing={overlapping(shape, words)}
                                 size={
                                   // The other groups are of 1 type.
                                   group === "water"
@@ -508,6 +578,17 @@ export function EditSite({
     </div>
   );
 }
+
+/** For a plot that overlaps others: "Overlaps Plot B". */
+const overlapping = (
+  { overlaps: [only, ...others] = [] }: SiteShape,
+  { wizard: { overlap } }: EditSiteWords,
+) =>
+  only === undefined
+    ? undefined
+    : others.length === 0
+      ? fill(overlap.with, { name: only.name })
+      : plural(others.length + 1, overlap.withMany);
 
 type Next =
   | { id: string; part: "back" }

@@ -74,7 +74,9 @@ class SiteFollowsItsProjectTest {
             .plots
             .single()
             .id
-    private val draft = site.startImport(member, start).import
+    private val started = site.startImport(member, start).import
+    private val both = site.mark(member, MarkShapes.Command(started.ref(), Selection.Places(2), Mark.PLOT)).import
+    private val draft = site.keepSharedLand(member, KeepSharedLand.Command(both.ref(), 1, 2)).import
 
     private val reads =
         listOf(
@@ -89,6 +91,7 @@ class SiteFollowsItsProjectTest {
             operation(site.listInMapArea, ListShapesInMapArea.Query(draft.id, EVERYWHERE)),
             operation(site.checkLand, CheckLand.Query(draft.id, TickedPlots.Shapes(setOf(1)))),
             operation(site.getDraftPreview, draft.id),
+            operation(site.getOverlapAnswers, GetOverlapAnswers.Query(draft.id, 1, 2)),
             operation(site.getSite, project),
             operation(site.listRevisions, confirmed.id),
             operation(site.getRevision, GetSiteRevision.Query(confirmed.id, 1)),
@@ -104,6 +107,8 @@ class SiteFollowsItsProjectTest {
             operation(site.acceptOutlines, AcceptOutlines.Command(draft.ref(), setOf(1))),
             operation(site.acceptObstacles, AcceptObstacles.Command(draft.ref(), emptySet())),
             operation(site.joinPoints, JoinPoints.Command(draft.ref(), Selection.Places(1))),
+            operation(site.joinPlots, JoinPlots.Command(draft.ref(), 1, 2)),
+            operation(site.keepSharedLand, KeepSharedLand.Command(draft.ref(), 1, 2)),
             operation(site.resolve, ResolveDefect.Command(draft.ref(), 1, Resolution.CloseWithStraightLine)),
             operation(site.undoRepair, UndoRepair.Command(draft.ref(), 1, DefectKind.GAP)),
             operation(site.describe, DescribeShape.Command(draft.ref(), 1, ShapeDescription("P2"))),
@@ -126,6 +131,7 @@ class SiteFollowsItsProjectTest {
     fun `an archived project's site is only read, and a deleted project's is not found`() {
         val listed = (reads + changes).map { it.name } + NAME_NO_PROJECT
         operationsOfSite() shouldContainExactlyInAnyOrder listed
+        val stored = imports.rows[draft.id]
         events.clear()
 
         standing = ProjectStanding.READ_ONLY
@@ -135,7 +141,7 @@ class SiteFollowsItsProjectTest {
         standing = ProjectStanding.NOT_FOUND
         for (operation in reads + changes) withClue(operation.name) { shouldThrow<NotFound> { operation.run() } }
 
-        imports.rows[draft.id] shouldBe draft
+        imports.rows[draft.id] shouldBe stored
         events.shouldBeEmpty()
     }
 
@@ -171,10 +177,17 @@ class SiteFollowsItsProjectTest {
 
     private fun upload(): String =
         "tenants/${member.tenantId}/sites/1/land.kml".also {
-            storage.put(it, "area P1 75,25 75.004,25 75.004,25.003 75,25".toByteArray())
+            storage.put(it, LAND.toByteArray())
         }
 
     private companion object {
+        /** 2 areas that overlap. */
+        val LAND =
+            """
+            area P1 75,25 75.004,25 75.004,25.003 75,25
+            area P2 75.003,25 75.007,25 75.007,25.003 75.003,25
+            """.trimIndent()
+
         /**
          * An upload is for no project yet: the import that names it is refused
          * instead. The obstacle types are the same for every project.

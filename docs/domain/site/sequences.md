@@ -41,9 +41,9 @@ sequenceDiagram
     UC-->>Web: draft
     Web-->>Engineer: the raw file on the map, defects on top
     loop until the engineer is ready
-      Engineer->>Web: accept suggested outlines, mark shapes,<br/>select points to join,<br/>resolve a defect, undo a repair, give the plot setback,<br/>or undo and redo a change
-      Web->>UC: acceptOutlines, mark, joinPoints, resolve, undoRepair, givePlotSetback,<br/>undo or redo
-      UC->>Imp: acceptOutlines, mark, joinPoints, resolve, undoRepair, givePlotSetback,<br/>undo or redo
+      Engineer->>Web: accept suggested outlines, mark shapes,<br/>select points to join,<br/>resolve a defect, undo a repair, solve an overlap of 2 plots,<br/>give the plot setback,<br/>or undo and redo a change
+      Web->>UC: acceptOutlines, mark, joinPoints, resolve, undoRepair, joinPlots,<br/>keepSharedLand, givePlotSetback,<br/>undo or redo
+      UC->>Imp: acceptOutlines, mark, joinPoints, resolve, undoRepair, joinPlots,<br/>keepSharedLand, givePlotSetback,<br/>undo or redo
       opt the choice makes the land larger, and larger than the area limit
         Imp-->>Engineer: refused, with the area of the land and the limit,<br/>and the draft stays as it was
       end
@@ -52,6 +52,9 @@ sequenceDiagram
       end
       opt an area that may be a boundary is fixed
           Imp->>Imp: suggest the outer boundaries again
+      end
+      opt 2 plots overlap
+          Imp->>Imp: give each strip to the larger plot,<br/>and find what the engineer has to solve
       end
       opt the boundary is done
         Imp-->>Web: the obstacles that the names stand for
@@ -80,26 +83,27 @@ sequenceDiagram
   end
 ```
 
-| Step | Rule checked                                                                                                                                                                                                            | Comes from                  |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| 3    | The project belongs to the engineer's tenant.                                                                                                                                                                           | Root rule, tenant isolation |
-| 6    | Only an unreadable file, or one with no usable shape, is rejected.                                                                                                                                                      | Q10                         |
-| 11   | In areas, loops up to 1 m² are removed, and holes that cross the outer edge are cut there, automatically. The rest is left to the user.                                                                                 | Q33, Q40, Q44               |
-| 12   | Points are joined in file order. The draft plot has a warning, and the engineer accepts it, selects other points or leaves them out.                                                                                    | Q29, A18                    |
-| 13   | Land drawn within 1 m is suggested as 1 outer boundary, and so is each clean area that stands alone, and each closed line that holds other areas or lines, largest first. None is marked until the engineer accepts it. | Q68, Q69, Q72, Q76, A44     |
-| 16   | The engineer sees what was uploaded, and each repair, before anything is confirmed.                                                                                                                                     | Q10, Q17, Q18               |
-| 19   | The site has 1 setback for all its plots. It is the default, 6 m, until the engineer gives another.                                                                                                                     | Q108, Q109                  |
-| 20   | Accepting outlines, marking shapes and joining points are choices of land. One that brings too much land is refused as a whole. One that makes the land smaller is accepted.                                            | Q117, A151                  |
-| 21   | A line is checked for a gap only when it is marked as a plot. A gap up to 100 m is closed, and the closed boundary is checked for loops.                                                                                | Q18, Q40                    |
-| 22   | A fix to an area that may be a boundary finds the outlines again. Plots that the engineer accepted stay plots.                                                                                                          | A48, A55                    |
-| 23   | The domain says when the boundary is done: there is a plot, and no area or plot is to be fixed. The screen reads it.                                                                                                    | A56, A64                    |
-| 24   | A name can stand for an obstacle. None is marked until the engineer accepts it.                                                                                                                                         | A67, Q82                    |
-| 24   | A plot that changes later means that the obstacles are to be checked again.                                                                                                                                             | A61                         |
-| 26   | Another voltage of a line, or another type of an obstacle, removes the setback that the engineer gave it, and the default applies. The engineer is told when a line loses it.                                           | Q106, A125, A131            |
-| 27   | A draft that is ready to be saved also shows its buildable-area preview, worked out again after each change.                                                                                                            | Q120, Q121, A154            |
-| 28   | A shape that is not marked is left out. 1 quiet line says how many there are, and leads to them.                                                                                                                        | Q26, Q102, A123             |
-| 31   | Each obstacle has its type, no used shape has an open defect, there is at least 1 plot, and the plots do not have too much land. A line's voltage may be "not known".                                                   | B12, Q7, Q19, Q35, Q117     |
-| 34   | At most 1 site per project.                                                                                                                                                                                             | Q6                          |
+| Step | Rule checked                                                                                                                                                                                                            | Comes from                    |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| 3    | The project belongs to the engineer's tenant.                                                                                                                                                                           | Root rule, tenant isolation   |
+| 6    | Only an unreadable file, or one with no usable shape, is rejected.                                                                                                                                                      | Q10                           |
+| 11   | In areas, loops up to 1 m² are removed, and holes that cross the outer edge are cut there, automatically. The rest is left to the user.                                                                                 | Q33, Q40, Q44                 |
+| 12   | Points are joined in file order. The draft plot has a warning, and the engineer accepts it, selects other points or leaves them out.                                                                                    | Q29, A18                      |
+| 13   | Land drawn within 1 m is suggested as 1 outer boundary, and so is each clean area that stands alone, and each closed line that holds other areas or lines, largest first. None is marked until the engineer accepts it. | Q68, Q69, Q72, Q76, A44       |
+| 16   | The engineer sees what was uploaded, and each repair, before anything is confirmed.                                                                                                                                     | Q10, Q17, Q18                 |
+| 19   | The site has 1 setback for all its plots. It is the default, 6 m, until the engineer gives another.                                                                                                                     | Q108, Q109                    |
+| 20   | Accepting outlines, marking shapes and joining points are choices of land. One that brings too much land is refused as a whole. One that makes the land smaller is accepted.                                            | Q117, A151                    |
+| 21   | A line is checked for a gap only when it is marked as a plot. A gap up to 100 m is closed, and the closed boundary is checked for loops.                                                                                | Q18, Q40                      |
+| 22   | A fix to an area that may be a boundary finds the outlines again. Plots that the engineer accepted stay plots.                                                                                                          | A48, A55                      |
+| 23   | An overlap of at most 1 m wide on average is fixed by the import. A wider one is for the engineer: join the 2 plots, say which keeps the shared land, or leave 1 out.                                                   | Q112, Q113, A135 to A138      |
+| 24   | The domain says when the boundary is done: there is a plot, no area or plot is to be fixed, and no overlap is to be solved. The screen reads it.                                                                        | A56, A64                      |
+| 25   | A name can stand for an obstacle. None is marked until the engineer accepts it.                                                                                                                                         | A67, Q82                      |
+| 25   | A plot that changes later means that the obstacles are to be checked again.                                                                                                                                             | A61                           |
+| 27   | Another voltage of a line, or another type of an obstacle, removes the setback that the engineer gave it, and the default applies. The engineer is told when a line loses it.                                           | Q106, A125, A131              |
+| 28   | A draft that is ready to be saved also shows its buildable-area preview, worked out again after each change.                                                                                                            | Q120, Q121, A154              |
+| 29   | A shape that is not marked is left out. 1 quiet line says how many there are, and leads to them.                                                                                                                        | Q26, Q102, A123               |
+| 32   | Each obstacle has its type, no used shape has an open defect, there is at least 1 plot, no plots overlap, and the plots do not have too much land. A line's voltage may be "not known".                                 | B12, Q7, Q19, Q35, Q112, Q117 |
+| 35   | At most 1 site per project.                                                                                                                                                                                             | Q6                            |
 
 ## Import again while a design uses the site
 
@@ -129,6 +133,7 @@ sequenceDiagram
   else at least 1 plot matches
     Imp->>Imp: take the suggested plots, then the suggested obstacles
   end
+  Imp->>Imp: give each strip that 2 plots share to 1 of them,<br/>and find what the engineer has to solve
   Imp-->>Engineer: what is corrected, added and removed, by name, with the old and the new area of a plot,<br/>which areas beside a plot were not added, and which obstacles added by hand are kept or dropped
   opt a match is wrong
     alt another shape is the plot or obstacle
@@ -146,6 +151,10 @@ sequenceDiagram
     Imp-->>Engineer: what is to be fixed, first
     Engineer->>UC: choose how to fix it, or give the type
     UC->>Imp: resolve(shape, choice) or describe(shape, name and facts)
+  end
+  opt 2 plots overlap by more than a strip
+      Engineer->>UC: join them, or say which one keeps the shared land
+      UC->>Imp: joinPlots(2 plots) or keepSharedLand(plot, other plot)
   end
   opt an added plot or obstacle does not belong to the site
     Engineer->>UC: leave it out
@@ -183,19 +192,21 @@ sequenceDiagram
 | 5        | An obstacle added by hand is kept when it is on the new land, and dropped when it is not, without a question. It is worked out again when the plots change.                                                                                                                                                                      | Q88, A80, A91                            |
 | 6        | It is different land when no plot matches.                                                                                                                                                                                                                                                                                       | A109, A116                               |
 | 7        | An outline and an area inside it are never both taken, so 2 plots that touch stay 2, and a joined plot stays 1.                                                                                                                                                                                                                  | A111, A113, A117                         |
-| 8        | The engineer sees what changed against the current revision. No plot disappears without the engineer seeing it.                                                                                                                                                                                                                  | DDD review, Q24, Q26, A108               |
-| 9 to 13  | The engineer can change a match. The shape that loses it is new, with its name from the file.                                                                                                                                                                                                                                    | A107, A114                               |
-| 11       | Another shape for a plot is a choice of land. One that brings too much land is refused as a whole.                                                                                                                                                                                                                               | Q117, A151                               |
-| 14 to 16 | What needs the engineer comes first, and nothing is saved before it is answered. An area to be fixed can be left out.                                                                                                                                                                                                            | Q101, A62, B12, Q19                      |
-| 17, 18   | The engineer can leave out each plot and obstacle.                                                                                                                                                                                                                                                                               | A111                                     |
-| 19, 20   | The engineer can remove a kept obstacle. Undo brings it back.                                                                                                                                                                                                                                                                    | A83, Q78                                 |
-| 21, 22   | A changed plot setback is 1 change of the site, with the old and the new distance. The plots that follow it are not corrected.                                                                                                                                                                                                   | Q108, A134                               |
-| 22       | A draft that is ready to be saved also shows its buildable-area preview, worked out again after each change.                                                                                                                                                                                                                     | Q120, Q121, A154                         |
-| 25       | A draft from an older revision cannot be confirmed.                                                                                                                                                                                                                                                                              | DDD review, ADR 031                      |
-| 26       | A corrected file with too much land starts, but it is not saved until the engineer leaves out enough, as in steps 17 and 18.                                                                                                                                                                                                     | Q117, A152                               |
-| 27       | The next revision is the current number plus 1.                                                                                                                                                                                                                                                                                  | DDD review, B4                           |
-| 28       | A plot or an obstacle keeps its ID when a shape is matched with it.                                                                                                                                                                                                                                                              | Q24, A106                                |
-| 32       | A revision never changes, and the design keeps the one it pins.                                                                                                                                                                                                                                                                  | B4, B5, Q25                              |
+| 8        | The larger plot keeps a strip of at most 1 m wide on average. A plot that has the shared land in revision 1 keeps it again, and the engineer is not asked.                                                                                                                                                                       | Q113, A144                               |
+| 9        | The engineer sees what changed against the current revision. No plot disappears without the engineer seeing it.                                                                                                                                                                                                                  | DDD review, Q24, Q26, A108               |
+| 10 to 14 | The engineer can change a match. The shape that loses it is new, with its name from the file.                                                                                                                                                                                                                                    | A107, A114                               |
+| 12       | Another shape for a plot is a choice of land. One that brings too much land is refused as a whole.                                                                                                                                                                                                                               | Q117, A151                               |
+| 15 to 17 | What needs the engineer comes first, and nothing is saved before it is answered. An area to be fixed can be left out.                                                                                                                                                                                                            | Q101, A62, B12, Q19                      |
+| 18, 19   | The draft cannot be confirmed while 2 plots overlap by more than a strip. The new file was matched by the shapes as drawn, so each plot keeps its ID.                                                                                                                                                                            | Q112, A143                               |
+| 20, 21   | The engineer can leave out each plot and obstacle.                                                                                                                                                                                                                                                                               | A111                                     |
+| 22, 23   | The engineer can remove a kept obstacle. Undo brings it back.                                                                                                                                                                                                                                                                    | A83, Q78                                 |
+| 24, 25   | A changed plot setback is 1 change of the site, with the old and the new distance. The plots that follow it are not corrected.                                                                                                                                                                                                   | Q108, A134                               |
+| 25       | A draft that is ready to be saved also shows its buildable-area preview, worked out again after each change.                                                                                                                                                                                                                     | Q120, Q121, A154                         |
+| 28       | A draft from an older revision cannot be confirmed.                                                                                                                                                                                                                                                                              | DDD review, ADR 031                      |
+| 29       | A corrected file with too much land starts, but it is not saved until the engineer leaves out enough, as in steps 20 and 21.                                                                                                                                                                                                     | Q117, A152                               |
+| 30       | The next revision is the current number plus 1.                                                                                                                                                                                                                                                                                  | DDD review, B4                           |
+| 31       | A plot or an obstacle keeps its ID when a shape is matched with it.                                                                                                                                                                                                                                                              | Q24, A106                                |
+| 35       | A revision never changes, and the design keeps the one it pins.                                                                                                                                                                                                                                                                  | B4, B5, Q25                              |
 
 Detailed Design arrives in phase 7. Until then nothing pins a revision, and this flow shows what Site must already guarantee.
 
@@ -298,6 +309,67 @@ sequenceDiagram
 | 10     | An obstacle from a file or one added by hand can be removed. No question is asked, and Undo brings it back.                                                                | Q87, A84             |
 | 15     | A draft from an older revision, or of a removed site, cannot be confirmed.                                                                                                 | DDD review, Q61; A79 |
 | 17     | The new obstacles get their IDs. The others keep theirs. The source records "edited from revision N".                                                                      | Q24, Q36             |
+
+## Solve plots that overlap in a saved site
+
+Status: Proposed
+
+- **Trigger:** an engineer edits a site that was saved before plots had to be free of overlaps (A141).
+- **Outcome:** the site has a new revision in which no plots overlap. Each earlier revision stays as it is.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Engineer
+    participant UC as Use case
+    participant Imp as SiteImport
+    participant Site as Site
+    participant Rev as SiteRevision
+    Engineer->>UC: edit the site
+    UC->>Rev: read the current revision, N
+    Rev-->>UC: its plots and obstacles
+    UC->>Imp: start a draft from revision N, without a file
+    Imp->>Imp: give each strip to the larger plot,<br/>and find what the engineer has to solve
+    Imp-->>Engineer: the draft, what was fixed, and each 2 plots that overlap
+    loop until no plots overlap
+        Engineer->>UC: open the largest overlap
+        UC->>Imp: overlapAnswers(2 plots)
+        Imp-->>Engineer: each possible answer, and what the 2 plots become
+        alt they are 1 plot
+            Engineer->>UC: join them
+            UC->>Imp: joinPlots(2 plots)
+        else 1 of them keeps the shared land
+            Engineer->>UC: say which one
+            UC->>Imp: keepSharedLand(plot, other plot)
+        end
+        Imp-->>Engineer: the updated draft, and what is left to solve
+    end
+    Engineer->>UC: confirm the draft
+    UC->>Imp: confirm()
+    alt plots still overlap
+        Imp-->>UC: refused, with the reason
+        UC-->>Engineer: which plots overlap
+    else the site has moved past revision N
+        UC-->>Engineer: refused, start again
+    else the rules hold
+        UC->>Site: revise(plots, obstacles, source)
+        Site->>Rev: create the next revision, edited from revision N
+        Rev-->>UC: the next revision
+        UC-->>Engineer: the site, with plots that do not overlap
+    end
+```
+
+| Step   | Rule checked                                                                                                                        | Comes from          |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| 4      | A saved site with plots that overlap stays as it is until it is edited or gets a new file.                                          | A141                |
+| 5      | The larger plot keeps a strip of at most 1 m wide on average.                                                                       | Q113, A142          |
+| 7 to 9 | The answers use the rules of the change itself. One that gives the same land as another is not offered, and none leaves a plot out. | Q122, A155, A142    |
+| 11     | The joined plot takes the name, the own setback and the ID of a plot that it was joined from. The other plot shows as removed.      | A139, Q31           |
+| 13     | A plot can keep the land only when the other one stays in 1 piece. A plot with no land left is left out.                            | A137, A138          |
+| 14     | An answer is 1 change, so Undo and Redo work on it.                                                                                 | Q78                 |
+| 17, 18 | A draft cannot be confirmed while plots overlap.                                                                                    | Q112                |
+| 19     | A draft from an older revision cannot be confirmed.                                                                                 | DDD review, ADR 031 |
+| 21     | A plot that was not joined keeps its ID, also when it lost land.                                                                    | Q24                 |
 
 ## Remove a site
 

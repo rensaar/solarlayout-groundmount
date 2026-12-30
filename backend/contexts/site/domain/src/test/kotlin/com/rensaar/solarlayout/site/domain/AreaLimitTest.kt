@@ -120,7 +120,7 @@ class AreaLimitTest {
                 .shouldNotBeNull()
         tooMuch.area.squareMetres shouldBe (20_000.0 plusOrMinus 1.0)
         draft.progress(null, Drawn.suggestions, limit)?.readyToConfirm shouldBe false
-        shouldThrow<ConfirmationRefused> { draft.confirm(null, rules, limit, now) }
+        shouldThrow<ConfirmationRefused> { draft.confirm(null, null, rules, limit, now) }
         draft.mark(1, Mark.LEFT_OUT).blockers(limit).shouldBeEmpty()
     }
 
@@ -134,7 +134,7 @@ class AreaLimitTest {
         limit.excessOf(corrected).shouldNotBeNull()
         val edit = Drawn.edit(saved)
         limit.excessOf(edit).shouldBeNull()
-        shouldNotThrowAny { edit.confirm(1, rules, limit, now) }
+        shouldNotThrowAny { edit.confirm(1, saved, rules, limit, now) }
     }
 
     @Test

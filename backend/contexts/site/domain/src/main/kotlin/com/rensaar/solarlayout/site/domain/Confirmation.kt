@@ -51,12 +51,14 @@ private fun DraftShape.toObstacle(): ConfirmedObstacle? =
 /** The land that confirming the draft now would give to the site. Fails as [SiteImport.confirm] does. */
 internal fun SiteImport.landToSave(
     currentRevision: Int?,
+    startedFrom: SiteRevision?,
     rules: SetbackRules,
     limit: AreaLimit,
 ): ConfirmedLand {
     refuseClosed()
-    val problems = blockers(currentRevision, limit)
+    val reviewed = reviewed(rules, startedFrom)
+    val problems = reviewed.blockers(currentRevision, limit)
     if (problems.isNotEmpty()) throw ConfirmationRefused(problems)
-    val used = reviewed(rules).import.shapes
+    val used = reviewed.import.shapes
     return ConfirmedLand(used.mapNotNull { it.toPlot() }, used.mapNotNull { it.toObstacle() }, source, plotSetback)
 }

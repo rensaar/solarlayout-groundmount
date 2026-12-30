@@ -1,12 +1,13 @@
 import type { ShapeStatus, SiteShape } from "@solarlayout/ui/site/site-map";
 import type {
-  Area,
   DraftFacts,
   DraftShape,
   Geometry,
+  Overlap,
   ShapeGeometry,
   SiteChange,
 } from "@/domain/site";
+import { toSolveOf } from "./overlaps";
 import {
   type CurrentLand,
   kilovolts,
@@ -23,19 +24,22 @@ import {
 export function draftShapes(
   geometry: readonly ShapeGeometry[],
   facts: DraftFacts,
-  overlaps: readonly { places: number[]; area: Area }[],
+  overlaps: readonly Overlap[],
 ): SiteShape[] {
   const drawn = new Map(geometry.map((it) => [it.place, it.geometry]));
-  for (const { place, joined, repaired, drawn: byHand } of facts.madeGeometry) {
-    const made = byHand ?? repaired ?? joined;
-    if (made) drawn.set(place, made);
+  for (const made of facts.madeGeometry) {
+    const { place } = made;
+    const shape = made.drawn ?? made.keptLand ?? made.repaired ?? made.joined;
+    if (shape) drawn.set(place, shape);
   }
   const names = new Map(facts.shapes.map((it) => [it.place, it.name ?? ""]));
   const shared = new Map<
     number,
     NonNullable<SiteShape["overlaps"]>[number][]
   >();
-  for (const { places, area } of overlaps)
+  // What was solved is no overlap any more: 1 of the 2 has the land.
+  const toSolve = toSolveOf(overlaps);
+  for (const { places, area } of toSolve)
     for (const place of places)
       shared.set(place, [
         ...(shared.get(place) ?? []),
@@ -51,6 +55,7 @@ export function draftShapes(
     const { place } = shape;
     const outline = drawn.get(place);
     if (outline === undefined) return [];
+    const land = landToSolve(toSolve, place);
     return {
       id: String(place),
       name: shape.name ?? "",
@@ -69,8 +74,8 @@ export function draftShapes(
       redrawable: shape.redrawable,
       joinable: shape.joinable,
       overlaps: shared.get(place),
-      statuses: statusesOf(shape),
-      defect: locationOf(shape),
+      statuses: statusesOf(shape, land !== undefined),
+      defect: land ?? locationOf(shape),
       joinedFrom:
         shape.joinedFrom.length > 0 ? shape.joinedFrom.map(String) : undefined,
       change: changeOf(shape),
@@ -99,9 +104,15 @@ function changeOf({ match, origin }: DraftShape) {
   return !match && origin === "by-hand" ? "added" : undefined;
 }
 
-function statusesOf({ defects, voltageToCheck, blockers }: DraftShape) {
+function statusesOf(
+  { defects, voltageToCheck, blockers }: DraftShape,
+  hasLandToSolve: boolean,
+) {
   const statuses: ShapeStatus[] = [];
-  if (defects.some((it) => it.state === "open" || it.state === "undone"))
+  if (
+    hasLandToSolve ||
+    defects.some((it) => it.state === "open" || it.state === "undone")
+  )
     statuses.push("defect");
   if (defects.some((it) => it.state === "repaired")) statuses.push("repair");
   if (voltageToCheck || blockers.includes("no-type")) statuses.push("to-check");
@@ -114,6 +125,20 @@ function locationOf({ defects }: DraftShape) {
     defects.find((it) => it.state === "open" || it.state === "undone") ??
     defects.find((it) => it.state === "repaired");
   return marked?.location && shown(marked.location);
+}
+
+/** The edges of the land to solve, for the map to mark. Only the first of the 2 plots has them, so that 1 overlap has 1 mark. */
+function landToSolve(
+  toSolve: readonly Overlap[],
+  place: number,
+): SiteShape["defect"] {
+  const edges = toSolve
+    .filter((it) => it.places[0] === place)
+    .flatMap((it) => it.land)
+    .flatMap((it) => (it.type === "Polygon" ? it.coordinates : []));
+  return edges.length > 0
+    ? { type: "MultiLineString", coordinates: edges }
+    : undefined;
 }
 
 // The domain's geometry, as the library's read-only type takes it.

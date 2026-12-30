@@ -3,11 +3,12 @@ import type { DrawingForm } from "../../map-base";
 import type { ObstacleType } from "../site-map";
 import type { ShapeDetailsWords } from "../shape-details/words";
 import type { BuildableAreaWords } from "../buildable-area";
+import type { SolvedOverlapWords } from "../solved-overlaps";
 import type { SiteGroup } from "./groups";
 import type { RecordHeadWords, SiteRecordWords } from "../site-summary/words";
 
 /** The part of the app's catalog that Edit site shows. */
-export interface EditSiteWords {
+export interface EditSiteWords extends SolvedOverlapWords {
   edit: {
     title: string;
     from: string;
@@ -52,7 +53,12 @@ export interface EditSiteWords {
     discard: string;
   };
   review: { more: string };
-  wizard: { undo: string; redo: string; working: string };
+  wizard: SolvedOverlapWords["wizard"] & {
+    undo: string;
+    redo: string;
+    working: string;
+    overlap: { solve: string; with: string; withMany: Plural };
+  };
   details: ShapeDetailsWords["details"] &
     RecordHeadWords["details"] & {
       /** Where an obstacle came from. */

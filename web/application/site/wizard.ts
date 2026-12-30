@@ -1,8 +1,10 @@
 import type {
   DraftShape,
   ImportProgress,
+  Overlap,
   SuggestedOutline,
 } from "@/domain/site";
+import { toSolveOf } from "./overlaps";
 
 // Where an import is in its steps. The backend says what is done and what is
 // left (ImportProgress); this only turns that into screens.
@@ -46,6 +48,8 @@ export function currentStep(steps: readonly Step[], chosen?: StepId): StepId {
 export type BoundaryView =
   /** A problem in an area that is, or may be, the boundary. */
   | { kind: "fix"; place: number }
+  /** 2 plots that overlap, which the user has to solve. */
+  | { kind: "overlap"; overlap: Overlap }
   | { kind: "suggestions" }
   /** A plot joined from the file's points, to check. */
   | { kind: "join"; place: number }
@@ -57,9 +61,12 @@ export function boundaryView(
   shapes: readonly DraftShape[],
   outlines: readonly Pick<SuggestedOutline, "place" | "accepted">[],
   { areasToFix, plotsToFix }: Pick<ImportProgress, "areasToFix" | "plotsToFix">,
+  overlaps: readonly Overlap[],
 ): BoundaryView {
   const fix = areasToFix[0] ?? plotsToFix[0];
   if (fix) return { kind: "fix", place: fix.place };
+  const [overlap] = toSolveOf(overlaps);
+  if (overlap) return { kind: "overlap", overlap };
   const accepted = new Set(
     outlines.filter((it) => it.accepted).map((it) => it.place),
   );

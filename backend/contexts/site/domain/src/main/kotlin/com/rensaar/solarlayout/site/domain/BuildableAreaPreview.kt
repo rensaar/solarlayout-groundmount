@@ -74,9 +74,10 @@ private class KeptObstacle(
  */
 fun SiteImport.buildableAreaPreview(
     currentRevision: Int?,
+    startedFrom: SiteRevision?,
     rules: SetbackRules,
     limit: AreaLimit,
-): BuildableAreaPreview = BuildableAreaPreview.of(landToSave(currentRevision, rules, limit), rules)
+): BuildableAreaPreview = BuildableAreaPreview.of(landToSave(currentRevision, startedFrom, rules, limit), rules)
 
 /**
  * Those of these shapes that meet the [land]. It is prepared once, so each

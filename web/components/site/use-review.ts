@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { factsAfter } from "@/application/site/changed-facts";
+import { joinedParts } from "@/application/site/overlaps";
 import { draftShapes } from "@/application/site/shapes";
 import { hasSteps, type Review, type ReviewNow } from "@/application/site/view";
 import type { SiteShape } from "@solarlayout/ui/site/site-map";
@@ -77,14 +78,17 @@ export function useReview({ now: first, geometry }: Review) {
     if ((lastSeen.get(id) ?? firstVersion) > firstVersion) void reread();
   }, [id, firstVersion, reread]);
 
-  const shapes = useMemo(
+  const all = useMemo(
     () => draftShapes(geometry, facts, draft.overlaps),
     [geometry, facts, draft.overlaps],
   );
-  const byId = useMemo(
-    () => new Map(shapes.map((it) => [it.id, it])),
-    [shapes],
-  );
+  const byId = useMemo(() => new Map(all.map((it) => [it.id, it])), [all]);
+  const shapes = useMemo(() => {
+    const parts = joinedParts(draft.joinedPlots, facts.shapes);
+    return parts.size === 0
+      ? all
+      : all.filter(({ id }) => !parts.has(Number(id)));
+  }, [all, draft.joinedPlots, facts.shapes]);
   /** The [shape] as the last answer left it, for a change that sends what it leaves alone too. */
   const shapeNow = (shape: SiteShape): SiteShape => {
     const { facts, import: draft } = latest.current;
@@ -107,7 +111,7 @@ export function useReview({ now: first, geometry }: Review) {
   return {
     draft,
     shapes,
-    /** Each shape, by its id on the map. */
+    /** Each shape, by its id on the map, with the parts of a joined plot, which `shapes` leaves out. */
     byId,
     shapeNow,
     /** Each shape's facts, by its id on the map. */

@@ -17,6 +17,7 @@
     "./site/site-map": "./src/site/site-map/index.ts",
     "./site/site-revisions": "./src/site/site-revisions/index.ts",
     "./site/site-summary": "./src/site/site-summary/index.ts",
+    "./site/solved-overlaps": "./src/site/solved-overlaps/index.ts",
     "./site/size": "./src/site/size.ts"
   },
   "scripts": {

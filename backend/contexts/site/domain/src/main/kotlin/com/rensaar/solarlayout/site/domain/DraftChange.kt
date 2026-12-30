@@ -113,13 +113,14 @@ data class DraftChange(
     val answered: BeforeAndAfter<Set<Question>>?,
     val isUndone: Boolean = false,
     val plotSetback: BeforeAndAfter<Length?>? = null,
+    val sharedLandAnswers: BeforeAndAfter<List<SharedLandAnswer>>? = null,
 ) {
     internal val isEmpty get() = added.isEmpty() && touched.all { it.isEmpty() }
 
     private val touched get() =
         listOf(
             shapes,
-            listOfNotNull(suggestedOutlines, obstaclesChecked, answered, plotSetback),
+            listOfNotNull(suggestedOutlines, obstaclesChecked, answered, plotSetback, sharedLandAnswers),
         )
 
     internal companion object {
@@ -136,6 +137,7 @@ data class DraftChange(
             obstaclesChecked = BeforeAndAfter.of(before.obstaclesChecked, after.obstaclesChecked),
             answered = BeforeAndAfter.of(before.answered, after.answered),
             plotSetback = BeforeAndAfter.of(before.plotSetback, after.plotSetback),
+            sharedLandAnswers = BeforeAndAfter.of(before.sharedLandAnswers, after.sharedLandAnswers),
         )
     }
 }
@@ -157,6 +159,28 @@ val SiteImport.canRedo: Boolean get() = changes.any { it.isUndone }
  */
 val SiteImport.endsWhenLeft: Boolean get() = isDraft && source.editedFrom != null && changes.isEmpty()
 
+/**
+ * Whether what the user did leaves the draft different from how it started.
+ * What the import fixed itself is no change of the user's, and neither is one
+ * that another change reversed (A157).
+ */
+val SiteImport.changedByUser: Boolean
+    get() {
+        val done = changes.filterNot { it.isUndone }
+        val added = done.flatMap { it.added }.map { it.place }.toSet()
+        val touched = done.flatMap { it.shapes }.map { it.place }.toSet() - added
+        val now = shapes.filter { it.place in touched }
+        val atStart = done.asReversed().fold(now) { was, change -> was.after(change.shapes.map(ShapeChange::reversed)) }
+        return now != atStart ||
+            shapes.any { it.place in added && it.isUsed } ||
+            plotSetback.differsFromStart(done.mapNotNull { it.plotSetback }) ||
+            sharedLandAnswers.differsFromStart(done.mapNotNull { it.sharedLandAnswers })
+    }
+
+/** Whether this is no longer what it was before the first of the [changes] to it. */
+private fun <T> T.differsFromStart(changes: List<BeforeAndAfter<T>>) =
+    changes.isNotEmpty() && changes.first().before != this
+
 /** Reverses the last change that is not undone yet (Q78). */
 fun SiteImport.undo(at: Instant): SiteImport {
     refuseClosed()
@@ -169,6 +193,7 @@ fun SiteImport.undo(at: Instant): SiteImport {
         obstaclesChecked = change.obstaclesChecked?.reversed().afterOr(obstaclesChecked),
         answered = change.answered?.reversed().afterOr(answered),
         plotSetback = change.plotSetback?.reversed().afterOr(plotSetback),
+        sharedLandAnswers = change.sharedLandAnswers?.reversed().afterOr(sharedLandAnswers),
         changes = changes.withUndone(last, true),
         updatedAt = at,
     )
@@ -186,6 +211,7 @@ fun SiteImport.redo(at: Instant): SiteImport {
         obstaclesChecked = change.obstaclesChecked.afterOr(obstaclesChecked),
         answered = change.answered.afterOr(answered),
         plotSetback = change.plotSetback.afterOr(plotSetback),
+        sharedLandAnswers = change.sharedLandAnswers.afterOr(sharedLandAnswers),
         changes = changes.withUndone(next, false),
         updatedAt = at,
     )

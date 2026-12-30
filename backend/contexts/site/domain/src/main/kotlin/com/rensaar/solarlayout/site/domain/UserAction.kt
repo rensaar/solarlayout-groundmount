@@ -22,13 +22,18 @@ enum class UserAction(
     REMOVE_OBSTACLE,
     BRING_BACK_OBSTACLE,
     GIVE_PLOT_SETBACK,
+    JOIN_PLOTS,
+    KEEP_SHARED_LAND,
 }
 
 internal fun SiteImport.refuseClosed() {
     if (!isDraft) throw ImportClosed(id)
 }
 
-/** A draft that started from the current revision changes no plot, and an obstacle only by hand (Q36, Q87). */
+/**
+ * A draft that started from the current revision changes no plot, except to
+ * solve an overlap (A142), and an obstacle only by hand (Q36, Q87).
+ */
 internal fun SiteImport.refuseFixedShapes() = refuseUnless(source.editedFrom == null, Refusal.SHAPES_ARE_FIXED)
 
 /** The import closed, without the changes, which are no longer needed. */
@@ -61,8 +66,9 @@ internal fun SiteImport.change(
     return changed.copy(changes = changes.with(DraftChange.between(this, changed, action)), updatedAt = at)
 }
 
-/** The land of each plot as it is drawn now, by its place. */
-private val SiteImport.landOfPlots get() = shapes.filter { it.mark == Mark.PLOT }.associate { it.place to it.shape }
+/** The land of each plot as it is drawn now, by its place, and who keeps what they share. */
+private val SiteImport.landOfPlots
+    get() = shapes.filter { it.mark == Mark.PLOT }.associate { it.place to it.shape } to sharedLandAnswers
 
 /** As [change], for what may not change in a draft that started from the current revision. */
 internal fun SiteImport.changeShapes(

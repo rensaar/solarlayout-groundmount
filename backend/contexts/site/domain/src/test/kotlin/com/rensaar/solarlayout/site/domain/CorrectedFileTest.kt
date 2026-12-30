@@ -117,14 +117,16 @@ class CorrectedFileTest {
     }
 
     @Test
-    fun `a plot inside another stays when both are the same, and is not taken twice when it changed (A120)`() {
+    fun `a plot inside another stays, also when 1 of them changed (A120)`() {
         val (outer, inner) = rectangle(0, 0, 200, 200) to rectangle(50, 50, 50, 50)
         val current = site(outer, inner)
 
         draft(outer, inner, current = current).changes(current) shouldContainExactly
             listOf(UNCHANGED to 1, UNCHANGED to 2)
         draft(outer, rectangle(50, 50, 50, 45), current = current).changes(current) shouldContainExactly
-            listOf(UNCHANGED to 1, REMOVED to null)
+            listOf(UNCHANGED to 1, CORRECTED to 2)
+        draft(rectangle(-5, 0, 205, 200), inner, current = current).changes(current) shouldContainExactly
+            listOf(CORRECTED to 1, UNCHANGED to 2)
     }
 
     @Test
@@ -229,6 +231,18 @@ class CorrectedFileTest {
         fixed.changes(current) shouldContainExactly listOf(UNCHANGED to 3)
         fixed.plots() shouldContainExactly listOf(3)
         fixed.undo(now).shapes shouldBe before.shapes
+    }
+
+    @Test
+    fun `after a fix, an outline around plots that are found is not a plot that the file leaves out (A113)`() {
+        val parcels = List(3) { rectangle(it * 110, 0, 100, 100) }
+        val current = site(*parcels.toTypedArray())
+        val outline = AreaShape(path(0 to 0, 320 to 0, 320 to 120, 340 to 100, 0 to 100, 0 to 0))
+        val before = draft(parcels[0], parcels[1], outline, current = current)
+
+        val fixed = before.resolve(3, Resolution.KeepPart(0), current, now)
+
+        fixed.shapes.map { it.match?.id }.take(3) shouldContainExactly current.plots.take(2).map { it.id } + null
     }
 
     @Test

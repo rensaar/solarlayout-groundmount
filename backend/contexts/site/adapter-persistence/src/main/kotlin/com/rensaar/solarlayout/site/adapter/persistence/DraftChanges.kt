@@ -75,6 +75,14 @@ class DraftChangeEntity(
     @Column(name = "plot_setback")
     var plotSetback: List<Double?>? = null
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "shared_land_before")
+    var sharedLandBefore: List<SharedLandAnswerJson>? = null
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "shared_land_after")
+    var sharedLandAfter: List<SharedLandAnswerJson>? = null
+
     /** A number is used again when a new change takes the place of an undone one. */
     fun set(change: DraftChange) {
         action = change.action
@@ -88,6 +96,8 @@ class DraftChangeEntity(
         answeredBefore = change.answered?.before?.map(QuestionJson::of)
         answeredAfter = change.answered?.after?.map(QuestionJson::of)
         plotSetback = change.plotSetback?.let { listOf(it.before?.metres, it.after?.metres) }
+        sharedLandBefore = change.sharedLandAnswers?.before?.map(SharedLandAnswerJson::of)
+        sharedLandAfter = change.sharedLandAnswers?.after?.map(SharedLandAnswerJson::of)
     }
 
     fun toDomain() =
@@ -100,6 +110,7 @@ class DraftChangeEntity(
             answered = both(answeredBefore, answeredAfter) { all -> all.map { it.toDomain() }.toSet() },
             isUndone = undone,
             plotSetback = plotSetback?.let { (from, to) -> BeforeAndAfter(from?.let(::Length), to?.let(::Length)) },
+            sharedLandAnswers = both(sharedLandBefore, sharedLandAfter) { all -> all.map { it.toDomain() } },
         )
 
     companion object {

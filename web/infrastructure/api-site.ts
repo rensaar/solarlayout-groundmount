@@ -26,6 +26,7 @@ import type {
   SiteSuggestion,
   SuggestedOutline,
   TooMuchLand,
+  OverlapAnswers,
 } from "@/domain/site";
 import { ApiError, problemCode } from "./api-error";
 
@@ -107,7 +108,8 @@ export function apiSite(client: ApiClient): SiteBackend {
       );
       if (response.status === 404) return null;
       if (data === undefined) throw new ApiError(response.status, error);
-      return data as SiteImport;
+      // The generated client does not say that an overlap has 2 places.
+      return data as unknown as SiteImport;
     },
 
     async geometry(importId) {
@@ -225,6 +227,22 @@ export function apiSite(client: ApiClient): SiteBackend {
       const answer = await api.POST(
         "/v1/site-imports/{importId}/shapes/{place}/resolve",
         { params: atPlace(draft, place), body: how },
+      );
+      return reviewOutcome(answer);
+    },
+
+    async joinPlots(draft, places) {
+      const answer = await api.POST("/v1/site-imports/{importId}/join-plots", {
+        params: ifMatch(draft),
+        body: { places },
+      });
+      return reviewOutcome(answer);
+    },
+
+    async keepSharedLand(draft, places, keptBy) {
+      const answer = await api.POST(
+        "/v1/site-imports/{importId}/keep-shared-land",
+        { params: ifMatch(draft), body: { places, keptBy } },
       );
       return reviewOutcome(answer);
     },
@@ -421,6 +439,16 @@ export function apiSite(client: ApiClient): SiteBackend {
       if (response.status === 404 || response.status === 409) return null;
       if (data === undefined) throw new ApiError(response.status, error);
       return data as DraftBuildableAreaPreview;
+    },
+
+    async overlapAnswers(importId, [place, otherPlace]) {
+      const { data, error, response } = await api.GET(
+        "/v1/site-imports/{importId}/overlap-answers/{place}/{otherPlace}",
+        { params: { path: { importId, place, otherPlace } } },
+      );
+      if ([404, 409, 422].includes(response.status)) return null;
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data as OverlapAnswers;
     },
 
     async originalFile(siteId, number) {

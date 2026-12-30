@@ -43,12 +43,12 @@ class KeptObstaclesTest {
 
     /** The names of the obstacles added by hand that the import shows as kept. */
     private val SiteImport.kept get() =
-        reviewed(rules)
+        reviewed(rules, null)
             .import.shapes
             .filter { it.origin == Origin.BY_HAND && it.mark == Mark.OBSTACLE }
             .map { it.name }
 
-    private val SiteImport.dropped get() = reviewed(rules).droppedObstacles?.size
+    private val SiteImport.dropped get() = reviewed(rules, null).droppedObstacles?.size
 
     /** Where the obstacle with this [name] added by hand is in the draft. */
     private fun SiteImport.placeOf(name: String) =
@@ -57,7 +57,7 @@ class KeptObstaclesTest {
     private fun SiteImport.changeTo(
         id: LandId,
         current: SiteRevision,
-    ) = reviewed(rules)
+    ) = reviewed(rules, current)
         .changesAgainst(current)
         .single { it.id == id }
 

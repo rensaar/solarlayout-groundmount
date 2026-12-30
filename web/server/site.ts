@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import * as commands from "@/application/site/commands";
-import type { DraftRef, Removal } from "@/application/site/ports";
+import type { DraftRef, PlotPair, Removal } from "@/application/site/ports";
 import * as queries from "@/application/site/queries";
 import type {
   EditTarget,
@@ -45,6 +45,11 @@ export async function getMatchCandidates(importId: string, landId: string) {
 /** What is left to build on in a draft, as it would be saved now. Null when it has none. */
 export async function getDraftPreview(importId: string) {
   return (await site()).draftPreview(importId);
+}
+
+/** What each answer for 2 plots that overlap gives. Null when they do not overlap now. */
+export async function getOverlapAnswers(importId: string, places: PlotPair) {
+  return (await site()).overlapAnswers(importId, places);
 }
 
 export async function getLand(projectId: string) {
@@ -140,6 +145,18 @@ export async function resolveDefect(
   how: { closeWithStraightLine: true } | { keepPart: number },
 ) {
   return commands.resolveDefect(await site(), draft, place, how);
+}
+
+export async function joinPlots(draft: DraftRef, places: PlotPair) {
+  return commands.joinPlots(await site(), draft, places);
+}
+
+export async function keepSharedLand(
+  draft: DraftRef,
+  places: PlotPair,
+  keptBy: number,
+) {
+  return commands.keepSharedLand(await site(), draft, places, keptBy);
 }
 
 export async function undoRepair(

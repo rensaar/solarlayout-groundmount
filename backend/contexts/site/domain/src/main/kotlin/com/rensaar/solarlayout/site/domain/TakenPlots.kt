@@ -5,36 +5,46 @@ import org.locationtech.jts.index.quadtree.Quadtree
 import kotlin.math.min
 
 /**
- * The shapes that are plots so far, found by where they lie. An outline and
- * an area inside it are never both taken (A113), so a shape that [nest]s with
- * 1 of them is not free.
+ * The shapes that are plots of the site so far, found by where they lie. An outline and
+ * an area inside it are never both taken (A113), unless the site has 2 plots
+ * like that ([PlotsInside]).
  */
-internal class TakenPlots(
-    plots: List<Candidate>,
-) {
+internal class TakenPlots {
     private val index = Quadtree()
 
-    init {
-        plots.forEach(::add)
+    /** The [plot] is the 1 with this [id]. */
+    fun add(
+        plot: Candidate,
+        id: PlotId,
+    ) {
+        plot.polygon?.let { index.insert(plot.extent, TakenPlot(id, it)) }
     }
 
-    fun add(plot: Candidate) {
-        plot.polygon?.let { index.insert(plot.extent, it) }
-    }
-
-    /** Whether the [candidate] lies inside 1 of the plots, or 1 of them inside it. */
-    fun nest(candidate: Candidate): Boolean {
-        val drawn = candidate.polygon ?: return false
-        return index.query(candidate.extent).any { areNested(it as Polygon, drawn) }
+    /** Those that lie inside the [candidate], or that it lies inside. */
+    fun nestedWith(candidate: Candidate): Sequence<TakenPlot> {
+        val drawn = candidate.polygon ?: return emptySequence()
+        return index
+            .query(candidate.extent)
+            .asSequence()
+            .map { it as TakenPlot }
+            .filter { areNested(it.drawn, drawn) }
     }
 }
+
+/** A shape, as [drawn], that was taken as the plot with this [id]. */
+internal class TakenPlot(
+    val id: PlotId,
+    val drawn: Polygon,
+)
 
 /** Whether 1 of these shapes, as a plot, lies inside the other. */
 internal fun areNested(
     one: DraftShape,
     other: DraftShape,
     plane: LocalPlane,
-) = TakenPlots(listOf(Candidate(other, plane))).nest(Candidate(one, plane))
+) = Candidate(one, plane).polygon?.let { drawn ->
+    Candidate(other, plane).polygon?.let { areNested(drawn, it) }
+} ?: false
 
 /** Whether 1 of these areas lies inside the other: at least 95% of the smaller (A43). */
 internal fun areNested(

@@ -19,7 +19,10 @@ const shape = (
 const plot = (rest: Partial<SiteShape> = {}) =>
   shape("plot", "Plot 2", "plot", area(EDGE), rest);
 
-type State = Pick<SiteMapProps, "shapes" | "view" | "buildable" | "layers"> & {
+type State = Pick<
+  SiteMapProps,
+  "shapes" | "view" | "buildable" | "layers" | "outlines"
+> & {
   selectedIds?: string[];
 };
 
@@ -61,6 +64,56 @@ export const STATES = {
           [172, 126],
         ]),
       ),
+    ],
+  },
+  /** Plot 1 keeps the land that it shared with Plot 3, whose old edge goes away. */
+  overlapSolved: {
+    shapes: [
+      shape(
+        "a",
+        "Plot 1",
+        "plot",
+        area([
+          [20, 18],
+          [190, 12],
+          [196, 118],
+          [28, 122],
+        ]),
+      ),
+      shape(
+        "b",
+        "Plot 3",
+        "plot",
+        area([
+          [191, 32],
+          [290, 24],
+          [294, 120],
+          [196, 125],
+        ]),
+      ),
+    ],
+    selectedIds: ["a"],
+    outlines: [
+      {
+        geometry: area([
+          [150, 35],
+          [290, 24],
+          [294, 120],
+          [156, 127],
+        ]),
+        label: "",
+        look: "gone",
+      },
+      {
+        geometry: area([
+          [150, 35],
+          [191, 32],
+          [196, 118],
+          [155, 119],
+        ]),
+        label: "0.24 ha",
+        look: "shared",
+      },
     ],
   },
   obstacleArea: {

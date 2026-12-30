@@ -55,6 +55,7 @@ import java.time.ZoneId
     LandUploadsController::class,
     SiteImportsController::class,
     SiteReviewController::class,
+    SiteOverlapsController::class,
     SiteSetbacksController::class,
     SiteUndoController::class,
     SiteOutlinesController::class,

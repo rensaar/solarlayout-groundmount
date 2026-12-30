@@ -71,7 +71,7 @@ internal fun SiteImport.boundaryDrawnFor(outline: SuggestedOutline): AreaShape {
     // Lines are joined as when the outline was found: with each line of their folder.
     val drawnByLines = lines.mapNotNull { outlinesOfLines[it.place] }.sortedBy { it.index }.map { it.value }
     val outlines = outlinesDrawnBy(others) + drawnByLines.filter { places.containsAll(it.places) }
-    return outlines.singleOrNull()?.drawn ?: outerBoundaryOf(outlines)
+    return outlines.singleOrNull()?.drawn ?: outerBoundaryOf(outlines.map { it.shape })
 }
 
 /** The shape that accepting a joined [outline] adds at [place]. */

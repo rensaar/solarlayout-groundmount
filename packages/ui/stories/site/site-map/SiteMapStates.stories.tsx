@@ -25,6 +25,8 @@ const meta = preview.meta({
 export const Plot = meta.story({ args: STATES.plot });
 /** Each plot keeps its own edge, and an overlap shows as a darker tint. */
 export const PlotsOverlapping = meta.story({ args: STATES.plotsOverlapping });
+/** What an answer for 2 plots that overlap gives. */
+export const OverlapSolved = meta.story({ args: STATES.overlapSolved });
 export const ObstacleArea = meta.story({ args: STATES.obstacleArea });
 export const ObstacleLine = meta.story({ args: STATES.obstacleLine });
 /** One line in three parts: one label and one selection, gaps not drawn. */

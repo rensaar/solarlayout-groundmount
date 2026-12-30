@@ -76,8 +76,9 @@ fun SiteImport.bringBackObstacle(
         copy(shapes = shapes.with(removed.copy(mark = Mark.OBSTACLE)))
     }
 
-/** Whether the user removed this obstacle, which a shape of a file that is left out is not. */
-fun SiteImport.isRemoved(shape: DraftShape): Boolean = shape.mark == Mark.LEFT_OUT && isRemovable(shape)
+/** Whether the user removed this obstacle, which a shape of a file or a plot that is left out is not. */
+fun SiteImport.isRemoved(shape: DraftShape): Boolean =
+    shape.mark == Mark.LEFT_OUT && shape.type != null && isRemovable(shape)
 
 /** Whether the shape of this obstacle can be drawn again (A85). */
 fun SiteImport.canRedraw(shape: DraftShape): Boolean =

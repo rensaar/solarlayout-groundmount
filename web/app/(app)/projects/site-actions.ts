@@ -39,7 +39,9 @@ import {
   draftSchema,
   editSchema,
   inMapAreaSchema,
+  joinPlotsSchema,
   joinSchema,
+  keepSharedLandSchema,
   landImportSchema,
   landUploadSchema,
   markSchema,
@@ -265,6 +267,19 @@ export async function resolveDefect(request: unknown): Promise<ReviewStep> {
   return stepOf(
     input,
     await site.resolveDefect(refOf(input), input.place, input.how),
+  );
+}
+
+export async function joinPlots(request: unknown): Promise<ReviewStep> {
+  const input = joinPlotsSchema.parse(request);
+  return stepOf(input, await site.joinPlots(refOf(input), input.places));
+}
+
+export async function keepSharedLand(request: unknown): Promise<ReviewStep> {
+  const input = keepSharedLandSchema.parse(request);
+  return stepOf(
+    input,
+    await site.keepSharedLand(refOf(input), input.places, input.keptBy),
   );
 }
 

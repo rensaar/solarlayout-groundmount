@@ -289,7 +289,11 @@ export function siteStyle(
         id: "kept-fill",
         type: "fill",
         source: OVERLAY,
-        filter: all(is("kind", "kept"), ["==", ["geometry-type"], "Polygon"]),
+        filter: all(is("kind", "kept", "shared"), [
+          "==",
+          ["geometry-type"],
+          "Polygon",
+        ]),
         paint: { "fill-color": t.color("color-map-selection-fill") },
       },
       // Far out, unmarked shapes are a texture: hairlines and dots, no casing.
@@ -337,6 +341,14 @@ export function siteStyle(
         all(ground, lines, is("use", "obstacle")),
         t.color("color-map-obstacle"),
         wide,
+      ),
+      // Where a plot keeps its edge, the plot is drawn over it.
+      ...cased(
+        "gone",
+        all(is("kind", "gone")),
+        t.color("color-map-left-out"),
+        thin,
+        { dash: "map-dash-left-out", source: OVERLAY },
       ),
       ...cased(
         "plot",
