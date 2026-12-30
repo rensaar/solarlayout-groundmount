@@ -1,4 +1,5 @@
 import type { Plural } from "../../lib/words";
+import type { BuildableAreaWords } from "../buildable-area";
 import type { VoltageWords } from "../shape-details/words";
 import type { ObstacleType } from "../site-map";
 
@@ -57,7 +58,7 @@ export interface SiteSummaryWords extends SiteRecordWords {
     plotSetback: string;
     plots: string;
     obstacles: string;
-    preview: { title: string; switch: string; body: string };
+    preview: BuildableAreaWords["site"]["preview"];
     plot: { perimeter: string; holes: Plural; overlaps: string };
     obstacle: {
       height: string;

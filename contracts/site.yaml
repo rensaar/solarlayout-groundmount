@@ -5453,29 +5453,6 @@ components:
           $ref: "#/components/schemas/SiteSetback"
         geometry:
           $ref: "#/components/schemas/Geometry"
-    DraftBuildableAreaPreview:
-      type: object
-      description: >-
-        The land left to build on in a draft, as it would be saved now.
-      additionalProperties: false
-      required:
-        - version
-        - area
-        - shapes
-      properties:
-        version:
-          type: integer
-          format: int64
-          minimum: 0
-          description: The version of the import that the preview is of. A screen shows it only while the draft is at this version.
-        area:
-          description: The area of that land.
-          $ref: "./shared.yaml#/components/schemas/Area"
-        shapes:
-          type: array
-          description: That land as polygons. Empty when the setbacks take it all.
-          items:
-            $ref: "#/components/schemas/Geometry"
     BuildableAreaPreview:
       type: object
       description: >-
@@ -5508,6 +5485,29 @@ components:
           description: The transmission lines whose voltage the user is asked to check, because it is not known or is above the highest in the default setbacks.
           items:
             $ref: "#/components/schemas/ObstacleId"
+    DraftBuildableAreaPreview:
+      type: object
+      description: >-
+        The land left to build on in a draft, as it would be saved now.
+      additionalProperties: false
+      required:
+        - version
+        - area
+        - shapes
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The version of the import that the preview is of. A screen shows it only while the draft is at this version.
+        area:
+          description: The area of that land.
+          $ref: "./shared.yaml#/components/schemas/Area"
+        shapes:
+          type: array
+          description: That land as polygons. Empty when the setbacks take it all.
+          items:
+            $ref: "#/components/schemas/Geometry"
     ProblemKind:
       type: string
       description: >-

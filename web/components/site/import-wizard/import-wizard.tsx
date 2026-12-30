@@ -139,6 +139,7 @@ export function ImportWizard({
   };
   const check = useCheck(w, {
     map,
+    isShown: at === "check",
     onObstacles: (what) => {
       obstacles.show(what);
       setChosen("obstacles");

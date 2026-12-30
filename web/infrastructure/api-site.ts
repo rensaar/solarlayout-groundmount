@@ -12,6 +12,7 @@ import type {
   PassedOver,
   Blocker,
   BuildableAreaPreview,
+  DraftBuildableAreaPreview,
   DraftFacts,
   MatchCandidate,
   ObstacleTypes,
@@ -410,6 +411,16 @@ export function apiSite(client: ApiClient): SiteBackend {
       );
       if (data === undefined) throw new ApiError(response.status, error);
       return data as BuildableAreaPreview;
+    },
+
+    async draftPreview(importId) {
+      const { data, error, response } = await api.GET(
+        "/v1/site-imports/{importId}/buildable-area-preview",
+        { params: { path: { importId } } },
+      );
+      if (response.status === 404 || response.status === 409) return null;
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data as DraftBuildableAreaPreview;
     },
 
     async originalFile(siteId, number) {

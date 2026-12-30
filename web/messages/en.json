@@ -1104,7 +1104,10 @@
       "preview": {
         "title": "Buildable-area preview",
         "switch": "Show the buildable-area preview on the map",
-        "body": "with the site's setbacks. A preview, not a design."
+        "body": "with the site's setbacks. A preview, not a design.",
+        "updating": "Updating…",
+        "notReady": "It shows once the site can be saved.",
+        "failed": "It could not be loaded. It shows on the site's page after saving."
       },
       "plot": {
         "perimeter": "Perimeter {length}",

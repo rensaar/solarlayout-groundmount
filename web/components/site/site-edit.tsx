@@ -50,6 +50,7 @@ import { messages } from "@/lib/messages";
 import { projectPath, sitePath } from "@/lib/routes";
 import { leaveEdit } from "./leave-edit";
 import { ChangeNotes, DiscardDialog } from "./review-notes";
+import { useBuildable } from "./use-buildable";
 import { useChanges } from "./use-changes";
 import { useDrawnShape } from "./use-drawn-shape";
 import { useLegend } from "./use-legend";
@@ -121,6 +122,7 @@ export function SiteEdit({
   const { draft, shapes, byId, shapeNow, reread } = useReview(review);
   const changes = useChanges(draft, reread);
   const { change, pending } = changes;
+  const buildable = useBuildable(project.id, draft);
   const router = useRouter();
   const map = useRef<SiteMapHandle>(null);
   // What was chosen is open, or it was removed on the way here.
@@ -580,6 +582,7 @@ export function SiteEdit({
             }),
           );
         }}
+        buildable={buildable.panel}
         selectedId={selectedId}
         onSelect={(id) => leave(() => select(id))}
         types={types}
@@ -605,6 +608,7 @@ export function SiteEdit({
         map={
           <SiteMap
             {...legend}
+            {...buildable.map}
             words={messages.site}
             className="h-full"
             mapRef={map}

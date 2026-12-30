@@ -30,6 +30,7 @@ import { useSidePanel } from "../review-layout/use-side-panel";
 import { NameField } from "../shape-details/NameField";
 import type { FactLimits, ShapeFacts } from "../shape-details/obstacle-facts";
 import { ObstacleFacts } from "../shape-details/ObstacleFacts";
+import { BuildableArea, type BuildableAreaProps } from "../buildable-area";
 import { SetbackField } from "../shape-details/SetbackField";
 import { afterTyping } from "../shape-details/use-as-typed";
 import { MapFoldContext, type SiteSetback, type SiteShape } from "../site-map";
@@ -67,6 +68,8 @@ export interface EditSiteProps
   plotSetback: SiteSetback;
   /** A new one in metres, or undefined to go back to the default. */
   onPlotSetback: (distance: number | undefined) => void | Promise<boolean>;
+  /** What is left to build on, as the draft would be saved now. */
+  buildable?: Omit<BuildableAreaProps, "words" | "className">;
   /** The one whose details show in the list's place. */
   selectedId?: string;
   onSelect: (id: string | undefined) => void;
@@ -114,6 +117,7 @@ export function EditSite({
   area,
   plotSetback,
   onPlotSetback,
+  buildable,
   selectedId,
   onSelect,
   onShow,
@@ -446,6 +450,13 @@ export function EditSite({
                       onChange={onPlotSetback}
                     />
                   </div>
+                  {buildable ? (
+                    <BuildableArea
+                      {...buildable}
+                      words={words}
+                      className="border-b border-default px-4 py-3"
+                    />
+                  ) : null}
                   <div className="px-4 py-2">
                     <Accordion
                       flush

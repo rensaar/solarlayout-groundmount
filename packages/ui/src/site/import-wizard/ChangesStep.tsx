@@ -37,6 +37,7 @@ import {
 } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
 import { fill, plural } from "../../lib/words";
+import { BuildableArea, type BuildableAreaProps } from "../buildable-area";
 import { rowOf } from "../edit-site/SiteItems";
 import {
   SetbackField,
@@ -95,6 +96,8 @@ export interface ChangesStepProps {
   plotSetback: Pick<SetbackFieldProps, "setback" | "limit" | "onChange">;
   /** How the import changes it, in words: "Now 8 m, was 6 m". Absent when it does not. */
   plotSetbackChange?: string;
+  /** What is left to build on, as the import would be saved now. */
+  buildable: Omit<BuildableAreaProps, "words" | "className">;
   /** Why it cannot be saved. The bar has it where there is room. */
   reason?: ReactNode;
   /** What only the person can put right. Each opens the screen that does it. */
@@ -242,6 +245,7 @@ export function ChangesStep(props: ChangesStepProps) {
         )}
       </DescriptionList>
       <SetbackField {...props.plotSetback} words={words} of="site" />
+      <BuildableArea {...props.buildable} words={words} />
       {nothing ? (
         <p role="status" className="flex gap-2">
           <Icon icon={Info} className="mt-0.5 shrink-0 text-muted" />

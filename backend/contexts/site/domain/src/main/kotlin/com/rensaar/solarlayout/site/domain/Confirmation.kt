@@ -34,16 +34,29 @@ internal fun DraftShape.obstacleProblems(): List<Problem> =
         emptyList()
     }
 
-internal fun DraftShape.toPlot(): ConfirmedPlot? =
+private fun DraftShape.toPlot(): ConfirmedPlot? =
     if (mark == Mark.PLOT) {
         ConfirmedPlot(landId as? PlotId, checkNotNull(name), checkNotNull(plotShape), ownSetback)
     } else {
         null
     }
 
-internal fun DraftShape.toObstacle(): ConfirmedObstacle? =
+private fun DraftShape.toObstacle(): ConfirmedObstacle? =
     if (mark == Mark.OBSTACLE) {
         ConfirmedObstacle(landId as? ObstacleId, checkNotNull(name), shape, checkNotNull(facts), origin, ownSetback)
     } else {
         null
     }
+
+/** The land that confirming the draft now would give to the site. Fails as [SiteImport.confirm] does. */
+internal fun SiteImport.landToSave(
+    currentRevision: Int?,
+    rules: SetbackRules,
+    limit: AreaLimit,
+): ConfirmedLand {
+    refuseClosed()
+    val problems = blockers(currentRevision, limit)
+    if (problems.isNotEmpty()) throw ConfirmationRefused(problems)
+    val used = reviewed(rules).import.shapes
+    return ConfirmedLand(used.mapNotNull { it.toPlot() }, used.mapNotNull { it.toObstacle() }, source, plotSetback)
+}

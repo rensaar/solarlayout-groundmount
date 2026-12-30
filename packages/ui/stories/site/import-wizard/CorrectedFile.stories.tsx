@@ -90,6 +90,7 @@ const meta = preview.meta({
       onChange: fn(),
     },
     plotSetbackChange: fill(say.areas, { now: "8 m", before: "6 m" }),
+    buildable: { area: 2_512_000, shown: false, onShownChange: fn() },
     fix: [],
     corrected: [
       {
