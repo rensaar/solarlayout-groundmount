@@ -15,6 +15,9 @@ spring:
         # The driver sends a batch of inserts as 1 statement: a file of
         # 15,672 shapes starts its import in 1.8 s instead of 2.8 s.
         reWriteBatchedInserts: true
+        # An error is logged, and the row that failed holds a customer's data:
+        # the driver names the rule that it broke, and not the row.
+        logServerErrorDetail: false
   jpa:
     # Flyway owns the schema; Hibernate only checks that it matches (ADR 005).
     hibernate:
