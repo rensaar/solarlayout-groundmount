@@ -36,6 +36,7 @@ import com.rensaar.solarlayout.site.domain.Source
 import com.rensaar.solarlayout.site.domain.UploadedLand
 import com.rensaar.solarlayout.site.domain.areaOfPlots
 import com.rensaar.solarlayout.site.domain.changedPlotSetback
+import com.rensaar.solarlayout.site.domain.isPlotSetbackToCheck
 import com.rensaar.solarlayout.site.domain.matchCandidates
 import com.rensaar.solarlayout.site.domain.plotSetback
 import com.rensaar.solarlayout.site.domain.progress
@@ -52,7 +53,8 @@ import java.time.LocalDate
  * compare with. The [droppedObstacles] are how many obstacles added by
  * hand are not on the new land (Q88). After a change to a draft without a file, the
  * [changedFacts] are what it made different. The [plotSetback] is that of the
- * site for all its plots, and [changedPlotSetback] says how the import changes it.
+ * site for all its plots, [plotSetbackToCheck] says whether the user
+ * should check it, and [changedPlotSetback] how the import changes it.
  */
 data class ImportReview(
     val import: SiteImport,
@@ -63,6 +65,7 @@ data class ImportReview(
     val progress: ImportProgress?,
     val areaOfPlots: Area?,
     val plotSetback: SiteSetback,
+    val plotSetbackToCheck: Boolean,
     val changedPlotSetback: ChangedSetback? = null,
     val droppedObstacles: Int? = null,
     val changedFacts: ChangedFacts? = null,
@@ -81,6 +84,7 @@ internal fun ReviewedImport.review(basis: ReviewBasis) =
         progress = progress(basis.site?.currentRevision, basis.suggestions, basis.limit),
         areaOfPlots = import.areaOfPlots(),
         plotSetback = import.plotSetback(basis.setbacks),
+        plotSetbackToCheck = import.isPlotSetbackToCheck(basis.startedFrom, basis.setbacks),
         changedPlotSetback = basis.startedFrom?.let { import.changedPlotSetback(it, basis.setbacks) },
         droppedObstacles = droppedObstacles?.size,
     )

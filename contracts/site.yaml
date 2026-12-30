@@ -225,6 +225,7 @@ paths:
                 notShown: []
                 joinedPlots: []
                 overlaps: []
+                plotSetbackToCheck: false
                 linesToCheck: []
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
@@ -326,6 +327,7 @@ paths:
                     notShown: []
                     joinedPlots: []
                     overlaps: []
+                    plotSetbackToCheck: false
                     linesToCheck:
                       - 1
                     suggestedOutlines: 5
@@ -379,6 +381,7 @@ paths:
                     notShown: []
                     joinedPlots: []
                     overlaps: []
+                    plotSetbackToCheck: false
                     linesToCheck:
                       - 1
                     suggestedOutlines: 5
@@ -439,6 +442,7 @@ paths:
                     notShown: []
                     joinedPlots: []
                     overlaps: []
+                    plotSetbackToCheck: false
                     linesToCheck: []
                     suggestedOutlines: 1
                     fewestPointsToJoin: 3
@@ -987,6 +991,7 @@ paths:
                 notShown: []
                 joinedPlots: []
                 overlaps: []
+                plotSetbackToCheck: false
                 linesToCheck: []
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
@@ -1223,6 +1228,7 @@ paths:
                 notShown: []
                 joinedPlots: []
                 overlaps: []
+                plotSetbackToCheck: false
                 linesToCheck: []
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
@@ -1336,6 +1342,7 @@ paths:
                   notShown: []
                   joinedPlots: []
                   overlaps: []
+                  plotSetbackToCheck: false
                   linesToCheck: []
                   suggestedOutlines: 5
                   fewestPointsToJoin: 3
@@ -1449,6 +1456,7 @@ paths:
                 notShown: []
                 joinedPlots: []
                 overlaps: []
+                plotSetbackToCheck: false
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
@@ -1674,6 +1682,7 @@ paths:
                   - place: 24
                     from: [5, 6]
                 overlaps: []
+                plotSetbackToCheck: false
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
@@ -1802,6 +1811,7 @@ paths:
                             - [75.921, 17.661]
                     keptBy: 6
                     canKeep: [5, 6]
+                plotSetbackToCheck: false
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
@@ -1922,6 +1932,7 @@ paths:
                 notShown: []
                 joinedPlots: []
                 overlaps: []
+                plotSetbackToCheck: false
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
@@ -2042,6 +2053,7 @@ paths:
                 notShown: []
                 joinedPlots: []
                 overlaps: []
+                plotSetbackToCheck: false
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
@@ -2162,6 +2174,7 @@ paths:
                 notShown: []
                 joinedPlots: []
                 overlaps: []
+                plotSetbackToCheck: false
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
@@ -2274,6 +2287,7 @@ paths:
                 notShown: []
                 joinedPlots: []
                 overlaps: []
+                plotSetbackToCheck: false
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
@@ -2400,6 +2414,7 @@ paths:
                 notShown: []
                 joinedPlots: []
                 overlaps: []
+                plotSetbackToCheck: false
                 linesToCheck: []
                 suggestedOutlines: 5
                 fewestPointsToJoin: 3
@@ -2846,6 +2861,7 @@ paths:
                 notShown: []
                 joinedPlots: []
                 overlaps: []
+                plotSetbackToCheck: false
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
@@ -2945,6 +2961,7 @@ paths:
                 notShown: []
                 joinedPlots: []
                 overlaps: []
+                plotSetbackToCheck: false
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
@@ -3044,6 +3061,7 @@ paths:
                 notShown: []
                 joinedPlots: []
                 overlaps: []
+                plotSetbackToCheck: false
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
@@ -3151,6 +3169,7 @@ paths:
                 notShown: []
                 joinedPlots: []
                 overlaps: []
+                plotSetbackToCheck: false
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
@@ -3250,6 +3269,7 @@ paths:
                 notShown: []
                 joinedPlots: []
                 overlaps: []
+                plotSetbackToCheck: false
                 linesToCheck:
                   - 1
                 suggestedOutlines: 5
@@ -3873,6 +3893,7 @@ components:
         joinedPlots: []
         overlaps: []
         suggestedOutlines: 0
+        plotSetbackToCheck: false
         linesToCheck: []
         fewestPointsToJoin: 3
         canUndo: true
@@ -5140,6 +5161,7 @@ components:
         - endsWhenLeft
         - changedByUser
         - plotSetback
+        - plotSetbackToCheck
         - readiness
         - version
         - createdAt
@@ -5224,6 +5246,9 @@ components:
         plotSetback:
           description: The setback from the boundary of the plots, which every plot without its own follows. From is site or default.
           $ref: "#/components/schemas/SiteSetback"
+        plotSetbackToCheck:
+          type: boolean
+          description: Whether the plot setback is to check, because the user gave it in this draft and it is larger than any default (A167). It counts all the same. A plot or obstacle whose own setback is to check says so in its notices.
         progress:
           description: What is done and what is left. Absent for an import that started from the current revision, which has no steps.
           $ref: "#/components/schemas/ImportProgress"
@@ -6247,6 +6272,7 @@ components:
         split-plot: an unmarked piece of a plot that the new file splits; its land is lost unless the user marks it.
         beside-plot: an unmarked area that touches a matched plot. The import did not add it, because the matched plots cover less than half of the land that they make up together (A117). It is counted as unmarked too.
         line-to-check: a transmission line whose voltage is not known, or is above the highest in the default setbacks.
+        setback-to-check: a setback that the user gave and that is larger than any default, so the number may be a mistake. It counts all the same. It is not asked about again once it is saved. The plot setback of the site counts once and has no shape: plotSetbackToCheck says it (A167).
         joined-plot: a plot joined from points that the user has not accepted, which is left out.
         removed: a plot or obstacle of the current revision that the confirmation removes, as the new file has no shape for it or its shape was picked for another. It has no shape in the draft: the changes list shows it.
       enum:
@@ -6254,6 +6280,7 @@ components:
         - split-plot
         - beside-plot
         - line-to-check
+        - setback-to-check
         - joined-plot
         - removed
     Notice:
