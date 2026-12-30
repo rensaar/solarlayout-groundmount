@@ -28,6 +28,8 @@ export interface BuildableAreaProps {
   /** Whether the map shows it. */
   shown: boolean;
   onShownChange: (shown: boolean) => void;
+  /** Its heading's level: h3 below the title of a step. */
+  heading?: "h2" | "h3";
   className?: string;
 }
 
@@ -37,6 +39,7 @@ export function BuildableArea({
   area,
   shown,
   onShownChange,
+  heading: Heading = "h2",
   className,
 }: BuildableAreaProps) {
   const { preview } = words.site;
@@ -44,12 +47,12 @@ export function BuildableArea({
   return (
     <section aria-labelledby={id} className={className}>
       <div className="mb-2 flex items-center gap-2">
-        <h2
+        <Heading
           id={id}
           className="flex-1 text-sm leading-md font-semibold text-strong"
         >
           {preview.title}
-        </h2>
+        </Heading>
         <Switch checked={shown} onCheckedChange={onShownChange}>
           <span className="sr-only">{preview.switch}</span>
         </Switch>

@@ -69,7 +69,7 @@ export interface EditSiteProps
   /** A new one in metres, or undefined to go back to the default. */
   onPlotSetback: (distance: number | undefined) => void | Promise<boolean>;
   /** What is left to build on, as the draft would be saved now. */
-  buildable?: Omit<BuildableAreaProps, "words" | "className">;
+  buildable?: Omit<BuildableAreaProps, "words" | "heading" | "className">;
   /** The one whose details show in the list's place. */
   selectedId?: string;
   onSelect: (id: string | undefined) => void;
