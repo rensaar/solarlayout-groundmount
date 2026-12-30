@@ -45,6 +45,8 @@ data class OverlapAnswers(
     /** Those of the 2 that cannot keep the land, because the other one would be cut in 2 (A138). */
     val cannotKeep: List<Int>,
     val answers: List<OverlapAnswer>,
+    /** The 1 that lies inside the other as the file draws both, or null (A164). */
+    val inside: Int?,
 )
 
 /**
@@ -98,7 +100,13 @@ private class PossibleAnswers(
             area = Area(now.sumOf { it.area.squareMetres }),
             cannotKeep = pair.places.filter { kept[it] == null },
             answers = offered.withoutTheSameLand().map { it.answer },
+            inside = inside(),
         )
+    }
+
+    private fun inside(): Int? {
+        val (larger, smaller) = largestFirst.map(all.drawn::getValue)
+        return largestFirst.last().takeIf { Overlay.OnGrid.without(smaller, larger).area <= DRAWING_ERROR }
     }
 
     /** Null when the plot at [keeper] cannot keep the land. */

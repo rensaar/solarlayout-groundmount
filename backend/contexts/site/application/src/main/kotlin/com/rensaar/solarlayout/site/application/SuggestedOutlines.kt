@@ -11,7 +11,8 @@ import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SuggestedOutline
 import com.rensaar.solarlayout.site.domain.TickedPlots
 import com.rensaar.solarlayout.site.domain.TooMuchLand
-import com.rensaar.solarlayout.site.domain.acceptOutlines
+import com.rensaar.solarlayout.site.domain.acceptLand
+import com.rensaar.solarlayout.site.domain.insideOutlines
 import com.rensaar.solarlayout.site.domain.isAccepted
 import com.rensaar.solarlayout.site.domain.nameOf
 import com.rensaar.solarlayout.site.domain.placeOf
@@ -43,6 +44,8 @@ class ListSuggestedOutlines(
         val place: Int?,
         val shape: AreaShape,
         val isAccepted: Boolean,
+        /** The places of the shapes inside it that can be plots of their own (A162). */
+        val inside: List<Int>,
     )
 
     override fun run(
@@ -51,13 +54,18 @@ class ListSuggestedOutlines(
     ): Result {
         val import =
             ports.transactions.read { stores.imports.find(command) } ?: throw NotFound("site import $command")
-        val items = import.suggestedOutlines.mapIndexed { index, outline -> import.item(index + 1, outline) }
+        val inside = import.insideOutlines()
+        val items =
+            import.suggestedOutlines.mapIndexed { index, outline ->
+                import.item(index + 1, outline, inside[outline].orEmpty())
+            }
         return Result(import.version, items)
     }
 
     private fun SiteImport.item(
         number: Int,
         outline: SuggestedOutline,
+        inside: List<Int>,
     ) = Item(
         number,
         outline,
@@ -65,6 +73,7 @@ class ListSuggestedOutlines(
         placeOf(outline),
         shapeOf(outline),
         isAccepted(outline),
+        inside,
     )
 }
 
@@ -113,14 +122,14 @@ class CheckLand(
     }
 }
 
-/** Says which suggested outlines are the land: they become plots, and each other one is left out (Q68, A57). */
+/** Says which outlines and shapes are the land. They become plots, and other outlines are left out (Q68, A161). */
 class AcceptOutlines(
     gate: ProjectGate,
     private val drafts: Drafts,
 ) : SiteOperation<AcceptOutlines.Command, ImportReview>(gate, Effect.CHANGES, { Subject.OfImport(it.draft.id) }) {
     data class Command(
         val draft: DraftRef,
-        val numbers: Set<Int>,
+        val land: TickedPlots,
     )
 
     override fun run(
@@ -128,6 +137,6 @@ class AcceptOutlines(
         command: Command,
     ): ImportReview =
         drafts.choosePlots(actor, command.draft, "outlines-accepted") {
-            it.draft.acceptOutlines(command.numbers, it.basis.words, drafts.names, it.current, it.at)
+            it.draft.acceptLand(command.land, it.basis.words, drafts.names, it.current, it.at)
         }
 }

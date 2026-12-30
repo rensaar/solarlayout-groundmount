@@ -446,6 +446,8 @@ class SiteControllersTest : SiteWebTest() {
         "shapes/1/resolve | {\"closeWithStraightLine\": true} | 422 | no-such-defect",
         "shapes/1/describe | {\"name\": \"A\", \"obstacle\": {\"type\": \"tree\"}} | 422 | not-an-obstacle",
         "accept-outlines | {\"numbers\": [9]} | 422 | no-such-outline",
+        "accept-outlines | {\"numbers\": [], \"places\": [3]} | 422 | cannot-be-that",
+        "accept-outlines | {\"numbers\": [1], \"places\": [9]} | 422 | validation-failed",
         "accept-obstacles | {\"places\": [2]} | 422 | no-such-suggestion",
         "mark | {\"selection\": {\"places\": [3]}, \"mark\": \"obstacle\", \"type\": \"road\"} | 422 | cannot-be-that",
         "shapes/9/describe | {\"name\": \"A\"} | 404 | not-found",

@@ -2,18 +2,15 @@ package com.rensaar.solarlayout.site.domain
 
 import java.time.Instant
 
-/** The plots that the user ticked in a draft, and has not chosen yet. */
-sealed interface TickedPlots {
-    /** Suggested outlines, by their numbers. */
-    data class Outlines(
-        val numbers: Set<Int>,
-    ) : TickedPlots
-
-    /** Shapes, by their places. A plot that is not among them counts as left out. */
-    data class Shapes(
-        val places: Set<Int>,
-    ) : TickedPlots
-}
+/**
+ * The plots that the user ticked in a draft, and has not chosen yet: suggested
+ * outlines by their [numbers], and single shapes by their [places] (A161).
+ */
+data class TickedPlots(
+    val numbers: Set<Int> = emptySet(),
+    /** With them, what is ticked is all of the land. Null when only outlines could be ticked. */
+    val places: Set<Int>? = null,
+)
 
 /**
  * How large the land would be with the [ticked] plots, when that is more than
@@ -27,13 +24,17 @@ fun SiteImport.tooMuchLandWith(
     at: Instant,
 ): TooMuchLand? =
     limit.excessOf(
-        when (ticked) {
+        if (ticked.numbers.isEmpty() && ticked.places != null) {
+            withPlots(ticked.places)
+        } else {
             // What the plots match in the current revision does not change their land.
-            is TickedPlots.Outlines -> acceptOutlines(ticked.numbers, words, names, current = null, at)
-
-            is TickedPlots.Shapes -> withPlots(ticked.places)
+            acceptLand(ticked.copy(places = ticked.places?.let(::ableToBePlots)), words, names, current = null, at)
         },
     )
+
+/** Those of these [places] whose shapes can be plots. The others, such as points, have no land to measure. */
+private fun SiteImport.ableToBePlots(places: Set<Int>) =
+    places.filter { shapeAt(it).cannotBe(Mark.PLOT) == null }.toSet()
 
 /** The draft with the shapes at these [places] as its plots. One that cannot be a plot has no land to measure. */
 private fun SiteImport.withPlots(places: Set<Int>): SiteImport {

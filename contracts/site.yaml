@@ -1109,7 +1109,7 @@ paths:
                 $ref: "./shared.yaml#/components/schemas/Problem"
         "422":
           description: >-
-            The request breaks a rule (validation-failed), or the import suggests no outline with 1 of the numbers (no-such-outline).
+            The request breaks a rule (validation-failed), the import suggests no outline with 1 of the numbers (no-such-outline), or a ticked shape lies inside a ticked outline (inside-outline).
           content:
             application/problem+json:
               schema:

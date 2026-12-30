@@ -49,6 +49,7 @@ internal fun DraftShape.toResponse(facts: ShapeFacts) =
         place = place,
         folder = folder,
         kind = kind(),
+        namedType = facts.namedTypes[place]?.toResponse(),
         joinedFrom = joinedFrom,
         closingLength = facts.closingLengths[place]?.toClosingLength(),
         defects = defects.map(Defect::toResponse),

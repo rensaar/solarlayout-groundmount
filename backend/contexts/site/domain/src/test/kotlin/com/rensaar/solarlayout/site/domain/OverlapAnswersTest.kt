@@ -13,6 +13,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.doubles.plusOrMinus
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import kotlin.math.roundToLong
@@ -85,6 +86,22 @@ class OverlapAnswersTest {
             listOf(emptyList(), emptyList(), listOf(1, 2), listOf(1), listOf(2))
         answers.area.squareMetres.roundToLong() shouldBe 1_000L
         answers.now().shouldBeEmpty()
+    }
+
+    @Test
+    fun `the plot inside the other one is named, as the file draws both and with 1 m² to spare (A164)`() {
+        fun insideOf(vararg shapes: AreaShape) = plots(*shapes).overlapAnswers(1, 2, null).inside
+
+        insideOf(field, inside) shouldBe 2
+        insideOf(inside, field) shouldBe 1
+        insideOf(field, beside).shouldBeNull()
+        insideOf(field, rectangle(50, 50, 50.01, 50)) shouldBe 2
+        insideOf(field, rectangle(50, 50, 50.05, 50)).shouldBeNull()
+        // Another plot took a part of it, which changes nothing.
+        plots(field, inside, rectangle(30, 30, 200, 10))
+            .keepSharedLand(3, 2, null, now)
+            .overlapAnswers(1, 2, null)
+            .inside shouldBe 2
     }
 
     @Test

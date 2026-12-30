@@ -34,7 +34,7 @@ class StartingFacts(
                     mark,
                 ).withFacts(DraftFacts(null))
                 .copy(match = null, name = shape.nameInFile, ownSetback = null)
-        val type = if (mark == Mark.OBSTACLE) suggestions.typeOf(new) else null
+        val type = if (mark == Mark.OBSTACLE) suggestions.namedType(new) else null
         return type?.let { new.asObstacle(new.name.orEmpty(), it) } ?: new
     }
 }

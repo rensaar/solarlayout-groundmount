@@ -72,6 +72,7 @@ private fun GetOverlapAnswers.Result.toResponse() =
         area = OverlapAnswersArea(answers.area.squareMetres, OverlapAnswersArea.Unit.M2),
         land = answers.land.map { it.toGeometry() },
         cannotKeep = answers.cannotKeep,
+        inside = answers.inside,
         answers = answers.answers.map { it.toResponse() },
     )
 

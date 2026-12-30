@@ -24,6 +24,7 @@ internal fun ListSuggestedOutlines.Item.toResponse() =
         joinedFrom = if (outline.isJoined) outline.places else emptyList(),
         area = SuggestedOutlineArea(outline.area.squareMetres, SuggestedOutlineArea.Unit.M2),
         accepted = isAccepted,
+        inside = inside.ifEmpty { null },
         geometry = shape.toGeometry(),
         place = place,
         name = name,

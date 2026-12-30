@@ -65,7 +65,7 @@ class SiteSuggestions(
             // A point that the boundary is joined from is a corner of it, whatever it is called.
             .filterNot { it.uploaded is PointShape && it.place in parts }
             .filterNot { !words.nameNoLand(it.name) && (it.place in land || mayBeLand(it, plots)) }
-            .mapNotNull { shape -> typeOf(shape)?.let { shape to it } }
+            .mapNotNull { shape -> namedType(shape)?.let { shape to it } }
             .filter { (shape) -> plots.isNear(shape.shape) }
             .map { (shape, type) ->
                 SuggestedObstacle(shape.place, shape.name.orEmpty(), type, setbacks.lines.voltageToCheck(type))
@@ -78,8 +78,11 @@ class SiteSuggestions(
         plots: NearbyPlots,
     ) = shape.hasOpenDefect && (shape.uploaded as? AreaShape)?.let { !plots.surround(it) } ?: false
 
-    /** What the name and the drawing say together. A stream with an area is a water body. */
-    internal fun typeOf(shape: DraftShape): ObstacleType? {
+    /**
+     * The type that the name and the drawing say together. It is a hint, and
+     * decides nothing (A163). A stream with an area is a water body.
+     */
+    fun namedType(shape: DraftShape): ObstacleType? {
         val type = shape.name?.let(words::typeOf)
         val form = shape.uploaded.form
         if (form == Form.AREA && type?.kind == ObstacleKind.STREAM) return ObstacleType.of(ObstacleKind.WATER_BODY)
@@ -87,7 +90,7 @@ class SiteSuggestions(
     }
 
     /** Whether the [shape] is an obstacle by its name, so that it is no land (A74). */
-    internal fun isNoLand(shape: DraftShape) = typeOf(shape) != null && words.nameNoLand(shape.name)
+    internal fun isNoLand(shape: DraftShape) = namedType(shape) != null && words.nameNoLand(shape.name)
 }
 
 /**
