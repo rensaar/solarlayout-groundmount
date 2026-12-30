@@ -1,4 +1,5 @@
 import type { Plural } from "../../lib/words";
+import type { BuildableAreaWords } from "../buildable-area";
 import type { SiteItemWords } from "../edit-site/SiteItems";
 import type { SaveBarWords } from "../save-bar/SaveBar";
 import type { SetbackWords } from "../shape-details/words";
@@ -86,7 +87,7 @@ export type ChangeGroupId =
   | "unchanged"
   | "information";
 
-export interface ChangesWords {
+export interface ChangesWords extends BuildableAreaWords {
   details: SetbackWords["details"] & { chooseType: string };
   edit: { removeOne: string };
   shape: { type: Record<ObstacleType, string> };

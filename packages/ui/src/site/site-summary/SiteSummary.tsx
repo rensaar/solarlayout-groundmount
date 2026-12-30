@@ -18,13 +18,13 @@ import {
   DescriptionList,
   DescriptionTerm,
   Icon,
-  Switch,
 } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
 import { useMergedRefs } from "../../lib/refs";
 import { fill, plural } from "../../lib/words";
 import { ShapeProblem } from "../shape-details/ShapeProblem";
 import { voltageProblem } from "../shape-details/voltage-problem";
+import { BuildableArea } from "../buildable-area";
 import { MapSwatch, type ObstacleType, type SiteShape } from "../site-map";
 import { formatArea, formatLength, formatSetback } from "../size";
 import { OBSTACLES } from "../site-map/map-icons";
@@ -236,24 +236,11 @@ export function SiteSummary({
             </DescriptionList>
           </Section>
           {buildable ? (
-            <Section
-              title={site.preview.title}
-              action={
-                <Switch
-                  checked={buildable.shown}
-                  onCheckedChange={buildable.onShownChange}
-                >
-                  <span className="sr-only">{site.preview.switch}</span>
-                </Switch>
-              }
-            >
-              <p className="text-sm text-muted">
-                <b className="text-md font-semibold text-strong tabular-nums">
-                  {formatArea(buildable.area)}
-                </b>{" "}
-                {site.preview.body}
-              </p>
-            </Section>
+            <BuildableArea
+              {...buildable}
+              words={words}
+              className="border-b border-default p-4"
+            />
           ) : null}
           <Section title={site.section.plots}>
             <ul>

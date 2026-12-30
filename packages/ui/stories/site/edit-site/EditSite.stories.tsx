@@ -167,6 +167,7 @@ const meta = preview.meta({
     area: 2_864_000,
     plotSetback: { distance: 6, from: "default", withoutOwn: 6 },
     onPlotSetback: fn(),
+    buildable: { area: 2_512_000, shown: false, onShownChange: fn() },
     limits: LIMITS,
     types: TYPES,
     onLeave: fn(),

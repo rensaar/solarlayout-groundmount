@@ -3,6 +3,7 @@ package com.rensaar.solarlayout.site.adapter.web
 import com.rensaar.solarlayout.application.PageRequest
 import com.rensaar.solarlayout.site.adapter.web.api.BuildableAreaPreview
 import com.rensaar.solarlayout.site.adapter.web.api.Download
+import com.rensaar.solarlayout.site.adapter.web.api.DraftBuildableAreaPreview
 import com.rensaar.solarlayout.site.adapter.web.api.DraftFacts
 import com.rensaar.solarlayout.site.adapter.web.api.DraftGeometry
 import com.rensaar.solarlayout.site.adapter.web.api.LandFileLimits
@@ -125,6 +126,9 @@ class SiteImportsController(
 
     override fun getDraftFacts(importId: String): ResponseEntity<DraftFacts> =
         ResponseEntity.ok(site.getFacts(CurrentActor.get(), SiteImportId.parse(importId)).toResponse())
+
+    override fun getDraftBuildableAreaPreview(importId: String): ResponseEntity<DraftBuildableAreaPreview> =
+        ResponseEntity.ok(site.getDraftPreview(CurrentActor.get(), SiteImportId.parse(importId)).toResponse())
 
     override fun listShapesInMapArea(
         west: Double,

@@ -39,6 +39,7 @@ import {
 import type { MatchCandidate, NoticeKind, SiteChange } from "@/domain/site";
 import { WithEmail } from "@/components/with-email";
 import { messages } from "@/lib/messages";
+import { useBuildable } from "../use-buildable";
 import { defectQuestion } from "./questions";
 import { nameOf, sizeOf, type Stage, type Wizard } from "./stage";
 
@@ -63,8 +64,10 @@ export function useCheck(
   w: Wizard,
   {
     map,
+    isShown,
     onObstacles,
   }: {
+    isShown: boolean;
     map: RefObject<SiteMapHandle | null>;
     onObstacles: (what: "all" | { id: string }) => void;
   },
@@ -73,6 +76,7 @@ export function useCheck(
   reason: string | undefined;
 } {
   const { draft, facts, byId, corrected: hasOneScreen } = w;
+  const buildable = useBuildable(w.ref.projectId, draft, isShown);
   const [opened, setOpen] = useState<readonly ChangeGroupId[]>();
   const needsType = draft.readiness.blockers.some(
     (it) => it.kind === "no-type",
@@ -343,6 +347,7 @@ export function useCheck(
             ),
         }}
         plotSetbackChange={plotSetbackChange}
+        buildable={buildable.panel}
         reason={reason && <WithEmail>{reason}</WithEmail>}
         fix={fix}
         onFix={setFixing}
@@ -403,6 +408,7 @@ export function useCheck(
       />
     ),
     map: {
+      ...buildable.map,
       shapes: onMap,
       view: w.from ? "changes" : "use",
       selectedIds: selected,

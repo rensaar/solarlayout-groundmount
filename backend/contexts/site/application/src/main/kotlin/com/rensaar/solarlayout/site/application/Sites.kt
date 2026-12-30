@@ -19,6 +19,7 @@ import com.rensaar.solarlayout.site.domain.SiteId
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.VoltageToCheck
+import com.rensaar.solarlayout.site.domain.buildableAreaPreview
 import com.rensaar.solarlayout.site.domain.voltagesToCheck
 
 /** A site, with its current revision in short. */
@@ -219,6 +220,37 @@ class GetBuildableAreaPreview(
                 revision to stores.setbackRules()
             }
         return Result(BuildableAreaPreview.of(revision, rules), revision.voltagesToCheck(rules).keys)
+    }
+}
+
+/** The land left to build on in a draft, as it would be saved now (Q120, Q121). */
+class GetDraftBuildableAreaPreview(
+    gate: ProjectGate,
+    private val stores: SiteStores,
+    private val ports: CommonPorts,
+) : SiteOperation<SiteImportId, GetDraftBuildableAreaPreview.Result>(gate, Effect.READS, Subject::OfImport) {
+    /** The preview, and the [version] of the draft that it is of. */
+    data class Result(
+        val version: Long,
+        val preview: BuildableAreaPreview,
+    )
+
+    override fun run(
+        actor: Actor,
+        command: SiteImportId,
+    ): Result {
+        val read =
+            ports.transactions.read {
+                // Read before the draft: a query after it costs far more (ReviewBasis).
+                val setbacks = stores.setbackRules()
+                val project = stores.imports.overview(command)?.projectId
+                val site = project?.let(stores.sites::ofProject)
+                val draft = stores.imports.find(command) ?: throw NotFound("site import $command")
+                Triple(draft, site, setbacks)
+            }
+        // It can take seconds, so it holds no transaction.
+        val (draft, site, setbacks) = read
+        return Result(draft.version, draft.buildableAreaPreview(site?.currentRevision, setbacks, stores.areaLimit))
     }
 }
 

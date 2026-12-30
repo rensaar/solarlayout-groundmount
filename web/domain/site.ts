@@ -538,6 +538,13 @@ export interface BuildableAreaPreview {
   linesToCheck: string[];
 }
 
+/** The land left to build on in a draft, as it would be saved at this version. */
+export interface DraftBuildableAreaPreview {
+  version: number;
+  area: Area;
+  shapes: Geometry[];
+}
+
 /** Where and how the browser sends a land file: 1 PUT to url, with headers. */
 export interface LandFileUpload {
   key: string;

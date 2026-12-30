@@ -88,6 +88,7 @@ class SiteFollowsItsProjectTest {
             operation(site.getSuggestion, draft.id),
             operation(site.listInMapArea, ListShapesInMapArea.Query(draft.id, EVERYWHERE)),
             operation(site.checkLand, CheckLand.Query(draft.id, TickedPlots.Shapes(setOf(1)))),
+            operation(site.getDraftPreview, draft.id),
             operation(site.getSite, project),
             operation(site.listRevisions, confirmed.id),
             operation(site.getRevision, GetSiteRevision.Query(confirmed.id, 1)),

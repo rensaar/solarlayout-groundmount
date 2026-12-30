@@ -7,7 +7,6 @@ import { ReviewBar, ReviewLayout } from "@solarlayout/ui/site/review-layout";
 import {
   SiteMap,
   type SiteMapHandle,
-  type SiteMapLayers,
   type SiteShape,
 } from "@solarlayout/ui/site/site-map";
 import {
@@ -22,16 +21,10 @@ import { messages } from "@/lib/messages";
 import { projectPath, reviewPath } from "@/lib/routes";
 import { ChangeInProgress, continueLabel } from "./change-in-progress";
 import { ChangeSite, useSiteEdit } from "./change-site";
+import { MAP_LAYERS } from "./map-layers";
 import { useLegend } from "./use-legend";
 
 const p = messages.site.page;
-
-const LAYERS: SiteMapLayers = {
-  ground: "imagery",
-  labels: true,
-  preview: false,
-  leftOut: true,
-};
 
 export interface SiteViewProps {
   project: { id: string; name: string };
@@ -88,7 +81,7 @@ export function SiteView({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const legend = useLegend();
   const [panel, setPanel] = useState("site");
-  const [layers, setLayers] = useState(LAYERS);
+  const [layers, setLayers] = useState(MAP_LAYERS);
 
   async function download(revision: SiteRevision) {
     const url = await originalFileOf({

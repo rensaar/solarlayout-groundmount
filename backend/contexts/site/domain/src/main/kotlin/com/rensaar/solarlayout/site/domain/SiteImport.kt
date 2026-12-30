@@ -273,15 +273,7 @@ data class SiteImport(
         rules: SetbackRules,
         limit: AreaLimit,
         at: Instant,
-    ): ConfirmedImport {
-        val confirmed = closed(ImportState.CONFIRMED, at)
-        val problems = blockers(currentRevision, limit)
-        if (problems.isNotEmpty()) throw ConfirmationRefused(problems)
-        val used = reviewed(rules).import.shapes
-        val land =
-            ConfirmedLand(used.mapNotNull { it.toPlot() }, used.mapNotNull { it.toObstacle() }, source, plotSetback)
-        return ConfirmedImport(confirmed, land)
-    }
+    ) = ConfirmedImport(closed(ImportState.CONFIRMED, at), landToSave(currentRevision, rules, limit))
 
     /** Whether it is still open: a confirmed or discarded import no longer changes. */
     val isDraft: Boolean get() = state == ImportState.DRAFT

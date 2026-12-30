@@ -42,6 +42,11 @@ export async function getMatchCandidates(importId: string, landId: string) {
   return (await site()).matchCandidates(importId, landId);
 }
 
+/** What is left to build on in a draft, as it would be saved now. Null when it has none. */
+export async function getDraftPreview(importId: string) {
+  return (await site()).draftPreview(importId);
+}
+
 export async function getLand(projectId: string) {
   return queries.land(await site(), projectId);
 }

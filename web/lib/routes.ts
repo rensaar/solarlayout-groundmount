@@ -73,3 +73,7 @@ export const confirmedPath = (projectId: string, revision: number) =>
 /** A project's site page: /projects/[projectId]/site. */
 export const sitePath = (projectId: string) =>
   `/projects/${projectId}/site` as Route;
+
+/** Where a draft's buildable area is read: a request, not a page. */
+export const buildablePath = (projectId: string, importId: string) =>
+  `/projects/${projectId}/imports/${importId}/buildable-area-preview`;
