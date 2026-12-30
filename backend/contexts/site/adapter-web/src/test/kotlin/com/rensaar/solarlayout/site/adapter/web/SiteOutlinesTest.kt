@@ -208,6 +208,14 @@ class SiteOutlinesTest : SiteWebTest() {
             jsonPath("$.passedOver[0].count") { value(1) }
         }
 
+        // A mark that no selected shape can take says why, and nothing else.
+        val point = """{"selection": {"places": [3]}, "mark": "obstacle", "type": "water-body"}"""
+        mvc.post("/v1/site-imports/$import/mark") { change(point, 1) }.andExpect {
+            status { isUnprocessableContent() }
+            match(contract.responseMatches())
+            jsonPath("$.passedOver[*].cause") { value(contains("not-that-type")) }
+        }
+
         // Shape 2 is left out, and the map hides it: the list and the change agree.
         review(import, 1, "mark", """{"selection": {"places": [2]}, "mark": "left-out"}""")
         read("/v1/site-imports/$import/shapes-in-map-area?$area&leftOut=false").andExpect {

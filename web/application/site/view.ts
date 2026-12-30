@@ -3,6 +3,7 @@ import {
   formatLength as lengthText,
   formatSetback,
 } from "@solarlayout/ui/site/size";
+import { CONTACT_EMAIL } from "@/lib/company";
 import { fill, plural } from "../projects/view";
 import type {
   FactLimits,
@@ -11,6 +12,7 @@ import type {
 import type { SiteShape } from "@solarlayout/ui/site/site-map";
 import type { SiteRevision as RevisionShown } from "@solarlayout/ui/site/site-revisions";
 import type {
+  PassedOver,
   Area,
   BuildableAreaPreview,
   DraftFacts,
@@ -45,13 +47,20 @@ export const formatArea = (area: Area) => areaText(area.value);
 /** A length, such as an outer edge: "9,120 m". */
 export const formatLength = (length: Length) => lengthText(length.value);
 
+/** Why shapes did not take a mark, 1 sentence for each cause. */
+export const passedOverIn = (
+  words: Record<PassedOver["cause"], Parameters<typeof plural>[1]>,
+  passedOver: readonly PassedOver[],
+) => passedOver.map((it) => plural(it.count, words[it.cause])).join(" ");
+
 const SQUARE_METRES_PER_HECTARE = 10_000;
 const hectares = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 });
 
-/** The figures of too much land in words: the land as measured, and the area limit as it was set, "10,000 ha". */
+/** What the messages about too much land say: the land as measured, the area limit as it was set, "10,000 ha", and whom to write to. */
 export const tooMuchLandWords = ({ area, limit }: TooMuchLand) => ({
   area: formatArea(area),
   limit: `${hectares.format(limit.value / SQUARE_METRES_PER_HECTARE)} ha`,
+  email: CONTACT_EMAIL,
 });
 
 const BYTES_PER_MEGABYTE = 1024 * 1024;

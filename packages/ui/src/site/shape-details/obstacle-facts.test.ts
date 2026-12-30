@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { SiteShape } from "../site-map";
-import { factsCleared, sidesOf, typesOf } from "./obstacle-facts";
+import type { ObstacleType, SiteShape } from "../site-map";
+import { factsCleared, sidesOf, typesOf, typesOfAny } from "./obstacle-facts";
 
 // The API's list, made up: no rule of the product is repeated here.
 const shape: SiteShape = {
@@ -67,5 +67,16 @@ describe("the types to choose from", () => {
     };
 
     expect(typesOf([shape, other])).toEqual(["road", "canal"]);
+  });
+
+  it("are those that at least 1 can be, when marking passes over the rest", () => {
+    const canBe = (...types: ObstacleType[]): SiteShape => ({
+      ...shape,
+      factsTaken: types.map((type) => ({ type, facts: [] })),
+    });
+
+    expect(typesOfAny([canBe("tree"), canBe("road", "canal")])).toEqual(
+      new Set(["tree", "road", "canal"]),
+    );
   });
 });

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SignIn } from "@clerk/nextjs";
+import { AuthForm } from "@/components/auth-form";
 import { messages } from "@/lib/messages";
 
 export const metadata: Metadata = { title: messages.signIn.title };
@@ -8,5 +8,5 @@ export const metadata: Metadata = { title: messages.signIn.title };
 // steps under /sign-in, such as email verification and choosing an
 // organisation.
 export default function SignInPage() {
-  return <SignIn />;
+  return <AuthForm kind="signIn" />;
 }

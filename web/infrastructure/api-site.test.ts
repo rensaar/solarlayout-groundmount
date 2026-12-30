@@ -170,10 +170,11 @@ describe("apiSite", () => {
     expect(new URL(sent[0]!.url).searchParams.get("discards")).toBe("simp_01");
   });
 
-  it("tells a closed draft from a change the draft refuses", async () => {
+  it("tells a closed draft from a change the draft refuses, and why", async () => {
+    const passedOver = [{ cause: "not-that-type", count: 1 }];
     const { site } = answering(
       { status: 409, body: problem(409, "site-import-closed") },
-      { status: 422, body: problem(422, "cannot-be-that") },
+      { status: 422, body: problem(422, "cannot-be-that", { passedOver }) },
     );
 
     await expect(site.markAsNew(draft, 3)).resolves.toEqual({
@@ -184,6 +185,7 @@ describe("apiSite", () => {
       ok: false,
       reason: "refused",
       problem: "cannot-be-that",
+      passedOver,
     });
   });
 

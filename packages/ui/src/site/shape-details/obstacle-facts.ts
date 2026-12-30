@@ -77,6 +77,12 @@ export const sidesOf = (shape: SiteShape): "line" | "width" | undefined =>
       ? "line"
       : "width";
 
+/** The types that at least 1 of the shapes can be, by the API's answer. Marking passes over the shapes that cannot. */
+export const typesOfAny = (shapes: readonly SiteShape[]) =>
+  new Set<ObstacleType>(
+    shapes.flatMap((it) => it.factsTaken ?? []).map((it) => it.type),
+  );
+
 /** The types that every one of the shapes can be: the API's answer. */
 export const typesOf = (shapes: readonly SiteShape[]): ObstacleType[] =>
   (shapes[0]?.factsTaken ?? [])
