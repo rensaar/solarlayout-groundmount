@@ -5,6 +5,7 @@ import {
   app as designTokens,
   css as designTokensInCss,
 } from "@rensaar/eslint-config";
+import { functionLimits } from "../function-limits.mjs";
 
 // The reference app's layers, enforced. Dependencies point inward:
 // app and components → server → application → domain; infrastructure (here,
@@ -125,6 +126,30 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  ...functionLimits(["**/*.{ts,tsx}"], {
+    "app/(marketing)/page.tsx": { lines: 155 },
+    "application/site/overlap-question.ts": { complexity: 33 },
+    "components/site/import-wizard/import-wizard.tsx": {
+      lines: 256,
+      complexity: 31,
+    },
+    "components/site/import-wizard/questions.ts": { complexity: 21 },
+    "components/site/import-wizard/use-boundary.tsx": {
+      lines: 430,
+      complexity: 40,
+    },
+    "components/site/import-wizard/use-check.tsx": {
+      lines: 433,
+      complexity: 36,
+    },
+    "components/site/import-wizard/use-obstacles.tsx": {
+      lines: 545,
+      complexity: 56,
+    },
+    "components/site/site-edit.tsx": { lines: 584, complexity: 74 },
+    "components/site/use-overlap-question.tsx": { complexity: 29 },
+    "infrastructure/api-site.ts": { lines: 385 },
+  }),
   globalIgnores([
     ".next/**",
     ".next-agent/**",

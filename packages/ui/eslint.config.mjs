@@ -3,6 +3,7 @@ import react from "eslint-plugin-react";
 import hooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 import { classes, css, library } from "@rensaar/eslint-config";
+import { functionLimits } from "../../function-limits.mjs";
 
 // The package's boundary (ADR 045): components only, shown with made-up data.
 // The app passes in the data, the words and the callbacks.
@@ -72,4 +73,17 @@ export default defineConfig([
     },
   },
   { files: ["src/map-base/**/*.{ts,tsx}"], rules: imports(OUTSIDE, SITE) },
+  ...functionLimits(all, {
+    "src/map-base/MapNotices.tsx": { complexity: 41 },
+    "src/map-base/use-drawing.ts": { lines: 283 },
+    "src/site/edit-site/EditSite.tsx": { lines: 437, complexity: 44 },
+    "src/site/import-wizard/ChangesStep.tsx": { lines: 247 },
+    "src/site/shape-details/ObstacleFacts.tsx": { lines: 218, complexity: 30 },
+    "src/site/shape-list/ShapeList.tsx": { lines: 493, complexity: 24 },
+    "src/site/site-map/SiteMap.tsx": { lines: 945, complexity: 103 },
+    "src/site/site-map/map-data.ts": { complexity: 23 },
+    "src/site/site-map/map-overlay.ts": { complexity: 25 },
+    "src/site/site-map/map-style.ts": { lines: 526 },
+    "src/site/site-summary/SiteSummary.tsx": { lines: 259 },
+  }),
 ]);
