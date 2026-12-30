@@ -103,6 +103,33 @@ export const DifferentLand = meta.story({
   ),
 });
 
+/** The ticked plots have more land together than a site can have. */
+export const TooMuchLand = meta.story({
+  tags: ["!test"],
+  render: () => (
+    <Panel>
+      <BoundaryStep
+        words={words}
+        outlines={[
+          { number: 1, name: "District outline", area: "12,450.3 ha" },
+          { number: 2, name: "North field", area: "96.3 ha" },
+        ]}
+        chosen={[1, 2]}
+        onChosenChange={fn()}
+        warning={{
+          title: words.review.tooMuchLand.title,
+          body: fill(words.review.tooMuchLand.body, {
+            area: "12,546.6 ha",
+            limit: "10,000 ha",
+            email: "sales@solarlayout.app",
+          }),
+        }}
+        onManually={fn()}
+      />
+    </Panel>
+  ),
+});
+
 export const JoiningPoints = meta.story({
   tags: ["!test"],
   render: () => (

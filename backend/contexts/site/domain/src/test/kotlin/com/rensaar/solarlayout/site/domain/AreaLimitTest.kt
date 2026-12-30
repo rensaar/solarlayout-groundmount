@@ -1,5 +1,6 @@
 package com.rensaar.solarlayout.site.domain
 
+import com.rensaar.solarlayout.site.domain.Drawn.corners
 import com.rensaar.solarlayout.site.domain.Drawn.names
 import com.rensaar.solarlayout.site.domain.Drawn.now
 import com.rensaar.solarlayout.site.domain.Drawn.point
@@ -73,6 +74,14 @@ class AreaLimitTest {
         ticked(emptySet()).shouldBeNull()
         shouldThrow<UnknownShape> { ticked(setOf(9)) }
         draft.shapes.map { it.mark } shouldContainExactly listOf(null, null, Mark.PLOT, null)
+    }
+
+    @Test
+    fun `a ticked shape that can only be left out does not count`() {
+        val holed = Drawn.draft(rectangle(0, 0, 100, 100, corners(90, 40, 20, 20)))
+        val undone = holed.undoRepair(1, DefectKind.CROSSING_HOLE, null, now)
+
+        undone.landWith(TickedPlots.Shapes(setOf(1)), hectares(0.5)).shouldBeNull()
     }
 
     @Test
