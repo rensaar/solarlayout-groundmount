@@ -99,7 +99,7 @@ class SiteControllersTest : SiteWebTest() {
     @Test
     fun `a corrected file shows what it changes, and the user can choose another shape for the plot`() {
         val plot = confirmedPlot()
-        val import = start("$CORRECTED_SQUARE\narea n 76,25 76.01,25 76.01,25.01 76,25")
+        val import = start("$CORRECTED_SQUARE\narea n 75,25.0095 75.01,25.0095 75.01,25.02 75,25.02 75,25.0095")
 
         read("/v1/site-imports/$import").andExpect {
             jsonPath("$.startedFrom") { value(1) }
@@ -111,11 +111,12 @@ class SiteControllersTest : SiteWebTest() {
             jsonPath("$.shapes[0].match.id") { value(plot) }
             jsonPath("$.shapes[0].match.overlap") { value(closeTo(0.9, 0.001)) }
         }
-        // The other area lies apart from the plot, so only the corrected 1 may be it.
+        // The other area has a strip of the plot, so it may be it too.
         read("/v1/site-imports/$import/match-candidates/$plot").andExpect {
             jsonPath("$.id") { value(plot) }
-            jsonPath("$.items[*].place") { value(contains(1)) }
+            jsonPath("$.items[*].place") { value(contains(1, 2)) }
             jsonPath("$.items[0].overlap") { value(closeTo(0.9, 0.001)) }
+            jsonPath("$.items[1].overlap") { value(closeTo(0.05, 0.001)) }
         }
         review(import, 0, "shapes/2/confirm-match", """{"id": "$plot"}""")
         review(import, 1, "shapes/1/confirm-match", """{"id": "$plot"}""")

@@ -192,7 +192,9 @@ class SiteOutlinesTest : SiteWebTest() {
     @Test
     fun `a corrected file with too much land starts, and is not saved until some is left out (A152)`() {
         val plot = confirmedPlot()
-        val import = start("$SQUARE\narea new 76,25 77,25 77,26 76,26 76,25")
+        val smaller = "area a 75,25 75.008,25 75.008,25.01 75,25.01 75,25"
+        // It has a strip of the plot, so the user may choose it for the plot.
+        val import = start("$smaller\narea new 75.009,25 76,25 76,26 75.009,26 75.009,25")
         read("/v1/site-imports/$import").andExpect {
             jsonPath("$.readiness.blockers[*].kind") { value(contains("too-much-land")) }
             jsonPath("$.readiness.blockers[0].count") { value(1) }
