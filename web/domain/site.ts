@@ -71,11 +71,11 @@ export type BlockerKind =
 
 /**
  * The land that is ticked and not chosen yet: suggested outlines by number,
- * and shapes by place. With places, the 2 together are all of the land.
+ * and shapes by place. The 2 together are all of the land.
  */
 export interface TickedPlots {
   numbers: number[];
-  places?: number[];
+  places: number[];
 }
 
 /** Plots with more land together than the area limit, a setting of the platform. */
@@ -421,6 +421,7 @@ export type Selection =
 export interface PassedOver {
   cause:
     | "point-not-plot"
+    | "too-few-corners"
     | "joined-not-obstacle"
     | "only-left-out"
     | "not-that-type";

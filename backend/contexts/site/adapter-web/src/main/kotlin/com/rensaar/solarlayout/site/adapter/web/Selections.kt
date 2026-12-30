@@ -27,7 +27,7 @@ internal fun ApiTickedPlots.toDomain(): TickedPlots {
 
 /** The outlines and shapes that the user accepts as the land: at least 1. */
 internal fun ApiAcceptOutlines.toDomain(): TickedPlots {
-    if (numbers.isEmpty() && places == null) throw invalid("numbers")
+    if (numbers.isEmpty() && places.isNullOrEmpty()) throw invalid("numbers")
     return TickedPlots(numbers.toSet(), places?.toSet())
 }
 

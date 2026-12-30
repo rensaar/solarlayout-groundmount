@@ -52,7 +52,7 @@ export interface Look {
   isChoosing: boolean;
   setChoosing: (isOn: boolean) => void;
   boxed: Boxed | undefined;
-  setBoxed: (boxed: Boxed) => void;
+  setBoxed: (boxed: Boxed | undefined) => void;
   /** For the map: a click looks at a shape, and changes nothing. */
   map: Pick<SiteMapProps, "selectedIds" | "onSelectedIdsChange">;
   /** What the shape is, for the foot of the panel. Undefined while nothing is looked at. */

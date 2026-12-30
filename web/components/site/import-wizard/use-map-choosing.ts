@@ -14,6 +14,8 @@ import type { TickStep, TickUndo } from "./use-ticks";
 
 const { choose } = messages.site.wizard;
 
+const same = (found: readonly string[]) => found;
+
 /**
  * The tool that chooses shapes on the map, for a screen with a list to tick.
  * A click ticks 1 shape or takes the tick away, and the backend finds what a
@@ -35,13 +37,20 @@ export function useMapChoosing(w: Pick<Wizard, "draft">) {
       ticks,
       canTick,
       onTicked,
+      held = same,
     }: {
       look: Look;
       find: (id: string) => SiteShape | undefined;
       ticked: readonly string[];
       ticks: TickUndo;
       canTick: (id: string) => boolean;
-      onTicked: (ids: readonly string[]) => TickStep<string> | undefined;
+      /** Ticks these. A box ticks each of [boxed] now, also what had its tick. */
+      onTicked: (
+        ids: readonly string[],
+        boxed?: readonly string[],
+      ) => TickStep<string> | undefined;
+      /** What a box holds, where that is more than the shapes found in it. */
+      held?: (found: readonly string[]) => readonly string[];
     }): Pick<SiteMapProps, "choosing" | "message"> {
       // Once its ticks are gone, there is nothing left to say about a box.
       const { step } = look.boxed ?? {};
@@ -54,6 +63,8 @@ export function useMapChoosing(w: Pick<Wizard, "draft">) {
           onChoose: (id) => {
             // What cannot be ticked says why instead.
             if (!canTick(id)) return look.show(id);
+            // A box that chose nothing new is over with the next click.
+            if (!look.boxed?.step) look.setBoxed(undefined);
             onTicked(
               ticked.includes(id)
                 ? ticked.filter((it) => it !== id)
@@ -66,19 +77,23 @@ export function useMapChoosing(w: Pick<Wizard, "draft">) {
             void shapesInMapArea({ importId, area }).then((found) => {
               // A later area was drawn while this one was on its way.
               if (!found || turn !== turns.current) return;
-              const ids = found.filter(canTick);
-              if (ids.length === found.length)
-                last.current = { area, ids, version };
+              if (found.every(canTick))
+                last.current = { area, ids: found, version };
+              const ids = held(found).filter(canTick);
               const mine = new Set(ids);
               const others = ticked.filter((it) => !mine.has(it));
-              const step = onTicked(
-                how === "remove" ? others : [...others, ...ids],
-              );
-              if (how === "add")
+              if (how === "remove") {
+                look.setBoxed(undefined);
+                onTicked(others);
+              } else {
+                const step = onTicked([...others, ...ids], ids);
+                // What had its tick already was chosen before.
+                const had = ids.filter((it) => ticked.includes(it));
                 look.setBoxed({
-                  text: boxedText(step?.put ?? ids, find),
+                  text: boxedText(step?.put ?? had, find),
                   step,
                 });
+              }
             });
           },
         },

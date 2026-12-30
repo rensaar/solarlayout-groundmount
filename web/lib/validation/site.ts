@@ -82,7 +82,7 @@ const numbersSchema = z.array(z.number().int().positive());
 /** The land that is ticked: suggested outlines by number, and shapes by place. */
 const tickedSchema = z.strictObject({
   numbers: numbersSchema,
-  places: numbersSchema.min(1).optional(),
+  places: numbersSchema,
 });
 
 /** What is ticked and not chosen yet. */

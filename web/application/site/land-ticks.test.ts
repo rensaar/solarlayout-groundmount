@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lastTickWins, tickedPlots } from "./land-ticks";
+import { inBox, lastTickWins, tickedPlots } from "./land-ticks";
 
 // Outline 1 is joined from the lines 1 and 2 and holds the parcel 3. Outline 2 is the shape 5.
 const outlines = [
@@ -31,12 +31,38 @@ describe("land that is ticked together", () => {
     expect(lastTickWins(["6", "5"], [], outlines).ids).toEqual(["5"]);
   });
 
+  it("keeps an outline with its tick when a box holds it and what is in it", () => {
+    const ticked = ["8", "5", "6"];
+    expect(lastTickWins(ticked, ["8", "5"], outlines, ["5", "6"])).toEqual({
+      ids: ["8", "5"],
+      outer: [],
+      // The shape had no tick to lose.
+      inner: [],
+    });
+    expect(lastTickWins(ticked, ["8", "5"], outlines, ["6"]).ids).toEqual([
+      "8",
+      "6",
+    ]);
+  });
+
   it("leaves ticks alone that go together, also when one is taken away", () => {
     const kept = { ids: ["outline-1", "6"], outer: [], inner: [] };
     expect(lastTickWins(["outline-1", "6"], ["6"], outlines)).toEqual(kept);
     expect(
       lastTickWins(["outline-1", "6"], ["outline-1", "6", "9"], outlines),
     ).toEqual(kept);
+  });
+});
+
+describe("a box on the map", () => {
+  const joined = [{ number: 1, joinedFrom: [1, 2] }];
+
+  it("holds a joined outline in place of its parts, when it holds all of them", () => {
+    expect(inBox(["1", "2", "3"], joined)).toEqual(["3", "outline-1"]);
+  });
+
+  it("holds only the shapes when a part of the outline is not in it", () => {
+    expect(inBox(["1", "3"], joined)).toEqual(["1", "3"]);
   });
 });
 
@@ -48,7 +74,10 @@ describe("the ticks as the API takes them", () => {
     });
   });
 
-  it("has no places when only outlines are ticked that are no shape yet", () => {
-    expect(tickedPlots(["outline-1"], outlines)).toEqual({ numbers: [1] });
+  it("names no place when only outlines are ticked that are no shape yet", () => {
+    expect(tickedPlots(["outline-1"], outlines)).toEqual({
+      numbers: [1],
+      places: [],
+    });
   });
 });

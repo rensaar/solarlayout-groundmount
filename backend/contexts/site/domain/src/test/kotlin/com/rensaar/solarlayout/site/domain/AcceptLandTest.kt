@@ -28,7 +28,7 @@ class AcceptLandTest {
             rectangle(0, 0, 300, 200),
             rectangle(300, 0, 300, 200),
             rectangle(20, 20, 50, 50),
-            line(100 to 100, 500 to 100),
+            line(100 to 100, 300 to 110, 500 to 100),
             rectangle(1000, 0, 200, 200),
             rectangle(1020, 20, 10, 10),
             line(2000 to 0, 2100 to 0, 2100 to 100),
@@ -81,6 +81,7 @@ class AcceptLandTest {
         // Nothing that is ticked holds the shed, so only the missing tick takes it out.
         before.accept(setOf(parcels), setOf(7)).plots() shouldContainExactly listOf(7, 9)
         before.accept(setOf(parcels)).plots() shouldContainExactly listOf(6, 9)
+        before.accept(setOf(parcels), emptySet()).plots() shouldContainExactly listOf(9)
         file.accept(setOf(parcels)).accept(places = setOf(3)).plots() shouldContainExactly listOf(3)
     }
 

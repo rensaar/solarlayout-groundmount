@@ -4516,9 +4516,10 @@ components:
     MarkOffCause:
       type: string
       description: >-
-        Why a shape cannot take a mark. point-not-plot: a point is not a plot. joined-not-obstacle: a shape joined from other shapes makes a plot only. only-left-out: it can only be left out (Q56). not-that-type: it can be an obstacle, but not of the type asked for, such as a point as a road. Only a mark with a type passes shapes over for it.
+        Why a shape cannot take a mark. point-not-plot: a point is not a plot. too-few-corners: a line with fewer than 3 different corners, or with all of them on 1 line, encloses no land, so it is not a plot (A166). joined-not-obstacle: a shape joined from other shapes makes a plot only. only-left-out: it can only be left out (Q56). not-that-type: it can be an obstacle, but not of the type asked for, such as a point as a road. Only a mark with a type passes shapes over for it.
       enum:
         - point-not-plot
+        - too-few-corners
         - joined-not-obstacle
         - only-left-out
         - not-that-type
@@ -4844,7 +4845,7 @@ components:
       properties:
         numbers:
           type: array
-          description: The numbers of all the outlines to have as plots, also those accepted before. Each suggested outline that is not among them is left out, except one whose name stands for an obstacle. Empty only when places are given.
+          description: The numbers of all the outlines to have as plots, also those accepted before. Each suggested outline that is not among them is left out, except one whose name stands for an obstacle. Empty only when at least 1 place is given.
           maxItems: 1000
           items:
             type: integer
@@ -4852,8 +4853,7 @@ components:
             minimum: 1
         places:
           type: array
-          description: The places of single shapes to have as plots, also those that are plots already (A161). With it, the numbers and the places together are all of the land, and each other plot is left out. Without it, a plot that no suggested outline replaces stays.
-          minItems: 1
+          description: The places of single shapes to have as plots, also those that are plots already (A161). With it, the numbers and the places together are all of the land, and each other plot is left out. Empty means that no single shape is land. Without it, a plot that no suggested outline replaces stays.
           maxItems: 100000
           items:
             type: integer
@@ -5586,7 +5586,7 @@ components:
             $ref: "#/components/schemas/Defect"
         marks:
           type: array
-          description: The marks it can take. A point is not a plot, a shape joined from other shapes makes a plot only, and a shape that can only be left out takes left-out alone (Q56). Marking it otherwise is refused with cannot-be-that.
+          description: The marks it can take. A point is not a plot, a line with too few corners for an area is not one either (A166), a shape joined from other shapes makes a plot only, and a shape that can only be left out takes left-out alone (Q56). Marking it otherwise is refused with cannot-be-that.
           items:
             $ref: "#/components/schemas/Mark"
         joinable:

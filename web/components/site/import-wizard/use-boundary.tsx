@@ -14,6 +14,7 @@ import { ShapeList } from "@solarlayout/ui/site/shape-list";
 import type { SiteMapOutline, SiteShape } from "@solarlayout/ui/site/site-map";
 import { fill, plural } from "@/application/projects/view";
 import {
+  inBox,
   lastTickWins,
   outlineId,
   tickedPlots,
@@ -135,7 +136,6 @@ export function useBoundary(w: Wizard, isShown: boolean): Stage {
     return outline ? outlineName(words, outline) : nameOf(find(id), id);
   };
   const landIds = outlines.flatMap(placesOf).map(String);
-  const placesInOutlines = new Set(landIds);
   const isPoint = (id: string) => facts[id]?.joinable === true;
   const land = ticked.filter((id) => !isPoint(id));
   const ticksSent = tickedPlots(land, outlines);
@@ -257,8 +257,12 @@ export function useBoundary(w: Wizard, isShown: boolean): Stage {
   }
 
   /** Ticks these. The last tick wins over one that it cannot go with, and the page says so. */
-  const tick = (ids: readonly string[], isSaid: boolean) => {
-    const settled = lastTickWins(ids, ticked, outlines);
+  const tick = (
+    ids: readonly string[],
+    isSaid: boolean,
+    boxed: readonly string[] = [],
+  ) => {
+    const settled = lastTickWins(ids, ticked, outlines, boxed);
     const step = ticking.choose(settled.ids);
     if (!step) return undefined;
     const text = clearedText(settled, calledAs);
@@ -297,25 +301,8 @@ export function useBoundary(w: Wizard, isShown: boolean): Stage {
     land.length === plots.length && land.every((id) => plots.includes(id));
   /** Makes what is ticked the land. */
   const accept = (done: () => void) => {
-    // The API takes a request without places for one from the suggestions alone, which leaves other plots.
-    const stays = ticksSent.places
-      ? []
-      : plots.filter((id) => !placesInOutlines.has(id));
-    if (stays.length > 0)
-      void w.change((version) =>
-        markShapes({
-          ...w.ref,
-          version,
-          selection: { places: stays.map(Number) },
-          mark: "left-out",
-        }),
-      );
     void w.change(
-      async (version, _, missed) =>
-        // Half of what the person ticked is not their land.
-        missed
-          ? undefined
-          : acceptOutlines({ ...w.ref, version, ticked: ticksSent }),
+      (version) => acceptOutlines({ ...w.ref, version, ticked: ticksSent }),
       done,
     );
   };
@@ -492,11 +479,13 @@ export function useBoundary(w: Wizard, isShown: boolean): Stage {
         ticks: ticking.steps,
         canTick,
         // Land that is a plot already does not go without a word.
-        onTicked: (ids) =>
+        held: (found) => inBox(found, joinedOutlines),
+        onTicked: (ids, boxed) =>
           tick(
             ids,
             ids.length === ticked.length - 1 &&
               plots.some((id) => ticked.includes(id) && !ids.includes(id)),
+            boxed,
           ),
       }),
     },

@@ -99,7 +99,8 @@ class SiteOutlinesTest : SiteWebTest() {
                     "area Other 75.02,25 75.024,25 75.024,25.004 75.02,25.004 75.02,25",
             )
         read("/v1/site-imports/$import/suggested-outlines").andExpect {
-            jsonPath("$.items[0].inside") { value(contains(1, 2, 3)) }
+            // Shape 2 is a line with 2 corners, which cannot be a plot.
+            jsonPath("$.items[0].inside") { value(contains(1, 3)) }
             jsonPath("$.items[1].inside") { doesNotExist() }
         }
         read("/v1/site-imports/$import/facts").andExpect {
@@ -107,7 +108,8 @@ class SiteOutlinesTest : SiteWebTest() {
             jsonPath("$.shapes[3].namedType") { doesNotExist() }
         }
 
-        for (refused in listOf("""{"numbers": [1], "places": [3]}""", """{"numbers": []}""")) {
+        val noLand = listOf("""{"numbers": []}""", """{"numbers": [], "places": []}""")
+        for (refused in noLand + """{"numbers": [1], "places": [3]}""") {
             mvc.post("/v1/site-imports/$import/accept-outlines") { change(refused, 0) }.andExpect {
                 status { isUnprocessableContent() }
                 match(contract.responseMatches())
@@ -260,8 +262,8 @@ class SiteOutlinesTest : SiteWebTest() {
 
         val selection = """{"mapArea": {"west": 74.99, "south": 24.99, "east": 75.02, "north": 25.02}}"""
         review(import, 0, "mark", """{"selection": $selection, "mark": "plot"}""").andExpect {
-            jsonPath("$.passedOver[*].cause") { value(contains("point-not-plot")) }
-            jsonPath("$.passedOver[0].count") { value(1) }
+            jsonPath("$.passedOver[*].cause") { value(contains("point-not-plot", "too-few-corners")) }
+            jsonPath("$.passedOver[*].count") { value(contains(1, 1)) }
         }
 
         // A mark that no selected shape can take says why, and nothing else.

@@ -662,6 +662,10 @@
             "one": "# point cannot be a plot.",
             "many": "# points cannot be plots."
           },
+          "too-few-corners": {
+            "one": "# line has too few corners to be a plot.",
+            "many": "# lines have too few corners to be plots."
+          },
           "joined-not-obstacle": {
             "one": "# joined plot cannot be an obstacle.",
             "many": "# joined plots cannot be obstacles."
