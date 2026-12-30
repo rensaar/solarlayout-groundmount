@@ -127,4 +127,11 @@ private const val ARC_SEGMENTS = 32
 internal fun Geometry.grown(
     metres: Double,
     corners: BufferParameters = ROUND,
-): Geometry = BufferOp.bufferOp(this, metres, corners).let { if (it.isValid) it else GeometryFixer.fix(it) }
+): Geometry = BufferOp.bufferOp(this, metres, corners).sound()
+
+/**
+ * This shape, mended when its outline crosses itself. JTS may then leave a line
+ * beside the areas. It is no land, and no overlay takes such a mix.
+ */
+internal fun Geometry.sound(): Geometry =
+    if (isValid) this else LocalPlane.GEOMETRY.createMultiPolygon(polygonsIn(GeometryFixer.fix(this)).toTypedArray())
