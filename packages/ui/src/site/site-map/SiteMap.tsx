@@ -2,13 +2,10 @@
 
 import {
   type ComponentPropsWithRef,
-  type KeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type Ref,
   useCallback,
   useContext,
-  useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -22,7 +19,7 @@ import {
   MonitorX,
   SquareDashedMousePointer,
 } from "lucide-react";
-import { component, duration, size } from "@rensaar/tokens";
+import { component, size } from "@rensaar/tokens";
 import {
   Button,
   CanvasLegend,
@@ -40,8 +37,6 @@ import { fill, plural } from "../../lib/words";
 import {
   addDrawImages,
   drawStyle,
-  fitPadding,
-  fitTo,
   ImageryStatus,
   MapAttribution,
   MapCompass,
@@ -54,10 +49,7 @@ import {
   type MapTokens,
   FitButton,
   MapZoom,
-  readMapTokens,
   scaleAt,
-  setFeatures,
-  startZoom,
   useCanvasSize,
   useDrawing,
   useImagery,
@@ -65,40 +57,28 @@ import {
   useMoving,
   zoomForScale,
 } from "../../map-base";
-import { anchorOf, boundsOf, distance, touches } from "../../map-base/geometry";
+import { boundsOf, touches } from "../../map-base/geometry";
 import { describeShape } from "./describe";
-import {
-  extentOf,
-  featuresOf,
-  markerOf,
-  type SiteMapView,
-  typeIcon,
-} from "./map-data";
+import { extentOf, featuresOf, type SiteMapView, typeIcon } from "./map-data";
 import { MapFoldContext } from "./map-fold";
 import { MARKER_IMAGES } from "./map-icons";
 import {
   type Buildable,
-  overlayOf,
   type SiteMapOutline,
   type SiteMapPreview,
-  taggedOf,
 } from "./map-overlay";
-import { addImages, selectionFit, shapesUnder } from "./map-shapes";
-import { OVERLAY, SHAPES, siteStyle } from "./map-style";
+import { addImages } from "./map-shapes";
+import { siteStyle } from "./map-style";
 import { GLYPH_STROKE } from "./MapSwatch";
+import { marqueeBox } from "./marquee";
 import { LayersMenu, legendOf, type SiteMapLayers } from "./SiteMapChrome";
 import type { ObstacleType, SiteShape } from "./types";
+import type { SiteMapChoosing } from "./use-choosing";
+import { FLIGHT, useFlying } from "./use-flying";
+import { useKeys } from "./use-keys";
+import { usePointing } from "./use-pointing";
+import { useShapeStates } from "./use-shape-states";
 import type { SiteMapWords } from "./words";
-
-/** A rectangle drawn on the map, by its edges in degrees. West lies east of east across the 180th meridian. */
-export interface SweptArea {
-  /** Whether the map shows the shapes left out: hidden ones are not to be selected. */
-  leftOut: boolean;
-  west: number;
-  south: number;
-  east: number;
-  north: number;
-}
 
 /** What a page can ask of its map. */
 export interface SiteMapHandle {
@@ -123,20 +103,6 @@ export interface SiteMapMovable {
   /** Where it was let go, until the shapes have it there. */
   to?: MapPosition;
   onMove: (to: MapPosition) => void;
-}
-
-/** Choosing shapes on the map with a tool of its own, beside the one that looks and moves. */
-export interface SiteMapChoosing {
-  /** The tool that chooses is on. A page starts with it off. */
-  isOn: boolean;
-  onChange: (isOn: boolean) => void;
-  /** A click chose this shape, or takes it out again. */
-  onChoose: (id: string) => void;
-  /**
-   * An area was drawn. Which shapes it holds is a rule, so the page asks for
-   * them. Shift and a drag draw one with either tool.
-   */
-  onSweep: (area: SweptArea, how: "add" | "remove") => void;
 }
 
 export interface SiteMapProps extends Omit<
@@ -225,42 +191,10 @@ const LAYERS: SiteMapLayers = {
 };
 
 const NONE: readonly string[] = [];
-const FLIGHT = Number.parseFloat(duration["duration-slower"]);
-const POINT = Number.parseFloat(size["map-point-radius"]);
-/** A finger covers more than a mouse's tip does. */
-const REACH = { mouse: 0, pen: POINT, touch: 2 * POINT };
-/** What a finger can hit, where people ask what each shape is. */
-const ASKED = {
-  ...REACH,
-  mouse: POINT / 2,
-  touch: Number.parseFloat(size["target-touch"]) / 2,
-};
-/** A second click this soon, in milliseconds, and this near belongs to the first. */
-const DOUBLE = { within: 500, near: 4 * POINT };
-/** The closest the map goes when it flies to something small. */
-const CLOSE = 19;
 /** From this many shapes in view, the map says how many. */
 const MANY = 500;
 /** From this zoom on, every shape has its full look and its name. */
 const DETAIL = Number.parseFloat(component["map-detail-zoom"]);
-
-/** The map's own keys that also work while a person draws: zoom, and Fit. */
-const DRAWING_KEYS = new Set(["+", "=", "-", "_", "−", "f"]);
-
-interface Press {
-  id: number;
-  x: number;
-  y: number;
-  touch: boolean;
-  sweeping: boolean;
-  moved: boolean;
-}
-
-/** Where a drag began, and where it is now. */
-interface Marquee {
-  from: { x: number; y: number };
-  to: { x: number; y: number };
-}
 
 /** The corners of a box, by its edges in degrees. */
 const cornersOf = (box: ReturnType<typeof boundsOf>): MapPosition[] =>
@@ -270,24 +204,6 @@ const cornersOf = (box: ReturnType<typeof boundsOf>): MapPosition[] =>
         [box[2], box[3]],
       ]
     : [];
-
-/**
- * The drawn area on the screen. Its sides run north and east, so on a turned
- * map it is turned too: what is drawn is exactly what is asked for.
- */
-function marqueeBox({ from, to }: Marquee, bearing: number) {
-  const turn = (bearing * Math.PI) / 180;
-  const [x, y] = [to.x - from.x, to.y - from.y];
-  const width = Math.abs(x * Math.cos(turn) - y * Math.sin(turn));
-  const height = Math.abs(x * Math.sin(turn) + y * Math.cos(turn));
-  return {
-    left: (from.x + to.x - width) / 2,
-    top: (from.y + to.y - height) / 2,
-    width,
-    height,
-    rotate: `${String(-bearing)}deg`,
-  };
-}
 
 /**
  * A site over satellite imagery: its plots, its obstacles and whatever is not
@@ -404,13 +320,9 @@ export function SiteMap({
   const tiles = useImagery(map, wantsImagery ? imagery.tiles : undefined);
   if (tiles.broken !== imageryBroken) setImageryBroken(tiles.broken);
 
-  const [hovered, setHovered] = useState<string>();
   /** The shape reached with [ and ]. */
   const [stepped, setStepped] = useState<string>();
-  const [marquee, setMarquee] = useState<Marquee>();
   const [said, setSaid] = useState("");
-  const press = useRef<Press | null>(null);
-  const pointers = useRef(new Set<number>());
 
   const { obstacleType } = drawing ?? {};
   const drawn = useMemo(
@@ -421,7 +333,6 @@ export function SiteMap({
     [drawing, obstacleType],
   );
   const draw = useDrawing(map, surface, drawn);
-  const drawingNow = drawing !== undefined;
   const held = useMemo(() => {
     const shape = movable && byId.get(movable.id);
     return movable && shape?.geometry.type === "Point"
@@ -435,124 +346,46 @@ export function SiteMap({
       : undefined;
   }, [movable, byId]);
   const moving = useMoving(map, surface, held);
-  // A finger that is down as a drawing starts or stops is let go elsewhere.
-  useEffect(() => {
-    pointers.current.clear();
-    press.current = null;
-  }, [drawingNow]);
-  /** Whether the first click of a double-click was the drawing's. */
-  const drew = useRef(false);
-  // What the pointer was on stands down.
-  if (drawing && hovered !== undefined) setHovered(undefined);
+
+  // --- Pointing ------------------------------------------------------------
+
+  /** Looks at the first of the shapes under a click, or at none. */
+  const look = ([id, ...also]: readonly string[]) => {
+    // Where the page has nothing to say about it, its name still shows.
+    if (!onSelectedIdsChange) setStepped(id);
+    else if (id !== undefined) onSelectedIdsChange([id], also);
+    else if (selectedIds.length > 0) onSelectedIdsChange([], []);
+  };
+  const { hovered, marquee, handlers, cancel } = usePointing(map, host, {
+    byId,
+    looks,
+    leftOut,
+    tools,
+    drawing: drawing && draw.handlers,
+    moving,
+    onPress: () => {
+      setStepped(undefined);
+    },
+    onLook: look,
+  });
+  // What the keys were on stands down.
   if (drawing && stepped !== undefined) setStepped(undefined);
-
-  // --- What is drawn -------------------------------------------------------
-
-  useEffect(() => {
-    if (map) setFeatures(map, SHAPES, features);
-  }, [map, features]);
-
-  // Until the shapes are drawn there is nothing to press or to select.
-  const [ready, setReady] = useState<typeof map>(null);
-  useEffect(() => {
-    if (!map) return;
-    const onRender = () => {
-      if (!map.isSourceLoaded(SHAPES)) return;
-      map.off("render", onRender);
-      setReady(map);
-    };
-    map.on("render", onRender);
-    return () => {
-      map.off("render", onRender);
-    };
-  }, [map]);
 
   const pointed = stepped ?? hovered;
   const named = byId.get((looks ? pointed : stepped) ?? "");
-  useEffect(() => {
-    if (!map) return;
-    setFeatures(
-      map,
-      OVERLAY,
-      overlayOf({
-        shapes: byId,
-        selected: chosen,
-        named,
-        points,
-        preview,
-        outlines,
-        buildable: previewing ? buildable : undefined,
-      }),
-    );
-  }, [
-    map,
+  const ready = useShapeStates(map, {
+    features,
     byId,
     chosen,
-    named,
+    selected,
     points,
+    pointIds,
+    pointed,
+    named,
     preview,
     outlines,
-    previewing,
-    buildable,
-  ]);
-
-  // Its parts are drawn in its place.
-  const previewed = preview && "keep" in preview ? preview.shape : undefined;
-  const picked = useRef(new Set<string>());
-  useEffect(() => {
-    if (!map) {
-      picked.current = new Set();
-      return;
-    }
-    const next = new Set([...selected, ...pointIds]);
-    if (previewed) next.delete(previewed);
-    for (const id of picked.current)
-      if (!next.has(id))
-        map.removeFeatureState({ source: SHAPES, id }, "selected");
-    for (const id of next)
-      if (!picked.current.has(id))
-        map.setFeatureState({ source: SHAPES, id }, { selected: true });
-    picked.current = next;
-  }, [map, selected, pointIds, previewed]);
-
-  // Its tag says its name, so its label stands down.
-  // The same where its parts have letters.
-  const tagged = JSON.stringify([
-    ...taggedOf({ selected: chosen, named, preview }).map(({ id }) => id),
-    ...(previewed === undefined ? [] : [previewed]),
-  ]);
-  useEffect(() => {
-    if (!map) return;
-    const ids = JSON.parse(tagged) as string[];
-    for (const id of ids)
-      map.setFeatureState({ source: SHAPES, id }, { tagged: true });
-    return () => {
-      if (!map.getSource(SHAPES)) return;
-      for (const id of ids)
-        map.removeFeatureState({ source: SHAPES, id }, "tagged");
-    };
-  }, [map, tagged]);
-
-  useEffect(() => {
-    if (!map || previewed === undefined) return;
-    map.setFeatureState({ source: SHAPES, id: previewed }, { parted: true });
-    return () => {
-      if (map.getSource(SHAPES))
-        map.removeFeatureState({ source: SHAPES, id: previewed }, "parted");
-    };
-  }, [map, previewed]);
-
-  const outlined =
-    pointed !== undefined && !selected.has(pointed) ? pointed : undefined;
-  useEffect(() => {
-    if (!map || outlined === undefined) return;
-    map.setFeatureState({ source: SHAPES, id: outlined }, { hover: true });
-    return () => {
-      // The map may have gone in the same breath.
-      if (map.getSource(SHAPES))
-        map.removeFeatureState({ source: SHAPES, id: outlined }, "hover");
-    };
-  }, [map, outlined]);
+    buildable: previewing ? buildable : undefined,
+  });
 
   // --- What is in view -----------------------------------------------------
 
@@ -589,89 +422,13 @@ export function SiteMap({
 
   // --- Moving --------------------------------------------------------------
 
-  const fly = useCallback(
-    (ids?: readonly string[], duration = FLIGHT) => {
-      if (!map || !own.current) return;
-      const t = readMapTokens(own.current);
-      if (!ids) {
-        fitTo(
-          map,
-          [...byId.values()].flatMap((s) => extentOf(s, view)),
-          {
-            padding: fitPadding(own.current, t, small),
-            duration: FLIGHT,
-            maxZoom: CLOSE,
-          },
-        );
-        return;
-      }
-      const those = ids.flatMap((id) => byId.get(id) ?? []);
-      const drawn = those.flatMap((s) => extentOf(s, view));
-      const box = boundsOf(drawn);
-      if (!box) return;
-      const marked = those.some(
-        (s) =>
-          markerOf(s, view) !== undefined ||
-          (s.use === "obstacle" && s.obstacleType !== undefined),
-      );
-      fitTo(map, drawn, {
-        ...selectionFit(
-          fitPadding(own.current, t, small, true),
-          t,
-          marked,
-          (box[1] + box[3]) / 2,
-        ),
-        duration,
-      });
-    },
-    [map, byId, view, small],
-  );
-  /** Whether a shape is in view, and large enough there to see. */
-  const isSeen = (id: string) => {
-    const shape = byId.get(id);
-    const box = shape && boundsOf([shape.geometry]);
-    if (!map || !box || !own.current) return true;
-    const [a, b] = [
-      map.project([box[0], box[3]]),
-      map.project([box[2], box[1]]),
-    ];
-    const { width, height } = own.current.getBoundingClientRect();
-    const isIn =
-      Math.min(a.x, b.x) >= 0 &&
-      Math.max(a.x, b.x) <= width &&
-      Math.min(a.y, b.y) >= 0 &&
-      Math.max(a.y, b.y) <= height;
-    return (
-      isIn &&
-      (shape.geometry.type === "Point" ||
-        Math.hypot(b.x - a.x, b.y - a.y) >= ASKED.touch)
-    );
-  };
-  const start = useRef<() => void>(undefined);
-  useEffect(() => {
-    start.current = () => {
-      if (!map || !own.current) return;
-      if (startAt && startAt.length > 0) {
-        fly(startAt, 0);
-        return;
-      }
-      const t = readMapTokens(own.current);
-      fitTo(
-        map,
-        shapes.flatMap((s) => extentOf(s, view)),
-        {
-          padding: fitPadding(own.current, t, small),
-          duration: 0,
-          maxZoom: startZoom(t),
-        },
-      );
-    };
+  const { fly, show, zoomBy, zoomTo } = useFlying(map, own, {
+    shapes,
+    byId,
+    view,
+    small,
+    startAt,
   });
-  // The controls come with the map, so only now is there something to clear.
-  useEffect(() => {
-    if (map) start.current?.();
-  }, [map]);
-
   useImperativeHandle(mapRef, () => ({
     fit: () => {
       fly();
@@ -679,285 +436,32 @@ export function SiteMap({
     zoomTo: (ids) => {
       fly(ids);
     },
-    show: (id) => {
-      if (!isSeen(id)) fly([id]);
-    },
+    show,
     focus: () => surface.current?.focus({ preventScroll: true }),
   }));
-  const zoomBy = (by: number) => {
-    map?.easeTo({ zoom: map.getZoom() + by, duration: FLIGHT });
-  };
-  const zoomTo = (zoom: number) => {
-    map?.easeTo({ zoom, duration: FLIGHT });
-  };
-
-  // --- Choosing ------------------------------------------------------------
-
-  /** Looks at the first of the shapes under a click, or at none. */
-  const look = ([id, ...also]: readonly string[]) => {
-    // Where the page has nothing to say about it, its name still shows.
-    if (!onSelectedIdsChange) setStepped(id);
-    else if (id !== undefined) onSelectedIdsChange([id], also);
-    else if (selectedIds.length > 0) onSelectedIdsChange([], []);
-  };
-  /** The last click that chose, so that a double-click counts once. */
-  const last = useRef({ at: -Infinity, x: 0, y: 0 });
-  const chooseAt = (at: { x: number; y: number }, [id]: readonly string[]) => {
-    const now = performance.now();
-    const { at: before, x, y } = last.current;
-    const isSecond =
-      now - before < DOUBLE.within &&
-      Math.hypot(at.x - x, at.y - y) < DOUBLE.near;
-    last.current = isSecond
-      ? { at: -Infinity, x: 0, y: 0 }
-      : { at: now, x: at.x, y: at.y };
-    if (!isSecond && id !== undefined) tools?.onChoose(id);
-  };
-  // A double-click zooms where it changes nothing.
-  useEffect(() => {
-    if (!map || !isChoosing) return;
-    map.doubleClickZoom.disable();
-    return () => {
-      map.doubleClickZoom.enable();
-    };
-  }, [map, isChoosing]);
-
-  const sweep = ({ from, to }: Marquee, how: "add" | "remove") => {
-    if (!map) return;
-    const [a, b] = [
-      map.unproject([from.x, from.y]),
-      map.unproject([to.x, to.y]),
-    ];
-    tools?.onSweep(
-      {
-        west: Math.min(a.lng, b.lng),
-        south: Math.min(a.lat, b.lat),
-        east: Math.max(a.lng, b.lng),
-        north: Math.max(a.lat, b.lat),
-        leftOut: layers.leftOut,
-      },
-      how,
-    );
-  };
-
-  /** Whether a drag draws an area instead of moving the map. */
-  const sweeps = useRef((shift: boolean): boolean => shift);
-  useEffect(() => {
-    sweeps.current = (shift) => tools !== undefined && (isChoosing || shift);
+  const onKeyDown = useKeys(map, {
+    drawing: drawing && draw.onKey,
+    tools,
+    visible,
+    leftOut,
+    stepped,
+    onStep: (shape) => {
+      setStepped(shape?.id);
+      if (shape) setSaid(describeShape(shape, words.say));
+    },
+    selectedIds,
+    onClear:
+      onSelectedIdsChange &&
+      (() => {
+        onSelectedIdsChange([], []);
+      }),
+    onLook: (id) => {
+      look([id]);
+    },
+    fly,
+    zoomBy,
+    letGo: cancel,
   });
-  useEffect(() => {
-    if (!map) return;
-    // MapLibre asks here before it moves the map. A second finger always may.
-    const onMouse = (e: {
-      originalEvent: MouseEvent;
-      preventDefault(): void;
-    }) => {
-      if (
-        e.originalEvent.button === 0 &&
-        sweeps.current(e.originalEvent.shiftKey)
-      )
-        e.preventDefault();
-    };
-    const onTouch = (e: {
-      originalEvent: TouchEvent;
-      preventDefault(): void;
-    }) => {
-      if (e.originalEvent.touches.length === 1 && sweeps.current(false))
-        e.preventDefault();
-    };
-    map.on("mousedown", onMouse);
-    map.on("touchstart", onTouch);
-    return () => {
-      map.off("mousedown", onMouse);
-      map.off("touchstart", onTouch);
-    };
-  }, [map]);
-
-  const place = (event: { clientX: number; clientY: number }) => {
-    const box = host.current?.getBoundingClientRect();
-    return {
-      x: event.clientX - (box?.left ?? 0),
-      y: event.clientY - (box?.top ?? 0),
-    };
-  };
-  const reach = looks ? ASKED : REACH;
-  const under = (at: { x: number; y: number }, pointerType: string) =>
-    map
-      ? shapesUnder(
-          map,
-          at,
-          byId,
-          pointerType in reach
-            ? reach[pointerType as keyof typeof reach]
-            : reach.mouse,
-        )
-      : [];
-
-  const letGo = () => {
-    press.current = null;
-    setMarquee(undefined);
-  };
-
-  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    pointers.current.add(event.pointerId);
-    setStepped(undefined);
-    // Two fingers move the map, whatever the first had started.
-    if (event.button !== 0 || pointers.current.size > 1) {
-      moving.cancel();
-      letGo();
-      return;
-    }
-    if (moving.onPointerDown(event)) {
-      setHovered(undefined);
-      return;
-    }
-    const at = place(event);
-    const touch = event.pointerType === "touch";
-    press.current = {
-      id: event.pointerId,
-      ...at,
-      touch,
-      sweeping: sweeps.current(event.shiftKey),
-      moved: false,
-    };
-  };
-
-  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (moving.onPointerMove(event)) return;
-    const at = place(event);
-    const now = press.current;
-    if (!now) {
-      if (event.pointerType !== "touch" && event.buttons === 0)
-        setHovered(under(at, event.pointerType)[0]);
-      return;
-    }
-    if (now.id !== event.pointerId) return;
-    if (!now.moved) {
-      const slack = now.touch ? 2 * POINT : POINT;
-      if (Math.hypot(at.x - now.x, at.y - now.y) < slack) return;
-      now.moved = true;
-      setHovered(undefined);
-      if (now.sweeping) event.currentTarget.setPointerCapture(event.pointerId);
-    }
-    if (now.sweeping) setMarquee({ from: { x: now.x, y: now.y }, to: at });
-  };
-
-  const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
-    pointers.current.delete(event.pointerId);
-    if (moving.onPointerUp(event)) return;
-    const now = press.current;
-    if (now?.id !== event.pointerId) return;
-    const hits = now.moved ? [] : under(now, event.pointerType);
-    if (now.moved) {
-      if (now.sweeping && marquee)
-        sweep(marquee, event.altKey ? "remove" : "add");
-    } else if (isChoosing) chooseAt(now, hits);
-    else look(hits);
-    letGo();
-  };
-
-  // --- The keyboard --------------------------------------------------------
-
-  const step = (by: 1 | -1) => {
-    if (!map) return;
-    const { lng, lat } = map.getCenter();
-    const order = visible
-      .filter((s) => layers.leftOut || s.use !== "left-out")
-      .map((s) => ({ s, far: distance([lng, lat], anchorOf(s.geometry)) }))
-      .sort((a, b) => a.far - b.far)
-      .map(({ s }) => s);
-    const from = order.findIndex((s) => s.id === stepped);
-    const next =
-      order[
-        from === -1
-          ? by === 1
-            ? 0
-            : order.length - 1
-          : (from + by + order.length) % order.length
-      ];
-    if (!next) return;
-    setStepped(next.id);
-    setSaid(describeShape(next, words.say));
-  };
-
-  const escape = (): boolean => {
-    if (moving.cancel()) return true;
-    if (marquee) letGo();
-    else if (isChoosing) tools.onChange(false);
-    else if (stepped) setStepped(undefined);
-    else if (selectedIds.length > 0 && onSelectedIdsChange)
-      onSelectedIdsChange([], []);
-    else return false;
-    return true;
-  };
-
-  const act = (event: KeyboardEvent): boolean => {
-    if (!map) return false;
-    if (drawing) {
-      if (draw.onKey(event)) return true;
-      if (!DRAWING_KEYS.has(event.key.toLowerCase())) return false;
-    }
-    const { clientWidth: width, clientHeight: height } = map.getContainer();
-    const pan = (x: number, y: number) => {
-      map.panBy([(x * width) / 4, (y * height) / 4], { duration: FLIGHT });
-    };
-    switch (event.key.length === 1 ? event.key.toLowerCase() : event.key) {
-      case "ArrowLeft":
-        pan(-1, 0);
-        return true;
-      case "ArrowRight":
-        pan(1, 0);
-        return true;
-      case "ArrowUp":
-        pan(0, -1);
-        return true;
-      case "ArrowDown":
-        pan(0, 1);
-        return true;
-      case "+":
-      case "=":
-        zoomBy(1);
-        return true;
-      case "-":
-      case "_":
-      case "−":
-        zoomBy(-1);
-        return true;
-      case "f":
-        fly();
-        return true;
-      case "z":
-        if (selectedIds.length > 0) fly(selectedIds);
-        return selectedIds.length > 0;
-      case "[":
-        step(-1);
-        return true;
-      case "]":
-        step(1);
-        return true;
-      case "Enter":
-        if (stepped === undefined) return false;
-        if (isChoosing) tools.onChoose(stepped);
-        else look([stepped]);
-        return true;
-      case "s":
-        if (!tools) return false;
-        tools.onChange(true);
-        return true;
-      case "h":
-        if (!tools) return false;
-        tools.onChange(false);
-        return true;
-      case "Escape":
-        return escape();
-      default:
-        return false;
-    }
-  };
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (act(event)) event.preventDefault();
-  };
 
   // --- What to do next -----------------------------------------------------
 
@@ -1064,53 +568,11 @@ export function SiteMap({
         ref={surface}
         role="application"
         aria-label={name}
-        aria-busy={map === null || ready !== map}
+        aria-busy={!ready}
         // One tab stop, with keys of its own: a map is worked, not read.
         tabIndex={0}
         onKeyDown={onKeyDown}
-        {...(drawing
-          ? {
-              ...draw.handlers,
-              // The point can be dragged while its new place is asked for.
-              onPointerDown: (event) => {
-                if (!moving.onPointerDown(event))
-                  draw.handlers.onPointerDown(event);
-              },
-              onPointerMove: (event) => {
-                if (!moving.onPointerMove(event))
-                  draw.handlers.onPointerMove(event);
-              },
-              onPointerUp: (event) => {
-                if (!moving.onPointerUp(event))
-                  draw.handlers.onPointerUp(event);
-              },
-              onPointerCancel: (event) => {
-                moving.cancel();
-                draw.handlers.onPointerCancel(event);
-              },
-              onMouseDown: (event) => {
-                drew.current = true;
-                draw.handlers.onMouseDown(event);
-              },
-            }
-          : {
-              onMouseDown: (event) => {
-                // The drawing ended with the first click: the second is not a choice.
-                if (event.detail > 1 && drew.current) letGo();
-                else drew.current = false;
-              },
-              onPointerDown,
-              onPointerMove,
-              onPointerUp,
-              onPointerCancel: (event) => {
-                pointers.current.delete(event.pointerId);
-                moving.cancel();
-                letGo();
-              },
-              onPointerLeave: () => {
-                setHovered(undefined);
-              },
-            })}
+        {...handlers}
         className="peer absolute inset-0 outline-none"
       >
         <div

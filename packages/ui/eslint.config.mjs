@@ -80,7 +80,7 @@ export default defineConfig([
     "src/site/import-wizard/ChangesStep.tsx": { lines: 247 },
     "src/site/shape-details/ObstacleFacts.tsx": { lines: 218, complexity: 30 },
     "src/site/shape-list/ShapeList.tsx": { lines: 493, complexity: 24 },
-    "src/site/site-map/SiteMap.tsx": { lines: 945, complexity: 103 },
+    "src/site/site-map/SiteMap.tsx": { lines: 528, complexity: 97 },
     "src/site/site-map/map-data.ts": { complexity: 23 },
     "src/site/site-map/map-overlay.ts": { complexity: 25 },
     "src/site/site-map/map-style.ts": { lines: 526 },
