@@ -64,6 +64,9 @@ export type ChangeKind = "added" | "removed" | "corrected" | "unchanged";
 export type BlockerKind =
   "open-defect" | "no-type" | "no-plot" | "out-of-date" | "too-much-land";
 
+/** The plots that are ticked and not chosen yet: suggested outlines by number, or shapes by place. */
+export type TickedPlots = { numbers: number[] } | { places: number[] };
+
 /** Plots with more land together than the area limit, a setting of the platform. */
 export interface TooMuchLand {
   area: Area;

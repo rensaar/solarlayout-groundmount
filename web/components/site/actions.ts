@@ -1,5 +1,5 @@
 import * as actions from "@/app/(app)/projects/site-actions";
-import { read, sent } from "@/lib/send";
+import { read, readQuietly, sent } from "@/lib/send";
 
 export type { LandStep } from "@/app/(app)/projects/site-actions";
 export type { ReviewStep } from "@/app/(app)/projects/site-actions";
@@ -15,6 +15,7 @@ export const undoChange = sent(actions.undoChange);
 export const redoChange = sent(actions.redoChange);
 export const checkObstacles = sent(actions.checkObstacles);
 export const shapesInMapArea = read(actions.shapesInMapArea);
+export const checkLand = readQuietly(actions.checkLand);
 export const acceptOutlines = sent(actions.acceptOutlines);
 export const acceptObstacles = sent(actions.acceptObstacles);
 export const joinPoints = sent(actions.joinPoints);

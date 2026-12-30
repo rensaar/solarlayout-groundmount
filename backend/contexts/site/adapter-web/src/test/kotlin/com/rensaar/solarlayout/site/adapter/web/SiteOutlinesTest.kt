@@ -132,6 +132,31 @@ class SiteOutlinesTest : SiteWebTest() {
     }
 
     @Test
+    fun `ticked plots with too much land are told before they are chosen, and nothing changes`() {
+        val import = start("$HUGE\n$SQUARE\npoint p 75,25")
+        val tooMuch = { ticked: String ->
+            mvc.post("/v1/site-imports/$import/check-land") { change(ticked, 0) }.andExpect {
+                status { isOk() }
+                match(contract.matches())
+            }
+        }
+
+        for (ticked in listOf("""{"numbers": [1]}""", """{"places": [1, 3]}""")) {
+            tooMuch(ticked).andExpect {
+                jsonPath("$.tooMuchLand.area.value") { value(greaterThan(100_000_000.0)) }
+                jsonPath("$.tooMuchLand.limit.value") { value(100_000_000.0) }
+            }
+        }
+        tooMuch("""{"places": [2, 3]}""").andExpect { jsonPath("$.tooMuchLand") { doesNotExist() } }
+        for (wrong in listOf("{}", """{"numbers": [1], "places": [1]}""")) {
+            mvc.post("/v1/site-imports/$import/check-land") { change(wrong, 0) }.andExpect {
+                status { isUnprocessableContent() }
+            }
+        }
+        read("/v1/site-imports/$import").andExpect { jsonPath("$.version") { value(0) } }
+    }
+
+    @Test
     fun `a corrected file with too much land starts, and is not saved until some is left out (A152)`() {
         val plot = confirmedPlot()
         val import = start("$SQUARE\narea new 76,25 77,25 77,26 76,26 76,25")

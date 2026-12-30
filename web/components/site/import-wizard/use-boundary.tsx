@@ -1,10 +1,12 @@
 import { useMemo, useRef, useState } from "react";
 import {
+  type AlertWords,
   BoundaryStep,
   ChoiceStep,
   JoinPointsStep,
   outlineName,
   StepPanel,
+  StepWarning,
   type StepPanelProps,
   useWizardSize,
 } from "@solarlayout/ui/site/import-wizard";
@@ -28,6 +30,7 @@ import type { SuggestedOutline } from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { defectQuestion } from "./questions";
 import { nameOf, sizeOf, type Stage, useChoice, type Wizard } from "./stage";
+import { useLandCheck } from "./use-land-check";
 import { useTicks } from "./use-ticks";
 
 const words = messages.site;
@@ -36,7 +39,7 @@ const { boundary, changes, choose, question } = words.wizard;
 const NOTHING_TO_FIX = { areasToFix: [], plotsToFix: [] };
 
 /** Step 1: which land is the site. */
-export function useBoundary(w: Wizard): Stage {
+export function useBoundary(w: Wizard, isShown: boolean): Stage {
   const { draft, shapes, facts } = w;
   const outlines = useMemo(
     () => w.outlines.filter((it) => w.suggestion.outlines.includes(it.number)),
@@ -66,6 +69,19 @@ export function useBoundary(w: Wizard): Stage {
   );
 
   const land = outlines.flatMap(placesOf).map(String);
+
+  const byHand =
+    w.corrected || (manually ?? (view.kind === "choose" || joining));
+  const mine = outlines.filter((it) => chosen.includes(it.number));
+  const isFixing = view.kind === "fix" && !w.corrected;
+  const warning = useLandCheck(
+    draft,
+    !isShown || isFixing
+      ? undefined
+      : byHand
+        ? { places: selected.map(Number) }
+        : { numbers: mine.map((it) => it.number) },
+  );
 
   if (view.kind === "fix" && !w.corrected) {
     const id = String(view.place);
@@ -105,8 +121,6 @@ export function useBoundary(w: Wizard): Stage {
     }
   }
 
-  const byHand =
-    w.corrected || (manually ?? (view.kind === "choose" || joining));
   const back = w.corrected
     ? { label: changes.back, onClick: () => w.go() }
     : outlines.length > 0
@@ -167,7 +181,6 @@ export function useBoundary(w: Wizard): Stage {
   }
 
   if (!byHand) {
-    const mine = outlines.filter((it) => chosen.includes(it.number));
     const accepted =
       mine.length === plots.length && mine.every((it) => it.accepted);
     const toggle = (numbers: readonly number[]) => {
@@ -214,6 +227,7 @@ export function useBoundary(w: Wizard): Stage {
           chosen={chosen}
           onChosenChange={toggle}
           revision={w.from?.number}
+          warning={warning}
           rechecks={!accepted && draft.progress?.obstaclesChecked === true}
           onManually={() => setManually(true)}
         />
@@ -291,6 +305,7 @@ export function useBoundary(w: Wizard): Stage {
         shapes={shapes}
         selected={selected}
         onSelected={setSelected}
+        warning={warning}
         link={back}
         primary={
           points
@@ -370,11 +385,13 @@ function ChooseLand({
   shapes,
   selected,
   onSelected,
+  warning,
   ...panel
 }: {
   shapes: readonly SiteShape[];
   selected: readonly string[];
   onSelected: (ids: readonly string[]) => void;
+  warning: AlertWords | undefined;
 } & Pick<StepPanelProps, "link" | "primary" | "pending">) {
   const phone = useWizardSize() === "phone";
   return (
@@ -393,7 +410,9 @@ function ChooseLand({
           summary={heading}
         />
       )}
-    />
+    >
+      <StepWarning warning={warning} />
+    </StepPanel>
   );
 }
 

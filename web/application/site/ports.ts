@@ -24,6 +24,7 @@ import type {
   ShapeGeometry,
   SiteSuggestion,
   SuggestedOutline,
+  TickedPlots,
   TooMuchLand,
 } from "@/domain/site";
 
@@ -159,6 +160,11 @@ export interface SiteBackend {
   facts(importId: string): Promise<DraftFacts>;
   /** The places of the shapes that a map area selects. */
   shapesInMapArea(importId: string, area: MapArea): Promise<number[]>;
+  /** Whether the ticked plots would have too much land. It changes nothing. */
+  checkLand(
+    importId: string,
+    ticked: TickedPlots,
+  ): Promise<TooMuchLand | undefined>;
   /** The outlines that may be the site's boundary, largest first. */
   suggestedOutlines(importId: string): Promise<SuggestedOutline[]>;
   /** Which of them are the site, and the obstacles of its plots. */

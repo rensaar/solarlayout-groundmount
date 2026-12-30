@@ -136,6 +136,15 @@ export function apiSite(client: ApiClient): SiteBackend {
       return data.places;
     },
 
+    async checkLand(importId, ticked) {
+      const { data, error, response } = await api.POST(
+        "/v1/site-imports/{importId}/check-land",
+        { params: { path: { importId } }, body: ticked },
+      );
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data.tooMuchLand;
+    },
+
     async suggestedOutlines(importId) {
       const { data, error, response } = await api.GET(
         "/v1/site-imports/{importId}/suggested-outlines",
