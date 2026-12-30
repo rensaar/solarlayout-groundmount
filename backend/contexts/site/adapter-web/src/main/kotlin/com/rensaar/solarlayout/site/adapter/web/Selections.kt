@@ -4,6 +4,7 @@ import com.rensaar.solarlayout.site.domain.Position
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.TickedPlots
 import com.rensaar.solarlayout.site.domain.UnknownShape
+import com.rensaar.solarlayout.site.adapter.web.api.AcceptOutlines as ApiAcceptOutlines
 import com.rensaar.solarlayout.site.adapter.web.api.MapArea as ApiMapArea
 import com.rensaar.solarlayout.site.adapter.web.api.Selection as ApiSelection
 import com.rensaar.solarlayout.site.adapter.web.api.TickedPlots as ApiTickedPlots
@@ -18,12 +19,17 @@ internal fun ApiSelection.toSelection(): Selection =
         mapArea?.toMapArea(),
     ).singleOrNull() ?: throw invalid("selection")
 
-/** The 1 way that a request names the plots that the user ticked. */
-internal fun ApiTickedPlots.toDomain(): TickedPlots =
-    listOfNotNull(
-        numbers?.let { TickedPlots.Outlines(it.toSet()) },
-        places?.let { TickedPlots.Shapes(it.toSet()) },
-    ).singleOrNull() ?: throw invalid("numbers")
+/** The plots that the user ticked. Without either list, the request says nothing. */
+internal fun ApiTickedPlots.toDomain(): TickedPlots {
+    if (numbers == null && places == null) throw invalid("numbers")
+    return TickedPlots(numbers.orEmpty().toSet(), places?.toSet())
+}
+
+/** The outlines and shapes that the user accepts as the land: at least 1. */
+internal fun ApiAcceptOutlines.toDomain(): TickedPlots {
+    if (numbers.isEmpty() && places.isNullOrEmpty()) throw invalid("numbers")
+    return TickedPlots(numbers.toSet(), places?.toSet())
+}
 
 private fun ApiMapArea.toMapArea() =
     mapAreaOf(Position(west, south), Position(east, north), leftOut != false, field = "selection.mapArea")

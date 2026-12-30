@@ -60,6 +60,28 @@ export function distance(a: MapPosition, b: MapPosition): number {
   return Math.hypot(x, rad(b[1] - a[1])) * EARTH;
 }
 
+/** About how many metres a position is from the nearest part of a geometry's lines, or from a point. */
+export function distanceTo(geometry: MapGeometry, at: MapPosition): number {
+  const across = Math.cos(rad(at[1]));
+  // Metres east and north of the position, which is flat enough this close.
+  const from = ([x, y]: MapPosition) =>
+    [rad(x - at[0]) * across * EARTH, rad(y - at[1]) * EARTH] as const;
+  let nearest = Infinity;
+  for (const ring of rings(geometry))
+    ring.forEach((corner, i) => {
+      const [x, y] = from(corner);
+      const [x2, y2] = from(ring[i + 1] ?? corner);
+      const [dx, dy] = [x2 - x, y2 - y];
+      const length = dx * dx + dy * dy;
+      const along =
+        length === 0
+          ? 0
+          : Math.min(1, Math.max(0, -(x * dx + y * dy) / length));
+      nearest = Math.min(nearest, Math.hypot(x + along * dx, y + along * dy));
+    });
+  return nearest;
+}
+
 /** Whether a position is inside an area, and not in one of its holes. */
 export function contains(geometry: MapGeometry, [x, y]: MapPosition): boolean {
   if (geometry.type !== "Polygon") return false;

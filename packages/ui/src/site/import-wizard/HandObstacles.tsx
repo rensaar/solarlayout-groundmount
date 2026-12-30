@@ -55,14 +55,14 @@ export function HandSection({
   words,
   byHand,
   leftOut,
-  onOpen,
+  onLook,
   panel,
   pending,
 }: {
   words: ObstacleGroupsWords;
   byHand?: HandObstacles;
   leftOut?: string;
-  onOpen?: (id: string) => void;
+  onLook: (id: string) => void;
   /** The step, whose title takes the focus once none is left. */
   panel: RefObject<HTMLElement | null>;
   /** A change is on its way. */
@@ -121,7 +121,7 @@ export function HandSection({
               about={shape.obstacleType && words.shape.type[shape.obstacleType]}
               missing={byHand.missing?.(shape)}
               words={words}
-              onSelect={(id) => onOpen?.(id)}
+              onSelect={onLook}
               onRemove={remove}
             />
           ))}

@@ -68,6 +68,7 @@ export const REVIEW_REFUSALS = [
   "no-such-defect",
   "no-such-match",
   "no-such-outline",
+  "inside-outline",
   "no-such-suggestion",
   "plots-do-not-overlap",
   "cannot-keep-shared-land",
@@ -178,8 +179,8 @@ export interface SiteBackend {
   suggestion(importId: string): Promise<SiteSuggestion>;
   /** Marks the suggested obstacles at these places, and leaves the others out. */
   acceptObstacles(draft: DraftRef, places: number[]): Promise<ReviewOutcome>;
-  /** Marks these suggested outlines as plots, by their numbers. */
-  acceptOutlines(draft: DraftRef, numbers: number[]): Promise<ReviewOutcome>;
+  /** Makes what is ticked the land. */
+  acceptOutlines(draft: DraftRef, ticked: TickedPlots): Promise<ReviewOutcome>;
   /** Marks the selected shapes. Obstacles may get their type in the same change. */
   mark(
     draft: DraftRef,

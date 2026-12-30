@@ -66,7 +66,7 @@ export interface ObstacleGroupsWords extends SiteItemWords {
   wizard: {
     back: string;
     obstacles: {
-      groups: { label: string; more: string; open: string; rest: Plural };
+      groups: { label: string; more: string; rest: Plural };
       /** The headings over what was added by hand and over what the file has. */
       byHand: { title: string; inFile: string };
     };

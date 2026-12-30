@@ -5,6 +5,7 @@ import com.rensaar.solarlayout.sharedkernel.Voltage
 import com.rensaar.solarlayout.site.domain.DraftShape
 import com.rensaar.solarlayout.site.domain.Mark
 import com.rensaar.solarlayout.site.domain.NoticeKind
+import com.rensaar.solarlayout.site.domain.ObstacleType
 import com.rensaar.solarlayout.site.domain.Origin
 import com.rensaar.solarlayout.site.domain.ProblemKind
 import com.rensaar.solarlayout.site.domain.Readiness
@@ -46,6 +47,8 @@ data class ShapeFacts(
     val origins: Map<Int, Origin>,
     val redrawable: Set<Int>,
     val removable: Set<Int>,
+    /** What the names stand for by the word list, as a hint (A163). */
+    val namedTypes: Map<Int, ObstacleType>,
 ) {
     /** What the rest of the import can change about the shape at this [place], to compare before with after. */
     internal fun about(place: Int): List<Any?> =
@@ -132,5 +135,7 @@ internal fun SiteImport.factsOf(
                 .associate { it.place to it.origin },
         redrawable = shapes.filter { canRedraw(it) }.map { it.place }.toSet(),
         removable = shapes.filter { canRemove(it) }.map { it.place }.toSet(),
+        namedTypes =
+            shapes.mapNotNull { shape -> basis.suggestions.namedType(shape)?.let { shape.place to it } }.toMap(),
     )
 }

@@ -123,9 +123,7 @@ export function useOverlapQuestion({
   const [leaving, setLeaving] = useState<string>();
   const [look, setLook] = useState<{ screen: string; id: string }>();
 
-  const question =
-    overlap &&
-    overlapQuestion({ overlap, others: draft.overlaps, answers, nameOf });
+  const question = overlap && overlapQuestion({ overlap, answers, nameOf });
   const leaveOut = leaving === pair ? question?.leaveOut : undefined;
   const screen = `overlap-${pair}${leaveOut ? "-leave-out" : ""}`;
   const shown = leaveOut ?? question;

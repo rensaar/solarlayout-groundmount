@@ -5,7 +5,7 @@ import { formatArea, formatLength } from "../size";
 import { describeShape } from "./describe";
 import { extentOf, featuresOf, type SiteMapView, statusesOf } from "./map-data";
 import { overlayOf } from "./map-overlay";
-import { selectionFit } from "./map-shapes";
+import { inOrder, selectionFit } from "./map-shapes";
 import { legendOf } from "./SiteMapChrome";
 import type { ShapeGeometry, SiteShape } from "./types";
 import type { SiteMapWords } from "./words";
@@ -212,6 +212,51 @@ describe("where things sit", () => {
       left: 34,
     });
     expect(selectionFit(room, t, true, 15.2).padding.top).toBe(96);
+  });
+});
+
+describe("what someone points at", () => {
+  const at: MapPosition = [0.5, 0.5];
+  const line = (id: string, y: number) =>
+    shape({
+      id,
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [0, y],
+          [1, y],
+        ],
+      },
+    });
+  const dot = (id: string, x: number) =>
+    shape({ id, geometry: { type: "Point", coordinates: [x, 0.5] } });
+  const field = shape({ id: "field", geometry: polygon(square(0, 0, 1)) });
+  const pond = shape({
+    id: "pond",
+    geometry: polygon(square(0.4, 0.4, 0.2)),
+  });
+  /** Close enough for a finger, and not under it. */
+  const beside = shape({
+    id: "beside",
+    geometry: polygon(square(0.51, 0.51, 0.01)),
+  });
+  const ids = (...hits: SiteShape[]) => inOrder(hits, at).map((it) => it.id);
+
+  it("is a point, then a line, then the smallest area that holds the place", () => {
+    expect(
+      ids(beside, field, pond, line("fence", 0.51), dot("stone", 0.52)),
+    ).toEqual(["stone", "fence", "pond", "field", "beside"]);
+  });
+
+  it("is the nearest of several points or lines", () => {
+    expect(
+      ids(
+        line("far", 0.53),
+        dot("b", 0.47),
+        line("near", 0.49),
+        dot("a", 0.51),
+      ),
+    ).toEqual(["a", "b", "near", "far"]);
   });
 });
 

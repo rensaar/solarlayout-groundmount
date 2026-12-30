@@ -730,7 +730,6 @@ export function SiteEdit({
                 : undefined
             }
             announcement={said}
-            tools={false}
             message={message}
             imagery={siteImagery}
             toasts={<ToastViewport within="map" />}

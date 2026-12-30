@@ -127,8 +127,8 @@ export async function checkLand(importId: string, ticked: TickedPlots) {
   return (await site()).checkLand(importId, ticked);
 }
 
-export async function acceptOutlines(draft: DraftRef, numbers: number[]) {
-  return commands.acceptOutlines(await site(), draft, numbers);
+export async function acceptOutlines(draft: DraftRef, ticked: TickedPlots) {
+  return commands.acceptOutlines(await site(), draft, ticked);
 }
 
 export async function acceptObstacles(draft: DraftRef, places: number[]) {

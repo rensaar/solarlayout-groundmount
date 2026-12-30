@@ -199,7 +199,9 @@ describe("apiSite", () => {
       body: problem(422, "too-much-land", { tooMuchLand }),
     });
 
-    await expect(site.acceptOutlines(draft, [1])).resolves.toEqual({
+    await expect(
+      site.acceptOutlines(draft, { numbers: [1], places: [] }),
+    ).resolves.toEqual({
       ok: false,
       reason: "too-much-land",
       tooMuchLand,

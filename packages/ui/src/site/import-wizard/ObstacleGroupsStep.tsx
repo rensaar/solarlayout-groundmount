@@ -1,12 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { ChevronDown, ChevronRight, TriangleAlert } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { ChevronDown, TriangleAlert } from "lucide-react";
 import { Button, Checkbox, cn, Icon } from "@rensaar/ui";
 import { formatCount } from "../../lib/count";
 import { fill, plural } from "../../lib/words";
+import { rowOf } from "../edit-site/SiteItems";
 import { type HandObstacles, HandSection, SectionHead } from "./HandObstacles";
 import { StepPanel } from "./StepPanel";
+import { TickRow } from "./TickRow";
 import type { ObstacleGroupsWords } from "./words";
 
 export interface GroupedObstacle {
@@ -40,8 +42,11 @@ export interface ObstacleGroupsStepProps {
   /** The ids of the ones that the person says are no obstacle. */
   cleared: readonly string[];
   onClearedChange: (ids: string[]) => void;
-  /** Opens 1 to correct it. Absent while they are only suggested, so there is nothing to correct yet. */
-  onOpen?: (id: string) => void;
+  /** The one that the person looks at, here or on the map. Its group opens. */
+  lookedAtId?: string;
+  onLook: (id: string) => void;
+  /** The `ShapeCard` of it. */
+  card?: ReactNode;
   /** Mark more shapes. */
   onMore: () => void;
   /** Goes to the screen of this step before it. The steps in the bar lead to the others. */
@@ -62,7 +67,9 @@ export function ObstacleGroupsStep({
   leftOut,
   cleared,
   onClearedChange,
-  onOpen,
+  lookedAtId,
+  onLook,
+  card,
   onMore,
   onBack,
   pending = false,
@@ -78,9 +85,17 @@ export function ObstacleGroupsStep({
       else next.add(id);
     onClearedChange([...next]);
   };
+  // One that was chosen on the map comes into view.
+  useEffect(() => {
+    if (lookedAtId !== undefined)
+      panel.current
+        ?.querySelector(rowOf(lookedAtId))
+        ?.scrollIntoView({ block: "nearest" });
+  }, [lookedAtId]);
   return (
     <StepPanel
       ref={panel}
+      card={card}
       title={title}
       body={body}
       link={{ label: say.groups.more, onClick: onMore }}
@@ -91,7 +106,7 @@ export function ObstacleGroupsStep({
         words={words}
         byHand={byHand}
         leftOut={leftOut}
-        onOpen={onOpen}
+        onLook={onLook}
         panel={panel}
         pending={pending}
       />
@@ -108,7 +123,8 @@ export function ObstacleGroupsStep({
                 group={group}
                 isKept={(id) => !out.has(id)}
                 onKeep={keep}
-                onOpen={onOpen}
+                lookedAtId={lookedAtId}
+                onLook={onLook}
               />
             ))}
           </ul>
@@ -123,17 +139,26 @@ function Group({
   group: { name, note, obstacles },
   isKept,
   onKeep,
-  onOpen,
+  lookedAtId,
+  onLook,
 }: {
   words: ObstacleGroupsWords;
   group: ObstacleGroup;
   isKept: (id: string) => boolean;
   onKeep: (ids: readonly string[], on: boolean) => void;
-  onOpen?: (id: string) => void;
+  lookedAtId: string | undefined;
+  onLook: (id: string) => void;
 }) {
-  const { groups: say } = words.wizard.obstacles;
   const [open, setOpen] = useState(false);
-  const [shown, setShown] = useState(PAGE);
+  const [asked, setAsked] = useState(PAGE);
+  const lookedAt = obstacles.findIndex(({ id }) => id === lookedAtId);
+  // What is looked at is there, however far down it is. The person can still close the group.
+  const [revealed, setRevealed] = useState<string>();
+  if (revealed !== lookedAtId) {
+    setRevealed(lookedAtId);
+    if (lookedAt !== -1) setOpen(true);
+  }
+  const shown = Math.max(asked, lookedAt + 1);
   const kept = obstacles.filter(({ id }) => isKept(id)).length;
   const rest = Math.min(PAGE, obstacles.length - shown);
   // What still lacks a fact is said on the closed group too.
@@ -180,48 +205,35 @@ function Group({
       {open ? (
         <ul aria-label={name} className="grid pl-6">
           {obstacles.slice(0, shown).map((it) => (
-            <li key={it.id} className="flex min-h-touch items-center gap-2">
-              <div className="min-w-0 flex-1 wrap-anywhere">
-                <Checkbox
-                  checked={isKept(it.id)}
-                  description={it.missing ? undefined : it.note}
-                  onCheckedChange={(on) => {
-                    onKeep([it.id], on);
-                  }}
-                >
-                  {it.name}
-                </Checkbox>
-                {it.missing ? (
-                  <p className="flex items-center gap-1 pl-6 text-sm text-warning">
-                    <Icon icon={TriangleAlert} size="sm" />
-                    {it.missing}
-                  </p>
-                ) : null}
-              </div>
-              {onOpen ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  aria-label={fill(say.open, { name: it.name })}
-                  onClick={() => {
-                    onOpen(it.id);
-                  }}
-                >
-                  <Icon icon={ChevronRight} />
-                </Button>
+            <TickRow
+              key={it.id}
+              id={it.id}
+              name={it.name}
+              note={it.missing ? undefined : it.note}
+              isTicked={isKept(it.id)}
+              onTick={(on) => {
+                onKeep([it.id], on);
+              }}
+              isLookedAt={it.id === lookedAtId}
+              onLook={onLook}
+            >
+              {it.missing ? (
+                <span className="flex items-center gap-1 text-sm text-warning">
+                  <Icon icon={TriangleAlert} size="sm" />
+                  {it.missing}
+                </span>
               ) : null}
-            </li>
+            </TickRow>
           ))}
           {rest > 0 ? (
             <li>
               <Button
                 variant="link"
                 onClick={() => {
-                  setShown(shown + PAGE);
+                  setAsked(shown + PAGE);
                 }}
               >
-                {plural(rest, say.rest)}
+                {plural(rest, words.wizard.obstacles.groups.rest)}
               </Button>
             </li>
           ) : null}

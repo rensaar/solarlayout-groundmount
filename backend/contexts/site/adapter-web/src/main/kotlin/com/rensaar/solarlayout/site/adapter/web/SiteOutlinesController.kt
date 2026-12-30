@@ -53,7 +53,7 @@ class SiteOutlinesController(
         importId: String,
         acceptOutlines: AcceptOutlines,
     ): ResponseEntity<SiteImport> {
-        val command = AcceptOutlinesUseCase.Command(draftRef(importId, ifMatch), acceptOutlines.numbers.toSet())
-        return ok(site.acceptOutlines(CurrentActor.get(), command))
+        val command = AcceptOutlinesUseCase.Command(draftRef(importId, ifMatch), acceptOutlines.toDomain())
+        return ok(onSelected("places") { site.acceptOutlines(CurrentActor.get(), command) })
     }
 }

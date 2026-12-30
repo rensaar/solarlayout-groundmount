@@ -19,7 +19,7 @@ import { atMobile } from "../../viewports";
 import { drag, LOADING, named, nameOf, readMap } from "./map-play";
 import { Example } from "./map-example";
 import { manyShapes } from "./map-states";
-import { area, line, SITE } from "./site-demo";
+import { area, line, PLOT_2, SITE } from "./site-demo";
 
 /** Made up: the app passes its supplier's own. */
 const CREDIT = "Powered by a supplier · Sample credit";
@@ -45,9 +45,22 @@ const meta = preview.meta({
   },
 });
 
-/** Each area the map gave, and what it was for. */
-const sweptOf = (onSweep: SiteMapProps["onSweep"]) =>
-  onSweep ? mocked(onSweep).mock.calls : [];
+/** The tool that chooses, which a page keeps on or off. */
+const choosingWith = () => ({
+  isOn: false,
+  onChange: fn(),
+  onChoose: fn(),
+  onSweep: fn(),
+});
+const calls = {
+  of: (choosing: SiteMapProps["choosing"]) => {
+    if (!choosing) throw new Error("The story has no tools.");
+    return {
+      chosen: mocked(choosing.onChoose).mock.calls,
+      swept: mocked(choosing.onSweep).mock.calls,
+    };
+  },
+};
 
 /** The approved Map card, on the plain ground. */
 export const Card = meta.story({ args: { selectedIds: ["plot-2"] } });
@@ -105,9 +118,10 @@ export const ZoomingWithKeys = meta.story({
   },
 });
 
-/** The keys that choose shapes, and what the map says after each. */
+/** The keys that look at shapes and choose them, and what the map says after each. */
 export const SelectingWithKeys = meta.story({
-  play: async ({ canvasElement }) => {
+  args: { choosing: choosingWith() },
+  play: async ({ args, canvasElement }) => {
     const { c, map, says, isNamed, isDrawn } = await readMap(canvasElement);
     await isDrawn();
     const tool = (name: string) => c.getByRole("button", named(name));
@@ -120,17 +134,20 @@ export const SelectingWithKeys = meta.story({
     await says("Plot 3");
     await userEvent.keyboard("{Enter}");
     await isNamed(nameOf(SITE.length, 1));
+    await expect(calls.of(args.choosing).chosen).toHaveLength(0);
     await userEvent.keyboard("[[");
     await says("BP-03");
 
-    // Escape undoes one thing at a time: the tool, the step, the selection.
+    // Escape undoes one thing at a time: the tool, the step, what is looked at.
     await userEvent.keyboard("s");
     await waitFor(() =>
-      expect(tool(say.tools.select)).toHaveAttribute("aria-pressed", "true"),
+      expect(tool(say.tools.choose)).toHaveAttribute("aria-pressed", "true"),
     );
+    await userEvent.keyboard("{Enter}");
+    await expect(calls.of(args.choosing).chosen).toHaveLength(1);
     await userEvent.keyboard("{Escape}");
     await waitFor(() =>
-      expect(tool(say.tools.pan)).toHaveAttribute("aria-pressed", "true"),
+      expect(tool(say.tools.look)).toHaveAttribute("aria-pressed", "true"),
     );
     await userEvent.keyboard("{Escape}");
     await isNamed(nameOf(SITE.length, 1));
@@ -140,11 +157,38 @@ export const SelectingWithKeys = meta.story({
   },
 });
 
+/** A click looks at a shape and changes nothing. With the tool that chooses, a double-click counts as 1 click. */
+export const LookingAndChoosing = meta.story({
+  args: {
+    // Alone, a plot is in the middle of the map.
+    shapes: [PLOT_2],
+    choosing: choosingWith(),
+    onSelectedIdsChange: fn(),
+    looks: true,
+  },
+  play: async ({ args, canvasElement }) => {
+    const { map, isNamed, isDrawn } = await readMap(canvasElement);
+    await isDrawn();
+    const chosen = () => calls.of(args.choosing).chosen.length;
+    await drag(map, [0.5, 0.5], [0.5, 0.5]);
+    await isNamed(nameOf(1, 1));
+    await expect(chosen()).toBe(0);
+    map.focus();
+    await userEvent.keyboard("s");
+    await drag(map, [0.5, 0.5], [0.5, 0.5]);
+    await drag(map, [0.5, 0.5], [0.5, 0.5]);
+    await expect(chosen()).toBe(1);
+    // A third click is a new one.
+    await drag(map, [0.5, 0.5], [0.5, 0.5]);
+    await expect(chosen()).toBe(2);
+  },
+});
+
 /** Fit keeps every shape clear of what lies above and below it. */
 export const FitClearOfTheControls = meta.story({
   tags: ["!test"],
   args: {
-    onSweep: fn(),
+    choosing: choosingWith(),
     // Taller than wide, so that it fills the map from top to bottom.
     shapes: SITE.filter((shape) => /^(Polygon|BP-0[45])/.test(shape.name)),
   },
@@ -168,24 +212,20 @@ export const WithOutlines = meta.story({
   },
 });
 
-/** Dragging with Select area gives the page the area: which shapes it selects is the page's to find. Shift adds, Alt removes. */
-export const SelectArea = meta.story({
-  args: { onSweep: fn() },
+/** A drag with the tool that chooses gives the page the area: which shapes it holds is the page's to find. Shift draws one with either tool, and Alt takes shapes out. */
+export const ChoosingAnArea = meta.story({
+  args: { choosing: choosingWith() },
   play: async ({ args, canvasElement }) => {
     const { map, isNamed, isDrawn } = await readMap(canvasElement);
     await isDrawn();
+    await drag(map, [0.9, 0.9], [0.1, 0.1], { shiftKey: true });
     map.focus();
     await userEvent.keyboard("s");
-    await drag(map, [0.9, 0.9], [0.1, 0.1]);
-    await drag(map, [0.5, 0.1], [0.9, 0.9], { shiftKey: true });
+    await drag(map, [0.5, 0.1], [0.9, 0.9]);
     await drag(map, [0.5, 0.1], [0.9, 0.9], { altKey: true });
-    const calls = sweptOf(args.onSweep);
-    await expect(calls.map(([, how]) => how)).toEqual([
-      "only",
-      "add",
-      "remove",
-    ]);
-    const [whole, half] = calls.map(([area]) => area);
+    const { swept } = calls.of(args.choosing);
+    await expect(swept.map(([, how]) => how)).toEqual(["add", "add", "remove"]);
+    const [whole, half] = swept.map(([area]) => area);
     if (!whole || !half) throw new Error("No area was given.");
     await expect(whole.west).toBeLessThan(half.west);
     await expect(half.west).toBeLessThan(half.east);
@@ -195,19 +235,17 @@ export const SelectArea = meta.story({
   },
 });
 
-/** The area says whether the map shows the shapes left out, so that a hidden shape is never selected. */
-export const SelectAreaWithLeftOutHidden = meta.story({
+/** The area says whether the map shows the shapes left out, so that a hidden shape is never chosen. */
+export const AnAreaWithLeftOutHidden = meta.story({
   args: {
-    onSweep: fn(),
+    choosing: choosingWith(),
     layers: { ground: "plain", labels: true, preview: false, leftOut: false },
   },
   play: async ({ args, canvasElement }) => {
     const { map, isDrawn } = await readMap(canvasElement);
     await isDrawn();
-    map.focus();
-    await userEvent.keyboard("s");
-    await drag(map, [0.9, 0.9], [0.1, 0.1]);
-    const [area] = sweptOf(args.onSweep).at(-1) ?? [];
+    await drag(map, [0.9, 0.9], [0.1, 0.1], { shiftKey: true });
+    const [area] = calls.of(args.choosing).swept.at(-1) ?? [];
     await expect(area?.leftOut).toBe(false);
   },
 });
@@ -215,6 +253,7 @@ export const SelectAreaWithLeftOutHidden = meta.story({
 /** The Map layers menu, open below its button's chrome. With no imagery set up, it says so. */
 export const LayersMenu = meta.story({
   args: {
+    choosing: choosingWith(),
     buildable: {
       areas: [
         area([
@@ -268,36 +307,20 @@ export const LayersMenu = meta.story({
   },
 });
 
-/** On a narrow map the legend folds, and a finger on a shape starts selecting. */
+/** On a narrow map the legend folds, and a tap near a shape looks at it. */
 export const Phone = meta.story({
   globals: atMobile,
+  args: { choosing: choosingWith(), looks: true },
   play: async ({ canvasElement }) => {
-    const { c, map, isDrawn } = await readMap(canvasElement);
+    const { c, map, isNamed, isDrawn } = await readMap(canvasElement);
     await expect(c.getByRole("button", { name: legend.title })).toBeVisible();
     // With north up, a narrow map has no compass.
     await expect(c.getByLabelText(say.north.up)).not.toBeVisible();
     // No room for the scale's button: the zoom stands up, and people pinch.
     await expect(c.queryByRole("button", { name: /1 : / })).toBeNull();
     await isDrawn();
-    const box = map.getBoundingClientRect();
-    const at = {
-      clientX: box.x + box.width / 2,
-      clientY: box.y + box.height / 2,
-      pointerId: 1,
-      pointerType: "touch",
-      button: 0,
-    };
-    map.dispatchEvent(
-      new PointerEvent("pointerdown", { ...at, bubbles: true }),
-    );
-    await waitFor(() =>
-      expect(c.getByRole("button", named(say.tools.select))).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      ),
-    );
-    await expect(map.ariaLabel).toBe(nameOf(SITE.length, 1));
-    map.dispatchEvent(new PointerEvent("pointerup", { ...at, bubbles: true }));
+    await drag(map, [0.5, 0.5], [0.5, 0.5], { pointerType: "touch" });
+    await isNamed(nameOf(SITE.length, 1));
   },
 });
 

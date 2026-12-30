@@ -13,7 +13,7 @@ export interface SiteMapWords {
       removed: string;
       corrected: string;
     };
-    tools: { label: string; pan: string; select: string };
+    tools: { label: string; look: string; choose: string };
     layers: MapGroundWords & {
       title: string;
       show: string;

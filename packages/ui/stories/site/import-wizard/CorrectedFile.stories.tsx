@@ -58,7 +58,6 @@ function CorrectedFile({
           view="changes"
           selectedIds={[]}
           onSelectedIdsChange={fn()}
-          tools={false}
           className="h-full"
         />
       }

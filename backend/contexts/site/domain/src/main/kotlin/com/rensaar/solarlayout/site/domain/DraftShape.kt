@@ -171,16 +171,24 @@ data class DraftShape(
     val canOnlyBeLeftOut: Boolean
         get() = defects.any { it.state.isOpen && it.kind in ONLY_LEFT_OUT }
 
+    /** Whether it is a line that no repair makes an area of (A166). */
+    private val enclosesNothing: Boolean by lazy {
+        val boundary = (drawn as? LineShape)?.let { AreaShape(it.positions) }
+        boundary != null && LocalPlane.centredOn(listOf(boundary)).hasTooFewCorners(boundary)
+    }
+
     /**
      * Why it may not be marked as [mark], or null when it may. A point is no
-     * boundary, joining points makes plots only, and a shape that can only be
-     * left out is nothing else (A27, Q29, Q56).
+     * boundary, a line may have too few corners for one, joining points makes
+     * plots only, and a shape that can only be left out is nothing else (A27,
+     * A166, Q29, Q56).
      */
     fun cannotBe(mark: Mark): MarkOffCause? =
         when {
             mark == Mark.LEFT_OUT -> null
             canOnlyBeLeftOut -> MarkOffCause.ONLY_LEFT_OUT
             mark == Mark.PLOT && drawn is PointShape -> MarkOffCause.POINT_NOT_PLOT
+            mark == Mark.PLOT && enclosesNothing -> MarkOffCause.TOO_FEW_CORNERS
             mark == Mark.OBSTACLE && joinedFrom.isNotEmpty() -> MarkOffCause.JOINED_NOT_OBSTACLE
             else -> null
         }

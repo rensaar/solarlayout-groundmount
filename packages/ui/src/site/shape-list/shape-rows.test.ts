@@ -54,4 +54,14 @@ describe("rowsOf", () => {
       "E",
     ]);
   });
+
+  it("puts what is made of the shapes in the file before every folder", () => {
+    const rows = rowsOf(treeOf(SHAPES, [shape("Outline 3", [])]), () => false);
+    expect(rows.map((row) => row.key)[0]).toBe("Outline 3");
+    expect(rows.map(({ position, of }) => [position, of])).toEqual([
+      [1, 3],
+      [2, 3],
+      [3, 3],
+    ]);
+  });
 });

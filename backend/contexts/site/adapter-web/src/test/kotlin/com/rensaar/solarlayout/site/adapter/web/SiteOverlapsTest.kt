@@ -46,6 +46,7 @@ class SiteOverlapsTest : SiteWebTest() {
             jsonPath("$.answers[0].plots[*].place") { value(contains(1, 2)) }
             jsonPath("$.answers[2].plots[0].place") { doesNotExist() }
             jsonPath("$.answers[*].appliesNow") { value(everyItem(equalTo(false))) }
+            jsonPath("$.inside") { doesNotExist() }
         }
         review(import, 1, "keep-shared-land", """{"places": [1, 2], "keptBy": 2}""").andExpect {
             jsonPath("$.overlaps[0].state") { value("answered") }

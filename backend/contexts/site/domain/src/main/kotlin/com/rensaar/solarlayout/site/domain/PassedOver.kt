@@ -5,6 +5,9 @@ enum class MarkOffCause {
     /** A point is not a plot (A27). */
     POINT_NOT_PLOT,
 
+    /** A line with too few corners for an area is not a plot (A166). */
+    TOO_FEW_CORNERS,
+
     /** Joined points make plots only (Q29). */
     JOINED_NOT_OBSTACLE,
 

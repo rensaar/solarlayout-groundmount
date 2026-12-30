@@ -78,9 +78,8 @@ const answersOf = (
 const ask = (
   answers: OverlapAnswers,
   about: Overlap = overlap,
-  others: Overlap[] = [about],
   names = nameOf,
-) => overlapQuestion({ overlap: about, others, answers, nameOf: names });
+) => overlapQuestion({ overlap: about, answers, nameOf: names });
 const idsOf = (choices: readonly { id: string }[] | undefined) =>
   choices?.map((it) => it.id);
 
@@ -126,9 +125,10 @@ describe("the question about 2 plots that overlap", () => {
     );
   });
 
-  it("says that a plot lies inside the other only when that one has all its land", () => {
+  it("says that a plot lies inside the other only when the API says so", () => {
     const swallowed = answer("keep", A, { plots: [plot(A, 9)], gone: [B] });
-    const answers = answersOf([swallowed, keepB, join, noA]);
+    const all = [swallowed, keepB, join, noA];
+    const answers = answersOf(all, { inside: B });
     const inside = fill(words.title.inside, {
       inner: "Plot B",
       outer: "Plot A",
@@ -138,14 +138,8 @@ describe("the question about 2 plots that overlap", () => {
     expect(ask(answers).leaveOut?.link).toBe(
       fill(words.leaveOut.label, { name: "Plot A" }),
     );
-    // The rest of its land is in a third plot.
-    const third: Overlap = {
-      ...overlap,
-      places: [B, 3],
-      state: "answered",
-      keptBy: 3,
-    };
-    expect(ask(answers, overlap, [overlap, third]).title).not.toBe(inside);
+    // It can lose the rest of its land to a third plot, and is not inside this one.
+    expect(ask(answersOf(all)).title).not.toBe(inside);
   });
 
   it("starts at the answer that applies now, which changes nothing", () => {
@@ -163,7 +157,7 @@ describe("the question about 2 plots that overlap", () => {
   it("leaves long names to the choices", () => {
     const long = (place: number) =>
       `Survey No. 214/${place}, upper terrace (revised)`;
-    const question = ask(answersOf([keepA]), overlap, [overlap], long);
+    const question = ask(answersOf([keepA]), overlap, long);
     expect(question.title).toBe(words.title.short);
     expect(question.choices?.[0].label).toContain(long(A));
     expect(question.choices?.[0].action).toBe(words.keep.actionShort);

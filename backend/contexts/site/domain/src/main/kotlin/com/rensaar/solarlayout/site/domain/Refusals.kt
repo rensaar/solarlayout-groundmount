@@ -56,6 +56,9 @@ enum class Refusal {
     /** The import suggests no outline with this number. */
     NO_SUCH_OUTLINE,
 
+    /** A shape lies inside an outline that is accepted with it, so its land would be there twice (A162). */
+    INSIDE_OUTLINE,
+
     /** The import does not suggest this shape as an obstacle (Q82). */
     NO_SUCH_SUGGESTION,
 

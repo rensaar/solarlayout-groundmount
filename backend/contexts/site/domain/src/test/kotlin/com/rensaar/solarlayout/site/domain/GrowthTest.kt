@@ -96,6 +96,19 @@ class GrowthTest {
     }
 
     @Test
+    fun `finding what lies inside the outlines grows with the shapes`() {
+        growthOf { size ->
+            // The parcels of a row touch, so each row is 1 outline. In each parcel lies a yard.
+            val at = List(size) { it % ROW * 80 to it / ROW * FIELD }
+            val parcels = at.map { (east, north) -> rectangle(east, north, 80, 80) }
+            val yards = at.map { (east, north) -> rectangle(east + 9, north + 9, 20, 20) }
+            val draft = Drawn.draft(*(parcels + yards).toTypedArray())
+            draft.suggestedOutlines.map(draft::shapeOf).size shouldBe size / ROW
+            ({ draft.insideOutlines().also { inside -> inside.values.sumOf { it.size } shouldBe 2 * size } })
+        } shouldBeLessThan MOST
+    }
+
+    @Test
     fun `solving where plots overlap grows with their number`() {
         growthOf { size ->
             // Each plot reaches 0.5 m into the next one in its row.

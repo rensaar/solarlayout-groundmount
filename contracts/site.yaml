@@ -950,7 +950,7 @@ paths:
         - site-outlines
       summary: Accept suggested outlines as plots
       description: >-
-        Says which of the suggested outlines are the land. Each of them becomes a plot, with the checks of any shape marked as a plot (Q68). Each other suggested outline is left out, also when it was accepted before, unless it is marked as an obstacle. One whose name stands for an obstacle keeps its mark, or stays without one (A57). A joined outline becomes 1 shape more, after the file's shapes, and the shapes it is joined from stay as uploaded. It replaces the plots made from its parts or inside it (A58). All of this is 1 change to undo. When the project has a site, the plot is matched with its plots like any other shape. The response is the import's new summary. Needs site:manage.
+        Says which of the suggested outlines are the land. Each of them becomes a plot, with the checks of any shape marked as a plot (Q68). Each other suggested outline is left out, also when it was accepted before, unless it is marked as an obstacle. One whose name stands for an obstacle keeps its mark, or stays without one (A57). A joined outline becomes 1 shape more, after the file's shapes, and the shapes it is joined from stay as uploaded. It replaces the plots made from its parts or inside it (A58). Single shapes of the file can be accepted in the same request (A161). All of this is 1 change to undo. When the project has a site, the plot is matched with its plots like any other shape. The response is the import's new summary. Needs site:manage.
       parameters:
         - $ref: "./shared.yaml#/components/parameters/IfMatch"
       requestBody:
@@ -1036,7 +1036,7 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         "422":
           description: >-
-            The request breaks a rule (validation-failed), the import suggests no outline with 1 of the numbers (no-such-outline), an outline can only be left out since its repair was undone (cannot-be-that), or the plots would have more land together than the area limit (too-much-land).
+            The request breaks a rule (validation-failed), the import suggests no outline with 1 of the numbers (no-such-outline), an outline can only be left out since its repair was undone or a shape cannot be a plot (cannot-be-that), a shape lies inside an outline of the same request (inside-outline), or the plots would have more land together than the area limit (too-much-land).
           content:
             application/problem+json:
               schema:
@@ -1109,7 +1109,7 @@ paths:
                 $ref: "./shared.yaml#/components/schemas/Problem"
         "422":
           description: >-
-            The request breaks a rule (validation-failed), or the import suggests no outline with 1 of the numbers (no-such-outline).
+            The request breaks a rule (validation-failed), the import suggests no outline with 1 of the numbers (no-such-outline), or a ticked shape lies inside a ticked outline (inside-outline).
           content:
             application/problem+json:
               schema:
@@ -4516,9 +4516,10 @@ components:
     MarkOffCause:
       type: string
       description: >-
-        Why a shape cannot take a mark. point-not-plot: a point is not a plot. joined-not-obstacle: a shape joined from other shapes makes a plot only. only-left-out: it can only be left out (Q56). not-that-type: it can be an obstacle, but not of the type asked for, such as a point as a road. Only a mark with a type passes shapes over for it.
+        Why a shape cannot take a mark. point-not-plot: a point is not a plot. too-few-corners: a line with fewer than 3 different corners, or with all of them on 1 line, encloses no land, so it is not a plot (A166). joined-not-obstacle: a shape joined from other shapes makes a plot only. only-left-out: it can only be left out (Q56). not-that-type: it can be an obstacle, but not of the type asked for, such as a point as a road. Only a mark with a type passes shapes over for it.
       enum:
         - point-not-plot
+        - too-few-corners
         - joined-not-obstacle
         - only-left-out
         - not-that-type
@@ -4745,6 +4746,14 @@ components:
         accepted:
           type: boolean
           description: Whether its shape is marked as a plot, however that happened.
+        inside:
+          type: array
+          description: The places of the shapes inside it that can be plots of their own, in the file's order, also those it is joined from. Accepted together with 1 of them, it is refused with inside-outline, so a tick on 1 clears the other (A162). Absent when there is none.
+          minItems: 1
+          items:
+            type: integer
+            format: int32
+            minimum: 1
         geometry:
           description: The outline to draw, after the automatic repairs.
           $ref: "#/components/schemas/Geometry"
@@ -4829,20 +4838,28 @@ components:
     AcceptOutlines:
       type: object
       description: >-
-        The suggested outlines that are the land.
+        The land: suggested outlines, and with places also single shapes of the file. Give at least 1 number or place.
       additionalProperties: false
       required:
         - numbers
       properties:
         numbers:
           type: array
-          description: The numbers of all the outlines to have as plots, also those accepted before. Each suggested outline that is not among them is left out, except one whose name stands for an obstacle.
-          minItems: 1
+          description: The numbers of all the outlines to have as plots, also those accepted before. Each suggested outline that is not among them is left out, except one whose name stands for an obstacle. Empty only when at least 1 place is given.
           maxItems: 1000
           items:
             type: integer
             format: int32
             minimum: 1
+        places:
+          type: array
+          description: The places of single shapes to have as plots, also those that are plots already (A161). With it, the numbers and the places together are all of the land, and each other plot is left out. Empty means that no single shape is land. Without it, a plot that no suggested outline replaces stays.
+          maxItems: 100000
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+
     AcceptObstacles:
       type: object
       description: >-
@@ -4953,6 +4970,11 @@ components:
           minItems: 1
           items:
             $ref: "#/components/schemas/Geometry"
+        inside:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The place of the plot that lies inside the other one, which is when it has no land outside it as the file draws both (A164). Absent when neither does.
         cannotKeep:
           type: array
           description: The places of those of the 2 plots that cannot keep the land, because the other one would be cut in 2 (A138).
@@ -5505,6 +5527,9 @@ components:
             maxLength: 1000
         kind:
           $ref: "#/components/schemas/ShapeKind"
+        namedType:
+          description: The obstacle type that its name stands for, by the words that the suggested obstacles go by. It is a hint and not a fact, as a name such as "Plot near the canal" shows (A163). It decides nothing. Absent when the name stands for none, or for a type that this shape cannot be.
+          $ref: "#/components/schemas/ObstacleType"
         mark:
           $ref: "#/components/schemas/Mark"
         origin:
@@ -5561,7 +5586,7 @@ components:
             $ref: "#/components/schemas/Defect"
         marks:
           type: array
-          description: The marks it can take. A point is not a plot, a shape joined from other shapes makes a plot only, and a shape that can only be left out takes left-out alone (Q56). Marking it otherwise is refused with cannot-be-that.
+          description: The marks it can take. A point is not a plot, a line with too few corners for an area is not one either (A166), a shape joined from other shapes makes a plot only, and a shape that can only be left out takes left-out alone (Q56). Marking it otherwise is refused with cannot-be-that.
           items:
             $ref: "#/components/schemas/Mark"
         joinable:
@@ -6170,14 +6195,13 @@ components:
     TickedPlots:
       type: object
       description: >-
-        The plots that the user ticked and has not chosen yet. Give exactly 1 property. Empty means that nothing is ticked.
+        The plots that the user ticked and has not chosen yet. Give 1 property or both, as acceptOutlines takes them. Empty lists mean that nothing is ticked.
       additionalProperties: false
       minProperties: 1
-      maxProperties: 1
       properties:
         numbers:
           type: array
-          description: The numbers of the ticked outlines, as acceptOutlines takes them.
+          description: The numbers of the ticked outlines, of which none is inside another.
           maxItems: 1000
           items:
             type: integer

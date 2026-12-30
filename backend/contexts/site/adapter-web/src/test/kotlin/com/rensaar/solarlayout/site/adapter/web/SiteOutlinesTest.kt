@@ -92,6 +92,37 @@ class SiteOutlinesTest : SiteWebTest() {
     }
 
     @Test
+    fun `an outline and a shape are accepted in 1 change, unless the shape lies inside the outline`() {
+        val import =
+            start(
+                "$HALF_OUTLINES\narea Pond1 75.0002,25.0002 75.0004,25.0002 75.0004,25.0004 75.0002,25.0002\n" +
+                    "area Other 75.02,25 75.024,25 75.024,25.004 75.02,25.004 75.02,25",
+            )
+        read("/v1/site-imports/$import/suggested-outlines").andExpect {
+            // Shape 2 is a line with 2 corners, which cannot be a plot.
+            jsonPath("$.items[0].inside") { value(contains(1, 3)) }
+            jsonPath("$.items[1].inside") { doesNotExist() }
+        }
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[2].namedType") { value("water-body") }
+            jsonPath("$.shapes[3].namedType") { doesNotExist() }
+        }
+
+        val noLand = listOf("""{"numbers": []}""", """{"numbers": [], "places": []}""")
+        for (refused in noLand + """{"numbers": [1], "places": [3]}""") {
+            mvc.post("/v1/site-imports/$import/accept-outlines") { change(refused, 0) }.andExpect {
+                status { isUnprocessableContent() }
+                match(contract.responseMatches())
+            }
+        }
+        review(import, 0, "accept-outlines", """{"numbers": [1], "places": [4]}""")
+
+        read("/v1/site-imports/$import/suggested-outlines").andExpect {
+            jsonPath("$.items[*].accepted") { value(contains(true, true)) }
+        }
+    }
+
+    @Test
     fun `the plot that was chosen by hand is the only one that stays chosen`() {
         val import = start("$SQUARE\narea Other 75.02,25 75.024,25 75.024,25.004 75.02,25.004 75.02,25")
         read("/v1/site-imports/$import/suggestion").andExpect { jsonPath("$.chosen") { value(contains(1, 2)) } }
@@ -141,17 +172,19 @@ class SiteOutlinesTest : SiteWebTest() {
             }
         }
 
-        for (ticked in listOf("""{"numbers": [1]}""", """{"places": [1, 3]}""")) {
+        for (ticked in listOf(
+            """{"numbers": [1]}""",
+            """{"places": [1, 3]}""",
+            """{"numbers": [1], "places": [3]}""",
+        )) {
             tooMuch(ticked).andExpect {
                 jsonPath("$.tooMuchLand.area.value") { value(greaterThan(100_000_000.0)) }
                 jsonPath("$.tooMuchLand.limit.value") { value(100_000_000.0) }
             }
         }
         tooMuch("""{"places": [2, 3]}""").andExpect { jsonPath("$.tooMuchLand") { doesNotExist() } }
-        for (wrong in listOf("{}", """{"numbers": [1], "places": [1]}""")) {
-            mvc.post("/v1/site-imports/$import/check-land") { change(wrong, 0) }.andExpect {
-                status { isUnprocessableContent() }
-            }
+        mvc.post("/v1/site-imports/$import/check-land") { change("{}", 0) }.andExpect {
+            status { isUnprocessableContent() }
         }
         read("/v1/site-imports/$import").andExpect { jsonPath("$.version") { value(0) } }
     }
@@ -229,8 +262,8 @@ class SiteOutlinesTest : SiteWebTest() {
 
         val selection = """{"mapArea": {"west": 74.99, "south": 24.99, "east": 75.02, "north": 25.02}}"""
         review(import, 0, "mark", """{"selection": $selection, "mark": "plot"}""").andExpect {
-            jsonPath("$.passedOver[*].cause") { value(contains("point-not-plot")) }
-            jsonPath("$.passedOver[0].count") { value(1) }
+            jsonPath("$.passedOver[*].cause") { value(contains("point-not-plot", "too-few-corners")) }
+            jsonPath("$.passedOver[*].count") { value(contains(1, 1)) }
         }
 
         // A mark that no selected shape can take says why, and nothing else.

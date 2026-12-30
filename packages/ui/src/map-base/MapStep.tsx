@@ -72,7 +72,7 @@ export function MapStep({
   message: MapStepMessage;
   drawing?: MapDrawing;
   state: Drawing;
-  /** On a narrow map the message for a drawing with the cross is at its foot. */
+  /** On a narrow map the message for a tool that the person works with is at its foot. */
   docked: boolean;
   /** The map has little height, so the message is beside the buttons at its top. */
   beside: boolean;
@@ -87,6 +87,7 @@ export function MapStep({
     return (
       <MapMessage
         {...message}
+        docked={docked}
         beside={beside}
         map={map}
         clearOf={clearOf}

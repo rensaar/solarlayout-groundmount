@@ -5,7 +5,7 @@ import {
   type MapPosition,
   type MapTokens,
 } from "../../map-base";
-import { areaOf, contains } from "../../map-base/geometry";
+import { areaOf, contains, distanceTo } from "../../map-base/geometry";
 import { MARKER_IMAGES } from "./map-icons";
 import { hatchImage, markerImage, tagImage } from "./map-images";
 import { HIT } from "./map-style";
@@ -50,22 +50,23 @@ export function shapesIn(map: MapLibre, box: ScreenBox): string[] {
 }
 
 /**
- * The one shape someone means by pointing at a place: a point before a line, a
- * line before an area, and of areas the smallest, which is the one on top of
- * whatever holds it.
+ * The shapes at a place that someone points at, the one they mean first: a
+ * point before a line, a line before an area, and of areas the smallest, which
+ * is the one on top of whatever holds it. Of 2 points or 2 lines it is the
+ * nearest, as a finger reaches several.
  */
-export function shapeUnder(
+export function shapesUnder(
   map: MapLibre,
   at: { x: number; y: number },
   shapes: ReadonlyMap<string, SiteShape>,
   reach: number,
-): string | undefined {
+): string[] {
   const hits = shapesIn(map, [
     [at.x - reach, at.y - reach],
     [at.x + reach, at.y + reach],
   ]).flatMap((id) => shapes.get(id) ?? []);
   const { lng, lat } = map.unproject([at.x, at.y]);
-  return meant(hits, [lng, lat])?.id;
+  return inOrder(hits, [lng, lat]).map(({ id }) => id);
 }
 
 const RANK = {
@@ -75,18 +76,28 @@ const RANK = {
   Polygon: 2,
 } as const;
 
-export function meant(
+export function inOrder(
   hits: readonly SiteShape[],
   at: MapPosition,
-): SiteShape | undefined {
-  const inside = (s: SiteShape) =>
-    s.geometry.type !== "Polygon" || contains(s.geometry, at);
-  return [...hits].sort(
-    (a, b) =>
-      Number(inside(b)) - Number(inside(a)) ||
-      RANK[a.geometry.type] - RANK[b.geometry.type] ||
-      areaOf(a.geometry) - areaOf(b.geometry),
-  )[0];
+): SiteShape[] {
+  return hits
+    .map((shape) => {
+      const { geometry } = shape;
+      const isArea = geometry.type === "Polygon";
+      return {
+        shape,
+        isBeside: isArea && !contains(geometry, at),
+        rank: RANK[geometry.type],
+        by: isArea ? areaOf(geometry) : distanceTo(geometry, at),
+      };
+    })
+    .sort(
+      (a, b) =>
+        Number(a.isBeside) - Number(b.isBeside) ||
+        a.rank - b.rank ||
+        a.by - b.by,
+    )
+    .map(({ shape }) => shape);
 }
 
 /**

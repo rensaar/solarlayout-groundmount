@@ -85,25 +85,27 @@ const ordered = (points: readonly SiteShape[]): OverlayFeature[] =>
 export interface OverlayOptions {
   shapes: ReadonlyMap<string, SiteShape>;
   selected: readonly SiteShape[];
-  /** The shape reached with the keyboard. */
+  /** The shape that the pointer or the keyboard is on. It has a tag too. */
   named?: SiteShape;
+  /** Points that are chosen, each with its number in this order. */
+  points?: readonly SiteShape[];
   preview?: SiteMapPreview;
   outlines?: readonly SiteMapOutline[];
   buildable?: Buildable;
 }
 
 /**
- * The shape whose name is on a tag, in place of its label. One selected shape
- * has one. Many would hide the map.
+ * The shapes whose names are on tags, in place of their labels: the one that
+ * is pointed at, and one selected shape. Many would hide the map.
  */
 export function taggedOf({
   selected,
   named,
   preview,
-}: Pick<OverlayOptions, "selected" | "named" | "preview">):
-  SiteShape | undefined {
-  const tagged = named ?? (selected.length === 1 ? selected[0] : undefined);
-  return tagged && tagged.id !== preview?.shape ? tagged : undefined;
+}: Pick<OverlayOptions, "selected" | "named" | "preview">): SiteShape[] {
+  const only = selected.length === 1 ? selected : [];
+  const other = named && named.id !== only[0]?.id ? [named] : [];
+  return [...only, ...other].filter((it) => it.id !== preview?.shape);
 }
 
 /** Everything drawn over the site for a moment. */
@@ -111,6 +113,7 @@ export function overlayOf({
   shapes,
   selected,
   named,
+  points = [],
   preview,
   outlines = [],
   buildable,
@@ -162,9 +165,7 @@ export function overlayOf({
     }
   }
 
-  // Points are joined in the file's order, so they show it.
-  if (selected.length > 1 && selected.every((s) => s.geometry.type === "Point"))
-    list.push(...ordered(selected));
+  list.push(...ordered(points));
   // Lines are joined where they meet, so a number on each would say nothing.
   for (const shape of shapes.values())
     if (shape.joinedFrom)
@@ -176,10 +177,10 @@ export function overlayOf({
         ),
       );
 
-  const tagged = taggedOf({ selected, named, preview });
-  if (tagged)
+  for (const tagged of taggedOf({ selected, named, preview }))
     add("tag", point(anchorOf(tagged.geometry)), {
-      text: tagged.label ?? tagged.name,
+      // Without a label on the map, it still has a name.
+      text: tagged.label === "" ? tagged.name : (tagged.label ?? tagged.name),
       below: tagged.use === "obstacle" || tagged.geometry.type !== "Polygon",
     });
   return list;

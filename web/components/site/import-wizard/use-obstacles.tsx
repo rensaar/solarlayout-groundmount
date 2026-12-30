@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button, Field, Icon, Select } from "@rensaar/ui";
 import {
@@ -16,7 +16,9 @@ import {
   type ShapeFacts,
   typesOfAny,
 } from "@solarlayout/ui/site/shape-details";
+import type { ShapeCardAction } from "@solarlayout/ui/site/shape-card";
 import { type ShapeChoosing, ShapeList } from "@solarlayout/ui/site/shape-list";
+import { formatSetback } from "@solarlayout/ui/site/size";
 import { groupsOf as inGroups } from "@solarlayout/ui/site/edit-site";
 import type {
   ObstacleType,
@@ -41,12 +43,13 @@ import {
 import type { SiteChange } from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { nameOf, type Stage, type Wizard, sizeOf } from "./stage";
-import { useSweep } from "./use-boundary";
+import { useMapChoosing } from "./use-map-choosing";
 import { useTicks } from "./use-ticks";
 
 const NONE: readonly string[] = [];
 const words = messages.site;
-const { boundary, obstacles: say, changes, choose } = words.wizard;
+const { card } = words;
+const { boundary, obstacles: say, changes, check, choose } = words.wizard;
 const TYPES = Object.entries(words.shape.type) as [ObstacleType, string][];
 
 /** What a line lacks, by the API's reason to check its voltage. */
@@ -54,13 +57,22 @@ const voltageMissing = (reason: VoltageToCheck | undefined) =>
   reason &&
   (reason === "not-known" ? say.missing["not-known"] : say.missing.voltage);
 
+/** What an obstacle is on the site, with the setback that the API gives it. */
+export const obstacleState = ({ setback }: SiteShape) =>
+  setback
+    ? fill(card.obstacle.setback, { value: formatSetback(setback.distance) })
+    : card.obstacle.marked;
+
 /** The bar's button. */
 const goOn = (onClick: () => void) => ({ label: boundary.next, onClick });
+
+/** All the shapes to mark from, perhaps with 1 of them looked at, or the details of 1 obstacle. */
+export type Shown = "all" | { lookAt: string | undefined } | { id: string };
 
 /** Step 2: what stands on the land. */
 export function useObstacles(w: Wizard): Stage & {
   /** Opens 1 obstacle for the last step, which it goes back to, or the file's shapes to mark more. */
-  show: (what: "all" | { id: string }) => void;
+  show: (what: Shown) => void;
 } {
   const { draft, shapes, facts } = w;
   /** The list of the marked obstacles, or the file's shapes to mark. Until the user picks one, the draft says which. */
@@ -88,7 +100,7 @@ export function useObstacles(w: Wizard): Stage & {
     return fit.size > 0 ? TYPES.filter(([it]) => fit.has(it)) : TYPES;
   }, [selected, w.byId]);
   const type = types.some(([it]) => it === chosenType) ? chosenType : undefined;
-  const sweep = useSweep(w, selected, choice);
+  const choosing = useMapChoosing(w);
   const inFile = useMemo(
     () => shapes.filter((it) => it.use === "obstacle"),
     [shapes],
@@ -120,14 +132,21 @@ export function useObstacles(w: Wizard): Stage & {
     setAsked(false);
     setEditing(id);
   };
-  const show = (what: "all" | { id: string }) => {
+  const toDetails = (id: string): ShapeCardAction => ({
+    label: card.obstacle.details,
+    onClick: () => edit(id),
+  });
+  const show = (what: Shown) => {
     setAsked(what !== "all");
-    setEditing(what === "all" ? undefined : what.id);
-    if (what === "all") setScreen("mark");
+    setEditing(typeof what === "object" && "id" in what ? what.id : undefined);
+    if (what === "all" || "lookAt" in what) setScreen("mark");
+    if (what !== "all" && "lookAt" in what && what.lookAt)
+      w.look.lookOn("mark-obstacles", what.lookAt);
   };
   const toChanges = {
-    label: changes.back,
+    label: w.corrected ? changes.back : check.back,
     onClick: () => {
+      setAsked(false);
       setEditing(undefined);
       setScreen(undefined);
       w.go();
@@ -145,6 +164,47 @@ export function useObstacles(w: Wizard): Stage & {
       () => w.go(),
     );
   };
+
+  // The map draws thousands of shapes again only when what it shows changes.
+  const withoutCleared = useMemo(() => {
+    const gone = new Set(cleared);
+    return w.onMap.map((it): SiteShape =>
+      gone.has(it.id) ? { ...it, use: "unmarked" } : it,
+    );
+  }, [w.onMap, cleared]);
+  const byPlace = useMemo(
+    () => new Map(w.suggestion.obstacles.map((it) => [String(it.place), it])),
+    [w.suggestion],
+  );
+  const asSuggested = useMemo(() => {
+    const out = new Set(refused);
+    return w.onMap.map((it): SiteShape => {
+      const found = byPlace.get(it.id);
+      if (!found) return it;
+      if (out.has(it.id)) return { ...it, use: "unmarked" };
+      return { ...it, use: "obstacle", obstacleType: found.type };
+    });
+  }, [w.onMap, byPlace, refused]);
+  const suggestedById = useMemo(
+    () => new Map(asSuggested.map((it) => [it.id, it])),
+    [asSuggested],
+  );
+  /** What is chosen to mark, drawn as the obstacles that it will be. */
+  const withPicked = useMemo(() => {
+    const picked = new Set(selected);
+    return w.onMap.map((it): SiteShape =>
+      picked.has(it.id) ? { ...it, use: "obstacle", obstacleType: type } : it,
+    );
+  }, [w.onMap, selected, type]);
+  const leaveOut = (it: SiteShape) =>
+    void w.change((version) =>
+      markShapes({
+        ...w.ref,
+        version,
+        selection: { places: [Number(it.id)] },
+        mark: "left-out",
+      }),
+    );
 
   const shape = editing === undefined ? undefined : w.byId.get(editing);
   const isByHand = shape && facts[shape.id]?.removable === true;
@@ -249,7 +309,9 @@ export function useObstacles(w: Wizard): Stage & {
     count > 0 &&
     (screen === "list" || (screen === undefined && isListFirst))
   ) {
-    const gone = new Set(cleared);
+    const looking = w.look.on("obstacle-groups");
+    const clear = (id: string, isOut: boolean) =>
+      setCleared(isOut ? [...cleared, id] : cleared.filter((it) => it !== id));
     const changeOf = new Map(
       w.changes.map((it) => [String(it.place), it.kind]),
     );
@@ -276,6 +338,7 @@ export function useObstacles(w: Wizard): Stage & {
       show,
       screen: "obstacle-groups",
       ticks: clearing.steps,
+      onEscape: looking.id === undefined ? undefined : looking.close,
       focus,
       primary: goOn(() => {
         if (cleared.length === 0) return next();
@@ -307,7 +370,27 @@ export function useObstacles(w: Wizard): Stage & {
           })}
           cleared={cleared}
           onClearedChange={setCleared}
-          onOpen={edit}
+          lookedAtId={looking.id}
+          onLook={looking.show}
+          card={looking.card({
+            find: (id) => w.byId.get(id),
+            facts,
+            is: (it) => {
+              if (it.use !== "obstacle") return { state: usedAs(it) };
+              // One that was added by hand is removed in its row.
+              if (facts[it.id]?.removable)
+                return { state: obstacleState(it), link: toDetails(it.id) };
+              const isOut = cleared.includes(it.id);
+              return {
+                state: isOut ? card.obstacle.gone : obstacleState(it),
+                action: {
+                  label: isOut ? card.obstacle.back : card.obstacle.out,
+                  onClick: () => void clear(it.id, !isOut),
+                },
+                link: isOut ? undefined : toDetails(it.id),
+              };
+            },
+          })}
           onMore={() => {
             if (cleared.length === 0) return show("all");
             markMoreAfter(leaveOutCleared);
@@ -315,28 +398,13 @@ export function useObstacles(w: Wizard): Stage & {
           pending={w.pending}
         />
       ),
-      map: {
-        shapes: w.onMap.map((it) =>
-          gone.has(it.id) ? { ...it, use: "unmarked" } : it,
-        ),
-        onSelectedIdsChange: ([id]) => {
-          if (id && w.byId.get(id)?.use === "obstacle") edit(id);
-        },
-      },
+      map: { shapes: withoutCleared, ...looking.map },
     };
   }
 
   if (waiting && screen === undefined) {
     const out = new Set(refused);
-    const byPlace = new Map(
-      w.suggestion.obstacles.map((it) => [String(it.place), it]),
-    );
-    const asSuggested = (it: SiteShape): SiteShape => {
-      const found = byPlace.get(it.id);
-      if (!found) return it;
-      if (out.has(it.id)) return { ...it, use: "unmarked" };
-      return { ...it, use: "obstacle", obstacleType: found.type };
-    };
+    const looking = w.look.on("suggested-obstacles");
     const suggested = [...byPlace].flatMap(([id, it]) => {
       const shape = w.byId.get(id);
       return shape ? [{ ...shape, obstacleType: it.type }] : [];
@@ -358,6 +426,7 @@ export function useObstacles(w: Wizard): Stage & {
       show,
       screen: "suggested-obstacles",
       ticks: refusing.steps,
+      onEscape: looking.id === undefined ? undefined : looking.close,
       focus,
       primary: goOn(() => accept(() => w.go())),
       panel: (
@@ -373,28 +442,39 @@ export function useObstacles(w: Wizard): Stage & {
           leftOut={count === 0 ? leftOut : undefined}
           cleared={refused}
           onClearedChange={setRefused}
+          lookedAtId={looking.id}
+          onLook={looking.show}
+          card={looking.card({
+            find: (id) => suggestedById.get(id),
+            facts,
+            is: (it) => {
+              if (!byPlace.has(it.id))
+                return {
+                  state: it.use === "obstacle" ? obstacleState(it) : usedAs(it),
+                };
+              const isOut = out.has(it.id);
+              return {
+                state: isOut ? card.obstacle.gone : card.obstacle.chosen,
+                action: {
+                  label: isOut ? card.obstacle.back : card.obstacle.out,
+                  onClick: () =>
+                    void setRefused(
+                      isOut
+                        ? refused.filter((id) => id !== it.id)
+                        : [...refused, it.id],
+                    ),
+                },
+              };
+            },
+          })}
           onMore={() => markMoreAfter(accept)}
           onBack={count > 0 ? () => setKept(false) : undefined}
           pending={w.pending}
         />
       ),
       map: {
-        shapes: w.onMap.map(asSuggested),
-        toggles: true,
-        onSelectedIdsChange: ([id]) => {
-          if (id === undefined || !byPlace.has(id)) return;
-          const goesOut = !out.has(id);
-          const step = setRefused(
-            goesOut ? [...refused, id] : refused.filter((it) => it !== id),
-          );
-          if (step)
-            w.say(
-              fill(goesOut ? say.suggested.cleared : say.suggested.ticked, {
-                name: nameOf(w.byId.get(id), id),
-              }),
-              step,
-            );
-        },
+        shapes: asSuggested,
+        ...looking.map,
       },
     };
   }
@@ -424,7 +504,7 @@ export function useObstacles(w: Wizard): Stage & {
   };
   /** The way on is in the bar. Here is what is done with what is selected, and the way back to a list. */
   const primary =
-    selected.length === 0 && w.corrected
+    selected.length === 0 && (w.corrected || isAsked)
       ? toChanges
       : selected.length === 0 && waiting
         ? toSuggestions
@@ -447,7 +527,7 @@ export function useObstacles(w: Wizard): Stage & {
                         selected,
                         shapes,
                         draft.version,
-                        sweep.swept(),
+                        choosing.swept(),
                       ),
                       mark: "obstacle",
                       type,
@@ -459,13 +539,18 @@ export function useObstacles(w: Wizard): Stage & {
                 );
               },
             };
+  const looking = w.look.on("mark-obstacles");
   return {
     show,
     screen: "mark-obstacles",
     ticks: marking.steps,
+    onEscape: looking.id === undefined ? undefined : looking.close,
+    closeUp: looking.isChoosing,
     focus,
     primary:
-      selected.length > 0 || waiting || w.corrected ? undefined : goOn(next),
+      selected.length > 0 || waiting || w.corrected || isAsked
+        ? undefined
+        : goOn(next),
     panel: (
       <MarkObstacles
         shapes={shapes}
@@ -484,11 +569,42 @@ export function useObstacles(w: Wizard): Stage & {
                 ? words.shape.use[use]
                 : undefined,
           missing,
-          onOpen: (it) =>
-            it.use === "obstacle" ? () => edit(it.id) : undefined,
         }}
+        lookedAtId={looking.id}
+        onLook={looking.show}
+        card={looking.card({
+          find: (id) => w.byId.get(id),
+          facts,
+          is: (it) => {
+            if (it.use === "plot") return { state: usedAs(it) };
+            if (it.use === "obstacle")
+              return {
+                state: obstacleState(it),
+                action: facts[it.id]?.removable
+                  ? undefined
+                  : {
+                      label: card.obstacle.out,
+                      onClick: () => leaveOut(it),
+                    },
+                link: toDetails(it.id),
+              };
+            const isTicked = selected.includes(it.id);
+            return {
+              state: isTicked ? card.obstacle.picked : card.obstacle.unused,
+              action: {
+                label: isTicked ? card.takeOut : card.obstacle.take,
+                onClick: () =>
+                  void choice(
+                    isTicked
+                      ? selected.filter((id) => id !== it.id)
+                      : [...selected, it.id],
+                  ),
+              },
+            };
+          },
+        })}
         link={
-          w.corrected
+          w.corrected || isAsked
             ? selected.length > 0
               ? toChanges
               : undefined
@@ -506,14 +622,23 @@ export function useObstacles(w: Wizard): Stage & {
       />
     ),
     map: {
-      selectedIds: selected,
-      onSelectedIdsChange: choice,
-      onSweep: sweep.sweep,
-      tools: true,
-      toggles: true,
+      shapes: withPicked,
+      ...looking.map,
+      ...choosing.onMap({
+        look: looking,
+        find: (id) => w.byId.get(id),
+        ticked: selected,
+        ticks: marking.steps,
+        canTick: isFree,
+        onTicked: choice,
+      }),
     },
   };
 }
+
+/** What a shape that is no obstacle is on the site. */
+const usedAs = ({ use }: SiteShape) =>
+  use === "plot" ? card.obstacle.plot : card.obstacle.unused;
 
 /** The obstacles that the names in the file suggest, all selected. */
 function SuggestedObstacles(
@@ -540,6 +665,8 @@ function MarkObstacles({
   type,
   onType,
   choosing,
+  lookedAtId,
+  onLook,
   ...panel
 }: {
   shapes: readonly SiteShape[];
@@ -551,6 +678,9 @@ function MarkObstacles({
   type: ObstacleType | undefined;
   onType: (type: ObstacleType) => void;
   choosing: ShapeChoosing;
+  lookedAtId: string | undefined;
+  onLook: (id: string) => void;
+  card: ReactNode;
 } & Pick<StepPanelProps, "link" | "primary" | "pending">) {
   const phone = useWizardSize() === "phone";
   return (
@@ -565,6 +695,8 @@ function MarkObstacles({
           shapes={shapes}
           selectedIds={selected}
           onSelectedIdsChange={onSelected}
+          lookedAtId={lookedAtId}
+          onLook={onLook}
           {...choosing}
           summary={heading}
         />

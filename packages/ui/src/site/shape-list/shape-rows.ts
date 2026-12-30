@@ -5,6 +5,8 @@ import type { SiteShape } from "../site-map";
 interface Folder {
   key: string;
   name: string;
+  /** Made of the shapes in the file, such as an outline joined from lines. Only the top has them. */
+  made?: readonly SiteShape[];
   folders: Map<string, Folder>;
   shapes: SiteShape[];
 }
@@ -45,9 +47,21 @@ export const foldersOf = (shape: SiteShape): string[] =>
 
 const urgent = (shape: SiteShape) => statusesOf(shape).includes("defect");
 
-/** The file's own folders, each before its shapes, and the shapes to deal with first. */
-export function treeOf(shapes: readonly SiteShape[]): Folder {
-  const top: Folder = { key: "", name: "", folders: new Map(), shapes: [] };
+/**
+ * The file's own folders, each before its shapes, and the shapes to deal with
+ * first. Those that are [made] of others are in no folder, and before them all.
+ */
+export function treeOf(
+  shapes: readonly SiteShape[],
+  made: readonly SiteShape[] = [],
+): Folder {
+  const top: Folder = {
+    key: "",
+    name: "",
+    made,
+    folders: new Map(),
+    shapes: [],
+  };
   for (const shape of shapes) {
     let at = top;
     const path = shape.folder ?? [];
@@ -81,9 +95,25 @@ export function rowsOf(
     parent: string | undefined,
     shown: boolean,
   ): string[] => {
-    const of = folder.folders.size + folder.shapes.length;
+    const made = folder.made ?? [];
+    const of = made.length + folder.folders.size + folder.shapes.length;
     const ids: string[] = [];
     let position = 0;
+    const add = (shape: SiteShape) => {
+      position += 1;
+      ids.push(shape.id);
+      if (shown)
+        rows.push({
+          kind: "shape",
+          key: shape.id,
+          shape,
+          depth,
+          parent,
+          position,
+          of,
+        });
+    };
+    made.forEach(add);
     for (const inside of folder.folders.values()) {
       const open = isOpen(inside.key);
       const row: FolderRow = {
@@ -103,20 +133,7 @@ export function rowsOf(
     }
     const first = folder.shapes.filter(urgent);
     const rest = folder.shapes.filter((shape) => !urgent(shape));
-    for (const shape of [...first, ...rest]) {
-      position += 1;
-      ids.push(shape.id);
-      if (shown)
-        rows.push({
-          kind: "shape",
-          key: shape.id,
-          shape,
-          depth,
-          parent,
-          position,
-          of,
-        });
-    }
+    [...first, ...rest].forEach(add);
     return ids;
   };
   visit(top, 0, undefined, true);

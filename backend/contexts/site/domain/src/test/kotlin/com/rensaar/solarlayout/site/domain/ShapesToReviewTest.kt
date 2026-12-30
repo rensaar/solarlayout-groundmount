@@ -8,6 +8,7 @@ import com.rensaar.solarlayout.site.domain.Drawn.point
 import com.rensaar.solarlayout.site.domain.Drawn.rectangle
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 /** The shapes of the file that nobody has marked, and those that a mark passes over. */
@@ -39,6 +40,33 @@ class ShapesToReviewTest {
         draft.toReview().shouldBeEmpty()
         draft.mark(5, Mark.PLOT).toReview().shouldBeEmpty()
         draft.mark(5, Mark.LEFT_OUT).toReview().shouldBeEmpty()
+    }
+
+    @Test
+    fun `a line with too few corners for an area is no plot, and can still be an obstacle (A166)`() {
+        val fence = line(0 to 0, 100 to 0)
+        val straight = line(0 to 10, 50 to 10, 100 to 10)
+        val thereAndBack = line(0 to 20, 100 to 20, 0 to 20)
+        val open = line(0 to 30, 100 to 30, 100 to 60)
+        val draft = draft(fence, straight, thereAndBack, open)
+
+        draft.shapes.map { Mark.PLOT in it.marks } shouldContainExactly listOf(false, false, false, true)
+        draft.shapes.all { Mark.OBSTACLE in it.marks } shouldBe true
+        draft.passedOver(Selection.Places(1, 2, 3, 4), Mark.PLOT) shouldContainExactly
+            listOf(PassedOver(MarkOffCause.TOO_FEW_CORNERS, 3))
+    }
+
+    @Test
+    fun `such a line that was marked as a plot before stops saving until it is left out (A166)`() {
+        val draft = draft(rectangle(0, 0, 100, 100), line(200 to 0, 300 to 0)).mark(1, Mark.PLOT)
+        val older = draft.copy(shapes = draft.shapes.map { if (it.place == 2) it.markedAs(Mark.PLOT) else it })
+
+        fun blockersOf(import: SiteImport) = import.readiness(null, null, SetbackRules(Setbacks.table)).blockers
+
+        blockersOf(older).map { it.place } shouldContainExactly listOf(2)
+        val leftOut = older.mark(2, Mark.LEFT_OUT)
+        blockersOf(leftOut).shouldBeEmpty()
+        leftOut[2].marks shouldContainExactly listOf(Mark.OBSTACLE, Mark.LEFT_OUT)
     }
 
     @Test

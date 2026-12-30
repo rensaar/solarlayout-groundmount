@@ -69,8 +69,14 @@ export type BlockerKind =
   | "out-of-date"
   | "too-much-land";
 
-/** The plots that are ticked and not chosen yet: suggested outlines by number, or shapes by place. */
-export type TickedPlots = { numbers: number[] } | { places: number[] };
+/**
+ * The land that is ticked and not chosen yet: suggested outlines by number,
+ * and shapes by place. The 2 together are all of the land.
+ */
+export interface TickedPlots {
+  numbers: number[];
+  places: number[];
+}
 
 /** Plots with more land together than the area limit, a setting of the platform. */
 export interface TooMuchLand {
@@ -294,6 +300,8 @@ export interface OverlapAnswers {
   /** All the land that an answer is about. */
   area: Area;
   land: Geometry[];
+  /** The plot that lies inside the other one, when 1 does. */
+  inside?: number;
   /** Those that cannot keep it, because the other one would be cut in 2. */
   cannotKeep: number[];
   /** In the order to offer them. */
@@ -319,6 +327,8 @@ export interface DraftShape {
   nameInFile?: string;
   folder: string[];
   kind: ShapeKind;
+  /** The obstacle type that its name stands for. It is a hint, and may be wrong. */
+  namedType?: ObstacleType;
   mark?: Mark;
   /** For an obstacle: where it came from. */
   origin?: "file" | "by-hand";
@@ -411,6 +421,7 @@ export type Selection =
 export interface PassedOver {
   cause:
     | "point-not-plot"
+    | "too-few-corners"
     | "joined-not-obstacle"
     | "only-left-out"
     | "not-that-type";
@@ -430,6 +441,8 @@ export interface SuggestedOutline {
   area: Area;
   /** Whether its shape is marked as a plot. */
   accepted: boolean;
+  /** The places of the shapes inside it that can be plots. None of them can be one together with it. */
+  inside?: number[];
   /** The plot of the current revision that it is, or is a piece of. */
   match?: { id: string; name: string; piece: boolean; shapeChanged: boolean };
   geometry: Geometry;
