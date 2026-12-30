@@ -69,6 +69,21 @@ export const Question = meta.story({
   },
 });
 
+/** An answer that was given already is selected, wherever it stands. */
+export const AnsweredBefore = meta.story({
+  args: { start: "b" },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(c.getByRole("radio", { name: /Keep part B/ })).toBeChecked();
+  },
+});
+
+/** The answers are still read, which takes longer than a moment. */
+export const Reading = meta.story({
+  tags: ["!test"],
+  args: { choices: undefined },
+});
+
 /** With 1 answer there is nothing to choose. */
 export const OnlyLeaveOut = meta.story({
   tags: ["!test"],

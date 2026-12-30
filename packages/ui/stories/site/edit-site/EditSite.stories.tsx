@@ -9,8 +9,9 @@ import {
   within,
 } from "storybook/test";
 import preview from "../../../.storybook/preview";
-import { fill } from "../../../src/lib/words";
+import { fill, plural } from "../../../src/lib/words";
 import { EditSite } from "../../../src/site/edit-site";
+import { ChoiceStep } from "../../../src/site/import-wizard";
 import { SiteMap, type SiteShape } from "../../../src/site/site-map";
 import { atMobile, atSidewaysPhone } from "../../viewports";
 import { words } from "../../words";
@@ -226,6 +227,125 @@ export const PlotWithItsOwnSetback = meta.story({
 export const Removed = meta.story({
   tags: ["!test"],
   args: { shapes: without(ON_SITE, PUMP_HOUSE.id) },
+});
+
+const { overlap } = words.wizard;
+const { change, changeOne, solved } = overlap;
+const PAIR = { one: "Plot 1", other: "Plot 2" };
+
+/** Plots of a site from before overlap. The question about them has the list's place, and the focus goes there and back. */
+export const PlotsOverlap = meta.story({
+  args: {
+    shapes: ON_SITE.map((shape) =>
+      shape.id === PLOT_2.id
+        ? { ...shape, overlaps: [{ id: "plot-1", name: "Plot 1", area: 240 }] }
+        : shape,
+    ),
+    reason: plural(1, words.wizard.changes.reason["plots-overlap"]),
+    changed: true,
+  },
+  render: function PlotsOverlap(args) {
+    const [asked, setAsked] = useState(false);
+    return (
+      <EditSite
+        {...args}
+        overlap={{
+          text: fill(overlap.beforeSave.only, PAIR),
+          onSolve: () => {
+            setAsked(true);
+          },
+        }}
+        question={
+          asked
+            ? {
+                id: "a-b",
+                panel: (
+                  <ChoiceStep
+                    title={fill(overlap.title.overlap, PAIR)}
+                    body={overlap.body.need}
+                    label={words.wizard.question.options}
+                    choices={[
+                      {
+                        id: "join",
+                        label: overlap.join.label,
+                        action: overlap.join.action,
+                      },
+                    ]}
+                    onAnswer={fn()}
+                    back={{
+                      label: words.wizard.back,
+                      onClick: () => {
+                        setAsked(false);
+                      },
+                    }}
+                  />
+                ),
+              }
+            : undefined
+        }
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(c.getByRole("button", { name: edit.save })).toBeDisabled();
+    await userEvent.click(c.getByRole("button", { name: overlap.solve }));
+    await expect(
+      c.getByRole("heading", { name: fill(overlap.title.overlap, PAIR) }),
+    ).toHaveFocus();
+    await userEvent.click(c.getByRole("button", { name: words.wizard.back }));
+    await expect(c.getByRole("button", { name: overlap.solve })).toHaveFocus();
+  },
+});
+
+/** What happened to land that 2 plots shared, 1 line for each kind. Several of a kind open from their number. */
+export const OverlapsSolved = meta.story({
+  args: {
+    solved: [
+      {
+        kind: "strip",
+        summary: plural(2, solved.several.strip),
+        lines: ["Plot 2", "Plot 3"].map((other) => ({
+          id: other,
+          pair: `Plot 1-${other}`,
+          text: fill(solved.strip, { area: "210 m²", keeper: "Plot 1", other }),
+        })),
+      },
+      {
+        kind: "joined",
+        summary: plural(1, solved.several.joined),
+        lines: [
+          {
+            id: "j",
+            text: fill(solved.joined, { names: "Plot 4 and Plot 5" }),
+          },
+        ],
+      },
+    ],
+    onSolvedChange: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    const c = within(canvasElement);
+    // The strips are behind their number, and a joined plot is not asked again.
+    await expect(
+      c.queryByRole("button", { name: new RegExp(`^${change}:`) }),
+    ).toBe(null);
+    await userEvent.click(
+      c.getByRole("button", { name: words.wizard.check.repairs.see }),
+    );
+    await userEvent.click(
+      c.getByRole("button", {
+        name: fill(changeOne, {
+          text: fill(solved.strip, {
+            area: "210 m²",
+            keeper: "Plot 1",
+            other: "Plot 3",
+          }),
+        }),
+      }),
+    );
+    await expect(args.onSolvedChange).toHaveBeenLastCalledWith("Plot 1-Plot 3");
+  },
 });
 
 /** A phone keeps the map in view above the list. */
