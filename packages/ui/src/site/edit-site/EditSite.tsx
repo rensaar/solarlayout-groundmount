@@ -544,7 +544,7 @@ export function EditSite({
                               <SiteItem
                                 key={shape.id}
                                 shape={shape}
-                                missing={overlapping(shape, words)}
+                                missing={toDoOn(shape, words)}
                                 size={
                                   // The other groups are of 1 type.
                                   group === "water"
@@ -589,6 +589,11 @@ const overlapping = (
     : others.length === 0
       ? fill(overlap.with, { name: only.name })
       : plural(others.length + 1, overlap.withMany);
+
+/** What the list says of a plot or an obstacle to look at. An overlap comes first, as it stops the save. */
+const toDoOn = (shape: SiteShape, words: EditSiteWords) =>
+  overlapping(shape, words) ??
+  (shape.setback?.toCheck ? words.wizard.obstacles.missing.setback : undefined);
 
 type Next =
   | { id: string; part: "back" }

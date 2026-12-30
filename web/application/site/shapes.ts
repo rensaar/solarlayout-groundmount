@@ -69,7 +69,8 @@ export function draftShapes(
       heightGiven: shape.heightGiven,
       voltageToCheck: shape.voltageToCheck,
       assumedVoltage: shape.assumedVoltage && kilovolts(shape.assumedVoltage),
-      setback: shape.setback && setbackShown(shape.setback),
+      setback:
+        shape.setback && setbackShown(shape.setback, hasSetbackToCheck(shape)),
       factsTaken: shape.factsTaken,
       redrawable: shape.redrawable,
       joinable: shape.joinable,
@@ -104,10 +105,11 @@ function changeOf({ match, origin }: DraftShape) {
   return !match && origin === "by-hand" ? "added" : undefined;
 }
 
-function statusesOf(
-  { defects, voltageToCheck, blockers }: DraftShape,
-  hasLandToSolve: boolean,
-) {
+const hasSetbackToCheck = ({ notices }: DraftShape) =>
+  notices.includes("setback-to-check");
+
+function statusesOf(shape: DraftShape, hasLandToSolve: boolean) {
+  const { defects, voltageToCheck, blockers } = shape;
   const statuses: ShapeStatus[] = [];
   if (
     hasLandToSolve ||
@@ -115,7 +117,12 @@ function statusesOf(
   )
     statuses.push("defect");
   if (defects.some((it) => it.state === "repaired")) statuses.push("repair");
-  if (voltageToCheck || blockers.includes("no-type")) statuses.push("to-check");
+  if (
+    voltageToCheck ||
+    blockers.includes("no-type") ||
+    hasSetbackToCheck(shape)
+  )
+    statuses.push("to-check");
   return statuses.length > 0 ? statuses : undefined;
 }
 

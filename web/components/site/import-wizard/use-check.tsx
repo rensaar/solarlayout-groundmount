@@ -142,11 +142,17 @@ export function useCheck(
     revision: w.from?.number,
     nameOf: nameAt,
   });
+  // A mistake in one takes land away without a word, so it is not to be missed.
+  const hasSetbackToCheck = draft.readiness.notices.some(
+    (it) => it.kind === "setback-to-check",
+  );
   const open = opened ?? [
     "fix",
     ...(needsType ? (["added"] as const) : []),
     // What was done for the user is there to read before Save.
-    ...(solved.length + repairs.length > 0 ? (["information"] as const) : []),
+    ...(solved.length + repairs.length > 0 || hasSetbackToCheck
+      ? (["information"] as const)
+      : []),
   ];
   const toSolve = toSolveOf(draft.overlaps);
   const asked = isShown ? askedOf(draft.overlaps, asking) : undefined;
@@ -414,7 +420,7 @@ export function useCheck(
         area={draft.areaOfPlots && formatArea(draft.areaOfPlots)}
         areaBefore={w.from && formatArea(w.from.area)}
         plotSetback={{
-          setback: setbackShown(draft.plotSetback),
+          setback: setbackShown(draft.plotSetback, draft.plotSetbackToCheck),
           limit: w.limits.setback,
           onChange: (distance) =>
             w.change((version) =>
@@ -596,6 +602,26 @@ function noticesOf(
         onClick: () => onObstacles({ id }),
       };
     }),
+    ...(draft.plotSetbackToCheck
+      ? [
+          {
+            id: "plot-setback",
+            kind: "setback-to-check" as const,
+            text: notice.plotSetback,
+            isPlotSetback: true,
+          },
+        ]
+      : []),
+    ...placesWith("setback-to-check").map((id) => ({
+      id: `setback-${id}`,
+      kind: "setback-to-check" as const,
+      text: [nameOf(w.byId.get(id), id), obstacles.missing.setback].join(
+        words.details.head.separator,
+      ),
+      onClick: () =>
+        // The import has no field for the setback of 1 plot.
+        facts[id]?.mark === "plot" ? show([id]) : onObstacles({ id }),
+    })),
     ...(draft.notShown.length > 0
       ? [
           {

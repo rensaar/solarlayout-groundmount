@@ -625,7 +625,7 @@ export function SiteEdit({
         onDiscard={() => setDiscarding(true)}
         shapes={shapes}
         area={draft.areaOfPlots?.value}
-        plotSetback={setbackShown(draft.plotSetback)}
+        plotSetback={setbackShown(draft.plotSetback, draft.plotSetbackToCheck)}
         onPlotSetback={(distance) => {
           clearSaid();
           return change((version) =>

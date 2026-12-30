@@ -57,6 +57,8 @@ export interface EditSiteWords extends SolvedOverlapWords {
     undo: string;
     redo: string;
     working: string;
+    /** What the list says of a setback that the API asks to check. */
+    obstacles: { missing: { setback: string } };
     overlap: { solve: string; with: string; withMany: Plural };
   };
   details: ShapeDetailsWords["details"] &

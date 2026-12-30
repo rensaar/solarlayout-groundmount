@@ -200,6 +200,34 @@ export const NoType = meta.story({
   },
 });
 
+/** A setback larger than any default has a line, which leads to its field. That of all plots is on this screen. */
+export const SetbackToCheck = meta.story({
+  args: {
+    open: ["information"],
+    plotSetback: {
+      setback: { distance: 68, from: "site", withoutOwn: 6, toCheck: true },
+      limit: LIMITS.setback,
+      onChange: fn(),
+    },
+    notices: [
+      {
+        id: "plot-setback",
+        kind: "setback-to-check",
+        text: check.notice.plotSetback,
+        isPlotSetback: true,
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const { of } = words.details.setback;
+    await userEvent.click(
+      await c.findByRole("button", { name: check.notice.plotSetback }),
+    );
+    await expect(c.getByRole("textbox", { name: of.site.label })).toHaveFocus();
+  },
+});
+
 /** What only the person can put right stands first. */
 export const ToFix = meta.story({
   tags: ["!test"],

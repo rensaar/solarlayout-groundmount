@@ -436,6 +436,24 @@ class SiteControllersTest : SiteWebTest() {
         }
     }
 
+    @Test
+    fun `a setback larger than any default is to check, for the site and for a shape`() {
+        val import = start("$SQUARE\n$LINE")
+        val large = """{"distance": {"value": 1020, "unit": "m"}}"""
+
+        review(import, 0, "mark", """{"selection": {"places": [2]}, "mark": "obstacle"}""")
+        review(import, 1, "shapes/2/describe", describedWith(large)).andExpect {
+            jsonPath("$.plotSetbackToCheck") { value(false) }
+        }
+        review(import, 2, "plot-setback", large).andExpect {
+            jsonPath("$.plotSetbackToCheck") { value(true) }
+            jsonPath("$.readiness.notices[?(@.kind == 'setback-to-check')].count") { value(contains(2)) }
+        }
+        read("/v1/site-imports/$import/facts").andExpect {
+            jsonPath("$.shapes[1].notices") { value(contains("setback-to-check")) }
+        }
+    }
+
     private fun describedWith(setback: String) =
         """{"name": "Road", "obstacle": {"type": "road"}, "setback": $setback}"""
 

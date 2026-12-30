@@ -104,6 +104,7 @@ internal fun ImportReview.toResponse() =
         changes = changes?.counts(changedPlotSetback),
         areaOfPlots = areaOfPlots?.let { SiteImportAreaOfPlots(it.squareMetres, SiteImportAreaOfPlots.Unit.M2) },
         plotSetback = plotSetback.toResponse(),
+        plotSetbackToCheck = plotSetbackToCheck,
         progress = progress?.toResponse(),
         changed = changedFacts?.toResponse(),
     )

@@ -126,7 +126,10 @@ export function useObstacles(w: Wizard): Stage & {
   const missing = (shape: SiteShape) => {
     const { blockers = [], voltageToCheck } = facts[shape.id] ?? {};
     if (blockers.includes("no-type")) return say.missing["no-type"];
-    return voltageMissing(voltageToCheck);
+    return (
+      voltageMissing(voltageToCheck) ??
+      (shape.setback?.toCheck ? say.missing.setback : undefined)
+    );
   };
   const edit = (id: string) => {
     setAsked(false);

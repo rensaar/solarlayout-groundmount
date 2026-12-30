@@ -40,6 +40,8 @@ export interface SetbackWords extends FactFieldWords {
       >;
       /** The way back to it: "Use 6 m". */
       use: string;
+      /** It is larger than any default, so the number may be a mistake. */
+      toCheck: string;
       /** That it is on both sides of an obstacle drawn as a line: of the line, or of its width. */
       eachSide: Record<"line" | "width", string>;
     };

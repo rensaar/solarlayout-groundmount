@@ -31,6 +31,8 @@ export interface SiteSetback {
   from: "own" | "site" | "default";
   /** What applies when the one that a person gave is taken away. */
   withoutOwn: number;
+  /** The API asks to check it, because it is larger than any default. It counts all the same. */
+  toCheck?: boolean;
 }
 
 /** A fact that only some obstacle types take, in some forms. */

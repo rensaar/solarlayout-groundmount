@@ -118,11 +118,12 @@ export function limitsOf({
   };
 }
 
-/** A setback as the panels show it, in metres. */
-export const setbackShown = (setback: SiteSetback) => ({
+/** A setback as the panels show it, in metres. In a draft the API may ask [toCheck] it. */
+export const setbackShown = (setback: SiteSetback, toCheck = false) => ({
   distance: setback.distance.value,
   from: setback.from,
   withoutOwn: setback.withoutOwn.value,
+  toCheck,
 });
 
 /** A setback as the API takes it: without a distance, the one that was given is taken away. */
