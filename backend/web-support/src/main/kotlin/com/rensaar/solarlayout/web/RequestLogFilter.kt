@@ -40,11 +40,8 @@ class RequestLogFilter : OncePerRequestFilter() {
             chain.doFilter(request, response)
             status = response.status
         } finally {
-            (
-                request.getAttribute(
-                    HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE,
-                ) as? Map<*, *>
-            )?.let(LogContext::setIds)
+            val variables = request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE)
+            if (variables is Map<*, *>) LogContext.setIds(variables)
             write(request, status, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start))
             MDC.setContextMap(before)
         }
