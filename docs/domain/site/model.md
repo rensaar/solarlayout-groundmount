@@ -167,7 +167,7 @@ classDiagram
       contents not shown
       changesAgainst(revision)
       suggestedOutlines()
-      acceptOutlines(outlines)
+      acceptOutlines(outlines, single shapes)
       acceptObstacles(suggested obstacles)
       mark(shapes, mark, obstacle type [0..1])
       describe(shape, name, facts and setback)
@@ -227,6 +227,7 @@ classDiagram
         shared land and its area in m²
         plot that keeps it [0..1]
         plots that can keep it [0..2]
+      plot that lies inside the other [0..1]
     }
     class OverlapAnswer {
         <<value object>>
@@ -274,10 +275,12 @@ classDiagram
       area in m²
       1 area, or the lines, areas or points it is joined from, by place [1..*]
       the named obstacles inside it, by place [0..*]
+      shapes inside it that can be a plot, by place [0..*]
     }
     class SiteSuggestions {
       <<domain service>>
       suggestFor(import)
+      namedType(shape)
     }
     class ObstacleWords {
       <<value object>>
@@ -404,6 +407,9 @@ classDiagram
 | An area with an open defect may be a boundary while it has no mark and does not lie inside a suggested outline. The import lists these areas, largest first, so that the user fixes them before accepting.                                                                                                                                                                                                                         | DDD review; Assumption (A54, A56)                                                    |
 | Suggested outlines never share more land than an error of drawing, so their areas add up. Only an area whose name stands for an obstacle may share land with another one.                                                                                                                                                                                                                                                          | Follows from Q72 and A43; Assumption (A30); Assumption (A158)                        |
 | Accepting says which suggested outlines are the land. The chosen ones become plots. Each other suggested outline is left out, except one whose name stands for an obstacle: it keeps its mark, or stays without one. It is 1 change.                                                                                                                                                                                               | Assumption (A57); DDD review                                                         |
+| Accepting can also take single shapes of the file, in the same change. Then the outlines and the shapes together are all of the land, and each other plot is left out. The area limit counts both.                                                                                                                                                                                                                                 | Assumption (A161)                                                                    |
+| An outline and a shape inside it are never accepted together: the change is refused. While the user ticks, the last tick wins, and clears the ticks that it cannot go with.                                                                                                                                                                                                                                                        | Assumption (A162)                                                                    |
+| Looking at a shape changes nothing. Only a tick or a named button chooses.                                                                                                                                                                                                                                                                                                                                                         | Domain expert (Q126)                                                                 |
 | A joined outline takes the place of the plots that were accepted from its parts, so no land is in 2 plots because of the suggestions.                                                                                                                                                                                                                                                                                              | Assumption (A58)                                                                     |
 | An accepted outline is marked as a plot, with the same checks. It is matched with the current revision like any other shape. The lines or areas it was joined from are parts of it, so they are not left out.                                                                                                                                                                                                                      | Domain expert (Q68, Q24, Q40); Assumption (A44)                                      |
 | The import also suggests a site in auto mode: the outlines as plots, then obstacles with their types. In a first import, and for different land, the user accepts each in 1 change, with the rows left ticked, or chooses by hand.                                                                                                                                                                                                 | Domain expert (Q82)                                                                  |
@@ -415,6 +421,7 @@ classDiagram
 | What the import takes when the draft starts is not a change of the user's, so Undo does not reach it.                                                                                                                                                                                                                                                                                                                              | Assumption (A115)                                                                    |
 | Auto mode leaves out an outline whose name starts with a word for an obstacle, and one smaller than 1% of the largest. A word at the end of a name takes no land away: the outline is listed, without a tick.                                                                                                                                                                                                                      | Assumption (A72, A74), Assumption (A158)                                             |
 | An obstacle is suggested by its name, from a published word list, on a best-effort basis. The name starts or ends with the word. Case does not matter, and a number may follow the word. A name with a voltage in kV stands for a transmission line, when no word says otherwise.                                                                                                                                                  | Domain expert (Q83); Assumption (A67)                                                |
+| Each shape says which obstacle type its name stands for, by the same words. It is a hint and not a fact: "Plot near the canal" names a canal and is none. It decides nothing, and the user may still choose the shape as land.                                                                                                                                                                                                     | Assumption (A163)                                                                    |
 | A number with the unit kV is the voltage of a transmission line, and so is a number from 11 up after a transmission line word. When another number beside it leaves a doubt, as in "132-33 kV", and in each other case, the voltage is not known.                                                                                                                                                                                  | Domain expert (Q85); Assumption (A68)                                                |
 | An area named as a stream is suggested as a water body. A line is never suggested as a tree. A point is suggested only as a tree, a building or another obstacle, and never when a suggested boundary is joined from it.                                                                                                                                                                                                           | Assumption (A69, A70, A71, A102)                                                     |
 | An obstacle is suggested only inside a plot of the import, across its edge, or within the largest default setback of it. While the import has no plot, none is suggested. An area that is listed as land because of its name is suggested as an obstacle once the user has a plot and did not take it as one.                                                                                                                      | Assumption (A73); Assumption (A158)                                                  |
