@@ -62,7 +62,7 @@ class ConfirmSiteImport(
         val project = stores.imports.overview(ref.id)?.projectId ?: throw NotFound("site import ${ref.id}")
         val site = stores.sites.ofProject(project)
         val draft = stores.imports.at(ref)
-        val (confirmed, land) = draft.confirm(site?.currentRevision, setbacks, now)
+        val (confirmed, land) = draft.confirm(site?.currentRevision, setbacks, stores.areaLimit, now)
         val stored = stores.imports.replace(confirmed, actor.userId)
         val overview =
             if (site == null) {

@@ -9,6 +9,8 @@ import com.rensaar.solarlayout.sharedkernel.Length
 import com.rensaar.solarlayout.sharedkernel.TenantId
 import com.rensaar.solarlayout.sharedkernel.UserId
 import com.rensaar.solarlayout.sharedkernel.Voltage
+import com.rensaar.solarlayout.site.domain.Area
+import com.rensaar.solarlayout.site.domain.AreaLimit
 import com.rensaar.solarlayout.site.domain.AreaShape
 import com.rensaar.solarlayout.site.domain.DefaultSetback
 import com.rensaar.solarlayout.site.domain.ImportState
@@ -66,6 +68,9 @@ class FakeLandFileReader : LandFileReader {
             else -> throw UnreadableLandFile.NotKml("Not a shape: $kind")
         }
 }
+
+/** The area limit of the product: 10,000 ha (Q117). */
+val fakeAreaLimit = AreaLimit(Area(100_000_000.0))
 
 /** A few default setbacks: enough for the rules to load, with 132 kV assumed for an AC line. */
 val fakeSetbacks =

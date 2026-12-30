@@ -1,5 +1,5 @@
 import type {
-  BlockerKind,
+  Blocker,
   BuildableAreaPreview,
   Download,
   DraftFacts,
@@ -24,6 +24,7 @@ import type {
   ShapeGeometry,
   SiteSuggestion,
   SuggestedOutline,
+  TooMuchLand,
 } from "@/domain/site";
 
 /** The API's problem codes for a land file it cannot make a draft from. */
@@ -84,6 +85,8 @@ export type ReviewOutcome =
   /** The draft has ended, or its project is archived. */
   | { ok: false; reason: "closed" }
   | { ok: false; reason: "refused"; problem: ReviewRefusal }
+  /** The plots would have too much land. The draft did not change. */
+  | { ok: false; reason: "too-much-land"; tooMuchLand: TooMuchLand }
   | { ok: false; reason: "denied" };
 
 /** How confirming a draft ended. "not-ready" names what stops it. */
@@ -92,7 +95,7 @@ export type ConfirmOutcome =
   | {
       ok: false;
       reason: "not-ready";
-      blockers: { kind: BlockerKind; count: number }[];
+      blockers: Blocker[];
     }
   | { ok: false; reason: "stale" }
   | { ok: false; reason: "closed" }

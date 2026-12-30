@@ -24,6 +24,7 @@ import {
   formatLength,
   givenSetback,
   setbackShown,
+  tooMuchLandWords,
 } from "@/application/site/view";
 import {
   confirmMatch,
@@ -199,13 +200,17 @@ export function useCheck(
 
   const reason =
     draft.readiness.blockers
-      .flatMap(({ kind, count }) => {
+      .flatMap(({ kind, count, tooMuchLand }) => {
         switch (kind) {
           case "open-defect":
           case "no-type":
             return [plural(count, say.reason[kind])];
           case "no-plot":
             return [say.reason[kind]];
+          case "too-much-land":
+            return tooMuchLand
+              ? [fill(say.reason[kind], tooMuchLandWords(tooMuchLand))]
+              : [];
           case "out-of-date":
             return [];
         }

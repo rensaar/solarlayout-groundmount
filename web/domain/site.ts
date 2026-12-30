@@ -61,7 +61,21 @@ export type ImportState = "draft" | "confirmed" | "discarded";
 export type ChangeKind = "added" | "removed" | "corrected" | "unchanged";
 
 /** What stops a draft from being confirmed. The backend decides. */
-export type BlockerKind = "open-defect" | "no-type" | "no-plot" | "out-of-date";
+export type BlockerKind =
+  "open-defect" | "no-type" | "no-plot" | "out-of-date" | "too-much-land";
+
+/** Plots with more land together than the area limit, a setting of the platform. */
+export interface TooMuchLand {
+  area: Area;
+  limit: Area;
+}
+
+export interface Blocker {
+  kind: BlockerKind;
+  count: number;
+  /** For too-much-land: how large the land is. */
+  tooMuchLand?: TooMuchLand;
+}
 
 /** What is good to know before confirming. It never stops it. */
 export type NoticeKind =
@@ -74,7 +88,7 @@ export type NoticeKind =
 
 /** The backend's answer to "can this draft be confirmed?", with a count of each kind. */
 export interface Readiness {
-  blockers: { kind: BlockerKind; count: number }[];
+  blockers: Blocker[];
   notices: { kind: NoticeKind; count: number }[];
 }
 

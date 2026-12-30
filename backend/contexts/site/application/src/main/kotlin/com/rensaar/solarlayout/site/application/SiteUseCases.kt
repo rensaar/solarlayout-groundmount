@@ -1,6 +1,7 @@
 package com.rensaar.solarlayout.site.application
 
 import com.rensaar.solarlayout.application.CommonPorts
+import com.rensaar.solarlayout.site.domain.AreaLimit
 import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.ObstacleWords
 import com.rensaar.solarlayout.site.domain.SetbackRules
@@ -10,13 +11,14 @@ import com.rensaar.solarlayout.site.domain.SiteRevision
 import com.rensaar.solarlayout.site.domain.SiteSuggestions
 import com.rensaar.solarlayout.site.domain.TimeZones
 
-/** Where the site context keeps what it knows. */
+/** Where the site context keeps what it knows, and the [areaLimit], a setting of the platform (Q117). */
 class SiteStores(
     val imports: SiteImportRepository,
     val sites: SiteRepository,
     val revisions: SiteRevisionRepository,
     private val setbacks: DefaultSetbacks,
     private val wordList: WordList,
+    internal val areaLimit: AreaLimit,
 ) {
     /** The revision that an import started from; null for a project that had no site. */
     internal fun startOf(import: SiteImport): SiteRevision? = startOf(import.siteId, import.startedFrom)

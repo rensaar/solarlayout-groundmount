@@ -7,7 +7,9 @@ import {
   fileProblemKey,
   type UploadFailure,
 } from "@/application/site/file-problems";
+import { fill } from "@/application/projects/view";
 import type { ReviewOutcome } from "@/application/site/ports";
+import { tooMuchLandWords } from "@/application/site/view";
 import type {
   DrawnShapeProblem,
   LandFileUpload,
@@ -157,6 +159,11 @@ function stepOf(
       return { ok: false, message: r.stale };
     case "denied":
       return { ok: false, message: r.denied };
+    case "too-much-land":
+      return {
+        ok: false,
+        message: fill(r.tooMuchLand, tooMuchLandWords(outcome.tooMuchLand)),
+      };
     case "refused":
       return { ok: false, message: r.refusal[outcome.problem] };
   }

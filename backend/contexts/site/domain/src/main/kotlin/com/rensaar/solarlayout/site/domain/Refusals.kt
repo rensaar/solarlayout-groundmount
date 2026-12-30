@@ -4,9 +4,11 @@ package com.rensaar.solarlayout.site.domain
 data class Problem(
     val kind: ProblemKind,
     val place: Int? = null,
+    /** How large the land is, for [ProblemKind.TOO_MUCH_LAND]. */
+    val tooMuchLand: TooMuchLand? = null,
 )
 
-enum class ProblemKind { OPEN_DEFECT, NO_TYPE, NO_PLOT, OUT_OF_DATE }
+enum class ProblemKind { OPEN_DEFECT, NO_TYPE, NO_PLOT, OUT_OF_DATE, TOO_MUCH_LAND }
 
 /** A draft that is not ready, with each [problems] at once. */
 class ConfirmationRefused(

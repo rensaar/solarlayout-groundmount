@@ -9,7 +9,7 @@ import {
   type StartOutcome,
 } from "@/application/site/ports";
 import type {
-  BlockerKind,
+  Blocker,
   BuildableAreaPreview,
   DraftFacts,
   MatchCandidate,
@@ -23,6 +23,7 @@ import type {
   SiteRevisionSummary,
   SiteSuggestion,
   SuggestedOutline,
+  TooMuchLand,
 } from "@/domain/site";
 import { ApiError, problemCode } from "./api-error";
 
@@ -454,6 +455,9 @@ function reviewOutcome(answer: {
   if (response.status === 412) return { ok: false, reason: "stale" };
   if (response.status === 409 && isOneOf(CLOSED, code))
     return { ok: false, reason: "closed" };
+  const tooMuchLand = tooMuchLandOf(error);
+  if (response.status === 422 && code === "too-much-land" && tooMuchLand)
+    return { ok: false, reason: "too-much-land", tooMuchLand };
   if (
     (response.status === 409 || response.status === 422) &&
     isOneOf(REVIEW_REFUSALS, code)
@@ -494,11 +498,13 @@ function problemLimit(error: unknown): number | undefined {
   return typeof limit === "number" ? limit : undefined;
 }
 
+/** The figures of a problem about too much land. The app's words need both. */
+const tooMuchLandOf = (error: unknown) =>
+  (error as { tooMuchLand?: TooMuchLand } | undefined)?.tooMuchLand;
+
 function blockersOf(error: unknown) {
   const problems = (error as { problems?: unknown }).problems;
-  return Array.isArray(problems)
-    ? (problems as { kind: BlockerKind; count: number }[])
-    : [];
+  return Array.isArray(problems) ? (problems as Blocker[]) : [];
 }
 
 // The size rule's limit, when the upload broke it.
