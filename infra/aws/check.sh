@@ -25,6 +25,7 @@ done
 for name in start api deploy; do
   expect "role $NAME-$name" "$(quiet aws iam get-role --role-name "$NAME-$name" --query Role.Arn)"
 done
+expect "role solarlayout-readonly" "$(quiet aws iam get-role --role-name solarlayout-readonly --query Role.Arn)"
 expect "load balancer $NAME" "$(load_balancer)"
 expect "target group $NAME-api" "$(target_group)"
 expect "log group $LOG_GROUP" "$(aws logs describe-log-groups --log-group-name-prefix "$LOG_GROUP" --query 'logGroups[0].arn')"

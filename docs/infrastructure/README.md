@@ -48,6 +48,22 @@ Each environment has a Clerk application of its own, with users and keys of its 
 
 They share the AWS account, its network, the database server and the image registry, and nothing else.
 
+## 2 profiles
+
+| Profile                | For                                                 | What it can do                                                                                                                                                         |
+| ---------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `solarlayout-readonly` | Looking: logs, states, settings, metrics            | Reads. AWS refuses every change. It opens no secret, no customer's file, and no other product's logs                                                                   |
+| `journium-dev`         | A change that Arun Patra said yes to, and only that | Everything in the account, also in the company's other products and on the shared database server. Say first what will change, what it costs, and how it can be undone |
+
+`solarlayout-readonly` is a role, so it has no key of its own. [`read-only.sh`](../../infra/aws/read-only.sh) makes it, for the whole account. On a Mac that has `journium-dev`, it is these lines in `~/.aws/config`:
+
+```ini
+[profile solarlayout-readonly]
+role_arn = arn:aws:iam::378240665051:role/solarlayout-readonly
+source_profile = journium-dev
+region = ap-south-1
+```
+
 ## Make an environment
 
 Each step needs Arun Patra's yes before it runs on AWS. A script can run twice without harm. Run them from the repository, with the AWS profile of the company's account:
