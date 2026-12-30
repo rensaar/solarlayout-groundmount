@@ -277,7 +277,7 @@ The web app is Next.js in TypeScript and builds every screen from this repositor
 
 ### Instructions for engineers and AI tools
 
-- A `CLAUDE.md` at the repository root and in the web app states: use `/rensaar-voice:rensaar-voice` for any product text; read the Rensaar Web Design System (the copy pinned in `rensaar-ui`) for any UI work; run `/rensaar-voice:check` and compare changed screens with the design system's cards before a pull request.
+- The rules for [product surfaces](../../.claude/rules/product-surfaces.md) and the `CLAUDE.md` of the web app state: use `/rensaar-voice:rensaar-voice` for any product text; read the Rensaar Web Design System (the copy pinned in `rensaar-ui`) for any UI work; run `/rensaar-voice:check` and compare changed screens with the design system's cards before a pull request.
 - The pull request template's definition of done: voice lint at 0 errors, screens match the design system's cards, both themes checked, no new colours or tokens.
 
 ## Security and observability baseline
@@ -409,7 +409,8 @@ solarlayout-groundmount/
   compose.yaml          Postgres with PostGIS; SeaweedFS (S3) from phase 4
   README.md             what this is, and from clone to running app on 1 page
   DEVELOPMENT.md        tooling, local setup, every procedure
-  CLAUDE.md             rules for AI tools: architecture, voice, design system
+  CLAUDE.md             rules for AI tools: architecture, tests, git
+  .claude/rules/        rules for 1 part of the work: domain models, product surfaces
   infra/aws/            scripts that make the AWS resources (ADR 057)
   docs/
     architecture/       this document

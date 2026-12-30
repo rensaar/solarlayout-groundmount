@@ -1,6 +1,6 @@
 # Add a string
 
-The words a person reads (a label, a button, an error, an API problem's title and detail) live in a catalog, not in code (`CLAUDE.md`, "Voice"). The voice linter checks every catalog in `make verify`.
+The words a person reads (a label, a button, an error, an API problem's title and detail) live in a catalog, not in code ([Product surfaces](../../.claude/rules/product-surfaces.md), "Voice"). The voice linter checks every catalog in `make verify`.
 
 ## 1. Write for the reader's moment
 

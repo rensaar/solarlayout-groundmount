@@ -220,7 +220,7 @@ No database columns, JPA or Spring types, DTOs, getters and setters, or framewor
 
 ## Work with Claude Code
 
-Claude drafts most of the model; people decide. The root [`CLAUDE.md`](../../CLAUDE.md) points Claude at this guide.
+Claude drafts most of the model; people decide. The rules for [domain models](../../.claude/rules/domain-models.md) point Claude at this guide.
 
 ### What Claude does
 
