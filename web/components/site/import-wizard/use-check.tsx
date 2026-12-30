@@ -18,7 +18,12 @@ import { fill, plural } from "@/application/projects/view";
 import { changeGroups, closestShapes } from "@/application/site/changes";
 import { fixesOf } from "@/application/site/fixes";
 import { overlapQuestion } from "@/application/site/overlap-question";
-import { askedOf, pairOf, toSolveOf } from "@/application/site/overlaps";
+import {
+  askedOf,
+  keepersOf,
+  pairOf,
+  toSolveOf,
+} from "@/application/site/overlaps";
 import { solvedGroups } from "@/application/site/solved-overlaps";
 import { removedId, withChanges } from "@/application/site/shapes";
 import {
@@ -59,6 +64,8 @@ const OVERLAP = "overlap-";
 const NOTHING_TO_FIX = { areasToFix: [], plotsToFix: [], questionsOpen: [] };
 
 /** What the map calls the plot or obstacle that a change is about. */
+const list = new Intl.ListFormat("en-IN", { type: "conjunction" });
+
 const idOf = ({ place, id }: SiteChange) =>
   place === undefined ? removedId(id ?? "") : String(place);
 
@@ -177,17 +184,19 @@ export function useCheck(
     name: change.name || nameOf(byId.get(idOf(change)), idOf(change)),
     note,
   });
+  const areas = ({ place, areaBefore, areaAfter }: SiteChange) => {
+    if (!areaBefore || !areaAfter) return undefined;
+    const keepers = place === undefined ? [] : keepersOf(draft.overlaps, place);
+    return fill(keepers.length > 0 ? say.areasWithoutShared : say.areas, {
+      now: formatArea(areaAfter),
+      before: formatArea(areaBefore),
+      names: list.format(keepers.map(nameAt)),
+    });
+  };
   const corrected = groups.corrected.map((it) =>
     row(
       it,
-      it.areaBefore && it.areaAfter
-        ? fill(say.areas, {
-            now: formatArea(it.areaAfter),
-            before: formatArea(it.areaBefore),
-          })
-        : it.corrected.includes("shape")
-          ? say.shape
-          : say.facts,
+      areas(it) ?? (it.corrected.includes("shape") ? say.shape : say.facts),
     ),
   );
   const isAdded = new Set(groups.added.map(idOf));

@@ -21,6 +21,17 @@ export const otherOf = (
   place: number,
 ) => (place === one ? other : one);
 
+/** The plots that keep land which the plot at this [place] is drawn with, each once. */
+export const keepersOf = (overlaps: readonly Overlap[], place: number) => [
+  ...new Set(
+    overlaps.flatMap(({ places, keptBy }) =>
+      places.includes(place) && keptBy !== undefined && keptBy !== place
+        ? [keptBy]
+        : [],
+    ),
+  ),
+];
+
 /**
  * Which overlap is asked, of how many: those that the user answered count too.
  * A joined plot stands for 1 answer less than the plots it was joined from.
