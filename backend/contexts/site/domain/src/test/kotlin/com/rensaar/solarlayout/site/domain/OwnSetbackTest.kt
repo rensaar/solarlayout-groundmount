@@ -109,6 +109,27 @@ class OwnSetbackTest {
         given.mark(1, Mark.PLOT)[1].ownSetback shouldBe null
     }
 
+    @Test
+    fun `an obstacle that was a plot in between has the default, not the setback of the plot`() {
+        val typed = draft(field).mark(1, Mark.OBSTACLE).describe(1, "Pond", pond, now)
+        val plot = typed.mark(1, Mark.PLOT).describe(1, "Pond", null, now, GivenSetback(Length(0.0)))
+
+        val again = plot.mark(1, Mark.LEFT_OUT).mark(1, Mark.OBSTACLE)
+
+        again.setbacksOf(again.shapes, rules).getValue(1) shouldBe
+            SiteSetback(Length(10.0), SetbackFrom.DEFAULT, withoutOwn = Length(10.0))
+        plot[1].ownSetback shouldBe Length(0.0)
+    }
+
+    @Test
+    fun `a plot that is left out and marked again has its setback, and an obstacle made of it does not`() {
+        val given = draft(field).mark(1, Mark.PLOT).describe(1, "Field", null, now, GivenSetback(Length(30.0)))
+        val leftOut = given.mark(1, Mark.LEFT_OUT)
+
+        leftOut.mark(1, Mark.PLOT)[1].ownSetback shouldBe Length(30.0)
+        leftOut.mark(1, Mark.OBSTACLE)[1].ownSetback shouldBe null
+    }
+
     private val pond = ObstacleDescription(ObstacleKind.WATER_BODY)
 
     @Test
