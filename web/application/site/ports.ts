@@ -84,7 +84,13 @@ export type ReviewOutcome =
   | { ok: false; reason: "stale" }
   /** The draft has ended, or its project is archived. */
   | { ok: false; reason: "closed" }
-  | { ok: false; reason: "refused"; problem: ReviewRefusal }
+  | {
+      ok: false;
+      reason: "refused";
+      problem: ReviewRefusal;
+      /** For a mark that none of the shapes can take: why, by cause. */
+      passedOver?: PassedOver[];
+    }
   /** The plots would have too much land. The draft did not change. */
   | { ok: false; reason: "too-much-land"; tooMuchLand: TooMuchLand }
   | { ok: false; reason: "denied" };

@@ -22,6 +22,7 @@ import {
 } from "@/components/site/actions";
 import type { ImportProgress } from "@/domain/site";
 import { siteImagery } from "@/lib/imagery";
+import { WithEmail } from "@/components/with-email";
 import { messages } from "@/lib/messages";
 import { projectPath } from "@/lib/routes";
 import { ChangeNotes, DiscardDialog } from "../review-notes";
@@ -172,7 +173,9 @@ export function ImportWizard({
   };
 
   const canSave = draft.progress?.readyToConfirm === true;
-  const reason = stage === check ? check.reason : undefined;
+  const reason = stage === check && check.reason && (
+    <WithEmail>{check.reason}</WithEmail>
+  );
   const primary =
     stage === check
       ? {

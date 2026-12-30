@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { SiteSketch } from "@/components/landing/site-sketch";
 import { ForVisitor } from "@/components/landing/visitor";
+import { CONTACT_EMAIL } from "@/lib/company";
 import { messages } from "@/lib/messages";
 
 const m = messages.home;
@@ -55,8 +56,6 @@ const MARKS = [
   "M2 10a8 8 0 0 1 16 0v8H2z",
   "M10 0l3 7h7l-6 4 2 9-6-5-6 5 2-9-6-4h7z",
 ];
-
-const SALES = "mailto:sales@solarlayout.app";
 
 export default function HomePage() {
   return (
@@ -171,7 +170,9 @@ export default function HomePage() {
           price={m.pricing.enterprise.price}
           action={
             <Button asChild size="lg" block>
-              <a href={SALES}>{m.pricing.enterprise.action}</a>
+              <a href={`mailto:${CONTACT_EMAIL}`}>
+                {m.pricing.enterprise.action}
+              </a>
             </Button>
           }
           features={m.pricing.enterprise.features}

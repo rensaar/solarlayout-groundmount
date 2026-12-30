@@ -37,6 +37,7 @@ import {
   undoRepair,
 } from "@/components/site/actions";
 import type { MatchCandidate, NoticeKind, SiteChange } from "@/domain/site";
+import { WithEmail } from "@/components/with-email";
 import { messages } from "@/lib/messages";
 import { defectQuestion } from "./questions";
 import { nameOf, sizeOf, type Stage, type Wizard } from "./stage";
@@ -342,7 +343,7 @@ export function useCheck(
             ),
         }}
         plotSetbackChange={plotSetbackChange}
-        reason={reason}
+        reason={reason && <WithEmail>{reason}</WithEmail>}
         fix={fix}
         onFix={setFixing}
         corrected={corrected}

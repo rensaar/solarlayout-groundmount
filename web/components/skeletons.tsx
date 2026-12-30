@@ -97,3 +97,14 @@ export function SectionsSkeleton({ fields }: { fields: readonly number[] }) {
     </LoadingRegion>
   );
 }
+
+/** Clerk's sign-in or sign-up form. */
+export function AuthFormSkeleton() {
+  return (
+    <LoadingRegion className="grid gap-5">
+      <Skeleton variant="text" className="w-1/2" />
+      <FieldsSkeleton count={1} />
+      <Skeleton className="h-control-lg" />
+    </LoadingRegion>
+  );
+}

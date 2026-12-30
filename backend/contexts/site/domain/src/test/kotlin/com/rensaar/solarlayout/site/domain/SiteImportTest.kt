@@ -300,8 +300,12 @@ class SiteImportTest {
             listOf(null, ObstacleKind.ROAD)
         marked.passedOver(both, Mark.OBSTACLE, ObstacleKind.ROAD) shouldContainExactly
             listOf(PassedOver(MarkOffCause.NOT_THAT_TYPE, 1))
-        shouldThrow<ChangeRefused> { marked.mark(Selection.Places(1), Mark.OBSTACLE, names, now, ObstacleKind.ROAD) }
-            .reason shouldBe Refusal.CANNOT_BE_THAT
+        val refused =
+            shouldThrow<ChangeRefused> {
+                marked.mark(Selection.Places(1), Mark.OBSTACLE, names, now, ObstacleKind.ROAD)
+            }
+        refused.reason shouldBe Refusal.CANNOT_BE_THAT
+        refused.passedOver shouldContainExactly listOf(PassedOver(MarkOffCause.NOT_THAT_TYPE, 1))
     }
 
     @Test

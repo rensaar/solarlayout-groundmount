@@ -9,7 +9,7 @@ import {
 } from "@/application/site/file-problems";
 import { fill } from "@/application/projects/view";
 import type { ReviewOutcome } from "@/application/site/ports";
-import { tooMuchLandWords } from "@/application/site/view";
+import { passedOverIn, tooMuchLandWords } from "@/application/site/view";
 import type {
   DrawnShapeProblem,
   LandFileUpload,
@@ -138,7 +138,12 @@ export type ReviewStep =
       /** After adding an obstacle: its place in the draft. */
       place?: number;
     }
-  | { ok: false; message: string }
+  | {
+      ok: false;
+      /** Absent when "the change was not made" says enough. */
+      title?: string;
+      message: string;
+    }
   | { ok: false; blockers: Readiness["blockers"] };
 
 function stepOf(
@@ -162,10 +167,19 @@ function stepOf(
     case "too-much-land":
       return {
         ok: false,
-        message: fill(r.tooMuchLand, tooMuchLandWords(outcome.tooMuchLand)),
+        title: r.tooMuchLand.title,
+        message: fill(
+          r.tooMuchLand.body,
+          tooMuchLandWords(outcome.tooMuchLand),
+        ),
       };
     case "refused":
-      return { ok: false, message: r.refusal[outcome.problem] };
+      return {
+        ok: false,
+        message: outcome.passedOver
+          ? passedOverIn(r.passedOver.cause, outcome.passedOver)
+          : r.refusal[outcome.problem],
+      };
   }
 }
 

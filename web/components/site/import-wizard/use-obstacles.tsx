@@ -14,6 +14,7 @@ import {
   NameField,
   ObstacleFacts,
   type ShapeFacts,
+  typesOfAny,
 } from "@solarlayout/ui/site/shape-details";
 import { type ShapeChoosing, ShapeList } from "@solarlayout/ui/site/shape-list";
 import { groupsOf as inGroups } from "@solarlayout/ui/site/edit-site";
@@ -72,7 +73,7 @@ export function useObstacles(w: Wizard): Stage & {
   const [editing, setEditing] = useState<string>();
   /** The last step sent the user here, and takes them back. */
   const [isAsked, setAsked] = useState(false);
-  const [type, setType] = useState<ObstacleType>();
+  const [chosenType, setType] = useState<ObstacleType>();
   const isFree = (id: string) => {
     const use = w.byId.get(id)?.use;
     return use !== "plot" && use !== "obstacle";
@@ -80,6 +81,13 @@ export function useObstacles(w: Wizard): Stage & {
   const marking = useTicks<string>(NONE, { has: isFree });
   const { ids: selected, choose: tick, saved: ticksSaved } = marking;
   const choice = (ids: readonly string[]) => tick(ids.filter(isFree));
+  // All of them without a selection, as the type can come first, and for shapes
+  // that can be no obstacle, as the refusal then says why.
+  const types = useMemo(() => {
+    const fit = typesOfAny(selected.flatMap((id) => w.byId.get(id) ?? []));
+    return fit.size > 0 ? TYPES.filter(([it]) => fit.has(it)) : TYPES;
+  }, [selected, w.byId]);
+  const type = types.some(([it]) => it === chosenType) ? chosenType : undefined;
   const sweep = useSweep(w, selected, choice);
   const inFile = useMemo(
     () => shapes.filter((it) => it.use === "obstacle"),
@@ -464,6 +472,7 @@ export function useObstacles(w: Wizard): Stage & {
         leftOut={count === 0 ? leftOut : undefined}
         selected={selected}
         onSelected={choice}
+        types={types}
         type={type}
         onType={setType}
         choosing={{
@@ -527,6 +536,7 @@ function MarkObstacles({
   leftOut,
   selected,
   onSelected,
+  types,
   type,
   onType,
   choosing,
@@ -536,6 +546,8 @@ function MarkObstacles({
   leftOut: string | undefined;
   selected: readonly string[];
   onSelected: (ids: readonly string[]) => void;
+  /** The ones that the selection can be, with their names. */
+  types: typeof TYPES;
   type: ObstacleType | undefined;
   onType: (type: ObstacleType) => void;
   choosing: ShapeChoosing;
@@ -567,7 +579,7 @@ function MarkObstacles({
           <option value="" disabled>
             {say.chooseType}
           </option>
-          {TYPES.map(([value, label]) => (
+          {types.map(([value, label]) => (
             <option key={value} value={value}>
               {label}
             </option>

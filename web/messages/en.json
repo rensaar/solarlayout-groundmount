@@ -624,11 +624,14 @@
       "failed": "Change not made",
       "stale": "Someone changed this draft after you opened it. The page now shows their changes: check them, then try again.",
       "denied": "Your role cannot review imports. An admin of your organisation can give you the member role.",
-      "tooMuchLand": "These plots would have {area} together, more than the {limit} that a site can have. Check for a boundary or a point in the wrong place, then choose less land. For a larger site, contact SolarLayout.",
+      "tooMuchLand": {
+        "title": "Too much land",
+        "body": "These plots would have {area} together, more than the {limit} that a site can have. Check for a boundary or a point in the wrong place, then choose less land. For a larger site, write to {email}."
+      },
       "refusal": {
         "shapes-are-fixed": "This draft changes the current site, so its plots and obstacles stay what they are. To take an obstacle off the site, remove it.",
         "too-few-points": "A plot needs at least 3 points in different places. Select more points, then join them again.",
-        "cannot-be-that": "The shape cannot be marked in that way. A point is never a plot, a road, a line or water, a line is never a tree, and joined points are never an obstacle. Choose another mark or type.",
+        "cannot-be-that": "This shape cannot be marked in that way. Choose another mark or type.",
         "not-positive": "A width or a voltage must be more than 0. The page shows the last saved value.",
         "not-an-obstacle": "Only an obstacle has a type and facts such as a height or a width. Mark the shape as an obstacle first.",
         "no-such-defect": "This problem was already dealt with. The page now shows the shape as it is.",
@@ -1594,7 +1597,7 @@
             "many": "# shapes need a type."
           },
           "no-plot": "The site needs at least 1 plot.",
-          "too-much-land": "The plots have {area} together, and a site can have at most {limit}. Leave out some land, or contact SolarLayout."
+          "too-much-land": "The plots have {area} together, and a site can have at most {limit}. Leave out some land. For a larger site, write to {email}."
         },
         "beside": {
           "one": "# area beside your plots was not added",

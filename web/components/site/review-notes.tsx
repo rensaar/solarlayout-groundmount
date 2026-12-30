@@ -12,6 +12,8 @@ import {
   Toast,
 } from "@rensaar/ui";
 import { plural } from "@/application/projects/view";
+import { passedOverIn } from "@/application/site/view";
+import { WithEmail } from "@/components/with-email";
 import { messages } from "@/lib/messages";
 import type { useChanges } from "./use-changes";
 
@@ -31,10 +33,12 @@ export function ChangeNotes({
         onOpenChange={(open) => {
           if (!open) setFailure(undefined);
         }}
-        description={failure}
+        description={
+          failure ? <WithEmail>{failure.message}</WithEmail> : undefined
+        }
         dismissLabel={messages.states.close}
       >
-        {r.failed}
+        {failure?.title ?? r.failed}
       </Toast>
       <Toast
         tone="warning"
@@ -42,9 +46,7 @@ export function ChangeNotes({
         onOpenChange={(open) => {
           if (!open) setPassedOver(undefined);
         }}
-        description={passedOver
-          ?.map((it) => plural(it.count, r.passedOver.cause[it.cause]))
-          .join(" ")}
+        description={passedOverIn(r.passedOver.cause, passedOver ?? [])}
         dismissLabel={messages.states.close}
       >
         {plural(

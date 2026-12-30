@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { ArrowLeft, Ellipsis, Redo2, Trash2, Undo2 } from "lucide-react";
 import {
   Button,
@@ -37,7 +38,7 @@ export interface SaveBarProps {
   onSave?: () => void;
   canSave: boolean;
   /** Why it cannot be saved, beside the button. */
-  reason?: string;
+  reason?: ReactNode;
   /** The save is on its way. */
   saving?: boolean;
   phone: boolean;

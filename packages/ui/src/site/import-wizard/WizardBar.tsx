@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   ArrowLeft,
   Check,
@@ -59,7 +59,7 @@ export interface WizardBarProps {
   /** Goes on, or saves. Absent on a screen that has its own button. */
   primary?: StepAction & { loading?: boolean };
   /** Why the main button is off. A phone has it in the panel, where there is room. */
-  reason?: string;
+  reason?: ReactNode;
 }
 
 /** The bar over the wizard: where it is, the steps, Undo, and the way on. */

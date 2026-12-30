@@ -5534,6 +5534,12 @@ components:
         tooMuchLand:
           description: For too-much-land, how large the land would be and the area limit. The draft did not change.
           $ref: "#/components/schemas/TooMuchLand"
+        passedOver:
+          type: array
+          description: For cannot-be-that, when the request marks shapes, why none of them can take the mark.
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/PassedOver"
     ChangeInProgressProblem:
       type: object
       description: >-

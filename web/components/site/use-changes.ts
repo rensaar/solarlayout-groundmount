@@ -28,7 +28,7 @@ export function useChanges(
   const failed = useRef(0);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const [waiting, setWaiting] = useState(0);
-  const [failure, setFailure] = useState<string>();
+  const [failure, setFailure] = useState<{ title?: string; message: string }>();
   const [passedOver, setPassedOver] = useState<PassedOver[]>();
   useEffect(() => {
     latest.current = draft;
@@ -55,7 +55,7 @@ export function useChanges(
     );
     if (!result?.ok) {
       failed.current += 1;
-      if (result && "message" in result) setFailure(result.message);
+      if (result && "message" in result) setFailure(result);
       // Without an answer it may have been carried out, and why it was refused
       // may be in a draft that changed meanwhile: the draft says which.
       latest.current = (await reread()) ?? latest.current;
