@@ -4,6 +4,7 @@ import com.rensaar.solarlayout.site.domain.Drawn.draft
 import com.rensaar.solarlayout.site.domain.Drawn.line
 import com.rensaar.solarlayout.site.domain.Drawn.names
 import com.rensaar.solarlayout.site.domain.Drawn.now
+import com.rensaar.solarlayout.site.domain.Drawn.path
 import com.rensaar.solarlayout.site.domain.Drawn.point
 import com.rensaar.solarlayout.site.domain.Drawn.rectangle
 import io.kotest.assertions.throwables.shouldThrow
@@ -56,6 +57,14 @@ class AcceptLandTest {
     }
 
     @Test
+    fun `a shape in the corner that an outline leaves out is not inside it`() {
+        val bent = path(0 to 0, 300 to 0, 300 to 100, 100 to 100, 100 to 300, 0 to 300, 0 to 0)
+        val corner = draft(AreaShape(bent, emptyList()), rectangle(200, 200, 50, 50))
+
+        corner.insideOutlines().values.flatten() shouldBe emptyList()
+    }
+
+    @Test
     fun `outlines and shapes become the land in 1 change, and undo brings both back`() {
         val accepted = file.accept(setOf(parcels), setOf(6))
 
@@ -69,7 +78,8 @@ class AcceptLandTest {
     fun `with single shapes, a plot that is not ticked is left out, and without them it stays`() {
         val before = file.mark(6, Mark.PLOT)
 
-        before.accept(setOf(parcels), setOf(5)).plots() shouldContainExactly listOf(5, 9)
+        // Nothing that is ticked holds the shed, so only the missing tick takes it out.
+        before.accept(setOf(parcels), setOf(7)).plots() shouldContainExactly listOf(7, 9)
         before.accept(setOf(parcels)).plots() shouldContainExactly listOf(6, 9)
         file.accept(setOf(parcels)).accept(places = setOf(3)).plots() shouldContainExactly listOf(3)
     }
