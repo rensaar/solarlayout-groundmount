@@ -171,21 +171,9 @@ class NamedObstaclesTest {
         val group = listOf(802, 808, 809, 793, 794, 795, 855, 783, 784, 850, 778, 810, 838, 782)
         val parcels = SampleFiles.areas("Salgar.kmz").slice(group)
 
-        val draft =
-            draft(
-                *parcels
-                    .mapIndexed { i, area ->
-                        (
-                            if (i ==
-                                1
-                            ) {
-                                "Pond"
-                            } else {
-                                "Parcel $i"
-                            }
-                        ) to area
-                    }.toTypedArray(),
-            )
+        val names = group.map { if (it == 808) "Pond" else "Parcel $it" }
+
+        val draft = draft(*names.zip(parcels).toTypedArray())
 
         draft.suggestedOutlines.filter { 2 in it.places }.map { it.places } shouldContainExactly listOf(listOf(2))
     }
