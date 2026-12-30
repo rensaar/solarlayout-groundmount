@@ -9,9 +9,12 @@ import jakarta.servlet.http.HttpServletResponse
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.annotation.Bean
@@ -36,6 +39,7 @@ import java.util.ResourceBundle
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
+@ExtendWith(OutputCaptureExtension::class)
 class ProblemDetailsTest {
     @Autowired
     private lateinit var mvc: MockMvc
@@ -57,6 +61,18 @@ class ProblemDetailsTest {
             content { string(not(containsString(SECRET))) }
             content { string(not(containsString("Exception"))) }
         }
+    }
+
+    @Test
+    fun `an unexpected exception is logged with its types and lines, and never with its messages`(
+        output: CapturedOutput,
+    ) {
+        mvc.get("/test/failure")
+
+        output.all shouldContain IllegalStateException::class.java.name
+        output.all shouldContain NumberFormatException::class.java.name
+        output.all shouldContain "FailingController.failure"
+        output.all shouldNotContain SECRET
     }
 
     @Test
@@ -137,7 +153,12 @@ class ProblemTestApplication {
 @RestController
 class FailingController {
     @GetMapping("/test/failure")
-    fun failure(): String = error("Database password is $PROBLEM_TEST_SECRET")
+    fun failure(): String =
+        try {
+            "${PROBLEM_TEST_SECRET.toInt()}"
+        } catch (e: NumberFormatException) {
+            throw IllegalStateException("Database password is $PROBLEM_TEST_SECRET", e)
+        }
 
     @PostMapping("/test/echo")
     fun echo(

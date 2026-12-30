@@ -295,7 +295,7 @@ Security and observability are built into the first release through standard Spr
 
 **Observability:**
 
-- Structured JSON logs (Logback), each line with trace ID, span ID, tenant ID and user ID. No personal data or tokens in logs.
+- Structured JSON logs (Logback), each line with trace ID, span ID, tenant ID and user ID, and the project ID once it is known. 1 line per request gives its route, status, problem code and time, and an import logs when it starts to read a file and when it has read it. No personal data or tokens in logs, and nothing that a customer wrote: IDs and codes, never a name or the message of an exception.
 - Micrometer metrics and OpenTelemetry traces, exported over OTLP so the backend vendor can be chosen later.
 - Health and readiness endpoints from Spring Boot Actuator; management endpoints not exposed publicly.
 - Correlation ID propagated from the web app through the API, outbox messages and jobs.
