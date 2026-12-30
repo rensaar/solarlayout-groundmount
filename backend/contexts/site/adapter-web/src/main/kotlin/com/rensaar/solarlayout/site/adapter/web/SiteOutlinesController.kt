@@ -2,10 +2,13 @@ package com.rensaar.solarlayout.site.adapter.web
 
 import com.rensaar.solarlayout.site.adapter.web.api.AcceptObstacles
 import com.rensaar.solarlayout.site.adapter.web.api.AcceptOutlines
+import com.rensaar.solarlayout.site.adapter.web.api.LandCheck
 import com.rensaar.solarlayout.site.adapter.web.api.SiteImport
 import com.rensaar.solarlayout.site.adapter.web.api.SiteOutlinesApi
 import com.rensaar.solarlayout.site.adapter.web.api.SiteSuggestion
 import com.rensaar.solarlayout.site.adapter.web.api.SuggestedOutlines
+import com.rensaar.solarlayout.site.adapter.web.api.TickedPlots
+import com.rensaar.solarlayout.site.application.CheckLand
 import com.rensaar.solarlayout.site.application.SiteUseCases
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.web.CurrentActor
@@ -26,6 +29,15 @@ class SiteOutlinesController(
 
     override fun getSiteSuggestion(importId: String): ResponseEntity<SiteSuggestion> =
         ResponseEntity.ok(site.getSuggestion(CurrentActor.get(), SiteImportId.parse(importId)).toResponse())
+
+    override fun checkLand(
+        importId: String,
+        tickedPlots: TickedPlots,
+    ): ResponseEntity<LandCheck> {
+        val query = CheckLand.Query(SiteImportId.parse(importId), tickedPlots.toDomain())
+        val tooMuchLand = onSelected("places") { site.checkLand(CurrentActor.get(), query) }
+        return ResponseEntity.ok(LandCheck(tooMuchLand?.toResponse()))
+    }
 
     override fun acceptObstacles(
         ifMatch: String,

@@ -1033,6 +1033,77 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         default:
           $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/check-land:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+    post:
+      operationId: checkLand
+      tags:
+        - site-outlines
+      summary: Check the land while plots are ticked
+      description: >-
+        Says whether the ticked plots have more land together than the area limit (Q117). It changes nothing. The measure and the limit are those that accepting the outlines, or marking the shapes as plots, is refused by. Those are not refused while they make the land smaller, so land that is still too large here may be accepted there. Needs site:read.
+
+        An answer is for the ticks in its own request. A screen that asks after each tick uses only the answer to its last request.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TickedPlots"
+            examples:
+              outlines:
+                summary: Suggested outlines
+                value:
+                  numbers: [1, 2]
+              shapes:
+                summary: Shapes in the file
+                value:
+                  places: [3, 5]
+      responses:
+        "200":
+          description: Whether it is too much land.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LandCheck"
+              examples:
+                within:
+                  summary: Within the area limit
+                  value: {}
+                tooMuch:
+                  summary: Too much land
+                  value:
+                    tooMuchLand:
+                      area: { value: 124503000, unit: m2 }
+                      limit: { value: 100000000, unit: m2 }
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The import is confirmed or discarded (site-import-closed), or its shapes are fixed (shapes-are-fixed). Only for outlines.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), or the import suggests no outline with 1 of the numbers (no-such-outline).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ReviewProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
   /v1/site-imports/{importId}/suggestion:
     parameters:
       - name: importId
@@ -5469,6 +5540,39 @@ components:
           minimum: 1
         tooMuchLand:
           description: For too-much-land, how large the land is and the area limit.
+          $ref: "#/components/schemas/TooMuchLand"
+    TickedPlots:
+      type: object
+      description: >-
+        The plots that the user ticked and has not chosen yet. Give exactly 1 property. Empty means that nothing is ticked.
+      additionalProperties: false
+      minProperties: 1
+      maxProperties: 1
+      properties:
+        numbers:
+          type: array
+          description: The numbers of the ticked outlines, as acceptOutlines takes them.
+          maxItems: 1000
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+        places:
+          type: array
+          description: The places of the ticked shapes, also those that are plots already. Any other plot counts as left out. A shape that cannot be a plot, such as a point, does not count.
+          maxItems: 100000
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+    LandCheck:
+      type: object
+      description: >-
+        Whether the ticked plots have too much land.
+      additionalProperties: false
+      properties:
+        tooMuchLand:
+          description: How large the land would be, and the area limit. Absent while it is within the limit.
           $ref: "#/components/schemas/TooMuchLand"
     TooMuchLand:
       type: object
