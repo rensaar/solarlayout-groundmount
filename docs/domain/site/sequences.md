@@ -312,7 +312,7 @@ sequenceDiagram
 
 ## Solve plots that overlap in a saved site
 
-Status: Proposed
+Status: Agreed, 30 Dec 2026, Arun Patra
 
 - **Trigger:** an engineer edits a site that was saved before plots had to be free of overlaps (A141).
 - **Outcome:** the site has a new revision in which no plots overlap. Each earlier revision stays as it is.
