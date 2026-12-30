@@ -35,12 +35,12 @@ fun SiteImport.tooMuchLandWith(
         },
     )
 
-/** The draft with the shapes at these [places] as its plots. A shape that cannot be a plot stays as it is. */
+/** The draft with the shapes at these [places] as its plots. One that cannot be a plot has no land to measure. */
 private fun SiteImport.withPlots(places: Set<Int>): SiteImport {
     val unknown = places - shapes.map { it.place }.toSet()
     if (unknown.isNotEmpty()) throw UnknownShape(unknown.first())
     val (ticked, others) = ownShapes.partition { it.place in places }
-    val plots = ticked.filter { it.cannotBe(Mark.PLOT) == null }.map { it.markedAs(Mark.PLOT) }
+    val plots = ticked.map { it.markedAs(Mark.PLOT) }
     val leftOut = others.filter { it.mark == Mark.PLOT }.map { it.markedAs(Mark.LEFT_OUT) }
     return copy(shapes = shapes.with(plots + leftOut))
 }
