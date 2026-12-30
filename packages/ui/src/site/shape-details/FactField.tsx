@@ -41,6 +41,7 @@ export function FactField({
       <NumberInput
         size="sm"
         unit={unit}
+        selectOnClick
         min={lowest}
         required={required}
         value={fact.shown}
