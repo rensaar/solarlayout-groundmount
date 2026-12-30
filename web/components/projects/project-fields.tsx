@@ -111,6 +111,7 @@ export function ContractFields({
       >
         <NumberInput
           invalidMessage={f.errors.invalid}
+          selectOnClick
           unit={m.megawatts}
           min={0}
           readOnly={readOnly}

@@ -204,8 +204,9 @@ export const PlotSetback = meta.story({
     );
     await expect(args.onPlotSetback).toHaveBeenLastCalledWith(undefined);
     const box = c.getByRole("textbox", { name: of.site.label });
-    await userEvent.clear(box);
-    await userEvent.type(box, "12{Enter}");
+    // The click selects the old number, so what is typed is not added to it.
+    await userEvent.click(box);
+    await userEvent.keyboard("12{Enter}");
     await expect(args.onPlotSetback).toHaveBeenLastCalledWith(12);
   },
 });
