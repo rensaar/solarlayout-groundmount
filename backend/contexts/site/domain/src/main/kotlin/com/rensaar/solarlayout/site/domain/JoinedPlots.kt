@@ -14,13 +14,17 @@ internal class JoinedPlots(
     /** The land of the plots, without the gaps. */
     val together: Geometry by lazy { overlay.union(plots) }
 
-    /**
-     * Widening and narrowing again fills the gaps, and also narrow slots
-     * inside 1 plot, which are then cut out again.
-     */
-    val land: Geometry by lazy {
+    /** Widening and narrowing again fills the gaps, and also narrow slots inside 1 plot. */
+    private val filled: Geometry by lazy {
         val closed = together.grown(Land.JOIN / 2, Land.MITRED).grown(-Land.JOIN / 2, Land.MITRED)
-        val filled = overlay.union(listOf(closed, together))
+        overlay.union(listOf(closed, together))
+    }
+
+    /** False on rare land, where the overlay gives an outline that crosses itself, with land that no plot has. */
+    val isSound get() = filled.isValid
+
+    /** The filled land, with the slots inside 1 plot cut out again. */
+    val land: Geometry by lazy {
         val slots = polygonsIn(overlay.without(filled, together)).filterNot(::isBetweenPlots)
         overlay.without(filled, overlay.union(slots))
     }
