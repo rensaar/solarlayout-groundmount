@@ -41,12 +41,13 @@ internal class Land(
     /**
      * The land as the outer edge joins it: each piece further than 1 m from
      * the others apart, with its holes. On rare land the exact way loses a
-     * plot. The land of the plots shows it, and the way that measures is then
+     * plot, or gives land that crosses itself. The way that measures is then
      * taken.
      */
     val pieces: List<Polygon> by lazy { polygonsIn(drawnWhole() ?: measured.land) }
 
-    private fun drawnWhole(): Geometry? = drawn.land.takeIf { it.area >= drawn.together.area - ROUNDING }
+    private fun drawnWhole(): Geometry? =
+        drawn.takeIf { it.isSound }?.land?.takeIf { it.area >= drawn.together.area - ROUNDING }
 
     /**
      * Whether the land in this [hole] is a gap that the drawing left: at most
