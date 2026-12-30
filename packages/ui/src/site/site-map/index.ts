@@ -5,11 +5,9 @@ export { type MapFold, MapFoldContext } from "./map-fold";
 export { MapSwatch, type MapSwatchOf, type MapSwatchProps } from "./MapSwatch";
 export {
   SiteMap,
-  type SiteMapChoosing,
   type SiteMapDrawing,
   type SiteMapHandle,
   type SiteMapProps,
-  type SweptArea,
 } from "./SiteMap";
 export type { SiteMapLayers } from "./SiteMapChrome";
 export type {
@@ -23,4 +21,5 @@ export type {
   SiteShape,
   VoltageToCheck,
 } from "./types";
+export type { SiteMapChoosing, SweptArea } from "./use-choosing";
 export type { SiteMapWords } from "./words";
