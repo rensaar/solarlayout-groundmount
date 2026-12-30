@@ -203,6 +203,12 @@ function open() {
       ),
     onMap: (what: (choosing: Choosing) => void) =>
       doing(() => what(shown.stage.map?.choosing as Choosing)),
+    /** Another change than this step's, such as an undo in the bar. */
+    changeDraft: (changed: Partial<typeof draft>) =>
+      doing(() => {
+        draft = { ...draft, ...changed, version: draft.version + 1 };
+        draw();
+      }),
     /** A click on a shape of the map. */
     lookAt: (id: string) =>
       doing(() => shown.stage.map?.onSelectedIdsChange?.([id], [])),
@@ -260,8 +266,7 @@ describe("the suggested obstacles", () => {
     await step.undo();
     expect(step.drawnAs("2")).toBe("obstacle");
     await step.tick(buildings);
-    draft = { ...draft, version: 2 };
-    await act(async () => draw());
+    await step.changeDraft({});
     expect(step.drawnAs("2")).toBe("unmarked");
     expect(step.stage().ticks?.canUndo).toBe(false);
   });
@@ -346,18 +351,29 @@ describe("marking more shapes", () => {
       mark: "obstacle",
       type: "building",
     });
-    expect(step.stage().ticks?.canUndo).toBe(false);
     await step.click(plural(1, say.see));
     expect(step.screen()).toBe("obstacle-groups");
   });
 
-  it("chooses no plot, and names a box on the map by its area", async () => {
+  it("does not tick again what an undo of the mark brings back", async () => {
+    const step = open();
+    await step.show("all");
+    await step.onMap((map) => map.onChoose("2"));
+    await step.pickType("building");
+    await step.click(plural(1, say.mark.building));
+    await step.changeDraft({ shapes: setUse([2], { use: "unmarked" }) });
+    expect(step.drawnAs("2")).toBe("unmarked");
+    expect(step.stage().ticks?.canUndo).toBe(false);
+  });
+
+  it("looks at a plot instead of choosing it, and names a box on the map by its area", async () => {
     backend.shapesInMapArea.mockResolvedValue(swept.map(String));
     const area = { type: "Polygon" } as unknown as MapArea;
     const step = open();
     await step.show("all");
     await step.onMap((map) => map.onChoose("1"));
     expect(step.stage().ticks?.canUndo).toBe(false);
+    expect(step.stage().map?.selectedIds).toEqual(["1"]);
     await step.onMap((map) => map.onSweep(area as never, "add"));
     await step.pickType("tree");
     await step.click(plural(2, say.mark.tree));
