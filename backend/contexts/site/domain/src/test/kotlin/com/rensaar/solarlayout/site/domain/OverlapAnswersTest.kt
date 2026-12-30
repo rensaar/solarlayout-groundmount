@@ -3,6 +3,7 @@ package com.rensaar.solarlayout.site.domain
 import com.rensaar.solarlayout.site.domain.Drawn.draft
 import com.rensaar.solarlayout.site.domain.Drawn.names
 import com.rensaar.solarlayout.site.domain.Drawn.now
+import com.rensaar.solarlayout.site.domain.Drawn.path
 import com.rensaar.solarlayout.site.domain.Drawn.rectangle
 import com.rensaar.solarlayout.site.domain.OverlapAnswerKind.JOIN
 import com.rensaar.solarlayout.site.domain.OverlapAnswerKind.KEEP
@@ -110,6 +111,20 @@ class OverlapAnswersTest {
     }
 
     @Test
+    fun `the land of the question is all that the 2 plots share, in each place, also a strip`() {
+        // The second plot reaches 10 m into the field in the north, and 0.5 m in the south.
+        val steps = listOf(90 to 100, 90 to 60, 99.5 to 60, 99.5 to 40, 101 to 40, 101 to 20, 99.5 to 20, 99.5 to 0)
+        val ring = steps + listOf(200 to 0, 200 to 100, 90 to 100)
+        val draft = plots(field, AreaShape(path(*ring.toTypedArray())))
+        val answers = draft.overlapAnswers(1, 2, null)
+
+        answers.land.size shouldBe draft.reviewed().overlaps.sumOf { it.land.size }
+        answers.land.size shouldBe 2
+        answers.area.squareMetres.roundToLong() shouldBe 420L
+        draft.keepsItsWord(1, 2)
+    }
+
+    @Test
     fun `without a file no answer leaves a plot out (A142)`() {
         val site = Drawn.newSite(Drawn.land(field, beside)).revision
 
@@ -148,12 +163,13 @@ class OverlapAnswersTest {
 
             fun at() = random.nextInt(0, 100)
             var draft = plots(*Array(random.nextInt(2, 6)) { rectangle(at(), at(), side(), side()) })
-            repeat(2) {
-                val overlap = draft.reviewed().overlaps.randomOrNull(random) ?: return@repeat
-                val (one, other) = overlap.places
-                draft.keepsItsWord(one, other)
-                val answer = draft.overlapAnswers(one, other, null).answers.random(random)
-                draft = draft.given(answer, overlap.places, null)
+            repeat(3) {
+                // Also where the user has answered, which changes that answer.
+                val overlaps = draft.reviewed().overlaps
+                overlaps.map { it.places }.distinct().forEach { (one, other) -> draft.keepsItsWord(one, other) }
+                val places = overlaps.randomOrNull(random)?.places ?: return@repeat
+                val answers = draft.overlapAnswers(places[0], places[1], null).answers
+                draft = draft.given(answers.random(random), places, null)
             }
         }
     }
@@ -162,6 +178,6 @@ class OverlapAnswersTest {
         /** In square metres: a draft without 1 of its plots is measured from another centre, on a grid. */
         const val ROUNDING = 0.1
         const val SEED = 183
-        const val SITES = 100
+        const val SITES = 50
     }
 }

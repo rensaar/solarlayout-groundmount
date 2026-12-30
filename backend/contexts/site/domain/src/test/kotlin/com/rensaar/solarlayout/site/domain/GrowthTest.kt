@@ -99,16 +99,30 @@ class GrowthTest {
     fun `solving where plots overlap grows with their number`() {
         growthOf { size ->
             // Each plot reaches 0.5 m into the next one in its row.
-            val plots = List(size) { rectangle(it % ROW * FIELD, it / ROW * FIELD, FIELD + 0.5, 80) }
-            val draft =
-                Drawn
-                    .draft(
-                        *plots.toTypedArray(),
-                    ).mark(Selection.Places((1..size).toSet()), Mark.PLOT, names, now)
+            val draft = plotsInRows(size, reach = 0.5)
             val review = { draft.reviewed() }
             review().overlaps.size shouldBe size - size / ROW
             review
         } shouldBeLessThan MOST
+    }
+
+    @Test
+    fun `the answers for 2 plots grow with the number of plots`() {
+        growthOf { size ->
+            val draft = plotsInRows(size, reach = 10.0)
+            ({ draft.overlapAnswers(1, 2, null).also { it.answers.size shouldBe 5 } })
+        } shouldBeLessThan MOST
+    }
+
+    /** Plots in rows of [ROW]. Each one reaches this many metres into the next one in its row. */
+    private fun plotsInRows(
+        size: Int,
+        reach: Double,
+    ): SiteImport {
+        val plots = List(size) { rectangle(it % ROW * FIELD, it / ROW * FIELD, FIELD + reach, 80) }
+        return Drawn
+            .draft(*plots.toTypedArray())
+            .mark(Selection.Places((1..size).toSet()), Mark.PLOT, names, now)
     }
 
     @Test
