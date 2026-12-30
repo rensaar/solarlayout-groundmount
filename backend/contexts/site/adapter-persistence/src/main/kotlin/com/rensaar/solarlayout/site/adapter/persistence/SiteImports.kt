@@ -24,12 +24,15 @@ import jakarta.persistence.Column
 import jakarta.persistence.Embeddable
 import jakarta.persistence.Embedded
 import jakarta.persistence.Entity
+import jakarta.persistence.EntityManager
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Id
 import jakarta.persistence.IdClass
 import jakarta.persistence.JoinColumn
+import jakarta.persistence.LockModeType
 import jakarta.persistence.OneToMany
+import jakarta.persistence.OptimisticLockException
 import jakarta.persistence.OrderBy
 import jakarta.persistence.Table
 import jakarta.persistence.Version
@@ -300,6 +303,7 @@ interface SiteImportRows : JpaRepository<SiteImportEntity, UUID> {
 @Repository
 class JpaSiteImportRepository(
     private val rows: SiteImportRows,
+    private val entities: EntityManager,
 ) : SiteImportRepository {
     override fun find(id: SiteImportId) = rows.findById(id.uuid).orElse(null)?.toDomain()
 
@@ -357,6 +361,7 @@ class JpaSiteImportRepository(
     ): SiteImport {
         val row = rows.findById(import.id.uuid).orElseThrow { StaleVersion("${import.id} is gone") }
         if (row.version != import.version) throw StaleVersion("${import.id} is at ${row.version}")
+        lock(row)
         row.set(import)
         row.stamp.updatedAt = import.updatedAt
         row.stamp.updatedBy = by.uuid
@@ -373,7 +378,20 @@ class JpaSiteImportRepository(
         return import.copy(version = rows.saveAndFlush(row).storedVersion())
     }
 
+    /**
+     * Waits for a change that another request is about to commit, and fails when it changed the version. Without the
+     * lock, the new rows of both changes would meet before their versions do, and break a key.
+     */
+    private fun lock(row: SiteImportEntity) {
+        try {
+            entities.lock(row, LockModeType.PESSIMISTIC_WRITE)
+        } catch (e: OptimisticLockException) {
+            throw StaleVersion("${row.id} changed at the same moment", e)
+        }
+    }
+
     /** Stores each change under its number, and removes the rows that are left over. */
+
     private fun SiteImportEntity.storeChanges(import: SiteImport) {
         val made = import.changes
         changes.removeIf { it.number > made.size }

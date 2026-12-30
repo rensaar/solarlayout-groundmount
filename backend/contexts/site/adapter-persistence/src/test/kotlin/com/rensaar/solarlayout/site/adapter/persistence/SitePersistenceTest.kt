@@ -87,6 +87,7 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 import javax.sql.DataSource
 
 /**
@@ -501,6 +502,36 @@ class SitePersistenceTest {
         val next = newSite(tenant, project)
         inTenant(tenant) { sites.add(next, user) }
         read(tenant) { sites.ofProject(project) } shouldBe next.site
+    }
+
+    @Test
+    fun `of 2 changes that are stored at the same moment, the second is told that the draft changed`() {
+        val tenant = TenantId.next(ids)
+        val draft = draft(tenant, ProjectId.next(ids), listOf(shape("A"), beside))
+        val (first, second) = listOf(1, 2).map { draft.mark(Selection.Places(it), Mark.PLOT, Drawn.names, now()) }
+        inTenant(tenant) { imports.add(draft, key, user) }
+
+        // The first is written and not yet committed, so the second waits for it.
+        val refused =
+            inTenant(tenant) {
+                imports.replace(first, user)
+                CompletableFuture
+                    .supplyAsync { runCatching { inTenant(tenant) { imports.replace(second, user) } } }
+                    .also { waitUntilAWriteWaits() }
+            }
+
+        shouldThrow<StaleVersion> { refused.get(10, TimeUnit.SECONDS).getOrThrow() }
+        read(tenant) { imports.find(draft.id) } shouldBe first.copy(version = 1)
+    }
+
+    private fun waitUntilAWriteWaits() {
+        val waiting = "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'"
+        val jdbc = JdbcTemplate(dataSource)
+        val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (jdbc.queryForObject(waiting, Int::class.java) == 0) {
+            check(System.nanoTime() < end) { "No write waits for another" }
+            Thread.sleep(10)
+        }
     }
 
     @Test
