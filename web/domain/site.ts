@@ -97,6 +97,7 @@ export type NoticeKind =
   | "split-plot"
   | "beside-plot"
   | "line-to-check"
+  | "setback-to-check"
   | "joined-plot"
   | "removed";
 
@@ -226,6 +227,8 @@ export interface SiteImport {
   };
   /** The setback from the boundary of the plots, which every plot without its own follows. */
   plotSetback: SiteSetback;
+  /** The user gave it, and it is larger than any default. */
+  plotSetbackToCheck: boolean;
   notShown: {
     kind: "image-overlay" | "model" | "track" | "link";
     name?: string;

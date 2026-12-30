@@ -7,6 +7,7 @@ import type { SiteSetback } from "../site-map";
 import { formatSetback } from "../size";
 import { FactField } from "./FactField";
 import type { FactLimit } from "./obstacle-facts";
+import { ShapeProblem } from "./ShapeProblem";
 import type { SetbackWords } from "./words";
 
 export interface SetbackFieldProps {
@@ -23,12 +24,13 @@ export interface SetbackFieldProps {
 
 /**
  * The setback of a plot or an obstacle, or the 1 of the site for all plots.
- * One that a person gave says what applies without it, with the way back.
+ * One that a person gave says what applies without it, with the way back, and
+ * the API can ask to check it.
  */
 export function SetbackField({
   words,
   of,
-  setback: { distance, from, withoutOwn },
+  setback: { distance, from, withoutOwn, toCheck = false },
   limit,
   help,
   onChange,
@@ -49,6 +51,11 @@ export function SetbackField({
         onAccept={onChange}
         words={words}
       />
+      {toCheck ? (
+        <ShapeProblem kind="to-check" role="status">
+          {setback.toCheck}
+        </ShapeProblem>
+      ) : null}
       {isGiven ? (
         <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm text-muted">
           <p>{fill(say.instead, instead)}</p>
