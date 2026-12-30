@@ -73,6 +73,10 @@ class SiteControllersTest : SiteWebTest() {
         }
         read("/v1/sites/$id/revisions/1").andExpect {
             jsonPath("$.plots[0].geometry.type") { value("Polygon") }
+            jsonPath("$.plots[0].area.value") { value(closeTo(1_118_208.8, 100.0)) }
+            jsonPath("$.plots[0].area.unit") { value("m2") }
+            jsonPath("$.plots[0].perimeter.value") { value(closeTo(4_234.4, 0.5)) }
+            jsonPath("$.plots[0].perimeter.unit") { value("m") }
             jsonPath("$.plots[0].geometry.coordinates[0].length()") { value(5) }
             jsonPath("$.obstacles[0].type") { value("transmission-line") }
             jsonPath("$.obstacles[0].lineVoltage") { doesNotExist() }

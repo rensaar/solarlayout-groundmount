@@ -60,7 +60,19 @@ class RareLandTest {
     @ParameterizedTest
     @ValueSource(ints = [24, 108, 461, 3621])
     fun `areas that cross in any way are imported and saved`(seed: Int) {
-        savedOutlinesOf(areasAcross(Random(seed))).plots.isEmpty() shouldBe false
+        val file = areasAcross(Random(seed))
+        val plane = LocalPlane.centredOn(file)
+        val drawn = file.map(plane::polygonOf)
+
+        val saved = Overlay.OnGrid.union(savedOutlinesOf(file).plots.map { plane.polygonOf(it.shape) })
+
+        Overlay.OnGrid.without(saved, Overlay.OnGrid.union(drawn)).area shouldBe (0.0 plusOrMinus 1.0)
+        for (area in drawn) {
+            // An area that lies inside the others for 95% is no land of its own, so the rest of it is left out (A43).
+            val own = Overlay.OnGrid.without(area, Overlay.OnGrid.union(drawn - area)).area
+            val expected = if (own <= area.area * 0.05) own else 0.0
+            Overlay.OnGrid.without(area, saved).area shouldBe (expected plusOrMinus 1.0)
+        }
     }
 
     /** The outline as it was saved before outlines were cleared. The exact way fails for each of these. */

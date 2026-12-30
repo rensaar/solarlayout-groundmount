@@ -140,6 +140,35 @@ class BuildableAreaPreviewTest {
     }
 
     @Test
+    fun `land that 2 obstacles or their setbacks share is taken out once`() {
+        val first = rectangle(40, 0, 10, 100)
+        // Each building is kept clear by 5 m. The last pair is 6 m apart, so only their setbacks overlap.
+        val pairs =
+            mapOf(
+                rectangle(45, 0, 15, 100) to 30,
+                rectangle(50, 0, 10, 100) to 30,
+                rectangle(56, 0, 10, 100) to 36,
+            )
+
+        for ((second, taken) in pairs) {
+            val both = listOf(first, second).map { obstacle(it, ObstacleKind.BUILDING) }
+            preview(land(field, obstacles = both)) shouldBeAbout (90.0 - taken) * 90
+        }
+    }
+
+    @Test
+    fun `the shapes on the map have the area that the number says, also around a pond`() {
+        val pond = obstacle(rectangle(40, 40, 20, 20), ObstacleKind.WATER_BODY)
+
+        val preview = preview(land(field, obstacles = listOf(pond)))
+
+        val plane = LocalPlane.centredOn(preview.shapes)
+        preview.shapes.sumOf { plane.polygonOf(it).area } shouldBe (preview.area.squareMetres plusOrMinus 1.0)
+        // 10 m around the pond, with round corners of 32 sides.
+        preview.area.squareMetres shouldBe (8_100 - (400 + 4 * 20 * 10 + PI * 100) plusOrMinus 3.0)
+    }
+
+    @Test
     fun `half the width of a road drawn as a line is added on each side`() {
         val across = line(50 to -50, 50 to 150)
 
@@ -261,6 +290,8 @@ class BuildableAreaPreviewTest {
         val butOne = land.insideSetbacks(plots.mapIndexed { i, _ -> Length(if (i == 0) 0.0 else 12.0) })
 
         butOne.without(everywhere).without(plots.first().grown(12.1)).area shouldBe (0.0 plusOrMinus 1.0)
+        // Less setback never takes land away.
+        everywhere.without(butOne).area shouldBe (0.0 plusOrMinus 1.0)
     }
 
     @Test

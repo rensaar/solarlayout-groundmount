@@ -67,7 +67,7 @@ import com.rensaar.solarlayout.site.domain.undo
 import com.rensaar.solarlayout.testing.AdapterDatabase
 import com.rensaar.solarlayout.testing.PostgisTestDatabase
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.assertions.throwables.shouldThrowAny
+import io.kotest.assertions.throwables.shouldThrowExactly
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -80,6 +80,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase
 import org.springframework.context.annotation.Import
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
@@ -570,8 +571,18 @@ class SitePersistenceTest {
         read(b) { sites.ofProject(project) }.shouldBeNull()
         read(b) { revisions.find(site.site.id, 1) }.shouldBeNull()
         read(b) { revisions.summaries(site.site.id) }.shouldBeEmpty()
-        shouldThrowAny { inTenant(b) { imports.replace(draft.discard(now()), user) } }
-        shouldThrowAny { inTenant(b) { imports.add(draft(a, project, listOf(shape("B"))), key, user) } }
+        val other = ProjectId.next(ids)
+        val next = site.site.revise(land(), ids, Drawn.timeZones, now())
+        val removed = site.site.remove(openDraft = null, toldOf = null, now())
+        shouldThrow<StaleVersion> { inTenant(b) { imports.replace(draft.discard(now()), user) } }
+        shouldThrow<StaleVersion> { inTenant(b) { sites.revise(next, user) } }
+        shouldThrow<StaleVersion> { inTenant(b) { sites.remove(removed, user) } }
+        // For a project without a site or an import, so only the tenant is wrong.
+        shouldThrowExactly<DataIntegrityViolationException> { inTenant(b) { sites.add(newSite(a, other), user) } }
+        shouldThrowExactly<DataIntegrityViolationException> {
+            inTenant(b) { imports.add(draft(a, other, listOf(shape("B"))), key, user) }
+        }
+        read(a) { sites.find(site.site.id) } shouldBe site.site
         read(a) { imports.page(project, null, PageRequest(null, 10)) }.items.map { it.id } shouldContainExactly
             listOf(draft.id)
     }
