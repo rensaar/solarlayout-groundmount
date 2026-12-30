@@ -1,6 +1,6 @@
 # Runbooks
 
-What to do, step by step. Replace `staging` with the environment. Set the AWS profile first: `export AWS_PROFILE=journium-dev`.
+What to do, step by step. Replace `staging` with the environment. Set the AWS profile first: `export AWS_PROFILE=solarlayout-readonly` to look, and `journium-dev` only for a change that Arun Patra said yes to ([2 profiles](README.md#2-profiles)).
 
 **Status:** a runbook that has been tried for real says when, under its title.
 
