@@ -640,7 +640,9 @@
         "no-such-suggestion": "This shape is no longer among the suggested obstacles. The page now shows the draft as it is.",
         "nothing-to-undo": "No change is left to undo. The page now shows the draft as it is.",
         "nothing-to-redo": "No undone change is left to bring back. The page now shows the draft as it is.",
-        "shape-from-a-file": "This shape comes from the file, so it cannot be removed here. Mark it as left out instead."
+        "shape-from-a-file": "This shape comes from the file, so it cannot be removed here. Mark it as left out instead.",
+        "plots-do-not-overlap": "These 2 plots no longer overlap. The page now shows the draft as it is.",
+        "cannot-keep-shared-land": "This plot cannot keep the land, because the other one would be cut into pieces. Choose another answer."
       },
       "notFound": "Import not found",
       "notFoundDetail": "The address may be mistyped, or the import may belong to another project.",
@@ -1514,10 +1516,6 @@
             "one": "# piece of a split plot is left out",
             "many": "# pieces of split plots are left out"
           },
-          "overlap": {
-            "one": "Plots share land in # place. It is counted once.",
-            "many": "Plots share land in # places. It is counted once."
-          },
           "line-to-check": {
             "one": "# transmission line has a voltage to check",
             "many": "# transmission lines have a voltage to check"
@@ -1600,11 +1598,96 @@
             "many": "# shapes need a type."
           },
           "no-plot": "The site needs at least 1 plot.",
-          "too-much-land": "The plots have {area} together, and a site can have at most {limit}. Leave out some land. For a larger site, write to {email}."
+          "too-much-land": "The plots have {area} together, and a site can have at most {limit}. Leave out some land. For a larger site, write to {email}.",
+          "plots-overlap": {
+            "one": "# overlap needs to be solved.",
+            "many": "# overlaps need to be solved."
+          }
         },
         "beside": {
           "one": "# area beside your plots was not added",
           "many": "# areas beside your plots were not added"
+        }
+      },
+      "overlap": {
+        "at": "Overlap {number} of {count}",
+        "title": {
+          "overlap": "{one} and {other} overlap",
+          "cross": "{one} and {other} cross",
+          "inside": "{inner} lies inside {outer}",
+          "short": "These 2 plots overlap",
+          "leaveOut": "Leave 1 plot out"
+        },
+        "body": {
+          "shared": "Both plots cover the same {area}.",
+          "places": "Both plots cover the same land in {count} places, {area} together. Your answer is for all {count}.",
+          "inside": "All {area} of {inner} are in {outer} too.",
+          "strip": "A strip of {area} belonged to both plots. The import gave it to {keeper}.",
+          "need": "Solar tables need land that belongs to 1 plot.",
+          "neither": "Neither can keep it alone, because the other would be cut into pieces.",
+          "cannot": "{name} cannot keep it, because {other} would be cut into pieces.",
+          "together": "Joined, they have {area}.",
+          "leaveOut": "The plot that you leave out is not part of the site.",
+          "newFile": "To leave a plot out, replace the site with a new file.",
+          "failed": "The possible answers were not loaded. Try again."
+        },
+        "keep": {
+          "label": "{name} keeps it",
+          "smaller": "{other} gets smaller: {area}",
+          "smallerShort": "The other plot gets smaller: {area}",
+          "inside": "{other} is gone: all its land is in {name}",
+          "gone": "{other} is gone: it has no other land",
+          "action": "Give the land to {name}",
+          "actionShort": "Give the land to this plot",
+          "done": "{name} keeps the shared land."
+        },
+        "join": {
+          "label": "Join them into 1 plot",
+          "detail": "{name}, {area}",
+          "action": "Join the 2 plots",
+          "done": "{one} and {other} are now 1 plot."
+        },
+        "leaveOut": {
+          "label": "Leave {name} out",
+          "one": "Leave 1 of them out",
+          "detail": "{other} stays: {area}",
+          "actionShort": "Leave this plot out",
+          "onMap": "{name}, left out",
+          "done": "{name} is left out."
+        },
+        "now": "As it is now",
+        "keepNow": "Keep it as it is",
+        "solve": "Solve it",
+        "change": "Change",
+        "changeOne": "Change: {text}",
+        "beforeSave": {
+          "only": "{one} and {other} overlap. Solve this before you save.",
+          "several": "{count} overlaps to solve before you save."
+        },
+        "with": "Overlaps {name}",
+        "withMany": {
+          "one": "Overlaps # plot",
+          "many": "Overlaps # plots"
+        },
+        "solved": {
+          "strip": "A strip of {area} went to {keeper}, not {other}.",
+          "answered": "{keeper} keeps the {area} it shared with {other}.",
+          "kept-as-now": "{keeper} keeps the {area} it shares with {other}, as in revision {revision}.",
+          "joined": "{names} were joined.",
+          "several": {
+            "strip": {
+              "one": "# strip went to 1 of 2 plots",
+              "many": "# strips each went to 1 of 2 plots"
+            },
+            "kept": {
+              "one": "# overlap went to 1 plot",
+              "many": "# overlaps each went to 1 plot"
+            },
+            "joined": {
+              "one": "# plot was joined from others",
+              "many": "# plots were joined from others"
+            }
+          }
         }
       }
     }

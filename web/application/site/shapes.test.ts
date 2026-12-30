@@ -3,6 +3,7 @@ import type {
   DraftShape,
   Geometry,
   MadeGeometry,
+  Overlap,
   ShapeGeometry,
 } from "@/domain/site";
 import type { SiteShape } from "@solarlayout/ui/site/site-map";
@@ -81,6 +82,14 @@ const draftShapes = (
     },
     overlaps,
   );
+
+const overlap: Overlap = {
+  places: [1, 2],
+  state: "to-solve",
+  area: { value: 40, unit: "m2" },
+  land: [closed],
+  canKeep: [1, 2],
+};
 
 const crossing: Geometry = { type: "Point", coordinates: [75.91, 17.71] };
 const gap: Geometry = { type: "Point", coordinates: [75.92, 17.72] };
@@ -193,11 +202,32 @@ describe("a draft's shapes on the map", () => {
         feature(1, { name: "A", mark: "plot" }),
         feature(2, { name: "B", mark: "plot" }),
       ],
-      [{ places: [1, 2], area: { value: 40, unit: "m2" } }],
+      [overlap],
     );
 
     expect(a?.overlaps).toEqual([{ id: "2", name: "B", area: 40 }]);
     expect(b?.overlaps).toEqual([{ id: "1", name: "A", area: 40 }]);
+    // 1 overlap has 1 mark, not 1 for each of the 2.
+    expect([a?.statuses, b?.statuses]).toEqual([["defect"], undefined]);
+    expect(a?.defect).toEqual({
+      type: "MultiLineString",
+      coordinates: closed.coordinates,
+    });
+    expect(b?.defect).toBeUndefined();
+  });
+
+  it("draw a plot without the land that another one keeps, and nothing left to solve", () => {
+    const [a, b] = draftShapes(
+      [
+        feature(1, { name: "A", mark: "plot" }),
+        feature(2, { name: "B", mark: "plot" }, square, { keptLand: closed }),
+      ],
+      [{ ...overlap, state: "answered", keptBy: 1 }],
+    );
+
+    expect(b?.geometry).toEqual(closed);
+    expect(a?.overlaps).toBeUndefined();
+    expect(a?.statuses).toBeUndefined();
   });
 });
 

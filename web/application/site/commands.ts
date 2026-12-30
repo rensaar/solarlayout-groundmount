@@ -7,7 +7,13 @@ import type {
   ObstacleType,
   Selection,
 } from "@/domain/site";
-import type { DraftRef, Removal, SiteBackend, StartOutcome } from "./ports";
+import type {
+  DraftRef,
+  PlotPair,
+  Removal,
+  SiteBackend,
+  StartOutcome,
+} from "./ports";
 
 // Each change is the backend's: these only pass on what the person did,
 // with the version of the draft they saw.
@@ -106,6 +112,23 @@ export async function resolveDefect(
   how: { closeWithStraightLine: true } | { keepPart: number },
 ) {
   return site.resolveDefect(draft, place, how);
+}
+
+export async function joinPlots(
+  site: SiteBackend,
+  draft: DraftRef,
+  places: PlotPair,
+) {
+  return site.joinPlots(draft, places);
+}
+
+export async function keepSharedLand(
+  site: SiteBackend,
+  draft: DraftRef,
+  places: PlotPair,
+  keptBy: number,
+) {
+  return site.keepSharedLand(draft, places, keptBy);
 }
 
 export async function undoRepair(

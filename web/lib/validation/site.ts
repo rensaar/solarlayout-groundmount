@@ -108,6 +108,21 @@ export const resolveSchema = draftSchema.extend({
   ]),
 });
 
+const plotPairSchema = z.tuple([placeSchema, placeSchema]);
+
+export const joinPlotsSchema = draftSchema.extend({ places: plotPairSchema });
+
+export const keepSharedLandSchema = joinPlotsSchema.extend({
+  keptBy: placeSchema,
+});
+
+/** As the address of the request has them. */
+export const overlapAnswersSchema = z.object({
+  importId: draftSchema.shape.importId,
+  place: z.coerce.number().pipe(placeSchema),
+  otherPlace: z.coerce.number().pipe(placeSchema),
+});
+
 export const undoSchema = draftSchema.extend({
   place: placeSchema,
   defect: z.enum(["gap", "self-crossing", "crossing-hole"]),

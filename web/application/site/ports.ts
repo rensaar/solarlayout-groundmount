@@ -27,6 +27,7 @@ import type {
   SuggestedOutline,
   TickedPlots,
   TooMuchLand,
+  OverlapAnswers,
 } from "@/domain/site";
 
 /** The API's problem codes for a land file it cannot make a draft from. */
@@ -68,10 +69,15 @@ export const REVIEW_REFUSALS = [
   "no-such-match",
   "no-such-outline",
   "no-such-suggestion",
+  "plots-do-not-overlap",
+  "cannot-keep-shared-land",
   "nothing-to-undo",
   "nothing-to-redo",
 ] as const;
 export type ReviewRefusal = (typeof REVIEW_REFUSALS)[number];
+
+/** The places of 2 plots. */
+export type PlotPair = [number, number];
 
 /** How a change to a draft ended. */
 export type ReviewOutcome =
@@ -193,6 +199,12 @@ export interface SiteBackend {
     place: number,
     how: { closeWithStraightLine: true } | { keepPart: number },
   ): Promise<ReviewOutcome>;
+  joinPlots(draft: DraftRef, places: PlotPair): Promise<ReviewOutcome>;
+  keepSharedLand(
+    draft: DraftRef,
+    places: PlotPair,
+    keptBy: number,
+  ): Promise<ReviewOutcome>;
   undoRepair(
     draft: DraftRef,
     place: number,
@@ -253,5 +265,10 @@ export interface SiteBackend {
   preview(siteId: string, number: number): Promise<BuildableAreaPreview>;
   /** Null when the draft has none now: it cannot be saved as it is, is closed or is not there. */
   draftPreview(importId: string): Promise<DraftBuildableAreaPreview | null>;
+  /** Null when the 2 are not plots that overlap now, or the draft is closed or not there. */
+  overlapAnswers(
+    importId: string,
+    places: PlotPair,
+  ): Promise<OverlapAnswers | null>;
   originalFile(siteId: string, number: number): Promise<Download | null>;
 }

@@ -16,7 +16,9 @@ import {
   type SiteMapProps,
   type SiteShape,
 } from "@solarlayout/ui/site/site-map";
-import { fill } from "@/application/projects/view";
+import { fill, plural } from "@/application/projects/view";
+import { askedOf, toSolveOf } from "@/application/site/overlaps";
+import { solvedGroups } from "@/application/site/solved-overlaps";
 import {
   descriptionOf,
   givenSetback,
@@ -52,11 +54,14 @@ import { leaveEdit } from "./leave-edit";
 import { ChangeNotes, DiscardDialog } from "./review-notes";
 import { useBuildable } from "./use-buildable";
 import { useChanges } from "./use-changes";
+import { nameOf } from "./import-wizard/stage";
+import { useOverlapQuestion } from "./use-overlap-question";
 import { useDrawnShape } from "./use-drawn-shape";
 import { useLegend } from "./use-legend";
 import { useReview } from "./use-review";
 
 const e = messages.site.edit;
+const w = messages.site.wizard;
 
 /** The words for drawing a form of this type. A point is placed at once, so it has nothing to finish or remove. */
 const drawWords = (kind: ShapeKind, type: ObstacleType) => {
@@ -122,6 +127,10 @@ export function SiteEdit({
   const { draft, shapes, byId, shapeNow, reread } = useReview(review);
   const changes = useChanges(draft, reread);
   const { change, pending } = changes;
+  /** The overlap that is asked: by its pair, or the first to solve. */
+  const [asking, setAsking] = useState<{ pair: string } | "first">();
+  /** What the last answer did, until the draft changes again. */
+  const [solvedNow, setSolvedNow] = useState<string>();
   const buildable = useBuildable(project.id, draft);
   const router = useRouter();
   const map = useRef<SiteMapHandle>(null);
@@ -198,6 +207,12 @@ export function SiteEdit({
     if (isDrawing) map.current?.focus();
   }, [isDrawing]);
 
+  /** Ends what the map says of the last change. */
+  function clearSaid() {
+    setRemovedId(undefined);
+    setSolvedNow(undefined);
+  }
+
   /** Begins to move or draw again the obstacle, or with undefined leaves it as it is. */
   function redraw(id: string | undefined) {
     drawn.clear();
@@ -218,10 +233,12 @@ export function SiteEdit({
     // The details of the last one make room.
     if (next) setSelectedId(undefined);
     setAdded(undefined);
-    setRemovedId(undefined);
+    clearSaid();
   }
 
   function select(id: string | undefined) {
+    setAsking(undefined);
+    setSolvedNow(undefined);
     if (canDrag) setKnowsDrag(true);
     redraw(undefined);
     hold(undefined);
@@ -300,7 +317,7 @@ export function SiteEdit({
     answered: (isDone: boolean) => void,
   ) {
     setSaid(undefined);
-    setRemovedId(undefined);
+    clearSaid();
     const done = () => {
       answered(true);
       setRedrawingId((now) => (now === shape.id ? undefined : now));
@@ -363,7 +380,7 @@ export function SiteEdit({
   ) {
     if (moving.current.has(id)) return;
     moving.current.add(id);
-    setRemovedId(undefined);
+    clearSaid();
     change(
       async (version) => {
         const result = await step({ ...ref, version, place: Number(id) });
@@ -380,7 +397,7 @@ export function SiteEdit({
   async function describe(facts: ShapeFacts) {
     const shape = selectedId === undefined ? undefined : byId.get(selectedId);
     if (shape === undefined) return false;
-    setRemovedId(undefined);
+    clearSaid();
     return change((version) =>
       describeShape({
         ...ref,
@@ -419,7 +436,7 @@ export function SiteEdit({
   }
 
   const steps = (step: typeof undoChange) => () => {
-    setRemovedId(undefined);
+    clearSaid();
     redraw(undefined);
     change(async (version, now) =>
       // A value typed just before leaves nothing to redo.
@@ -478,6 +495,13 @@ export function SiteEdit({
     (removedId !== startAt || (changed.removed === 1 && changed.added === 0));
   const nounOf = ({ obstacleType = "other" }: SiteShape) =>
     e.draw.noun[obstacleType];
+  const mapUndo = {
+    label: w.undo,
+    onClick: () => {
+      steps(undoChange)();
+      map.current?.focus();
+    },
+  };
   /** What the map says: the step of a drawing, what was just done, or what can be done. */
   const message: SiteMapProps["message"] =
     selected && movedAt
@@ -506,44 +530,85 @@ export function SiteEdit({
                 onClose: () => setAdded(undefined),
               },
             }
-          : selected && canDrag && !knowsDrag
+          : solvedNow !== undefined && draft.canUndo
             ? {
-                text: fill(e.redraw.point.drag, { noun: nounOf(selected) }),
+                text: solvedNow,
                 icon: Info,
+                actions: [mapUndo],
                 close: {
                   label: e.hideMessage,
-                  onClose: () => setKnowsDrag(true),
+                  onClose: () => setSolvedNow(undefined),
                 },
               }
-            : {
-                text:
-                  removed?.use === "left-out"
-                    ? fill(e.removedMessage, { name: removed.name })
-                    : undefined,
-                icon: Info,
-                actions: canUndoRemoval
-                  ? [
-                      {
-                        label: messages.site.wizard.undo,
-                        onClick: () => {
-                          steps(undoChange)();
-                          map.current?.focus();
-                        },
-                      },
-                    ]
-                  : [],
-                close: {
-                  label: e.hideMessage,
-                  onClose: () => setRemovedId(undefined),
-                },
-              };
+            : selected && canDrag && !knowsDrag
+              ? {
+                  text: fill(e.redraw.point.drag, { noun: nounOf(selected) }),
+                  icon: Info,
+                  close: {
+                    label: e.hideMessage,
+                    onClose: () => setKnowsDrag(true),
+                  },
+                }
+              : {
+                  text:
+                    removed?.use === "left-out"
+                      ? fill(e.removedMessage, { name: removed.name })
+                      : undefined,
+                  icon: Info,
+                  actions: canUndoRemoval ? [mapUndo] : [],
+                  close: {
+                    label: e.hideMessage,
+                    onClose: () => setRemovedId(undefined),
+                  },
+                };
 
   /** A removed obstacle is gone from the map. */
   const onMap = useMemo(
     () => shapes.filter(({ use }) => use !== "left-out"),
     [shapes],
   );
+  /** Plots that were joined are part of another one. They were not removed, and do not come back alone. */
+  const inList = useMemo(() => {
+    const joined = new Set(
+      draft.joinedPlots.flatMap(({ place, from }) =>
+        from.filter((it) => it !== place).map(String),
+      ),
+    );
+    return joined.size === 0
+      ? shapes
+      : shapes.filter(({ id }) => !joined.has(id));
+  }, [shapes, draft.joinedPlots]);
   const hasCorners = count > 0;
+
+  const nameAt = (place: number) =>
+    nameOf(byId.get(String(place)), String(place));
+  const ask = (which: { pair: string } | "first") =>
+    leave(() => {
+      select(undefined);
+      setAsking(which);
+    });
+  const asked = askedOf(draft.overlaps, asking);
+  const question = useOverlapQuestion({
+    target: ref,
+    draft,
+    overlap: asked,
+    shapes: onMap,
+    nameOf: nameAt,
+    change,
+    pending,
+    onBack: () => setAsking(undefined),
+    onSolved: (said) => {
+      setAsking(asked?.state === "to-solve" ? "first" : undefined);
+      setSolvedNow(said);
+    },
+  });
+  const screen = question?.screen;
+  const about = question?.focus.join();
+  useEffect(() => {
+    if (screen && about) map.current?.zoomTo(about.split(","));
+  }, [screen, about]);
+  const toSolve = toSolveOf(draft.overlaps);
+  const [first] = toSolve;
 
   return (
     <>
@@ -569,11 +634,11 @@ export function SiteEdit({
         onUndo={draft.canUndo && !hasCorners ? steps(undoChange) : undefined}
         onRedo={draft.canRedo && !hasCorners ? steps(redoChange) : undefined}
         onDiscard={() => setDiscarding(true)}
-        shapes={shapes}
+        shapes={inList}
         area={draft.areaOfPlots?.value}
         plotSetback={setbackShown(draft.plotSetback)}
         onPlotSetback={(distance) => {
-          setRemovedId(undefined);
+          clearSaid();
           return change((version) =>
             givePlotSetback({
               ...ref,
@@ -598,10 +663,29 @@ export function SiteEdit({
           move(id, removeObstacle, () => setRemovedId(id));
         }}
         onBringBack={(id) => move(id, bringBackObstacle)}
-        changed={
-          changed.added + changed.removed + changed.corrected > 0 ||
-          changed.plotSetback !== undefined
+        changed={draft.changedByUser}
+        reason={
+          first && plural(toSolve.length, w.changes.reason["plots-overlap"])
         }
+        overlap={
+          first && {
+            text:
+              toSolve.length > 1
+                ? fill(w.overlap.beforeSave.several, { count: toSolve.length })
+                : fill(w.overlap.beforeSave.only, {
+                    one: nameAt(first.places[0]),
+                    other: nameAt(first.places[1]),
+                  }),
+            onSolve: () => ask("first"),
+          }
+        }
+        solved={solvedGroups({
+          draft,
+          revision,
+          nameOf: nameAt,
+        })}
+        onSolvedChange={(pair) => ask({ pair })}
+        question={question && { id: question.screen, panel: question.panel }}
         onSave={() => leave(save)}
         saving={saving}
         pending={pending}
@@ -661,6 +745,11 @@ export function SiteEdit({
             message={message}
             imagery={siteImagery}
             toasts={<ToastViewport within="map" />}
+            {...(question && {
+              ...question.map,
+              onSelectedIdsChange: ignore,
+              buildable: undefined,
+            })}
           />
         }
       />
@@ -685,6 +774,8 @@ export function SiteEdit({
     </>
   );
 }
+
+const ignore = () => undefined;
 
 const NO_CHANGES: Omit<
   NonNullable<Review["now"]["import"]["changes"]>,

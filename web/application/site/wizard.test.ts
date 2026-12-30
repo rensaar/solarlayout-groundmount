@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DraftShape, ImportProgress } from "@/domain/site";
+import type { DraftShape, ImportProgress, Overlap } from "@/domain/site";
 import { boundaryView, currentStep, stepsOf } from "./wizard";
 
 const progress = (facts: Partial<ImportProgress> = {}): ImportProgress => ({
@@ -61,32 +61,65 @@ describe("what the boundary step shows", () => {
   const outline = { place: 1, accepted: false };
   const NONE = { areasToFix: [], plotsToFix: [] };
 
+  const overlap: Overlap = {
+    places: [1, 2],
+    state: "to-solve",
+    area: { value: 18_000, unit: "m2" },
+    land: [],
+    canKeep: [1, 2],
+  };
+
+  it("asks about plots that overlap until they are solved", () => {
+    const plot = shape(1, { mark: "plot" });
+    const outlines = [{ place: 1, accepted: true }];
+    const solved: Overlap = { ...overlap, state: "answered", keptBy: 1 };
+    expect(boundaryView([plot], outlines, NONE, [overlap, solved])).toEqual({
+      kind: "overlap",
+      overlap,
+    });
+    expect(boundaryView([plot], outlines, NONE, [solved])).toEqual({
+      kind: "suggestions",
+    });
+  });
+
   it("asks about an area to fix before anything else", () => {
     expect(
-      boundaryView([shape(1), shape(4)], [outline], {
-        areasToFix: [{ place: 4 }],
-        plotsToFix: [{ place: 1 }],
-      }),
+      boundaryView(
+        [shape(1), shape(4)],
+        [outline],
+        {
+          areasToFix: [{ place: 4 }],
+          plotsToFix: [{ place: 1 }],
+        },
+        [overlap],
+      ),
     ).toEqual({ kind: "fix", place: 4 });
     // So is a plot that the user chose with an open boundary.
     expect(
-      boundaryView([shape(2)], [], {
-        areasToFix: [],
-        plotsToFix: [{ place: 2 }],
-      }),
+      boundaryView(
+        [shape(2)],
+        [],
+        {
+          areasToFix: [],
+          plotsToFix: [{ place: 2 }],
+        },
+        [],
+      ),
     ).toEqual({ kind: "fix", place: 2 });
   });
 
   it("goes back to choosing by hand when a plot is not a suggested outline", () => {
     const plot = shape(1, { mark: "plot" });
-    expect(boundaryView([plot], [{ place: 1, accepted: true }], NONE)).toEqual({
+    expect(
+      boundaryView([plot], [{ place: 1, accepted: true }], NONE, []),
+    ).toEqual({
       kind: "suggestions",
     });
-    expect(boundaryView([plot], [{ place: 3, accepted: false }], NONE)).toEqual(
-      {
-        kind: "choose",
-      },
-    );
+    expect(
+      boundaryView([plot], [{ place: 3, accepted: false }], NONE, []),
+    ).toEqual({
+      kind: "choose",
+    });
   });
 
   it("offers a plot joined from the file's points, or says that it found none", () => {
@@ -94,10 +127,10 @@ describe("what the boundary step shows", () => {
       notices: ["joined-plot"],
       joinedFrom: [1, 2, 3],
     });
-    expect(boundaryView([joined], [], NONE)).toEqual({
+    expect(boundaryView([joined], [], NONE, [])).toEqual({
       kind: "join",
       place: 7,
     });
-    expect(boundaryView([shape(1)], [], NONE)).toEqual({ kind: "none" });
+    expect(boundaryView([shape(1)], [], NONE, [])).toEqual({ kind: "none" });
   });
 });

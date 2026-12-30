@@ -25,9 +25,10 @@ export interface SiteMapOutline {
   label: string;
   /**
    * Chosen, cleared by the person, or a plot as the current site draws it,
-   * dash-dot. Default "chosen".
+   * dash-dot. An edge that goes away is dotted under the plots, and land that
+   * 2 plots share is filled once more. Default "chosen".
    */
-  look?: "chosen" | "cleared" | "current";
+  look?: "chosen" | "cleared" | "current" | "gone" | "shared";
 }
 
 export interface Buildable {
@@ -49,6 +50,8 @@ export interface OverlayFeature {
       | "dropped"
       | "previous"
       | "cleared"
+      | "gone"
+      | "shared"
       | "note"
       | "number"
       | "tag";
@@ -147,8 +150,12 @@ export function overlayOf({
 
   for (const { geometry, label, look = "chosen" } of outlines) {
     if (look !== "current") {
-      add(look === "chosen" ? "kept" : "cleared", geometry);
-      add("note", point(anchorOf(geometry)), { text: label, place: "centre" });
+      add(look === "chosen" ? "kept" : look, geometry);
+      if (label !== "")
+        add("note", point(anchorOf(geometry)), {
+          text: label,
+          place: "centre",
+        });
     } else {
       add("previous", geometry);
       add("note", point(lowest(geometry)), { text: label, place: "below" });

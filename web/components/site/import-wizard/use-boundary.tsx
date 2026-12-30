@@ -30,6 +30,7 @@ import type { SuggestedOutline } from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { defectQuestion } from "./questions";
 import { nameOf, sizeOf, type Stage, useChoice, type Wizard } from "./stage";
+import { useOverlapQuestion } from "../use-overlap-question";
 import { useLandCheck } from "./use-land-check";
 import { useTicks } from "./use-ticks";
 
@@ -47,8 +48,14 @@ export function useBoundary(w: Wizard, isShown: boolean): Stage {
   );
   const all = useMemo(() => Object.values(facts), [facts]);
   const view = useMemo(
-    () => boundaryView(all, outlines, draft.progress ?? NOTHING_TO_FIX),
-    [all, outlines, draft.progress],
+    () =>
+      boundaryView(
+        all,
+        outlines,
+        draft.progress ?? NOTHING_TO_FIX,
+        draft.overlaps,
+      ),
+    [all, outlines, draft.progress, draft.overlaps],
   );
   const [manually, setManually] = useState<boolean>();
   const plots = useMemo(
@@ -73,7 +80,22 @@ export function useBoundary(w: Wizard, isShown: boolean): Stage {
   const byHand =
     w.corrected || (manually ?? (view.kind === "choose" || joining));
   const mine = outlines.filter((it) => chosen.includes(it.number));
-  const isFixing = view.kind === "fix" && !w.corrected;
+  const isFixing =
+    (view.kind === "fix" || view.kind === "overlap") && !w.corrected;
+  const overlapping = useOverlapQuestion({
+    target: w.ref,
+    draft,
+    overlap:
+      isShown && isFixing && view.kind === "overlap" ? view.overlap : undefined,
+    shapes: w.onMap,
+    nameOf: (place) => nameOf(w.byId.get(String(place)), String(place)),
+    change: w.change,
+    pending: w.pending,
+    onSolved: (said) => {
+      w.go();
+      w.say(said, "last");
+    },
+  });
   const warning = useLandCheck(
     draft,
     !isShown || isFixing
@@ -120,6 +142,8 @@ export function useBoundary(w: Wizard, isShown: boolean): Stage {
       };
     }
   }
+
+  if (overlapping) return { ...overlapping, closeUp: true };
 
   const back = w.corrected
     ? { label: changes.back, onClick: () => w.go() }

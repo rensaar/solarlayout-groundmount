@@ -62,7 +62,12 @@ export type ChangeKind = "added" | "removed" | "corrected" | "unchanged";
 
 /** What stops a draft from being confirmed. The backend decides. */
 export type BlockerKind =
-  "open-defect" | "no-type" | "no-plot" | "out-of-date" | "too-much-land";
+  | "open-defect"
+  | "no-type"
+  | "no-plot"
+  | "plots-overlap"
+  | "out-of-date"
+  | "too-much-land";
 
 /** The plots that are ticked and not chosen yet: suggested outlines by number, or shapes by place. */
 export type TickedPlots = { numbers: number[] } | { places: number[] };
@@ -219,7 +224,10 @@ export interface SiteImport {
     kind: "image-overlay" | "model" | "track" | "link";
     name?: string;
   }[];
-  overlaps: { places: number[]; area: Area }[];
+  /** The land that 2 plots share, those to solve first, each with the largest first. */
+  overlaps: Overlap[];
+  /** The plots that the user joined because they overlapped. */
+  joinedPlots: { place: number; from: number[] }[];
   /** Absent for a draft from the current revision, which has no steps. */
   progress?: ImportProgress;
   /** The plots' total area. Absent while there is no plot, or while a plot has an open defect. */
@@ -228,6 +236,8 @@ export interface SiteImport {
   canRedo: boolean;
   /** Going back discards the draft without a question: nothing was changed in it. */
   endsWhenLeft: boolean;
+  /** Something is different from how the draft started, without what the import fixed itself. */
+  changedByUser: boolean;
   /** How many obstacles added by hand are left out, as they are not on the new land. Absent while there is no plot, and in a draft without a file. */
   droppedObstacles?: number;
   /** How many outlines the import suggests as plots, accepted or not. */
@@ -242,6 +252,52 @@ export interface SiteImport {
   version: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * What happened to the land that 2 plots share: the user has to solve it, the
+ * import gave a strip to 1 of them, 1 of them has it in the current revision,
+ * or the user said which one keeps it.
+ */
+export type OverlapState =
+  "to-solve" | "strip-fixed" | "kept-as-now" | "answered";
+
+/** Land that 2 plots share, as the file draws them. */
+export interface Overlap {
+  places: [number, number];
+  state: OverlapState;
+  area: Area;
+  /** 1 polygon for each place where they overlap. */
+  land: Geometry[];
+  /** Those of the 2 that can keep it without the other one being cut into pieces. */
+  canKeep: number[];
+  /** Absent while it is to be solved. */
+  keptBy?: number;
+}
+
+/** 1 answer for 2 plots that overlap, and what they become with it. */
+export interface OverlapAnswer {
+  kind: "keep" | "join" | "leave-out";
+  /** The plot that keeps the land, the larger one of 2 that are joined, or the one that is left out. */
+  place: number;
+  appliesNow: boolean;
+  /** A joined plot has no place yet. */
+  plots: { place?: number; area: Area; geometry: Geometry }[];
+  /** Those of the 2 that are no plot any more. */
+  gone: number[];
+}
+
+/** What the user can do with 2 plots that overlap, at 1 version of the draft. */
+export interface OverlapAnswers {
+  version: number;
+  places: [number, number];
+  /** All the land that an answer is about. */
+  area: Area;
+  land: Geometry[];
+  /** Those that cannot keep it, because the other one would be cut in 2. */
+  cannotKeep: number[];
+  /** In the order to offer them. */
+  answers: OverlapAnswer[];
 }
 
 /** An import in a list of a project's imports. */
@@ -312,6 +368,8 @@ export interface MadeGeometry {
   place: number;
   joined?: Geometry;
   repaired?: Geometry;
+  /** For a plot that shares land with another one: its shape without the land that the other one keeps. */
+  keptLand?: Geometry;
   /** The parts of a boundary that crosses itself, largest first. */
   parts?: Part[];
   /** For an obstacle added by hand, its shape as it was drawn last. */

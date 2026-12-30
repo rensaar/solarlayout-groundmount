@@ -19,6 +19,8 @@ export interface EditSiteBarProps {
   onSave: () => void;
   /** Something changed, so there is something to save. */
   changed: boolean;
+  /** Why it cannot be saved now. */
+  reason?: string;
   /** The save is on its way. */
   saving?: boolean;
 }
@@ -28,6 +30,7 @@ export function EditSiteBar({
   project,
   revision,
   changed,
+  reason,
   ...props
 }: EditSiteBarProps & { phone: boolean }) {
   const { edit } = props.words;
@@ -38,7 +41,9 @@ export function EditSiteBar({
       detail={fill(edit.from, { project, revision: String(revision) })}
       leaveLabel={edit.back}
       discardLabel={edit.discard}
-      canSave={changed}
+      canSave={changed && reason === undefined}
+      // On a phone the panel says it.
+      reason={props.phone ? undefined : reason}
     />
   );
 }

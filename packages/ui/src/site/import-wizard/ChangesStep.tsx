@@ -13,7 +13,6 @@ import {
   ChevronDown,
   ChevronRight,
   Info,
-  Layers,
   type LucideIcon,
   Shapes,
   Split,
@@ -44,6 +43,7 @@ import {
   type SetbackFieldProps,
 } from "../shape-details/SetbackField";
 import type { ObstacleType } from "../site-map";
+import { SolvedOverlaps, type SolvedGroup } from "../solved-overlaps";
 import { Line, type MadeRepair, Repairs } from "./MoreInformation";
 import { SomethingMissing } from "./SomethingMissing";
 import { StepPanel } from "./StepPanel";
@@ -79,12 +79,7 @@ export interface MatchOptions {
 }
 
 export type ChangeNotice =
-  | "overlap"
-  | "split-plot"
-  | "line-to-check"
-  | "not-shown"
-  | "beside-plot"
-  | "unmarked";
+  "split-plot" | "line-to-check" | "not-shown" | "beside-plot" | "unmarked";
 
 export interface ChangesStepProps {
   words: ChangesWords;
@@ -130,6 +125,10 @@ export interface ChangesStepProps {
     onClick?: () => void;
   }[];
   repairs?: readonly MadeRepair[];
+  /** What happened to the plots that overlapped. */
+  overlaps?: readonly SolvedGroup[];
+  /** Asks about 2 of them again. */
+  onOverlap?: (pair: string) => void;
   onRepair: (id: string) => void;
   onUndoRepair: (id: string) => void;
   /** Chooses the land by hand. Absent where a step does it. */
@@ -138,7 +137,6 @@ export interface ChangesStepProps {
 }
 
 const NOTICES: Record<ChangeNotice, { icon: LucideIcon; ink: string }> = {
-  overlap: { icon: Layers, ink: "text-muted" },
   "split-plot": { icon: Split, ink: "text-warning" },
   "line-to-check": { icon: TriangleAlert, ink: "text-warning" },
   "not-shown": { icon: Ban, ink: "text-muted" },
@@ -154,6 +152,7 @@ export function ChangesStep(props: ChangesStepProps) {
   const { words, corrected, added, removed, dropped, unchanged, fix } = props;
   const { onMatch, onLand, onObstacles } = props;
   const { selectedIds, onSelect, notices = [], repairs = [] } = props;
+  const { overlaps = [] } = props;
   const { changes, check } = words.wizard;
   const size = useWizardSize();
   const phone = size === "phone" || size === "side";
@@ -168,7 +167,10 @@ export function ChangesStep(props: ChangesStepProps) {
   }, [selected]);
 
   const isFirst = props.areaBefore === undefined;
-  const information = notices.length + repairs.length;
+  const information =
+    notices.length +
+    repairs.length +
+    overlaps.reduce((sum, { lines }) => sum + lines.length, 0);
   const { plotSetbackChange } = props;
   const nothing =
     plotSetbackChange === undefined &&
@@ -340,6 +342,11 @@ export function ChangesStep(props: ChangesStepProps) {
                 onUndoRepair={props.onUndoRepair}
               />
             ) : null}
+            <SolvedOverlaps
+              groups={overlaps}
+              onChange={props.onOverlap}
+              words={words}
+            />
             {notices.map(({ id, kind, text, onClick }) =>
               onClick ? (
                 <Line key={id} {...NOTICES[kind]} onClick={onClick}>

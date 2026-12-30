@@ -17,6 +17,9 @@ import { formatSetback } from "@solarlayout/ui/site/size";
 import { fill, plural } from "@/application/projects/view";
 import { changeGroups, closestShapes } from "@/application/site/changes";
 import { fixesOf } from "@/application/site/fixes";
+import { overlapQuestion } from "@/application/site/overlap-question";
+import { askedOf, pairOf, toSolveOf } from "@/application/site/overlaps";
+import { solvedGroups } from "@/application/site/solved-overlaps";
 import { removedId, withChanges } from "@/application/site/shapes";
 import {
   descriptionOf,
@@ -40,6 +43,7 @@ import type { MatchCandidate, NoticeKind, SiteChange } from "@/domain/site";
 import { WithEmail } from "@/components/with-email";
 import { messages } from "@/lib/messages";
 import { useBuildable } from "../use-buildable";
+import { useOverlapQuestion } from "../use-overlap-question";
 import { defectQuestion } from "./questions";
 import { nameOf, sizeOf, type Stage, type Wizard } from "./stage";
 
@@ -48,6 +52,9 @@ const { changes: say, check, obstacles, question } = words.wizard;
 
 /** How many shapes a plot or obstacle is chosen from: as many as a short list holds. */
 const CHOICES = 7;
+
+/** Marks the row of an overlap among those of the shapes to fix. */
+const OVERLAP = "overlap-";
 
 const NOTHING_TO_FIX = { areasToFix: [], plotsToFix: [], questionsOpen: [] };
 
@@ -81,10 +88,11 @@ export function useCheck(
   const needsType = draft.readiness.blockers.some(
     (it) => it.kind === "no-type",
   );
-  const open = opened ?? (needsType ? ["fix", "added"] : ["fix"]);
   const [selected, setSelected] = useState<readonly string[]>([]);
   const [covers, setCovers] = useState(true);
   const [fixing, setFixing] = useState<string>();
+  /** The overlap that is asked: by its pair, or the first to solve. */
+  const [asking, setAsking] = useState<{ pair: string } | "first">();
   const [look, setLook] = useState<string>();
   /** What was left out here, with its type: its row stays, to take it back. */
   const [cleared, setCleared] = useState<
@@ -108,6 +116,36 @@ export function useCheck(
     () => repairsOf({ shapes: w.shapes, facts }),
     [w.shapes, facts],
   );
+
+  const nameAt = (place: number) =>
+    nameOf(byId.get(String(place)), String(place));
+  const solved = solvedGroups({
+    draft,
+    revision: w.from?.number,
+    nameOf: nameAt,
+  });
+  const open = opened ?? [
+    "fix",
+    ...(needsType ? (["added"] as const) : []),
+    // What was done for the user is there to read before Save.
+    ...(solved.length + repairs.length > 0 ? (["information"] as const) : []),
+  ];
+  const toSolve = toSolveOf(draft.overlaps);
+  const asked = isShown ? askedOf(draft.overlaps, asking) : undefined;
+  const overlapping = useOverlapQuestion({
+    target: w.ref,
+    draft,
+    overlap: asked,
+    shapes: w.onMap,
+    nameOf: nameAt,
+    change: w.change,
+    pending: w.pending,
+    onBack: () => setAsking(undefined),
+    onSolved: (said) => {
+      setAsking(asked?.state === "to-solve" ? "first" : undefined);
+      w.say(said, "last");
+    },
+  });
 
   // The row that is open says which shapes could be it.
   const [only] = selected;
@@ -198,10 +236,21 @@ export function useCheck(
       now: formatSetback(after.value),
       before: formatSetback(before.value),
     });
-  const fix = groups.fix.map((place) => {
-    const id = String(place);
-    return { id, name: nameOf(byId.get(id), id) };
-  });
+  const fix = [
+    ...toSolve.map((it) => ({
+      id: OVERLAP + pairOf(it),
+      name: overlapQuestion({
+        overlap: it,
+        others: draft.overlaps,
+        nameOf: nameAt,
+      }).title,
+      note: formatArea(it.area),
+    })),
+    ...groups.fix.map((place) => {
+      const id = String(place);
+      return { id, name: nameOf(byId.get(id), id) };
+    }),
+  ];
 
   const reason =
     draft.readiness.blockers
@@ -210,6 +259,9 @@ export function useCheck(
           case "open-defect":
           case "no-type":
             return [plural(count, say.reason[kind])];
+          case "plots-overlap":
+            // Its count is the plots, and the user solves overlaps.
+            return [plural(toSolve.length, say.reason[kind])];
           case "no-plot":
             return [say.reason[kind]];
           case "too-much-land":
@@ -278,6 +330,8 @@ export function useCheck(
       }),
     );
   };
+
+  if (overlapping) return { ...overlapping, reason, closeUp: true };
 
   const defect =
     fixing !== undefined && groups.fix.includes(Number(fixing))
@@ -350,7 +404,11 @@ export function useCheck(
         buildable={buildable.panel}
         reason={reason && <WithEmail>{reason}</WithEmail>}
         fix={fix}
-        onFix={setFixing}
+        onFix={(id) => {
+          if (id.startsWith(OVERLAP))
+            setAsking({ pair: id.slice(OVERLAP.length) });
+          else setFixing(id);
+        }}
         corrected={corrected}
         added={added}
         onKeep={hasOneScreen ? keep : undefined}
@@ -392,6 +450,8 @@ export function useCheck(
         onMatch={hasOneScreen ? rematch : undefined}
         notices={noticesOf(w, show, onObstacles)}
         repairs={repairs}
+        overlaps={solved}
+        onOverlap={(pair) => setAsking({ pair })}
         onRepair={(id) => show([placeOf(id)])}
         onUndoRepair={(id) =>
           void w.change((version) =>
@@ -455,17 +515,6 @@ function noticesOf(
     Object.keys(facts).filter((id) => facts[id]?.notices.includes(kind));
   const notice = check.notice;
   return [
-    ...(draft.overlaps.length > 0
-      ? [
-          {
-            id: "overlap",
-            kind: "overlap" as const,
-            text: plural(draft.overlaps.length, notice.overlap),
-            onClick: () =>
-              show(draft.overlaps.flatMap((it) => it.places.map(String))),
-          },
-        ]
-      : []),
     ...(count("split-plot") > 0
       ? [
           {
