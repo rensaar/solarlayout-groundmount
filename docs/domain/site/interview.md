@@ -1132,6 +1132,19 @@ Q118 confirms A151 to A153 only as far as its 3 points go. The rest stays an ass
 
 A limit on the distance between plots is suggested in the issue. Arun Patra does not want it yet, and the question comes back before Terrain, phase 6 (O62). A limit of its own for 1 customer is not part of this.
 
+### The buildable area before a site is saved
+
+Input: what Arun Patra said to Lisa on 30 Dec 2026, by voice. Both answers are in [issue 204](https://github.com/rensaar/solarlayout-groundmount/issues/204).
+
+| ID   | Date        | Answer                                                                                                                                                                                                                                              | Status  |
+| ---- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Q120 | 30 Dec 2026 | Asked by Lisa "Shall we show the buildable area before the site is saved?", with the suggestion that the last step of an import shows it as a number and on the map, and updates it when a setback changes: "Okay, I will go with your suggestion." | Working |
+| Q121 | 30 Dec 2026 | Asked by Lisa "Shall Edit site show the buildable area before saving too?", with the suggestion that it does: "Okay, I will go with your decision."                                                                                                 | Working |
+
+| ID   | Assumption                                                                                                                                                   | What would prove it wrong                                                             |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| A154 | A draft shows its buildable area only when it could be saved as it is. While something is left to fix, there is no number, and the screen says what is left. | Users want a number for the plots that are in order, while 1 plot still has a defect. |
+
 ## Open questions
 
 Arun Patra owns every question here. "When" says which phase needs the answer.
