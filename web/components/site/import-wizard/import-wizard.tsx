@@ -14,21 +14,15 @@ import { SiteMap, type SiteMapHandle } from "@solarlayout/ui/site/site-map";
 import { byOrigin } from "@/application/site/shapes";
 import { currentStep, stepsOf, type StepId } from "@/application/site/wizard";
 import { isCorrectedFile, type Review } from "@/application/site/view";
-import {
-  confirmImport,
-  discardImport,
-  redoChange,
-  undoChange,
-} from "@/components/site/actions";
+import { confirmImport } from "@/components/site/actions";
 import type { ImportProgress } from "@/domain/site";
 import { siteImagery } from "@/lib/imagery";
 import { WithEmail } from "@/components/with-email";
 import { messages } from "@/lib/messages";
 import { projectPath } from "@/lib/routes";
 import { ChangeNotes, DiscardDialog } from "../review-notes";
-import { NOTHING, useChanges } from "../use-changes";
+import { useDraft } from "../use-draft";
 import { useLegend } from "../use-legend";
-import { useReview } from "../use-review";
 import type { Stage, Wizard } from "./stage";
 import { useBoundary } from "./use-boundary";
 import { placeOf, repairsOf, useCheck } from "./use-check";
@@ -58,10 +52,9 @@ export function ImportWizard({
 }) {
   const router = useRouter();
   const projectId = project.id;
-  const { reread, ...now } = useReview(review);
+  const site = useDraft(projectId, review);
+  const { now, changes, ref, saving } = site;
   const { draft, shapes, facts } = now;
-  const changes = useChanges(draft, reread);
-  const { change, changeAnyway } = changes;
   const map = useRef<SiteMapHandle>(null);
   const corrected = isCorrectedFile(draft);
   // Different land starts with the land, which the user has not seen yet.
@@ -75,17 +68,12 @@ export function ImportWizard({
   const [saying, setSaying] = useState(false);
   // Each message has its own time on the screen, also when it takes the place of another.
   const [turn, setTurn] = useState(0);
-  const [discarding, setDiscarding] = useState(false);
   const legend = useLegend();
   const steps = stepsOf(draft.progress ?? first);
   const at = corrected ? (chosen ?? "check") : currentStep(steps, chosen);
-  const ref = { projectId, importId: draft.id };
   const undo = () => {
     setSaying(false);
-    void change(async (version, now) =>
-      // A second quick click leaves nothing to undo.
-      now.canUndo ? undoChange({ ...ref, version }) : NOTHING,
-    );
+    site.undo();
   };
 
   const { inFile, byHand } = useMemo(
@@ -119,7 +107,7 @@ export function ImportWizard({
     corrected,
     ref,
     pending: changes.pending,
-    change,
+    change: changes.change,
     say: (text, back) => {
       setSaid({ text, undo: back });
       setSaying(true);
@@ -133,17 +121,8 @@ export function ImportWizard({
   const boundary = useBoundary(w, at === "boundary");
   const obstacles = useObstacles(w);
   const questions = useQuestions(w);
-  const [saving, setSaving] = useState(false);
-  const save = () => {
-    setSaving(true);
-    // A confirmed draft opens the site. A refusal comes back, and so does the
-    // save when a change just before it did not come through.
-    void change((version) => confirmImport({ ...ref, version })).then(
-      (isSaved) => {
-        if (!isSaved) setSaving(false);
-      },
-    );
-  };
+  // A confirmed draft opens the site.
+  const save = () => site.save((version) => confirmImport({ ...ref, version }));
   const check = useCheck(w, {
     map,
     isShown: at === "check",
@@ -164,7 +143,7 @@ export function ImportWizard({
             body={wizard.check.outOfDate.body}
             primary={{
               label: wizard.check.outOfDate.action,
-              onClick: () => setDiscarding(true),
+              onClick: site.askToDiscard,
             }}
           />
         ),
@@ -213,13 +192,9 @@ export function ImportWizard({
     onRedo: ticks?.canRedo
       ? () => ticks.redo()
       : draft.canRedo
-        ? () =>
-            void change(async (version, now) =>
-              // A value typed just before leaves nothing to redo.
-              now.canRedo ? redoChange({ ...ref, version }) : NOTHING,
-            )
+        ? site.redo
         : undefined,
-    onDiscard: () => setDiscarding(true),
+    onDiscard: site.askToDiscard,
   };
 
   return (
@@ -303,20 +278,7 @@ export function ImportWizard({
         {said?.text}
       </Toast>
       <ChangeNotes changes={changes} />
-      <DiscardDialog
-        words={wizard.discard}
-        open={discarding}
-        onOpenChange={setDiscarding}
-        pending={changes.pending}
-        // A discarded draft opens the project; only a refusal comes back.
-        onDiscard={() =>
-          changeAnyway(async (version) => {
-            const step = await discardImport({ ...ref, version });
-            setDiscarding(false);
-            return step;
-          })
-        }
-      />
+      <DiscardDialog words={wizard.discard} {...site.discard} />
     </>
   );
 }

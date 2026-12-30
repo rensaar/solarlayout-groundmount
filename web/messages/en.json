@@ -1802,18 +1802,22 @@
   },
   "notDone": {
     "stay": "Stay on this page",
+    "typed": {
+      "kept": "What you typed is still on this page.",
+      "onDraft": "If you changed a value, the page may show the earlier one again."
+    },
     "signedOut": {
       "title": "You are signed out",
-      "text": "Your last action was not carried out. What you typed is still on this page. Sign in again in a new tab, then return to this one and try again.",
+      "text": "Your last action was not carried out. {typed} Sign in again in a new tab, then return to this one and try again.",
       "action": "Sign in"
     },
     "unreachable": {
       "title": "Action not carried out",
-      "text": "The app could not confirm that you are signed in. What you typed is still on this page. Check the connection, then try again."
+      "text": "The app could not confirm that you are signed in. {typed} Check the connection, then try again."
     },
     "unknown": {
       "title": "No answer received",
-      "text": "Your last action may have been carried out. What you typed is still on this page. Check the connection, then try again. If a message then says that someone made a change, that change may be your first attempt."
+      "text": "Your last action may have been carried out. {typed} Check the connection, then try again. If a message then says that someone made a change, that change may be your first attempt."
     },
     "notLoaded": {
       "title": "Page not up to date",
