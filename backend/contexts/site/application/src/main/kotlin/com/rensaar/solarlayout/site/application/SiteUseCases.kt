@@ -67,6 +67,7 @@ class SiteUseCases(
     val listOutlines = ListSuggestedOutlines(gate, stores, ports)
     val getSuggestion = GetSiteSuggestion(gate, stores, ports)
     val listInMapArea = ListShapesInMapArea(gate, stores, ports)
+    val checkLand = CheckLand(gate, stores, drafts.names, ports)
 
     val mark = MarkShapes(gate, drafts)
     val acceptOutlines = AcceptOutlines(gate, drafts)

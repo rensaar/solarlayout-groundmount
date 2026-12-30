@@ -9,12 +9,13 @@ import {
 } from "@/application/site/file-problems";
 import { fill } from "@/application/projects/view";
 import type { ReviewOutcome } from "@/application/site/ports";
-import { tooMuchLandWords } from "@/application/site/view";
+import { passedOverIn, tooMuchLandWords } from "@/application/site/view";
 import type {
   DrawnShapeProblem,
   LandFileUpload,
   MatchCandidate,
   PassedOver,
+  TooMuchLand,
   Readiness,
   SiteImport,
 } from "@/domain/site";
@@ -31,6 +32,7 @@ import {
   acceptSchema,
   addSchema,
   candidatesSchema,
+  checkLandSchema,
   checkShapeSchema,
   redrawSchema,
   describeSchema,
@@ -138,8 +140,16 @@ export type ReviewStep =
       /** After adding an obstacle: its place in the draft. */
       place?: number;
     }
-  | { ok: false; message: string }
+  | {
+      ok: false;
+      /** Absent when "the change was not made" says enough. */
+      title?: string;
+      message: string;
+    }
   | { ok: false; blockers: Readiness["blockers"] };
+
+const tooMuchLandSaid = (it: TooMuchLand) =>
+  fill(r.tooMuchLand.body, tooMuchLandWords(it));
 
 function stepOf(
   draft: { projectId: string },
@@ -162,10 +172,16 @@ function stepOf(
     case "too-much-land":
       return {
         ok: false,
-        message: fill(r.tooMuchLand, tooMuchLandWords(outcome.tooMuchLand)),
+        title: r.tooMuchLand.title,
+        message: tooMuchLandSaid(outcome.tooMuchLand),
       };
     case "refused":
-      return { ok: false, message: r.refusal[outcome.problem] };
+      return {
+        ok: false,
+        message: outcome.passedOver
+          ? passedOverIn(r.passedOver.cause, outcome.passedOver)
+          : r.refusal[outcome.problem],
+      };
   }
 }
 
@@ -217,6 +233,13 @@ export async function checkObstacles(request: unknown): Promise<ReviewStep> {
 export async function shapesInMapArea(request: unknown): Promise<string[]> {
   const { importId, area } = inMapAreaSchema.parse(request);
   return (await site.getShapesInMapArea(importId, area)).map(String);
+}
+
+/** What the page says while the ticked plots have too much land. */
+export async function checkLand(request: unknown): Promise<string | undefined> {
+  const { importId, ticked } = checkLandSchema.parse(request);
+  const tooMuchLand = await site.checkLand(importId, ticked);
+  return tooMuchLand && tooMuchLandSaid(tooMuchLand);
 }
 
 export async function acceptOutlines(request: unknown): Promise<ReviewStep> {

@@ -24,9 +24,10 @@ class ConfirmationRefused(
     val problems: List<Problem>,
 ) : RuntimeException("The draft is not ready: ${problems.joinToString { "${it.kind} ${it.place ?: ""}".trim() }}")
 
-/** A change that a draft shape does not allow. */
+/** A change that a draft shape does not allow. A mark that no selected shape can take says why, in [passedOver]. */
 class ChangeRefused(
     val reason: Refusal,
+    val passedOver: List<PassedOver> = emptyList(),
 ) : RuntimeException("Refused: $reason")
 
 enum class Refusal {

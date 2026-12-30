@@ -24,6 +24,7 @@ export {
   type ObstacleGroupsStepProps,
 } from "./ObstacleGroupsStep";
 export { type StepAction, StepPanel, type StepPanelProps } from "./StepPanel";
+export { type AlertWords, StepWarning } from "./StepWarning";
 export { useWizardSize } from "./wizard-size";
 export { WizardBar, type WizardBarProps, type WizardStep } from "./WizardBar";
 export { WizardLayout, type WizardLayoutProps } from "./WizardLayout";

@@ -20,6 +20,7 @@ import com.rensaar.solarlayout.site.domain.ProjectId
 import com.rensaar.solarlayout.site.domain.Resolution
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.ShapeDescription
+import com.rensaar.solarlayout.site.domain.TickedPlots
 import com.rensaar.solarlayout.site.domain.TimeZones
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
@@ -86,6 +87,7 @@ class SiteFollowsItsProjectTest {
             operation(site.listOutlines, draft.id),
             operation(site.getSuggestion, draft.id),
             operation(site.listInMapArea, ListShapesInMapArea.Query(draft.id, EVERYWHERE)),
+            operation(site.checkLand, CheckLand.Query(draft.id, TickedPlots.Shapes(setOf(1)))),
             operation(site.getSite, project),
             operation(site.listRevisions, confirmed.id),
             operation(site.getRevision, GetSiteRevision.Query(confirmed.id, 1)),

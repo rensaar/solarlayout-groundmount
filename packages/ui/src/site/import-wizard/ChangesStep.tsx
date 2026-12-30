@@ -1,12 +1,12 @@
 "use client";
 
 import {
-  type ReactNode,
   useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
 import {
   Ban,
@@ -96,7 +96,7 @@ export interface ChangesStepProps {
   /** How the import changes it, in words: "Now 8 m, was 6 m". Absent when it does not. */
   plotSetbackChange?: string;
   /** Why it cannot be saved. The bar has it where there is room. */
-  reason?: string;
+  reason?: ReactNode;
   /** What only the person can put right. Each opens the screen that does it. */
   fix: readonly ChangeRow[];
   onFix: (id: string) => void;
@@ -222,7 +222,7 @@ export function ChangesStep(props: ChangesStepProps) {
       {phone && props.reason ? (
         <p role="status" className="flex gap-2">
           <Icon icon={TriangleAlert} className="mt-0.5 shrink-0 text-warning" />
-          {props.reason}
+          <span>{props.reason}</span>
         </p>
       ) : null}
       <DescriptionList size="sm">

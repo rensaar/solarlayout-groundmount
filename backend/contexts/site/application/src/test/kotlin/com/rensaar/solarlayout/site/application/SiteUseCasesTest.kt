@@ -43,6 +43,7 @@ import com.rensaar.solarlayout.site.domain.ShapeDescription
 import com.rensaar.solarlayout.site.domain.SiteId
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SiteRevision
+import com.rensaar.solarlayout.site.domain.TickedPlots
 import com.rensaar.solarlayout.site.domain.TimeZones
 import com.rensaar.solarlayout.site.domain.VoltageToCheck
 import io.kotest.assertions.throwables.shouldThrow
@@ -581,6 +582,7 @@ class SiteUseCasesTest {
         shouldThrow<AccessDenied> { site.listOutlines(nobody, draft.id) }
         val everywhere = Selection.MapArea(Position(-180.0, -90.0), Position(180.0, 90.0))
         shouldThrow<AccessDenied> { site.listInMapArea(nobody, ListShapesInMapArea.Query(draft.id, everywhere)) }
+        shouldThrow<AccessDenied> { site.checkLand(nobody, CheckLand.Query(draft.id, TickedPlots.Shapes(setOf(1)))) }
         shouldThrow<AccessDenied> { site.listChanges(nobody, draft.id) }
         val candidates = ListMatchCandidates.Query(draft.id, PlotId.next(ids))
         shouldThrow<AccessDenied> { site.listCandidates(nobody, candidates) }

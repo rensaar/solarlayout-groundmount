@@ -9,6 +9,7 @@ import com.rensaar.solarlayout.site.adapter.web.api.SuggestedOutlineArea
 import com.rensaar.solarlayout.site.application.GetSiteSuggestion
 import com.rensaar.solarlayout.site.application.ListSuggestedOutlines
 import com.rensaar.solarlayout.site.application.MarkShapes
+import com.rensaar.solarlayout.site.domain.PassedOver
 import com.rensaar.solarlayout.site.domain.SuggestedOutline
 import com.rensaar.solarlayout.site.adapter.web.api.PassedOver as ApiPassedOver
 import com.rensaar.solarlayout.site.adapter.web.api.SuggestedOutline as ApiSuggestedOutline
@@ -52,5 +53,6 @@ internal fun GetSiteSuggestion.Result.toResponse(): SiteSuggestion {
     )
 }
 
-internal fun MarkShapes.Result.toResponse() =
-    MarkedShapes(review.toResponse(), passedOver.map { ApiPassedOver(MarkOffCause.valueOf(it.cause.name), it.count) })
+internal fun MarkShapes.Result.toResponse() = MarkedShapes(review.toResponse(), passedOver.map { it.toResponse() })
+
+internal fun PassedOver.toResponse() = ApiPassedOver(MarkOffCause.valueOf(cause.name), count)

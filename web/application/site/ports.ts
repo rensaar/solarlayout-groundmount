@@ -24,6 +24,7 @@ import type {
   ShapeGeometry,
   SiteSuggestion,
   SuggestedOutline,
+  TickedPlots,
   TooMuchLand,
 } from "@/domain/site";
 
@@ -84,7 +85,13 @@ export type ReviewOutcome =
   | { ok: false; reason: "stale" }
   /** The draft has ended, or its project is archived. */
   | { ok: false; reason: "closed" }
-  | { ok: false; reason: "refused"; problem: ReviewRefusal }
+  | {
+      ok: false;
+      reason: "refused";
+      problem: ReviewRefusal;
+      /** For a mark that none of the shapes can take: why, by cause. */
+      passedOver?: PassedOver[];
+    }
   /** The plots would have too much land. The draft did not change. */
   | { ok: false; reason: "too-much-land"; tooMuchLand: TooMuchLand }
   | { ok: false; reason: "denied" };
@@ -153,6 +160,11 @@ export interface SiteBackend {
   facts(importId: string): Promise<DraftFacts>;
   /** The places of the shapes that a map area selects. */
   shapesInMapArea(importId: string, area: MapArea): Promise<number[]>;
+  /** Whether the ticked plots would have too much land. It changes nothing. */
+  checkLand(
+    importId: string,
+    ticked: TickedPlots,
+  ): Promise<TooMuchLand | undefined>;
   /** The outlines that may be the site's boundary, largest first. */
   suggestedOutlines(importId: string): Promise<SuggestedOutline[]>;
   /** Which of them are the site, and the obstacles of its plots. */

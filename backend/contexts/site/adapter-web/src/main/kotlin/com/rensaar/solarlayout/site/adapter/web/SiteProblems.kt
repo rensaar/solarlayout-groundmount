@@ -96,13 +96,15 @@ class SiteProblemsAdvice(
         request: WebRequest,
     ): ResponseEntity<ProblemDetail> {
         val status = if (ex.reason in REFUSED_BY_STATE) HttpStatus.CONFLICT else HttpStatus.UNPROCESSABLE_CONTENT
-        return respond(
+        val code =
             ex.reason.name
                 .lowercase()
-                .replace('_', '-'),
-            status,
-            request,
-        )
+                .replace('_', '-')
+        val response = respond(code, status, request)
+        if (ex.passedOver.isNotEmpty()) {
+            response.body?.setProperty("passedOver", ex.passedOver.map { it.toResponse() })
+        }
+        return response
     }
 
     /** The problem names both figures, for the app and in its words for a person (Q117). */

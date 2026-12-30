@@ -142,8 +142,11 @@ data class SiteImport(
     ): SiteImport =
         changeShapes(at, UserAction.MARK) {
             refuseUnless(kind == null || mark == Mark.OBSTACLE, Refusal.NOT_AN_OBSTACLE)
-            val (marked, passedOver) = selected(selection).partition { it.cannotBe(mark, kind) == null }
-            refuseUnless(marked.isNotEmpty() || passedOver.isEmpty(), Refusal.CANNOT_BE_THAT)
+            val marked = selected(selection).filter { it.cannotBe(mark, kind) == null }
+            val passedOver = passedOver(selection, mark, kind)
+            if (marked.isEmpty() && passedOver.isNotEmpty()) {
+                throw ChangeRefused(Refusal.CANNOT_BE_THAT, passedOver)
+            }
             val free = shapes.freeNames(names)
             shapes.with(marked.map { it.markedAs(mark).ofKind(kind).named(free) })
         }

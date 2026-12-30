@@ -4,16 +4,20 @@ import com.rensaar.solarlayout.application.Actor
 import com.rensaar.solarlayout.application.CommonPorts
 import com.rensaar.solarlayout.application.NotFound
 import com.rensaar.solarlayout.site.domain.AreaShape
+import com.rensaar.solarlayout.site.domain.DefaultNames
 import com.rensaar.solarlayout.site.domain.Selection
 import com.rensaar.solarlayout.site.domain.SiteImport
 import com.rensaar.solarlayout.site.domain.SiteImportId
 import com.rensaar.solarlayout.site.domain.SuggestedOutline
+import com.rensaar.solarlayout.site.domain.TickedPlots
+import com.rensaar.solarlayout.site.domain.TooMuchLand
 import com.rensaar.solarlayout.site.domain.acceptOutlines
 import com.rensaar.solarlayout.site.domain.isAccepted
 import com.rensaar.solarlayout.site.domain.nameOf
 import com.rensaar.solarlayout.site.domain.placeOf
 import com.rensaar.solarlayout.site.domain.selected
 import com.rensaar.solarlayout.site.domain.shapeOf
+import com.rensaar.solarlayout.site.domain.tooMuchLandWith
 
 /** The outlines that a draft suggests as plots, the largest first (Q68, Q69). */
 class ListSuggestedOutlines(
@@ -82,6 +86,30 @@ class ListShapesInMapArea(
         val import = ports.transactions.read { stores.imports.find(command.importId) }
         if (import == null) throw NotFound("site import ${command.importId}")
         return import.selected(command.area).map { it.place }
+    }
+}
+
+/** Whether the plots that the user ticked would have too much land, before they choose them (Q117). */
+class CheckLand(
+    gate: ProjectGate,
+    private val stores: SiteStores,
+    private val names: DefaultNames,
+    private val ports: CommonPorts,
+) : SiteOperation<CheckLand.Query, TooMuchLand?>(gate, Effect.READS, { Subject.OfImport(it.importId) }) {
+    data class Query(
+        val importId: SiteImportId,
+        val ticked: TickedPlots,
+    )
+
+    override fun run(
+        actor: Actor,
+        command: Query,
+    ): TooMuchLand? {
+        // The words first: a query after thousands of shapes costs far more (ReviewBasis).
+        val (words, import) =
+            ports.transactions.read { stores.obstacleWords() to stores.imports.find(command.importId) }
+        if (import == null) throw NotFound("site import ${command.importId}")
+        return import.tooMuchLandWith(command.ticked, stores.areaLimit, words, names, ports.clock.now())
     }
 }
 

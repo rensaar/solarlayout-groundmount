@@ -9,6 +9,7 @@ import {
   type StartOutcome,
 } from "@/application/site/ports";
 import type {
+  PassedOver,
   Blocker,
   BuildableAreaPreview,
   DraftFacts,
@@ -133,6 +134,15 @@ export function apiSite(client: ApiClient): SiteBackend {
       );
       if (data === undefined) throw new ApiError(response.status, error);
       return data.places;
+    },
+
+    async checkLand(importId, ticked) {
+      const { data, error, response } = await api.POST(
+        "/v1/site-imports/{importId}/check-land",
+        { params: { path: { importId } }, body: ticked },
+      );
+      if (data === undefined) throw new ApiError(response.status, error);
+      return data.tooMuchLand;
     },
 
     async suggestedOutlines(importId) {
@@ -462,7 +472,13 @@ function reviewOutcome(answer: {
     (response.status === 409 || response.status === 422) &&
     isOneOf(REVIEW_REFUSALS, code)
   )
-    return { ok: false, reason: "refused", problem: code };
+    return {
+      ok: false,
+      reason: "refused",
+      problem: code,
+      passedOver: (error as { passedOver?: PassedOver[] } | undefined)
+        ?.passedOver,
+    };
   if (response.status === 403) return { ok: false, reason: "denied" };
   throw new ApiError(response.status, error);
 }

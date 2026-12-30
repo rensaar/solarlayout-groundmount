@@ -2,9 +2,11 @@ package com.rensaar.solarlayout.site.adapter.web
 
 import com.rensaar.solarlayout.site.domain.Position
 import com.rensaar.solarlayout.site.domain.Selection
+import com.rensaar.solarlayout.site.domain.TickedPlots
 import com.rensaar.solarlayout.site.domain.UnknownShape
 import com.rensaar.solarlayout.site.adapter.web.api.MapArea as ApiMapArea
 import com.rensaar.solarlayout.site.adapter.web.api.Selection as ApiSelection
+import com.rensaar.solarlayout.site.adapter.web.api.TickedPlots as ApiTickedPlots
 
 // How a request of contracts/site.yaml selects shapes, as the use cases take it.
 
@@ -15,6 +17,13 @@ internal fun ApiSelection.toSelection(): Selection =
         folder?.let(Selection::Folder),
         mapArea?.toMapArea(),
     ).singleOrNull() ?: throw invalid("selection")
+
+/** The 1 way that a request names the plots that the user ticked. */
+internal fun ApiTickedPlots.toDomain(): TickedPlots =
+    listOfNotNull(
+        numbers?.let { TickedPlots.Outlines(it.toSet()) },
+        places?.let { TickedPlots.Shapes(it.toSet()) },
+    ).singleOrNull() ?: throw invalid("numbers")
 
 private fun ApiMapArea.toMapArea() =
     mapAreaOf(Position(west, south), Position(east, north), leftOut != false, field = "selection.mapArea")
@@ -30,10 +39,13 @@ internal fun mapAreaOf(
     return Selection.MapArea(southWest, northEast, leftOut)
 }
 
-/** Runs a change on selected shapes. A place in the selection that the draft does not have is invalid input. */
-internal fun <T> onSelected(change: () -> T): T =
+/** Runs what a request asks of the shapes in [field]. A place that the draft does not have is invalid input. */
+internal fun <T> onSelected(
+    field: String = "selection.places",
+    change: () -> T,
+): T =
     try {
         change()
     } catch (e: UnknownShape) {
-        throw invalid("selection.places").initCause(e)
+        throw invalid(field).initCause(e)
     }
