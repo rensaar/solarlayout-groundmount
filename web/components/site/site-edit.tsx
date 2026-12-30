@@ -53,7 +53,7 @@ import { projectPath, sitePath } from "@/lib/routes";
 import { leaveEdit } from "./leave-edit";
 import { ChangeNotes, DiscardDialog } from "./review-notes";
 import { useBuildable } from "./use-buildable";
-import { useChanges } from "./use-changes";
+import { NOTHING, useChanges } from "./use-changes";
 import { nameOf } from "./import-wizard/stage";
 import { useOverlapQuestion } from "./use-overlap-question";
 import { useDrawnShape } from "./use-drawn-shape";
@@ -126,7 +126,7 @@ export function SiteEdit({
 }) {
   const { draft, shapes, byId, shapeNow, reread } = useReview(review);
   const changes = useChanges(draft, reread);
-  const { change, pending } = changes;
+  const { change, changeAnyway, pending } = changes;
   /** The overlap that is asked: by its pair, or the first to solve. */
   const [asking, setAsking] = useState<{ pair: string } | "first">();
   /** What the last answer did, until the draft changes again. */
@@ -254,7 +254,8 @@ export function SiteEdit({
    */
   function addDrawn(as: Drawn, geometry: Geometry, shape: Sent) {
     let place: number | undefined;
-    let addedBefore = 0;
+    /** Unknown until it is sent. */
+    let addedBefore: number | undefined;
     /** The person may have gone on to something else. */
     const end = () => {
       const isShown = shape.isShown();
@@ -283,7 +284,9 @@ export function SiteEdit({
       },
       // The draft says whether it was added.
       (draft) =>
-        (draft.changes?.added ?? 0) > addedBefore ? end() : shape.failed(),
+        addedBefore !== undefined && (draft.changes?.added ?? 0) > addedBefore
+          ? end()
+          : shape.failed(),
     );
   }
 
@@ -323,7 +326,7 @@ export function SiteEdit({
       setRedrawingId((now) => (now === shape.id ? undefined : now));
       setSaid(fill(e.redraw[kindOf(shape)].done, { name: shape.name }));
     };
-    let before = "";
+    let before: string | undefined;
     const drawnNow = () => JSON.stringify(shapeNow(shape).geometry);
     change(
       async (version) => {
@@ -338,7 +341,10 @@ export function SiteEdit({
         return result;
       },
       done,
-      () => (drawnNow() === before ? answered(false) : done()),
+      () =>
+        before === undefined || drawnNow() === before
+          ? answered(false)
+          : done(),
     );
   }
 
@@ -381,17 +387,15 @@ export function SiteEdit({
     if (moving.current.has(id)) return;
     moving.current.add(id);
     clearSaid();
-    change(
-      async (version) => {
-        const result = await step({ ...ref, version, place: Number(id) });
-        if (!result?.ok) moving.current.delete(id);
-        return result;
-      },
+    void change(
+      (version) => step({ ...ref, version, place: Number(id) }),
       () => {
         moving.current.delete(id);
         done?.();
       },
-    );
+    ).then((isMoved) => {
+      if (!isMoved) moving.current.delete(id);
+    });
   }
 
   async function describe(facts: ShapeFacts) {
@@ -412,17 +416,9 @@ export function SiteEdit({
     // Up to 2 corners go without a question. A shape on its way is saved too.
     if (!drawn.isSent) drawn.clear();
     setSaving(true);
-    change(async (version, draft, missed) => {
-      // The person was told what did not come through, and decides again.
-      if (missed) {
-        setSaving(false);
-        return undefined;
-      }
+    void change(async (version, draft) => {
       const step = await saveSiteEdit({ ...ref, version });
-      if (!step?.ok || !("revision" in step)) {
-        setSaving(false);
-        return step;
-      }
+      if (!step?.ok || !("revision" in step)) return step;
       notify({
         title: fill(e.saved, { revision: step.revision }),
         text: savedChanges(draft.changes, {
@@ -432,6 +428,8 @@ export function SiteEdit({
       });
       router.push(sitePath(project.id));
       return { ok: true, left: true };
+    }).then((isSaved) => {
+      if (!isSaved) setSaving(false);
     });
   }
 
@@ -439,10 +437,10 @@ export function SiteEdit({
     clearSaid();
     redraw(undefined);
     change(async (version, now) =>
-      // A value typed just before leaves nothing to redo.
-      step === redoChange && !now.canRedo
-        ? undefined
-        : step({ ...ref, version }),
+      // A second quick click, or a value typed just before, leaves nothing to do.
+      (step === redoChange ? now.canRedo : now.canUndo)
+        ? step({ ...ref, version })
+        : NOTHING,
     );
   };
   const types = useMemo(
@@ -611,7 +609,7 @@ export function SiteEdit({
             const goBack = () => router.push(projectPath(project.id));
             // A draft with a change stays, so nothing has to be waited for.
             if (!draft.endsWhenLeft) return goBack();
-            change(
+            changeAnyway(
               leaveEdit(
                 (version) => discardImport({ ...ref, version }),
                 goBack,
@@ -752,7 +750,7 @@ export function SiteEdit({
         pending={pending}
         // A discarded draft opens the project; only a refusal comes back.
         onDiscard={() =>
-          change(async (version) => {
+          changeAnyway(async (version) => {
             const step = await discardImport({ ...ref, version });
             setDiscarding(false);
             return step;

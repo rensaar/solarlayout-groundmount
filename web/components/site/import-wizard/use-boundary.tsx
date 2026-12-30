@@ -393,14 +393,12 @@ export function useBoundary(w: Wizard, isShown: boolean): Stage {
           onJoin={() => {
             const join = () =>
               void w.change(
-                async (version, _, missed) =>
-                  missed
-                    ? undefined
-                    : joinPoints({
-                        ...w.ref,
-                        version,
-                        places: inFile.map(Number),
-                      }),
+                (version) =>
+                  joinPoints({
+                    ...w.ref,
+                    version,
+                    places: inFile.map(Number),
+                  }),
                 () => w.go(),
               );
             // The other ticks are land too, and would be gone with the next version.

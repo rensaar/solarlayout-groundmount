@@ -1,5 +1,5 @@
 import type { ReviewStep } from "@/components/site/actions";
-import type { Change } from "./use-changes";
+import type { ChangeAnyway } from "./use-changes";
 
 /**
  * Goes back from Edit site. A draft that ends when it is left is discarded,
@@ -11,7 +11,7 @@ export const leaveEdit =
   (
     discard: (version: number) => Promise<ReviewStep | undefined>,
     goBack: () => void,
-  ): Change =>
+  ): ChangeAnyway =>
   async (version, draft, missed) => {
     if (draft.endsWhenLeft && !missed) await discard(version);
     goBack();
