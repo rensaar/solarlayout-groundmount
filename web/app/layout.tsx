@@ -39,7 +39,13 @@ const KEEP_PAGE = { __internal_invokeMiddlewareOnAuthStateChange: false };
 // version in package.json rather than loaded from Clerk's CDN.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-IN" suppressHydrationWarning>
+    // Room for the bar, which stays at the top of the window. Without it,
+    // Next.js finds the bar of a new page in view, and leaves the page scrolled.
+    <html
+      lang="en-IN"
+      className="scroll-pt-topbar-height"
+      suppressHydrationWarning
+    >
       <head>
         <ThemeScript />
       </head>
