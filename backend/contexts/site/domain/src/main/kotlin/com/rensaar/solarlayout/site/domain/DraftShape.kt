@@ -197,13 +197,18 @@ data class DraftShape(
      * The shape marked as [mark]. A line is checked as a boundary when it
      * becomes a plot, and otherwise stays as uploaded. The setback of a plot
      * is none for an obstacle, nor the other way round.
+     *
+     * A shape that is left out keeps its setback, and only its type then says
+     * what the setback was given for: an obstacle has a type, and a plot has
+     * none. So a plot that has the type of the obstacle it was before gives
+     * its setback up when it is left out.
      */
     internal fun markedAs(mark: Mark): DraftShape {
         val isOther =
             when (mark) {
                 Mark.PLOT -> this.mark != Mark.PLOT && type != null
-                Mark.OBSTACLE -> this.mark == Mark.PLOT
-                Mark.LEFT_OUT -> false
+                Mark.OBSTACLE -> this.mark == Mark.PLOT || type == null
+                Mark.LEFT_OUT -> this.mark == Mark.PLOT && type != null
             }
         val marked = copy(mark = mark, ownSetback = ownSetback.takeUnless { isOther })
         return when {

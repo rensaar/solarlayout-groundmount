@@ -67,7 +67,7 @@ import com.rensaar.solarlayout.site.domain.undo
 import com.rensaar.solarlayout.testing.AdapterDatabase
 import com.rensaar.solarlayout.testing.PostgisTestDatabase
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.assertions.throwables.shouldThrowAny
+import io.kotest.assertions.throwables.shouldThrowExactly
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -80,6 +80,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase
 import org.springframework.context.annotation.Import
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
@@ -210,10 +211,10 @@ class SitePersistenceTest {
     fun `what the user did is stored as it was touched, so that each change is undone and redone later`() {
         val tenant = TenantId.next(ids)
         val site = newSite(tenant, ProjectId.next(ids))
-        // On different land, where the import takes nothing itself.
-        val open = AreaShape(Drawn.path(900 to 200, 950 to 200, 950 to 250, 900 to 250))
-        val parts = listOf(Drawn.rectangle(900, 0, 50, 30), Drawn.rectangle(900, 30, 50, 10), open)
-        val tower = UploadedShape("T", emptyList(), Drawn.point(910, 10))
+        // With only a strip of the last plot, so the import takes nothing itself.
+        val open = AreaShape(Drawn.path(345 to 200, 395 to 200, 395 to 250, 345 to 250))
+        val parts = listOf(Drawn.rectangle(345, 0, 50, 30), Drawn.rectangle(345, 30, 50, 10), open)
+        val tower = UploadedShape("T", emptyList(), Drawn.point(355, 10))
         val uploaded = parts.map { UploadedShape(null, listOf("North"), it) } + tower
         val draft = draft(tenant, site.site.projectId, uploaded, site.revision)
         val tree = ObstacleDescription(ObstacleKind.TREE, height = Length(25.0), canopyWidth = Length(6.0))
@@ -228,7 +229,15 @@ class SitePersistenceTest {
                 .givePlotSetback(GivenSetback(Length(8.0)), now())
                 .givePlotSetback(GivenSetback(null), now())
                 .checkObstacles(now())
-                .confirmMatch(JOINED, site.revision.plots[0].id, site.revision, Drawn.starting, now())
+                .confirmMatch(
+                    JOINED,
+                    site.revision.plots
+                        .last()
+                        .id,
+                    site.revision,
+                    Drawn.starting,
+                    now(),
+                )
         inTenant(tenant) { sites.add(site, user) }
         inTenant(tenant) { imports.add(draft, key, user) }
 
@@ -339,7 +348,8 @@ class SitePersistenceTest {
         val project = ProjectId.next(ids)
         val site = newSite(tenant, project)
         inTenant(tenant) { sites.add(site, user) }
-        val corrected = UploadedShape("A", emptyList(), Drawn.rectangle(10, 0, 50, 50))
+        // It reaches into the other plot, so the user may choose it for that one.
+        val corrected = UploadedShape("A", emptyList(), Drawn.rectangle(10, 0, 295, 50))
         val again = draft(tenant, project, listOf(corrected, beside), site.revision)
         val edit = edit(tenant, site)
 
@@ -601,8 +611,18 @@ class SitePersistenceTest {
         read(b) { sites.ofProject(project) }.shouldBeNull()
         read(b) { revisions.find(site.site.id, 1) }.shouldBeNull()
         read(b) { revisions.summaries(site.site.id) }.shouldBeEmpty()
-        shouldThrowAny { inTenant(b) { imports.replace(draft.discard(now()), user) } }
-        shouldThrowAny { inTenant(b) { imports.add(draft(a, project, listOf(shape("B"))), key, user) } }
+        val other = ProjectId.next(ids)
+        val next = site.site.revise(land(), ids, Drawn.timeZones, now())
+        val removed = site.site.remove(openDraft = null, toldOf = null, now())
+        shouldThrow<StaleVersion> { inTenant(b) { imports.replace(draft.discard(now()), user) } }
+        shouldThrow<StaleVersion> { inTenant(b) { sites.revise(next, user) } }
+        shouldThrow<StaleVersion> { inTenant(b) { sites.remove(removed, user) } }
+        // For a project without a site or an import, so only the tenant is wrong.
+        shouldThrowExactly<DataIntegrityViolationException> { inTenant(b) { sites.add(newSite(a, other), user) } }
+        shouldThrowExactly<DataIntegrityViolationException> {
+            inTenant(b) { imports.add(draft(a, other, listOf(shape("B"))), key, user) }
+        }
+        read(a) { sites.find(site.site.id) } shouldBe site.site
         read(a) { imports.page(project, null, PageRequest(null, 10)) }.items.map { it.id } shouldContainExactly
             listOf(draft.id)
     }

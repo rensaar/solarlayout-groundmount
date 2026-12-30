@@ -91,6 +91,12 @@ internal class MatchOverlaps(
             .takeIf { it !is AreaShape && Candidate(draft, plane).isOnPlane }
             ?.let { Length(plane.apart(it, draft.drawn)) }
 
+    /** Whether the user can choose the [shape] as the plot or obstacle with this [id] (A38). */
+    fun canBe(
+        id: LandId,
+        shape: DraftShape,
+    ) = candidates(id, listOf(shape)).isNotEmpty()
+
     /** The [shapes] that can be the plot or obstacle with this [id], in the order to choose from (A38, Q56). */
     fun candidates(
         id: LandId,

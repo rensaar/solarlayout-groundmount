@@ -206,6 +206,40 @@ class ImportAgainTest {
     }
 
     @Test
+    fun `only a shape of the list can be the plot or the obstacle, and each of the list can (A38)`() {
+        val pond = obstacle(rectangle(300, 300, 20, 20), ObstacleKind.WATER_BODY)
+        val well = obstacle(point(400, 400), ObstacleKind.OTHER)
+        val current = revision(field, obstacles = listOf(obstacle(roadLine), pond, well))
+
+        val draft =
+            draft(
+                rectangle(60, 0, 100, 100),
+                rectangle(5000, 0, 100, 100),
+                line(58 to -50, 58 to 150),
+                line(65 to -50, 65 to 150),
+                rectangle(315, 300, 20, 20),
+                point(406, 400),
+                point(415, 400),
+                current = current,
+            )
+
+        val chosen =
+            current.landIds.map { id ->
+                val listed = draft.matchCandidates(id, current).shouldNotBeNull().map { it.place }
+                val (accepted, refused) =
+                    draft.shapes.map { it.place }.partition {
+                        runCatching { draft.confirmMatch(it, id, current) }.isSuccess
+                    }
+                accepted shouldContainExactlyInAnyOrder listed
+                shouldThrow<ChangeRefused> { draft.confirmMatch(refused.first(), id, current) }.reason shouldBe
+                    Refusal.CANNOT_BE_THAT
+                accepted
+            }
+        // The plot, the road, the pond and the well. The land 5 km away is none of them.
+        chosen shouldContainExactly listOf(listOf(1), listOf(3), listOf(5), listOf(6))
+    }
+
+    @Test
     fun `a corrected plot that can only be left out is not taken, so the old plot is removed (Q56)`() {
         val current = revision(field)
         val plot = current.plots.single()
@@ -300,7 +334,7 @@ class ImportAgainTest {
     fun `a plot that the confirmation removes is a notice, whether its shape is left out or picked for another`() {
         val current = revision(rectangle(0, 0, 100, 100), rectangle(100, 0, 100, 100))
         val (first, second) = current.plots
-        val draft = draft(rectangle(0, 0, 100, 100), rectangle(110, 0, 100, 100), current = current)
+        val draft = draft(rectangle(0, 0, 105, 100), rectangle(110, 0, 100, 100), current = current)
 
         fun SiteImport.removed() =
             readiness(current.number, current, SetbackRules(Setbacks.table)).notices.filter {

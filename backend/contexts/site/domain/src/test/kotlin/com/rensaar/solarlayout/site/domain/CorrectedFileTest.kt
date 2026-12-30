@@ -162,7 +162,8 @@ class CorrectedFileTest {
     fun `land that matches nothing says so, takes nothing, and says so for the whole draft (A109, A116)`() {
         val current = site(rectangle(0, 0, 100, 100))
 
-        val draft = draft(rectangle(5000, 0, 100, 100), current = current)
+        // It covers less than half of the plot, so only the user can choose it.
+        val draft = draft(rectangle(60, 0, 100, 100), current = current)
 
         draft.differentLand shouldBe true
         draft.plots().shouldBeEmpty()
