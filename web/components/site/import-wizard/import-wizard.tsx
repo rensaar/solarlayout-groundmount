@@ -26,7 +26,7 @@ import { WithEmail } from "@/components/with-email";
 import { messages } from "@/lib/messages";
 import { projectPath } from "@/lib/routes";
 import { ChangeNotes, DiscardDialog } from "../review-notes";
-import { useChanges } from "../use-changes";
+import { NOTHING, useChanges } from "../use-changes";
 import { useLegend } from "../use-legend";
 import { useReview } from "../use-review";
 import type { Stage, Wizard } from "./stage";
@@ -61,7 +61,7 @@ export function ImportWizard({
   const { reread, ...now } = useReview(review);
   const { draft, shapes, facts } = now;
   const changes = useChanges(draft, reread);
-  const { change } = changes;
+  const { change, changeAnyway } = changes;
   const map = useRef<SiteMapHandle>(null);
   const corrected = isCorrectedFile(draft);
   // Different land starts with the land, which the user has not seen yet.
@@ -82,7 +82,10 @@ export function ImportWizard({
   const ref = { projectId, importId: draft.id };
   const undo = () => {
     setSaying(false);
-    change((version) => undoChange({ ...ref, version }));
+    void change(async (version, now) =>
+      // A second quick click leaves nothing to undo.
+      now.canUndo ? undoChange({ ...ref, version }) : NOTHING,
+    );
   };
 
   const { inFile, byHand } = useMemo(
@@ -133,7 +136,8 @@ export function ImportWizard({
   const [saving, setSaving] = useState(false);
   const save = () => {
     setSaving(true);
-    // A confirmed draft opens the site; only a refusal comes back.
+    // A confirmed draft opens the site. A refusal comes back, and so does the
+    // save when a change just before it did not come through.
     void change((version) => confirmImport({ ...ref, version })).then(
       (isSaved) => {
         if (!isSaved) setSaving(false);
@@ -212,7 +216,7 @@ export function ImportWizard({
         ? () =>
             void change(async (version, now) =>
               // A value typed just before leaves nothing to redo.
-              now.canRedo ? redoChange({ ...ref, version }) : undefined,
+              now.canRedo ? redoChange({ ...ref, version }) : NOTHING,
             )
         : undefined,
     onDiscard: () => setDiscarding(true),
@@ -306,7 +310,7 @@ export function ImportWizard({
         pending={changes.pending}
         // A discarded draft opens the project; only a refusal comes back.
         onDiscard={() =>
-          change(async (version) => {
+          changeAnyway(async (version) => {
             const step = await discardImport({ ...ref, version });
             setDiscarding(false);
             return step;
