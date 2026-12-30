@@ -23,7 +23,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           {children}
         </AppShell>
       </Leaving>
-      <NotDone />
+      <NotDone typed="kept" />
       <Notices />
       <ToastViewport />
     </ToastProvider>

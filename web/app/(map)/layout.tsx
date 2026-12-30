@@ -15,7 +15,7 @@ export default function MapLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
       </Leaving>
-      <NotDone />
+      <NotDone typed="onDraft" />
       {/* The map holds the viewport that they show in. */}
       <Notices />
     </ToastProvider>
