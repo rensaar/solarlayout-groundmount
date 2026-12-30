@@ -100,7 +100,7 @@ export function useOverlapQuestion({
 }: {
   /** Names the draft for a change. */
   target: { projectId: string; importId: string };
-  draft: Pick<SiteImport, "version" | "overlaps">;
+  draft: Pick<SiteImport, "version" | "overlaps" | "joinedPlots">;
   overlap: Overlap | undefined;
   /** The shapes on the map, as the draft has them. */
   shapes: readonly SiteShape[];

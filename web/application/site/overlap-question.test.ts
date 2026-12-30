@@ -194,6 +194,13 @@ describe("the 2 plots on the map with an answer", () => {
     });
   });
 
+  it("says no size in 1 of several places, as the size is of all together", () => {
+    const land = [square(5), square(7)];
+    const map = overlapOnMap(shapes, keepA, answersOf([keepA], { land }));
+    const shared = map.outlines.filter((it) => it.look === "shared");
+    expect(shared.map((it) => it.label)).toEqual(["", ""]);
+  });
+
   it("draws a joined plot in the place of the larger one", () => {
     const { shapes: drawn, outlines } = overlapOnMap(
       shapes,
@@ -230,6 +237,14 @@ describe("the overlaps of a draft", () => {
     expect(questionAt({ overlaps, joinedPlots: [] })).toEqual({
       number: 2,
       count: 2,
+    });
+  });
+
+  it("count 2 plots once that have answered land and land to solve", () => {
+    const overlaps = [overlap, { ...answered, places: overlap.places }];
+    expect(questionAt({ overlaps, joinedPlots: [] })).toEqual({
+      number: 1,
+      count: 1,
     });
   });
 
