@@ -223,6 +223,7 @@ paths:
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
                 notShown: []
+                joinedPlots: []
                 overlaps: []
                 linesToCheck: []
                 suggestedOutlines: 5
@@ -230,6 +231,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 endsWhenLeft: false
+                changedByUser: true
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -322,6 +324,7 @@ paths:
                         sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                         type: kmz
                     notShown: []
+                    joinedPlots: []
                     overlaps: []
                     linesToCheck:
                       - 1
@@ -330,6 +333,7 @@ paths:
                     canUndo: true
                     canRedo: false
                     endsWhenLeft: false
+                    changedByUser: true
                     plotSetback:
                       distance: { value: 6, unit: m }
                       from: default
@@ -373,6 +377,7 @@ paths:
                         sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                         type: kmz
                     notShown: []
+                    joinedPlots: []
                     overlaps: []
                     linesToCheck:
                       - 1
@@ -381,6 +386,7 @@ paths:
                     canUndo: true
                     canRedo: false
                     endsWhenLeft: false
+                    changedByUser: true
                     plotSetback:
                       distance: { value: 6, unit: m }
                       from: default
@@ -431,6 +437,7 @@ paths:
                       corrected: 1
                       unchanged: 0
                     notShown: []
+                    joinedPlots: []
                     overlaps: []
                     linesToCheck: []
                     suggestedOutlines: 1
@@ -438,6 +445,7 @@ paths:
                     canUndo: false
                     canRedo: false
                     endsWhenLeft: false
+                    changedByUser: false
                     plotSetback:
                       distance: { value: 6, unit: m }
                       from: default
@@ -926,6 +934,7 @@ paths:
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
                 notShown: []
+                joinedPlots: []
                 overlaps: []
                 linesToCheck: []
                 suggestedOutlines: 5
@@ -933,6 +942,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 endsWhenLeft: false
+                changedByUser: true
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -1160,6 +1170,7 @@ paths:
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
                 notShown: []
+                joinedPlots: []
                 overlaps: []
                 linesToCheck: []
                 suggestedOutlines: 5
@@ -1167,6 +1178,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 endsWhenLeft: false
+                changedByUser: true
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -1271,6 +1283,7 @@ paths:
                       sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                       type: kmz
                   notShown: []
+                  joinedPlots: []
                   overlaps: []
                   linesToCheck: []
                   suggestedOutlines: 5
@@ -1278,6 +1291,7 @@ paths:
                   canUndo: true
                   canRedo: false
                   endsWhenLeft: false
+                  changedByUser: true
                   plotSetback:
                     distance: { value: 6, unit: m }
                     from: default
@@ -1382,6 +1396,7 @@ paths:
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
                 notShown: []
+                joinedPlots: []
                 overlaps: []
                 linesToCheck:
                   - 1
@@ -1390,6 +1405,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 endsWhenLeft: false
+                changedByUser: true
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -1443,6 +1459,117 @@ paths:
           $ref: "./shared.yaml#/components/responses/Problem"
         default:
           $ref: "./shared.yaml#/components/responses/Problem"
+  /v1/site-imports/{importId}/overlap-answers/{place}/{otherPlace}:
+    parameters:
+      - name: importId
+        in: path
+        required: true
+        description: The site import's ID.
+        schema:
+          $ref: "#/components/schemas/SiteImportId"
+      - name: place
+        in: path
+        required: true
+        description: The place of 1 of the 2 plots.
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+      - name: otherPlace
+        in: path
+        required: true
+        description: The place of the other plot. The order of the 2 makes no difference.
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+    get:
+      operationId: getOverlapAnswers
+      tags:
+        - site-overlaps
+      summary: Get the possible answers for 2 plots that overlap
+      description: >-
+        Each answer that the user can give for 2 plots that overlap, with what becomes of the 2 plots (Q122). It is worked out by the same rules as the change itself, so an answer that is given without another change in between makes the plots that are shown here. Nothing changes in the draft. A screen reads it when it opens the question for these 2 plots, also to change an earlier answer or what the import fixed itself. Needs site:read.
+
+        The answers are in the order to offer them: the larger plot keeps the land, the smaller one keeps it, join the 2, leave out the smaller one, leave out the larger one. An answer that gives the same land as one before it is left out (A155), and so is one that the change would refuse. A draft that started from the current revision has no answer that leaves a plot out (A142).
+      responses:
+        "200":
+          description: The answers.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OverlapAnswers"
+              example:
+                version: 7
+                places: [5, 6]
+                area: { value: 18400, unit: m2 }
+                land:
+                  - type: Polygon
+                    coordinates:
+                      - - [75.921, 17.661]
+                        - [75.922, 17.661]
+                        - [75.922, 17.6625]
+                        - [75.921, 17.661]
+                cannotKeep: [6]
+                answers:
+                  - kind: keep
+                    place: 5
+                    appliesNow: false
+                    plots:
+                      - place: 5
+                        area: { value: 624000, unit: m2 }
+                        geometry:
+                          type: Polygon
+                          coordinates:
+                            - - [75.915, 17.655]
+                              - [75.922, 17.655]
+                              - [75.922, 17.6625]
+                              - [75.915, 17.655]
+                      - place: 6
+                        area: { value: 363000, unit: m2 }
+                        geometry:
+                          type: Polygon
+                          coordinates:
+                            - - [75.922, 17.661]
+                              - [75.928, 17.661]
+                              - [75.928, 17.668]
+                              - [75.922, 17.661]
+                    gone: []
+                  - kind: join
+                    place: 5
+                    appliesNow: false
+                    plots:
+                      - area: { value: 987000, unit: m2 }
+                        geometry:
+                          type: Polygon
+                          coordinates:
+                            - - [75.915, 17.655]
+                              - [75.928, 17.661]
+                              - [75.928, 17.668]
+                              - [75.915, 17.655]
+                    gone: [5, 6]
+        "401":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "403":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "404":
+          $ref: "./shared.yaml#/components/responses/Problem"
+        "409":
+          description: >-
+            The import is confirmed or discarded (site-import-closed).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "./shared.yaml#/components/schemas/Problem"
+        "422":
+          description: >-
+            The request breaks a rule (validation-failed), or the 2 shapes are not plots that overlap (plots-do-not-overlap).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ReviewProblem"
+        default:
+          $ref: "./shared.yaml#/components/responses/Problem"
   /v1/site-imports/{importId}/join-plots:
     parameters:
       - name: importId
@@ -1492,6 +1619,9 @@ paths:
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
                 notShown: []
+                joinedPlots:
+                  - place: 24
+                    from: [5, 6]
                 overlaps: []
                 linesToCheck:
                   - 1
@@ -1499,6 +1629,8 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                endsWhenLeft: false
+                changedByUser: true
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -1602,6 +1734,7 @@ paths:
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
                 notShown: []
+                joinedPlots: []
                 overlaps:
                   - places: [5, 6]
                     state: answered
@@ -1624,6 +1757,8 @@ paths:
                 fewestPointsToJoin: 3
                 canUndo: true
                 canRedo: false
+                endsWhenLeft: false
+                changedByUser: true
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -1734,6 +1869,7 @@ paths:
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
                 notShown: []
+                joinedPlots: []
                 overlaps: []
                 linesToCheck:
                   - 1
@@ -1742,6 +1878,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 endsWhenLeft: false
+                changedByUser: true
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -1852,6 +1989,7 @@ paths:
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
                 notShown: []
+                joinedPlots: []
                 overlaps: []
                 linesToCheck:
                   - 1
@@ -1860,6 +1998,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 endsWhenLeft: false
+                changedByUser: true
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -1970,6 +2109,7 @@ paths:
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
                 notShown: []
+                joinedPlots: []
                 overlaps: []
                 linesToCheck:
                   - 1
@@ -1978,6 +2118,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 endsWhenLeft: false
+                changedByUser: true
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -2080,6 +2221,7 @@ paths:
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
                 notShown: []
+                joinedPlots: []
                 overlaps: []
                 linesToCheck:
                   - 1
@@ -2088,6 +2230,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 endsWhenLeft: false
+                changedByUser: true
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -2204,6 +2347,7 @@ paths:
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
                 notShown: []
+                joinedPlots: []
                 overlaps: []
                 linesToCheck: []
                 suggestedOutlines: 5
@@ -2211,6 +2355,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 endsWhenLeft: false
+                changedByUser: true
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -2648,6 +2793,7 @@ paths:
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
                 notShown: []
+                joinedPlots: []
                 overlaps: []
                 linesToCheck:
                   - 1
@@ -2656,6 +2802,7 @@ paths:
                 canUndo: false
                 canRedo: true
                 endsWhenLeft: false
+                changedByUser: false
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -2745,6 +2892,7 @@ paths:
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
                 notShown: []
+                joinedPlots: []
                 overlaps: []
                 linesToCheck:
                   - 1
@@ -2753,6 +2901,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 endsWhenLeft: false
+                changedByUser: true
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -2842,6 +2991,7 @@ paths:
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
                 notShown: []
+                joinedPlots: []
                 overlaps: []
                 linesToCheck:
                   - 1
@@ -2850,6 +3000,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 endsWhenLeft: false
+                changedByUser: true
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -2947,6 +3098,7 @@ paths:
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
                 notShown: []
+                joinedPlots: []
                 overlaps: []
                 linesToCheck:
                   - 1
@@ -2955,6 +3107,7 @@ paths:
                 canUndo: true
                 canRedo: false
                 endsWhenLeft: false
+                changedByUser: true
                 plotSetback:
                   distance: { value: 8, unit: m }
                   from: site
@@ -3044,6 +3197,7 @@ paths:
                     sha256: 33b07b5652b06ff65702be62ba7db392f870e9f1e67ae09b5e7252bfb1d5d30c
                     type: kmz
                 notShown: []
+                joinedPlots: []
                 overlaps: []
                 linesToCheck:
                   - 1
@@ -3052,6 +3206,7 @@ paths:
                 canUndo: false
                 canRedo: false
                 endsWhenLeft: false
+                changedByUser: false
                 plotSetback:
                   distance: { value: 6, unit: m }
                   from: default
@@ -3664,6 +3819,7 @@ components:
           editedFrom: 3
         changes: { added: 1, removed: 0, corrected: 0, unchanged: 10 }
         notShown: []
+        joinedPlots: []
         overlaps: []
         suggestedOutlines: 0
         linesToCheck: []
@@ -3671,6 +3827,7 @@ components:
         canUndo: true
         canRedo: false
         endsWhenLeft: false
+        changedByUser: true
         plotSetback:
           distance: { value: 6, unit: m }
           from: default
@@ -4656,11 +4813,13 @@ components:
       description: >-
         What happened to the land that 2 plots share.
         to-solve: the user has to join the plots, say which one keeps the land or, in an import from a file, leave 1 of them out. It stops the confirmation.
-        fixed: the import gave a strip of at most 1 m wide on average to 1 of the plots itself (Q113), or did again what the current revision has (A144).
+        strip-fixed: the import gave a strip of at most 1 m wide on average to 1 of the plots itself (Q113).
+        kept-as-now: 1 of the plots has the land in the current revision, so the import gave it to that plot again (A144).
         answered: the user said which plot keeps the land.
       enum:
         - to-solve
-        - fixed
+        - strip-fixed
+        - kept-as-now
         - answered
     Overlap:
       type: object
@@ -4703,6 +4862,146 @@ components:
           type: array
           description: The places of those of the 2 plots that can keep the land, because the other one then stays in 1 piece or has no land left. Empty when neither can. The 2 can then be joined or, in an import from a file, 1 left out.
           maxItems: 2
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+    OverlapAnswers:
+      type: object
+      description: >-
+        What the user can do with 2 plots that overlap, and what each answer gives.
+      additionalProperties: false
+      required:
+        - version
+        - places
+        - area
+        - land
+        - cannotKeep
+        - answers
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The version of the draft that the answers are of. An answer is given with it, so that a change made in the meantime refuses it.
+        places:
+          type: array
+          description: The places of the 2 plots, the smaller number first.
+          minItems: 2
+          maxItems: 2
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+        area:
+          description: The size of the land that an answer is about, in all its places together. It has the strips too, which the overlaps of the import list on their own.
+          $ref: "./shared.yaml#/components/schemas/Area"
+        land:
+          type: array
+          description: That land, 1 polygon for each place where the 2 plots overlap.
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/Geometry"
+        cannotKeep:
+          type: array
+          description: The places of those of the 2 plots that cannot keep the land, because the other one would be cut in 2 (A138).
+          maxItems: 2
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+        answers:
+          type: array
+          description: The answers, in the order to offer them.
+          minItems: 1
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/OverlapAnswer"
+    OverlapAnswer:
+      type: object
+      description: >-
+        1 answer for 2 plots that overlap, and what the 2 plots become with it. Another plot that shares land with them is not in it.
+      additionalProperties: false
+      required:
+        - kind
+        - place
+        - appliesNow
+        - plots
+        - gone
+      properties:
+        kind:
+          $ref: "#/components/schemas/OverlapAnswerKind"
+        place:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The plot that the answer names. For keep, the one that keeps the land. For join, the larger one, whose name and setback the joined plot takes (A139). For leave-out, the one that is left out.
+        appliesNow:
+          type: boolean
+          description: Whether the draft has the 2 plots this way now, by an earlier answer or because the import fixed it. False for each while there is something to solve between the 2.
+        plots:
+          type: array
+          description: The plots that are there after the answer, the smaller place first.
+          minItems: 1
+          maxItems: 2
+          items:
+            $ref: "#/components/schemas/PlotAfterAnswer"
+        gone:
+          type: array
+          description: The places of those of the 2 plots that are left out by the answer. For join, both, because the joined plot takes their place.
+          maxItems: 2
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+    OverlapAnswerKind:
+      type: string
+      description: >-
+        What the user does with the 2 plots.
+        keep: 1 plot keeps the shared land, given with keep-shared-land.
+        join: the 2 become 1 plot, given with join-plots.
+        leave-out: 1 plot is left out, given by marking it left out.
+      enum:
+        - keep
+        - join
+        - leave-out
+    PlotAfterAnswer:
+      type: object
+      description: >-
+        A plot as it is after an answer.
+      additionalProperties: false
+      required:
+        - area
+        - geometry
+      properties:
+        place:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The plot's place. Absent for a joined plot, which gets its place with the change.
+        area:
+          description: Its area on the ground, without its holes.
+          $ref: "./shared.yaml#/components/schemas/Area"
+        geometry:
+          $ref: "#/components/schemas/Geometry"
+    JoinedPlots:
+      type: object
+      description: >-
+        A plot that the user made by joining plots that overlapped.
+      additionalProperties: false
+      required:
+        - place
+        - from
+      properties:
+        place:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The joined plot's place.
+        from:
+          type: array
+          description: The places of the plots that it was joined from. When a joined plot was joined again, those of each join are in it, without the joined plots in between.
+          minItems: 2
           items:
             type: integer
             format: int32
@@ -4759,12 +5058,14 @@ components:
         - source
         - notShown
         - overlaps
+        - joinedPlots
         - suggestedOutlines
         - linesToCheck
         - fewestPointsToJoin
         - canUndo
         - canRedo
         - endsWhenLeft
+        - changedByUser
         - plotSetback
         - readiness
         - version
@@ -4799,9 +5100,14 @@ components:
             $ref: "#/components/schemas/NotShown"
         overlaps:
           type: array
-          description: Each 2 marked plots that share land, those to solve first and then the largest first. A strip that the import fixed is in it too.
+          description: Each 2 marked plots that share land, those to solve first and then the largest first. What the import fixed itself is in it too.
           items:
             $ref: "#/components/schemas/Overlap"
+        joinedPlots:
+          type: array
+          description: The plots that the user made by joining plots that overlapped, by place. A plot made from an accepted outline or from points is not in it, and neither is one that is no longer a plot.
+          items:
+            $ref: "#/components/schemas/JoinedPlots"
         droppedObstacles:
           type: integer
           format: int32
@@ -4836,6 +5142,9 @@ components:
         endsWhenLeft:
           type: boolean
           description: Whether going back from the draft discards it without a question, because it started from the current revision and the user has changed nothing (A147). An undone change counts as a change. Discard it with this version, so that a change made in the meantime refuses it.
+        changedByUser:
+          type: boolean
+          description: Whether what the user did leaves the draft different from how it started (A157). What the import fixed itself does not count, and neither does an undone change, or a change that was reversed by another one.
         areaOfPlots:
           description: The total area of the draft's plots, with land that plots still share counted once (Q28). Absent while there is no plot, or a plot has an open defect, because its land is not known yet (A64).
           $ref: "./shared.yaml#/components/schemas/Area"

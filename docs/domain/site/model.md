@@ -150,7 +150,7 @@ classDiagram
 
 ## Site import
 
-Status: Agreed, 30 Dec 2026, Arun Patra
+Status: Proposed
 
 ```mermaid
 classDiagram
@@ -174,6 +174,7 @@ classDiagram
       joinPoints(points)
       joinPlots(2 plots)
       keepSharedLand(plot, other plot)
+      overlapAnswers(2 plots)
       resolve(shape, choice)
       undoRepair(shape, defect)
       undo()
@@ -221,10 +222,18 @@ classDiagram
     class Overlap {
         <<value object>>
         2 plots, by place
-        to solve, fixed by the import or answered by the user
+        to solve, strip fixed, kept as now, or answered by the user
         shared land and its area in m²
         plot that keeps it [0..1]
         plots that can keep it [0..2]
+    }
+    class OverlapAnswer {
+        <<value object>>
+        keep, join or leave out
+        plot that it names
+        plots after it, with their area in m²
+        plots that are gone [0..2]
+        applies now
     }
     class Readiness {
       <<value object>>
@@ -309,6 +318,7 @@ classDiagram
   DraftShape --> "0..1" ObstacleType : is of, when an obstacle
   SiteImport --> "1" Source : came from
   SiteImport ..> Overlap : works out for its plots
+  Overlap --> "1..5" OverlapAnswer : can be solved by
   SiteImport ..> Readiness : works out
   SiteImport ..> AreaLimit : keeps its plots within
   SiteImport ..> Change : works out against a revision
@@ -430,6 +440,12 @@ classDiagram
 | To join 2 plots, or to say which one keeps the land, never takes land from the site. An answer moves only land that the 2 plots still share.                                                                                                                                                                                                                              | Assumption (A140)                                                                    |
 | To join 2 plots or to say which one keeps the land is 1 change each, so Undo and Redo work on it. A strip that the import fixes is not a change of the user's.                                                                                                                                                                                                            | Domain expert (Q78); follows from A60                                                |
 | The user can give another answer for the same 2 plots, also for a strip.                                                                                                                                                                                                                                                                                                  | Assumption (A145)                                                                    |
+| Before the user answers, the import says each possible answer for the 2 plots, with the plots after it, their area and shape, and which plot is gone. It uses the rules of the change itself, so the user gets what was shown. It also says which answer applies now.                                                                                                     | Domain expert (Q122)                                                                 |
+| The answers are offered in this order: the larger plot keeps the land, the smaller one keeps it, join the 2, leave out the smaller one, leave out the larger one.                                                                                                                                                                                                         | Domain expert (Q122)                                                                 |
+| An answer that gives the same land as one before it is not offered. A draft without a file offers none that leaves a plot out.                                                                                                                                                                                                                                            | Assumption (A155, A142)                                                              |
+| Overlaps are solved one after another, those to solve first and the largest first.                                                                                                                                                                                                                                                                                        | Domain expert (Q123)                                                                 |
+| The import says which plots the user joined because they overlapped. A join can only be taken back with Undo.                                                                                                                                                                                                                                                             | Assumption (A156)                                                                    |
+| The import says whether the user changed something: whether the draft differs from how it started, without what the import fixed itself. In a draft without a file, only then is there something to save.                                                                                                                                                                 | Assumption (A157)                                                                    |
 | A new file is matched by the shapes as drawn. What changed is worked out after the overlaps are solved.                                                                                                                                                                                                                                                                   | Assumption (A143)                                                                    |
 | When 1 of 2 matched plots has the shared land in the current revision, it keeps it again, and the user is not asked.                                                                                                                                                                                                                                                      | Domain expert (Q115)                                                                 |
 | A draft has the total area of its plots, worked out as for a revision, with shared land counted once while an overlap is not solved yet. It has none while there is no plot, or while a plot has an open defect.                                                                                                                                                          | DDD review, from Q28; Assumption (A64)                                               |
@@ -496,7 +512,7 @@ classDiagram
 - **1 step for a corrected file:** which steps the screen shows follows from the draft, as before. A corrected file has 1, the check. Something may still need the user there: a boundary with an open defect, an obstacle with an open defect, or an obstacle with no type. The check leads to each.
 - **What the user decided about a match** is read from the user's changes, which the import keeps until it is closed. So a later fix does not take the match again (A114), Undo puts back what was before, and nothing more is stored.
 - **Suggested outlines:** a domain service finds them in the shapes of the file, because an outline can be made of many draft shapes. There is no new aggregate: accepting 1 marks an area as a plot, or adds 1 joined draft shape.
-- **Overlaps:** the import keeps only the user's answers: which 2 plots, and which of them keeps the land. What is shared, what is a strip and what each plot is then are worked out from the shapes as drawn, each time. So nothing is stale when a mark or a boundary changes, and the file stays as it was uploaded.
+- **Overlaps:** the import keeps only the user's answers: which 2 plots, and which of them keeps the land. What is shared, what is a strip and what each plot is then are worked out from the shapes as drawn, each time. So nothing is stale when a mark or a boundary changes, and the file stays as it was uploaded. The possible answers for 2 plots are worked out the same way, only when they are asked for, and never stored. Which plots were joined is read from the user's changes.
 - **Joined plots and suggested outlines:** land that touches or overlaps is already suggested as 1 outline (Q72). So an overlap arises when the user marks the parts by hand, when the parts are matched with plots of the current revision (A113), or in a site that was saved before the rule.
 - **Auto mode:** a domain service reads the draft and gives the suggestion each time it is asked, so nothing more is stored. The word list is data that the system holds, the same for every tenant, like the default setbacks.
 - **Draft plot from points:** the points stay in the draft as uploaded, and the joined shape refers to them. If the user never accepts it, it is left out like any unmarked shape.

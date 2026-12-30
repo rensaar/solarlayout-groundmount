@@ -308,7 +308,7 @@ sequenceDiagram
 
 ## Solve plots that overlap in a saved site
 
-Status: Agreed, 29 Dec 2026, Arun Patra
+Status: Proposed
 
 - **Trigger:** an engineer edits a site that was saved before plots had to be free of overlaps (A141).
 - **Outcome:** the site has a new revision in which no plots overlap. Each earlier revision stays as it is.
@@ -328,6 +328,9 @@ sequenceDiagram
     Imp->>Imp: give each strip to the larger plot,<br/>and find what the engineer has to solve
     Imp-->>Engineer: the draft, what was fixed, and each 2 plots that overlap
     loop until no plots overlap
+        Engineer->>UC: open the largest overlap
+        UC->>Imp: overlapAnswers(2 plots)
+        Imp-->>Engineer: each possible answer, and what the 2 plots become
         alt they are 1 plot
             Engineer->>UC: join them
             UC->>Imp: joinPlots(2 plots)
@@ -352,16 +355,17 @@ sequenceDiagram
     end
 ```
 
-| Step   | Rule checked                                                                                                                   | Comes from          |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
-| 4      | A saved site with plots that overlap stays as it is until it is edited or gets a new file.                                     | A141                |
-| 5      | The larger plot keeps a strip of at most 1 m wide on average.                                                                  | Q113, A142          |
-| 8      | The joined plot takes the name, the own setback and the ID of a plot that it was joined from. The other plot shows as removed. | A139, Q31           |
-| 10     | A plot can keep the land only when the other one stays in 1 piece. A plot with no land left is left out.                       | A137, A138          |
-| 11     | An answer is 1 change, so Undo and Redo work on it.                                                                            | Q78                 |
-| 14, 15 | A draft cannot be confirmed while plots overlap.                                                                               | Q112                |
-| 16     | A draft from an older revision cannot be confirmed.                                                                            | DDD review, ADR 031 |
-| 18     | A plot that was not joined keeps its ID, also when it lost land.                                                               | Q24                 |
+| Step   | Rule checked                                                                                                                        | Comes from          |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| 4      | A saved site with plots that overlap stays as it is until it is edited or gets a new file.                                          | A141                |
+| 5      | The larger plot keeps a strip of at most 1 m wide on average.                                                                       | Q113, A142          |
+| 7 to 9 | The answers use the rules of the change itself. One that gives the same land as another is not offered, and none leaves a plot out. | Q122, A155, A142    |
+| 11     | The joined plot takes the name, the own setback and the ID of a plot that it was joined from. The other plot shows as removed.      | A139, Q31           |
+| 13     | A plot can keep the land only when the other one stays in 1 piece. A plot with no land left is left out.                            | A137, A138          |
+| 14     | An answer is 1 change, so Undo and Redo work on it.                                                                                 | Q78                 |
+| 17, 18 | A draft cannot be confirmed while plots overlap.                                                                                    | Q112                |
+| 19     | A draft from an older revision cannot be confirmed.                                                                                 | DDD review, ADR 031 |
+| 21     | A plot that was not joined keeps its ID, also when it lost land.                                                                    | Q24                 |
 
 ## Remove a site
 
