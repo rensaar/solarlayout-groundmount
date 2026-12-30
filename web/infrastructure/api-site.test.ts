@@ -199,11 +199,13 @@ describe("apiSite", () => {
       body: problem(422, "too-much-land", { tooMuchLand }),
     });
 
-    await expect(site.acceptOutlines(draft, [1])).resolves.toEqual({
-      ok: false,
-      reason: "too-much-land",
-      tooMuchLand,
-    });
+    await expect(site.acceptOutlines(draft, { numbers: [1] })).resolves.toEqual(
+      {
+        ok: false,
+        reason: "too-much-land",
+        tooMuchLand,
+      },
+    );
   });
 
   it("says which rule a refused fact breaks", async () => {

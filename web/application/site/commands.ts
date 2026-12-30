@@ -6,6 +6,7 @@ import type {
   ShapeDescription,
   ObstacleType,
   Selection,
+  TickedPlots,
 } from "@/domain/site";
 import type {
   DraftRef,
@@ -84,9 +85,9 @@ export async function checkObstacles(site: SiteBackend, draft: DraftRef) {
 export async function acceptOutlines(
   site: SiteBackend,
   draft: DraftRef,
-  numbers: number[],
+  ticked: TickedPlots,
 ) {
-  return site.acceptOutlines(draft, numbers);
+  return site.acceptOutlines(draft, ticked);
 }
 
 export async function acceptObstacles(

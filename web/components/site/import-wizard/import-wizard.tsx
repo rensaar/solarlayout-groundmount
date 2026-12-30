@@ -32,6 +32,7 @@ import { useReview } from "../use-review";
 import type { Stage, Wizard } from "./stage";
 import { useBoundary } from "./use-boundary";
 import { placeOf, repairsOf, useCheck } from "./use-check";
+import { useLook } from "./use-look";
 import { useObstacles } from "./use-obstacles";
 import { useQuestions } from "./use-questions";
 
@@ -102,8 +103,10 @@ export function ImportWizard({
     );
   }, [shapes, inFile, byHand, facts, draft.progress]);
 
+  const look = useLook(map);
   const w: Wizard = {
     ...now,
+    look,
     shapes: inFile,
     byHand,
     onMap,
@@ -251,6 +254,14 @@ export function ImportWizard({
         screen={screen}
         closeUp={stage.closeUp ?? false}
         pending={changes.pending}
+        onKeyDown={(event) => {
+          const { target, currentTarget } = event;
+          if (event.key !== "Escape" || event.defaultPrevented) return;
+          // A menu or a list of answers over the page closes itself.
+          if (!(target instanceof Node) || !currentTarget.contains(target))
+            return;
+          stage.onEscape?.();
+        }}
         map={
           <SiteMap
             {...legend}
@@ -259,8 +270,7 @@ export function ImportWizard({
             mapRef={map}
             shapes={onMap}
             selectedIds={NONE}
-            onSelectedIdsChange={ignore}
-            tools={false}
+            looks
             startAt={focus}
             imagery={siteImagery}
             toasts={<ToastViewport within="map" />}
@@ -308,4 +318,3 @@ export function ImportWizard({
 }
 
 const NONE: readonly string[] = [];
-const ignore = () => undefined;

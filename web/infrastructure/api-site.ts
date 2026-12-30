@@ -174,10 +174,10 @@ export function apiSite(client: ApiClient): SiteBackend {
       return reviewOutcome(answer);
     },
 
-    async acceptOutlines(draft, numbers) {
+    async acceptOutlines(draft, ticked) {
       const answer = await api.POST(
         "/v1/site-imports/{importId}/accept-outlines",
-        { params: ifMatch(draft), body: { numbers } },
+        { params: ifMatch(draft), body: ticked },
       );
       return reviewOutcome(answer);
     },

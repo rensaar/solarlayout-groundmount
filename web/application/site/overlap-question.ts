@@ -44,16 +44,13 @@ const some = (choices: OverlapChoice[]): Choices | undefined => {
 
 /**
  * The question about an [overlap], from its [answers] once they are read.
- * [others] are all overlaps of the draft.
  */
 export function overlapQuestion({
   overlap,
-  others,
   answers,
   nameOf,
 }: {
   overlap: Overlap;
-  others: readonly Overlap[];
   answers?: OverlapAnswers;
   nameOf: (place: number) => string;
 }): OverlapQuestion {
@@ -63,18 +60,8 @@ export function overlapQuestion({
   const keeps = all.filter((it) => it.kind === "keep");
   const leaves = all.filter((it) => it.kind === "leave-out");
   const isNeither = answers ? keeps.length === 0 : overlap.canKeep.length === 0;
-  const inner = keeps.flatMap((it) => it.gone)[0];
-  // A plot can also lose the rest of its land to a third one.
-  const isInside =
-    inner !== undefined &&
-    !others.some(
-      (it) =>
-        it.places.includes(inner) &&
-        !it.places.includes(otherOf(overlap, inner)) &&
-        it.keptBy !== undefined &&
-        it.keptBy !== inner,
-    );
-  const inside = isInside && {
+  const inner = answers?.inside;
+  const inside = inner !== undefined && {
     inner: nameOf(inner),
     outer: nameOf(otherOf(overlap, inner)),
   };

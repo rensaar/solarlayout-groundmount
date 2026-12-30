@@ -246,7 +246,7 @@ export async function checkLand(request: unknown): Promise<string | undefined> {
 
 export async function acceptOutlines(request: unknown): Promise<ReviewStep> {
   const input = acceptSchema.parse(request);
-  return stepOf(input, await site.acceptOutlines(refOf(input), input.numbers));
+  return stepOf(input, await site.acceptOutlines(refOf(input), input.ticked));
 }
 
 export async function acceptObstacles(request: unknown): Promise<ReviewStep> {

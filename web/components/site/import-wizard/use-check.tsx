@@ -51,6 +51,8 @@ import { useBuildable } from "../use-buildable";
 import { useOverlapQuestion } from "../use-overlap-question";
 import { defectQuestion } from "./questions";
 import { nameOf, sizeOf, type Stage, type Wizard } from "./stage";
+import { shapeCard } from "./use-look";
+import { obstacleState, type Shown } from "./use-obstacles";
 
 const words = messages.site;
 const { changes: say, check, obstacles, question } = words.wizard;
@@ -83,7 +85,7 @@ export function useCheck(
   }: {
     isShown: boolean;
     map: RefObject<SiteMapHandle | null>;
-    onObstacles: (what: "all" | { id: string }) => void;
+    onObstacles: (what: Shown) => void;
   },
 ): Stage & {
   /** Why it cannot be saved. Undefined once it can. */
@@ -96,6 +98,8 @@ export function useCheck(
     (it) => it.kind === "no-type",
   );
   const [selected, setSelected] = useState<readonly string[]>([]);
+  /** The other shapes under the last click on the map. */
+  const [also, setAlso] = useState<readonly string[]>([]);
   const [covers, setCovers] = useState(true);
   const [fixing, setFixing] = useState<string>();
   /** The overlap that is asked: by its pair, or the first to solve. */
@@ -255,7 +259,6 @@ export function useCheck(
       id: OVERLAP + pairOf(it),
       name: overlapQuestion({
         overlap: it,
-        others: draft.overlaps,
         nameOf: nameAt,
       }).title,
       note: formatArea(it.area),
@@ -291,6 +294,7 @@ export function useCheck(
   /** Opens the row of what was chosen on the map. */
   const choose = (id: string | undefined) => {
     setSelected(id === undefined ? [] : [id]);
+    setAlso([]);
     const group = (
       [
         ["corrected", corrected],
@@ -394,6 +398,7 @@ export function useCheck(
   return {
     reason,
     screen: "changes",
+    onEscape: only === undefined ? undefined : () => setSelected([]),
     covers,
     onCoversChange: setCovers,
     focus: w.shapes.filter((it) => it.use === "plot").map((it) => it.id),
@@ -479,6 +484,39 @@ export function useCheck(
         }
         onLand={hasOneScreen ? () => w.go("boundary") : undefined}
         onObstacles={hasOneScreen ? () => onObstacles("all") : undefined}
+        card={
+          only !== undefined && selected.length === 1
+            ? shapeCard({
+                id: only,
+                also,
+                onLook: (id, others) => {
+                  choose(id);
+                  setAlso(others);
+                },
+                onClose: () => {
+                  setSelected([]);
+                  map.current?.focus();
+                },
+                find: (id) => byId.get(id),
+                facts,
+                is: (it) =>
+                  it.use === "obstacle"
+                    ? {
+                        state: obstacleState(it),
+                        link: {
+                          label: words.card.obstacle.details,
+                          onClick: () => onObstacles({ id: it.id }),
+                        },
+                      }
+                    : {
+                        state:
+                          it.use === "plot"
+                            ? words.card.land.chosen
+                            : words.card.obstacle.unused,
+                      },
+              })
+            : undefined
+        }
       />
     ),
     map: {
@@ -486,7 +524,10 @@ export function useCheck(
       shapes: onMap,
       view: w.from ? "changes" : "use",
       selectedIds: selected,
-      onSelectedIdsChange: ([id]) => choose(id),
+      onSelectedIdsChange: ([id], others) => {
+        choose(id);
+        setAlso(others);
+      },
     },
   };
 }
@@ -520,7 +561,7 @@ function choices(
 function noticesOf(
   w: Wizard,
   show: (ids: readonly string[]) => void,
-  onObstacles: (what: "all" | { id: string }) => void,
+  onObstacles: (what: Shown) => void,
 ): NonNullable<ChangesStepProps["notices"]> {
   const { draft, facts } = w;
   const count = (kind: string) =>
@@ -578,7 +619,14 @@ function noticesOf(
             id: "unmarked",
             kind: "unmarked" as const,
             text: plural(count("unmarked"), notice.unmarked),
-            onClick: () => onObstacles("all"),
+            // The only one is looked at when the list opens.
+            onClick: () =>
+              onObstacles({
+                lookAt:
+                  count("unmarked") === 1
+                    ? placesWith("unmarked")[0]
+                    : undefined,
+              }),
           },
         ]
       : []),

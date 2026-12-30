@@ -79,18 +79,21 @@ export const inMapAreaSchema = z.object({
 
 const numbersSchema = z.array(z.number().int().positive());
 
-/** The plots that are ticked and not chosen yet: suggested outlines, or shapes. */
-export const checkLandSchema = z.object({
-  importId: draftSchema.shape.importId,
-  ticked: z.union([
-    z.strictObject({ numbers: numbersSchema }),
-    z.strictObject({ places: numbersSchema }),
-  ]),
+/** The land that is ticked: suggested outlines by number, and shapes by place. */
+const tickedSchema = z.strictObject({
+  numbers: numbersSchema,
+  places: numbersSchema.min(1).optional(),
 });
 
-/** The numbers of the suggested outlines to mark as plots. */
+/** What is ticked and not chosen yet. */
+export const checkLandSchema = z.object({
+  importId: draftSchema.shape.importId,
+  ticked: tickedSchema,
+});
+
+/** What to have as the land. */
 export const acceptSchema = draftSchema.extend({
-  numbers: z.array(z.number().int().positive()).min(1),
+  ticked: tickedSchema,
 });
 
 /** The places of the suggested obstacles to mark. None means that none is an obstacle. */

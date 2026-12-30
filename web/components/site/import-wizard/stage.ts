@@ -4,15 +4,11 @@ import type { FactLimits } from "@solarlayout/ui/site/shape-details";
 import type { SiteMapProps, SiteShape } from "@solarlayout/ui/site/site-map";
 import { fill } from "@/application/projects/view";
 import type { StepId } from "@/application/site/wizard";
-import {
-  type CurrentLand,
-  formatArea,
-  formatLength,
-  type Review,
-} from "@/application/site/view";
+import type { CurrentLand, Review } from "@/application/site/view";
 import { messages } from "@/lib/messages";
 import type { useChanges } from "../use-changes";
 import type { useReview } from "../use-review";
+import type { useLook } from "./use-look";
 import type { TickUndo } from "./use-ticks";
 
 /** 1 screen of the wizard: its panel, and what the map shows beside it. */
@@ -32,6 +28,8 @@ export interface Stage {
   ticks?: TickUndo;
   /** The shapes that the map flies to when the screen opens. */
   focus?: readonly string[];
+  /** Escape outside the map: stops looking at a shape. Absent while nothing is looked at. */
+  onEscape?: () => void;
 }
 
 /** What every step works with: the draft as it is now, and how to change it. */
@@ -57,6 +55,8 @@ export interface Wizard extends Omit<
   change: ReturnType<typeof useChanges>["change"];
   /** Says what happened in a toast. Its Undo takes back the draft's last change, or this 1 step on the ticks of the screen. */
   say: (text: string, undo: "last" | object) => void;
+  /** What the person looks at on a screen, by the screen's name. */
+  look: ReturnType<typeof useLook>;
   /** Goes to a step, or on to the first that is not finished. */
   go: (step?: StepId) => void;
 }
@@ -76,10 +76,4 @@ export function useChoice<T>(key: string | number, start: T) {
   return [value, (next: T) => setHeld({ key, value: next })] as const;
 }
 
-/** A shape's area, or its length where its boundary is open or it is a line. */
-export const sizeOf = ({ area, length }: SiteShape) =>
-  area !== undefined
-    ? formatArea({ value: area, unit: "m2" })
-    : length !== undefined
-      ? formatLength({ value: length, unit: "m" })
-      : undefined;
+export { sizeOf } from "@/application/site/shape-card";

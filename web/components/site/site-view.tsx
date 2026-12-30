@@ -134,7 +134,6 @@ export function SiteView({
             shapes={shapes}
             selectedIds={selectedIds}
             onSelectedIdsChange={setSelectedIds}
-            tools={false}
             layers={layers}
             onLayersChange={setLayers}
             imagery={siteImagery}
