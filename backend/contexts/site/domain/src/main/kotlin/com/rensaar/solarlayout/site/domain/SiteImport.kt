@@ -213,8 +213,9 @@ data class SiteImport(
 
     /**
      * The user says that the shape at [place] is this plot or obstacle of the
-     * [current] revision. Another shape that was matched with it is new, or is
-     * left out when it is the same land (A107, A114).
+     * [current] revision: 1 of those that [matchCandidates] lists (A38).
+     * Another shape that was matched with it is new, or is left out when it is
+     * the same land (A107, A114).
      */
     fun confirmMatch(
         place: Int,
@@ -227,10 +228,7 @@ data class SiteImport(
             refuseUnless(current.number == startedFrom && id in current.landIds, Refusal.NO_SUCH_MATCH)
             val shape = shapeAt(place)
             refuseUnless(!isCarriedOver(shape), Refusal.NO_SUCH_MATCH)
-            refuseUnless(id.mark in shape.marks, Refusal.CANNOT_BE_THAT)
-            // An obstacle's type and facts fit only the form it has (A95).
-            val isSameForm = id !is ObstacleId || current.obstacle(id).shape.form == shape.drawn.form
-            refuseUnless(isSameForm, Refusal.CANNOT_BE_THAT)
+            refuseUnless(MatchOverlaps(current).canBe(id, shape), Refusal.CANNOT_BE_THAT)
             val plane = LocalPlane(current.centroid)
             // An outline and an area inside it would be the same land twice (A113).
             val (sameLand, others) =
