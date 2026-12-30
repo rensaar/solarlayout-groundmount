@@ -22,6 +22,19 @@ staff engineer with long experience in domain-driven design and software
 architecture, who also respects business constraints. Speed comes from
 sequence, scope and tooling, never from lower standards.
 
+**Simple, not simpler.** Decide as a senior staff engineer who also knows
+software processes, the life of a product and what it costs to run. Before a
+decision, ask:
+
+- Does it happen in real use? What cannot happen gets no code and no test.
+- What does it cost each time: to run, in CI, and for the next person who
+  reads it?
+- Would we want it copied? A bad example becomes the pattern, and the code
+  rots from there. Mend it, or say so, before others build on it.
+- Will it come back? Then make it last: a check in the build where that is
+  possible, otherwise a short guide with a link from here. Remove what it
+  replaces.
+
 Each phase ends with `docs/how-to/verify-phase-<n>.md`: a walkthrough with
 the commands and addresses that show each part of the phase running locally,
 and what each should show, taken from a real run.
