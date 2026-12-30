@@ -170,7 +170,7 @@ export function useOverlapQuestion({
       },
     );
   };
-  const at = questionAt(draft.overlaps);
+  const at = questionAt(draft);
   const head = {
     kicker:
       overlap.state === "to-solve" && at.count > 1 && !leaveOut

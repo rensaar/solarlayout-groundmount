@@ -9,7 +9,7 @@ import type {
 } from "@/domain/site";
 import { messages } from "@/lib/messages";
 import { overlapOnMap, overlapQuestion } from "./overlap-question";
-import { askedOf, questionAt } from "./overlaps";
+import { askedOf, joinedParts, questionAt } from "./overlaps";
 import { solvedGroups } from "./solved-overlaps";
 import { formatArea } from "./view";
 
@@ -226,10 +226,31 @@ describe("the overlaps of a draft", () => {
   };
 
   it("count the answered ones as asked, and what the import fixed not", () => {
-    expect(questionAt([overlap, strip, answered])).toEqual({
+    const overlaps = [overlap, strip, answered];
+    expect(questionAt({ overlaps, joinedPlots: [] })).toEqual({
       number: 2,
       count: 2,
     });
+  });
+
+  it("count a join as answered, 1 less than the plots it was joined from", () => {
+    const joinedPlots = [{ place: 9, from: [5, 6, 7] }];
+    expect(questionAt({ overlaps: [overlap], joinedPlots })).toEqual({
+      number: 3,
+      count: 3,
+    });
+  });
+
+  it("know each part of a plot that was joined twice, and not the points of a part", () => {
+    const shapes = [
+      { place: 1, joinedFrom: [] },
+      { place: 2, joinedFrom: [21, 22, 23] },
+      { place: 3, joinedFrom: [] },
+      { place: 4, joinedFrom: [1, 2] },
+      { place: 5, joinedFrom: [4, 3] },
+    ];
+    const parts = joinedParts([{ place: 5, from: [1, 2, 3] }], shapes);
+    expect([...parts].sort()).toEqual([1, 2, 3, 4]);
   });
 
   it("ask the land to solve of a pair before its fixed strip", () => {

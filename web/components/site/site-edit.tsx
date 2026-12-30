@@ -567,17 +567,6 @@ export function SiteEdit({
     () => shapes.filter(({ use }) => use !== "left-out"),
     [shapes],
   );
-  /** Plots that were joined are part of another one. They were not removed, and do not come back alone. */
-  const inList = useMemo(() => {
-    const joined = new Set(
-      draft.joinedPlots.flatMap(({ place, from }) =>
-        from.filter((it) => it !== place).map(String),
-      ),
-    );
-    return joined.size === 0
-      ? shapes
-      : shapes.filter(({ id }) => !joined.has(id));
-  }, [shapes, draft.joinedPlots]);
   const hasCorners = count > 0;
 
   const nameAt = (place: number) =>
@@ -634,7 +623,7 @@ export function SiteEdit({
         onUndo={draft.canUndo && !hasCorners ? steps(undoChange) : undefined}
         onRedo={draft.canRedo && !hasCorners ? steps(redoChange) : undefined}
         onDiscard={() => setDiscarding(true)}
-        shapes={inList}
+        shapes={shapes}
         area={draft.areaOfPlots?.value}
         plotSetback={setbackShown(draft.plotSetback)}
         onPlotSetback={(distance) => {

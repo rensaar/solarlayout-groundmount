@@ -1,4 +1,4 @@
-import type { Overlap } from "@/domain/site";
+import type { DraftShape, Overlap, SiteImport } from "@/domain/site";
 
 // Where the user is with the plots that overlap. The backend finds each
 // overlap, says what happened to it and puts them in order; this only counts
@@ -21,8 +21,14 @@ export const otherOf = (
   place: number,
 ) => (place === one ? other : one);
 
-/** Which overlap is asked, of how many: those that the user answered count too. */
-export function questionAt(overlaps: readonly Overlap[]) {
+/**
+ * Which overlap is asked, of how many: those that the user answered count too.
+ * A joined plot stands for 1 answer less than the plots it was joined from.
+ */
+export function questionAt({
+  overlaps,
+  joinedPlots,
+}: Pick<SiteImport, "overlaps" | "joinedPlots">) {
   const open = new Set(toSolveOf(overlaps).map(pairOf));
   const answered = new Set(
     overlaps
@@ -30,7 +36,33 @@ export function questionAt(overlaps: readonly Overlap[]) {
       .map(pairOf)
       .filter((pair) => !open.has(pair)),
   );
-  return { number: answered.size + 1, count: answered.size + open.size };
+  const joins = joinedPlots.reduce((sum, it) => sum + it.from.length - 1, 0);
+  const before = answered.size + joins;
+  return { number: before + 1, count: before + open.size };
+}
+
+/**
+ * The places of the plots that are part of a joined plot now, with the joined
+ * ones between. They were not left out, so no map and no list shows them.
+ */
+export function joinedParts(
+  joinedPlots: SiteImport["joinedPlots"],
+  shapes: readonly Pick<DraftShape, "place" | "joinedFrom">[],
+): ReadonlySet<number> {
+  const madeFrom = new Map(shapes.map((it) => [it.place, it.joinedFrom]));
+  const parts = new Set<number>();
+  for (const { place, from } of joinedPlots) {
+    // A plot joined from the file's points is a part too, and its points are not.
+    const first = new Set(from);
+    const add = (of: number) => {
+      for (const part of madeFrom.get(of) ?? []) {
+        parts.add(part);
+        if (!first.has(part)) add(part);
+      }
+    };
+    add(place);
+  }
+  return parts;
 }
 
 /** The overlap that the page asks: the first to solve, or 1 pair, whose land to solve comes before what was solved. */
