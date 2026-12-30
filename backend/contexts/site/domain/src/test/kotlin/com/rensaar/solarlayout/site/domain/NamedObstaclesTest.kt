@@ -72,6 +72,15 @@ class NamedObstaclesTest {
     }
 
     @Test
+    fun `a pond that was ticked as a plot does not keep the setback of the plot`() {
+        val both = draft(field, "Pond near the canal" to rectangle(310, 0, 100, 100)).accept(1, 2)
+        val given = both.describe(2, "Pond", null, now, GivenSetback(Length(0.0)))
+
+        given.accept(1).acceptObstacles(setOf(2), suggestions, now)[2].ownSetback shouldBe null
+        given.accept(1).accept(1, 2)[2].ownSetback shouldBe Length(0.0)
+    }
+
+    @Test
     fun `an area with the word at the end is listed and not chosen, and is an obstacle unless the user takes it`() {
         val draft = draft(field, "Plot near the canal" to rectangle(310, 0, 100, 100))
 
